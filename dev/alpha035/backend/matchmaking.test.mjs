@@ -142,6 +142,8 @@ for(let size=1;size<=5;size++){
  assert.throws(()=>Gameplay.submitInput(room,uid,{...q,direction:note.d==="left"?"right":"left"},at),/Wrong note/);
  room=Gameplay.submitInput(room,uid,{...q,points:999999,grade:"perfect"},at);
  assert.equal(Gameplay.summary(room,uid).hits,1);
+ assert.deepEqual(Gameplay.summary(room,uid).lastAction,{note:i,at,direction:note.d,grade:"perfect"});
+ assert.equal(Gameplay.summary(room,"testB0").lastAction,null);
  assert.equal(Gameplay.submitInput(room,uid,q,at+10),room);
  assert.equal(Gameplay.summary(room,"testB0").hits,0);
  const hold=route.findIndex(n=>n.hold>0);
