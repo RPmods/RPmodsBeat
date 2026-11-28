@@ -80,7 +80,9 @@ function mergeRoomScores(previous,incoming){
  const teams=incoming.teamPerformance||previous.teamPerformance;
  const merged=teams?Object.fromEntries(["cherry","nova"].map(side=>[side,(teams[side]||[]).map((p,i)=>newer(previous.teamPerformance?.[side]?.[i],p))])):undefined;
  const older=previous.performance&&(!incoming.performance||previous.performance.judged>incoming.performance.judged);
- return {...incoming,performance:newer(previous.performance,incoming.performance),teamPerformance:merged,
+ const teamScores=incoming.teamScores||previous.teamScores;
+ const mergedScores=teamScores?Object.fromEntries(["cherry","nova"].map(side=>{const a=previous.teamScores?.[side],b=teamScores[side];return [side,!a?b:!b?a:b.total>=a.total?b:a];})):undefined;
+ return {...incoming,performance:newer(previous.performance,incoming.performance),teamPerformance:merged,teamScores:mergedScores,
   ownReceipts:[...new Set([...(previous.ownReceipts||[]),...(incoming.ownReceipts||[])])],
   pendingHolds:older?previous.pendingHolds:incoming.pendingHolds??previous.pendingHolds};
 }
@@ -88,7 +90,7 @@ function mergeInputScores(next){
  if(!next||next.id!==view.room?.id)return;
  const merged=mergeRoomScores(view.room,{...view.room,...next});
  // Input responses cannot roll back the current room lifecycle.
- view.room={...view.room,performance:merged.performance,teamPerformance:merged.teamPerformance,ownReceipts:merged.ownReceipts,pendingHolds:merged.pendingHolds};
+ view.room={...view.room,performance:merged.performance,teamPerformance:merged.teamPerformance,teamScores:merged.teamScores,ownReceipts:merged.ownReceipts,pendingHolds:merged.pendingHolds};
 }
 async function submitMain(session,q){
  if(main!==session||!session.running||!playing(view.room)||!token||view.room.id!==session.id)return null;
@@ -147,14 +149,14 @@ function setText(id,value){const el=$(id);if(el.textContent!==value)el.textConte
 function renderInput(room){
  const result=room?.result;
  $("matchResult").hidden=!result;
- if(result){const personal=result.teams[room.team].players[room.slot];$("resultWinner").textContent=result.winner==="draw"?"Empate":result.winner===room.team?"Victoria":"Derrota";$("resultTotals").textContent="Cherry "+result.teams.cherry.points+" · Nova "+result.teams.nova.points;$("resultPersonal").textContent="Tus puntos: "+personal.points+" · Aciertos: "+personal.hits+" · Fallos: "+personal.misses;}
+ if(result){const personal=result.teams[room.team].players[room.slot];$("resultWinner").textContent=result.winner==="draw"?"Empate":result.winner===room.team?"Victoria":"Derrota";$("resultTotals").textContent="Cherry "+result.teams.cherry.points+" · Nova "+result.teams.nova.points+(room.size>=3&&Number.isFinite(result.teams.cherry.bonus)?" · Sincronía +"+result.teams.cherry.bonus+" / +"+result.teams.nova.bonus:"");$("resultPersonal").textContent="Tus puntos: "+personal.points+" · Aciertos: "+personal.hits+" · Fallos: "+personal.misses;}
 
  $("inputPad").hidden=!playing(room)||!!main?.running;
  const interrupted=(room?.pendingHolds||[]).filter(h=>inputHeld.get(h.direction)?.note!==h.note&&!inputReleasing.has(h.note));
  $("holdRecovery").hidden=!playing(room)||interrupted.length===0;
  setText("holdRecovery",interrupted.length?"Nota larga interrumpida. Sin una liberación válida, se registrará como fallo.":"");
- const own=room?.performance,teams=room?.teamPerformance;
- setText("demoScores",own?"Puntos de prueba: "+own.points+" · Aciertos: "+own.hits+"/"+own.notes+(teams?" · Cherry: "+teams.cherry.reduce((n,p)=>n+p.points,0)+" · Nova: "+teams.nova.reduce((n,p)=>n+p.points,0):""):"");
+ const own=room?.performance,teams=room?.teamScores;
+ setText("demoScores",own?"Puntos personales: "+own.points+" · Aciertos: "+own.hits+"/"+own.notes+(teams?" · Cherry: "+teams.cherry.total+" · Nova: "+teams.nova.total+(room.size>=3?" · Sincronía +"+teams.cherry.bonus+" / +"+teams.nova.bonus:""):""):"");
 }
 async function sendInput(record,edge){
  if(!token||record.key!==routeKey||record.id!==view.room?.id||!playing(view.room))return false;
