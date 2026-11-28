@@ -56,11 +56,11 @@ exports.matchmakingDemo=onCall({region:"us-central1",maxInstances:5},async reque
  const Gameplay=require("./gameplay-demo.cjs");
  if(action==="input"&&(typeof q.id!=="string"||!/^[a-f0-9-]{36}$/.test(q.id)||!Gameplay.validInput(q)))throw new HttpsError("invalid-argument","Entrada inválida.");
  const now=Date.now(),id=randomUUID(),ref=getDatabase().ref("rpbSecure/matchmakingDemo");
- const mine=(state)=>Object.values(state.reservations||{}).filter(r=>["pending","ready"].includes(r.status)&&[...r.players.cherry,...r.players.nova].includes(uid))[0];
+ const mine=(state)=>Object.values(state.reservations||{}).filter(r=>["pending","ready"].includes(r.status)&&[...r.players.cherry,...r.players.nova].includes(uid)&&!(state.rooms?.[r.id]?.departed||[]).includes(uid))[0];
  try{
   await ref.get();
   const tx=await ref.transaction(current=>{
-   let state=Match.expireRooms(Match.expireReservations(current||{},now),now);
+   let state=Match.pruneHistory(Match.expireRooms(Match.expireReservations(current||{},now),now),now);
    const active=mine(state);
    if(active?.status==="ready"&&state.rooms?.[active.id]){
     const oldRoom=state.rooms[active.id],updated=Gameplay.expireHolds(oldRoom,now);
@@ -68,7 +68,7 @@ exports.matchmakingDemo=onCall({region:"us-central1",maxInstances:5},async reque
    }
    const groups={...(state.groups||{})};
    // Do not expire tickets while their participants are reserved.
-   const held=new Set(Object.values(state.reservations||{}).filter(r=>["pending","ready"].includes(r.status)).flatMap(r=>[...r.cherry,...r.nova]));
+   const held=new Set(Object.values(state.reservations||{}).filter(r=>["pending","ready"].includes(r.status)&&!state.rooms?.[r.id]?.queueConsumed).flatMap(r=>[...r.cherry,...r.nova]));
    for(const [key,g] of Object.entries(groups))if(!held.has(key)&&g.lastSeen+120000<=now)delete groups[key];
    state={...state,groups};
    if(action==="respond"){
