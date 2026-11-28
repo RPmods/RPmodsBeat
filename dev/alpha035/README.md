@@ -1,4 +1,4 @@
-# RPmods Beat — Alpha 0.35 Dev 5
+# RPmods Beat — Alpha 0.35 Dev 7
 **Estado:** desarrollo experimental; no es una versión candidata a publicar en Pages.
 **Base estable:** f784ee3f36b896abea3bdf72ea6631e76f98f98c.
 **Temporada 0 — Los Inicios:** indefinida, acceso gratuito, 50 niveles iniciales propuestos.
@@ -49,6 +49,13 @@ La raíz de esta rama experimental no carga firebase-config.js y desactiva Fireb
 ## Dev 6
 Dev 5 CI 46172714323 passed, including real PixiJS and simulated context-loss recovery in Chromium PC 1366x768 and mobile 393x873. Software WebGL only.
 New backend/matchmaking.cjs plans two full real teams, 1v1–5v5, keeps premades intact, widens MMR window with waiting time, checks difficulty and excludes duplicate identities and simulated players. 29 pure assertions passed. Candidate search bounded to 14 by default. No live queue integration, atomic reservations, server identity validation or deployment yet. Planner inputs must originate from trusted server data. Existing online behavior unchanged.
+
+## Dev 7: experimental character renderer
+- Optional root query `?rpb-pixi-characters=1`; combine with `?rpb-pixi=1&rpb-pixi-characters=1&rpb-perf=1`. Default renderer remains unchanged.
+- PixiJS MeshSimple consumes the same canonical vertex, UV, index and composited PNG texture arrays. One shared offscreen character renderer copies into the existing character canvases; icons, faces, cosmetic layers and effects stay in the original composition. This is not yet a unified notes/characters canvas or a demonstrated performance gain.
+- Existing WebGL/Canvas2D fallback during loading, errors and context loss. Notes and character paths share one pinned library download.
+- Extended Chromium smoke for actual character mesh pixels and fallback in PC/mobile. CI on Dev 7 must be checked; no full-song, real GPU, visual parity or FPS claim.
+- Dev 6 emulator and general CI passed (46178332795 and 46178332776). The secure backend is still isolated; no deployment or migration.
 
 ## Pendiente, obligatorio antes de producción
 1. Capturar referencia visual y métricas reales de Alpha 0.34.3 (mismo mapa, misma máquina, 1v1–5v5); ejecutar pruebas en navegadores móviles y PC.
