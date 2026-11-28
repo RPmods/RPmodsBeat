@@ -19,10 +19,10 @@ function localConfig(config){
  return {song:config.song,hash:config.hash,revision:config.revision};
 }
 function render(){
- const signed=!!token,s=view.status,offer=view.reservation,room=view.room,active=signed&&s!=="idle";
+ const signed=!!token,s=view.status,offer=view.reservation,room=view.room,active=signed&&["queued","pending","ready"].includes(s);
  $("login").hidden=signed;$("account").hidden=!signed;
  $("status").textContent=!signed?"Sin conexión":room?.status==="scheduled"?"Inicio programado":room?"Preparación de sala":s==="pending"?"Partida encontrada":s==="queued"?"Buscando jugadores…":"Listo para buscar";
- $("details").textContent=!signed?"Inicia sesión para participar.":room?"Equipo y posición fijados por el servidor.":s==="pending"?"Todos deben aceptar antes de crear la sala.":s==="queued"?"Esperando participantes reales. No se añaden bots.":"Selecciona formato y dificultad.";
+ $("details").textContent=!signed?"Inicia sesión para participar.":room?"Equipo y posición fijados por el servidor.":s==="pending"?"Todos deben aceptar antes de crear la sala.":s==="queued"?"Esperando participantes reales. No se añaden bots.":s==="declined"?"Reserva rechazada. Puedes buscar otra partida.":s==="expired"?"La reserva caducó. Puedes volver a buscar.":"Selecciona formato y dificultad.";
  const size=room?.size||offer?.size||Number($("size").value);
  $("teams").hidden=!active;
  for(const side of ["cherry","nova"]){const team=$(side),slots=team.querySelector(".slots");team.dataset.mine=String(room?.team===side);slots.replaceChildren();for(let i=0;i<size;i++){const e=document.createElement("span");e.className="slot";e.textContent=room?.team===side&&room.slot===i?"Tú":String(i+1);slots.append(e)}}
@@ -46,12 +46,12 @@ function tick(){
 function poll(){clearTimeout(timer);if(token)timer=setTimeout(()=>perform({action:"status"},true),1500)}
 async function perform(data,quiet=false){
  if(!token||busy)return;busy=true;clearTimeout(timer);render();
- try{const start=performance.now(),p=await post(callURL,{data},token),end=performance.now();view=p.result;if(Number.isFinite(view.serverNow)){serverBase=view.serverNow+(end-start)/2;clientBase=end;}if(!quiet)$("notice").textContent="";else if($("notice").dataset.network==="true")$("notice").textContent="";$("notice").dataset.network="false";}
- catch(e){$("notice").textContent="No se pudo completar la solicitud: "+e.message;$("notice").dataset.network=String(quiet);}
+ try{const start=performance.now(),p=await post(callURL,{data},token),end=performance.now();if(!p.result||typeof p.result.status!=="string")throw Error("Respuesta de sala inválida");view=p.result;if(Number.isFinite(view.serverNow)){serverBase=view.serverNow+(end-start)/2;clientBase=end;}if(!quiet)$("notice").textContent="";else if($("notice").dataset.network==="true")$("notice").textContent="";$("notice").dataset.network="false";return true;}
+ catch(e){$("notice").textContent="No se pudo completar la solicitud: "+e.message;$("notice").dataset.network=String(quiet);return false;}
  finally{busy=false;render();poll();}
 }
 $("login").addEventListener("submit",async e=>{e.preventDefault();if(busy)return;busy=true;render();try{const p=await post(authURL,{email:$("email").value,password:$("password").value,returnSecureToken:true});if(!p.idToken)throw Error("Sesión no disponible");token=p.idToken;$("password").value="";$("notice").textContent="";}catch(e){$("notice").textContent="No se pudo conectar: "+e.message;}finally{busy=false;render();}if(token)perform({action:"status"});});
-$("signOut").onclick=async()=>{if(busy||!token)return;await perform({action:"leave"});clearTimeout(timer);token=null;view={status:"idle"};$("notice").textContent="Sesión cerrada. Si falló la salida, la reserva caducará en el servidor.";render()};
+$("signOut").onclick=async()=>{if(busy||!token)return;const left=await perform({action:"leave"});if(!left)return;clearTimeout(timer);token=null;view={status:"idle"};$("notice").textContent="Sesión cerrada.";render()};
 $("join").onclick=()=>perform({action:"join",size:Number($("size").value),difficulty:$("difficulty").value});
 $("accept").onclick=()=>perform({action:"respond",id:view.reservation.id,accept:true});
 $("decline").onclick=()=>perform({action:"respond",id:view.reservation.id,accept:false});
