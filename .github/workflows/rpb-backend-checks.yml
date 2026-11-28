@@ -5,6 +5,7 @@ on:
       - 'dev/alpha035/backend/**'
       - 'dev/alpha035/matchmaking-lab*'
       - 'dev/alpha035/matchmaking-live-smoke.py'
+      - 'dev/alpha035/matchmaking-team-live-smoke.py'
       - 'levels.js'
       - 'team33.js'
       - 'game.js'
@@ -17,7 +18,7 @@ permissions:
 jobs:
   emulator:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: dev/alpha035/backend
@@ -50,4 +51,4 @@ jobs:
           python -m http.server 8000 --bind 127.0.0.1 --directory ../../.. >/tmp/rpb-live-http.log 2>&1 &
           trap 'kill $! 2>/dev/null || true' EXIT
           for i in $(seq 1 20); do curl --fail --silent http://127.0.0.1:8000/dev/alpha035/matchmaking-lab.html >/dev/null && break; sleep 1; done
-          npx --yes firebase-tools@14.12.0 emulators:exec --project demo-rpb-alpha035 --config firebase.emulator.json --only auth,database,functions "node emulator.test.cjs && node arena-fixtures.cjs && python ../matchmaking-live-smoke.py"
+          npx --yes firebase-tools@14.12.0 emulators:exec --project demo-rpb-alpha035 --config firebase.emulator.json --only auth,database,functions "node emulator.test.cjs && node arena-fixtures.cjs && python ../matchmaking-live-smoke.py && python ../matchmaking-team-live-smoke.py"
