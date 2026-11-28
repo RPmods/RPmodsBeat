@@ -39,3 +39,56 @@ exports.drawBanner=onCall({region:"us-central1",maxInstances:5},async request=>{
   return {receipt,wallet:record.wallet,pity:record.pity,shards:record.shards||0};
  }catch(e){if(e instanceof HttpsError)throw e;console.error("drawBanner failed",e?.code||"unknown");throw new HttpsError("internal","No se pudo completar la invocación.")}
 });
+
+// Emulator-only queue transport. No legacy profile access and no Ranked settlement.
+const Match=require("./matchmaking.cjs");
+const {randomUUID}=require("node:crypto");
+exports.matchmakingDemo=onCall({region:"us-central1",maxInstances:5},async request=>{
+ if(!demo)throw new HttpsError("failed-precondition","Solo disponible en el emulador.");
+ if(!request.auth)throw new HttpsError("unauthenticated","Inicia sesión primero.");
+ const identity=await getAuth().getUser(request.auth.uid),uid=identity.uid;
+ if(identity.disabled||!identity.emailVerified)throw new HttpsError("failed-precondition","Verifica tu correo primero.");
+ const q=request.data||{},action=q.action;
+ if(!["join","status","respond","leave"].includes(action))throw new HttpsError("invalid-argument","Acción inválida.");
+ if(action==="join"&&(!Number.isInteger(q.size)||q.size<1||q.size>5||!["any","easy","normal","hard"].includes(q.difficulty)))throw new HttpsError("invalid-argument","Formato inválido.");
+ if(action==="respond"&&(typeof q.id!=="string"||!/^[a-f0-9-]{36}$/.test(q.id)||typeof q.accept!=="boolean"))throw new HttpsError("invalid-argument","Respuesta inválida.");
+ const now=Date.now(),id=randomUUID(),ref=getDatabase().ref("rpbSecure/matchmakingDemo");
+ const mine=(state)=>Object.values(state.reservations||{}).filter(r=>["pending","ready"].includes(r.status)&&[...r.players.cherry,...r.players.nova].includes(uid))[0];
+ try{
+  await ref.get();
+  const tx=await ref.transaction(current=>{
+   let state=Match.expireReservations(current||{},now);
+   const active=mine(state);
+   const groups={...(state.groups||{})};
+   // Do not expire tickets while their participants are reserved.
+   const held=new Set(Object.values(state.reservations||{}).filter(r=>["pending","ready"].includes(r.status)).flatMap(r=>[...r.cherry,...r.nova]));
+   for(const [key,g] of Object.entries(groups))if(!held.has(key)&&g.lastSeen+120000<=now)delete groups[key];
+   state={...state,groups};
+   if(action==="respond"){
+    if(!active||active.id!==q.id||active.status!=="pending")return state;
+    return Match.respondReservation(state,q.id,uid,q.accept,now).state;
+   }
+   if(action==="leave"){
+    if(active?.status==="ready")return state;
+    if(active)return Match.respondReservation(state,active.id,uid,false,now).state;
+    delete groups[uid];return state;
+   }
+   if(active)return state;
+   const old=groups[uid];
+   if(action==="join"){
+    const same=old?.size===q.size&&old.difficulty===q.difficulty;
+    groups[uid]={id:uid,size:q.size,difficulty:q.difficulty,mode:"casual",createdAt:same?old.createdAt:now,lastSeen:now,players:[{uid,mmr:1000,simulated:false}]};
+   }else if(old)groups[uid]={...old,lastSeen:now};
+   if(!groups[uid])return state;
+   return Match.reserveMatch(state,uid,id,now).state;
+  });
+  const state=tx.snapshot.val()||{},active=mine(state);
+  if(action==="respond"&&!active){
+   const previous=state.reservations?.[q.id];
+   if(!previous||![...previous.players.cherry,...previous.players.nova].includes(uid))throw new HttpsError("permission-denied","Reserva ajena o inexistente.");
+   return {status:previous.status,reservation:null};
+  }
+  if(action==="respond"&&active&&active.id!==q.id)throw new HttpsError("permission-denied","Reserva ajena.");
+  return {status:active?.status||(state.groups?.[uid]?"queued":"idle"),reservation:active?{id:active.id,size:active.size,difficulty:active.difficulty,expiresAt:active.expiresAt,accepted:(active.accepted||[]).length,required:active.size*2,acceptedByMe:(active.accepted||[]).includes(uid)}:null};
+ }catch(e){if(e instanceof HttpsError)throw e;console.error("demo matchmaking failed",e?.message);throw new HttpsError("internal","No se pudo procesar la búsqueda.");}
+});
