@@ -90,14 +90,13 @@ with sync_playwright() as p:
         chosen=page.evaluate("""() => {
           const chart=CHERRY_LEVELS.find(l=>l.id==='aiscream').chart;
           const route=CBTeam33.assignedRoute(chart.charts.normal,5,2,chart.teamSections?.normal||[],'offer');
-          const i=route.findIndex(n=>!n.hold&&n.t>3&&n.t<240);
+          const i=route.findIndex((n,i)=>!n.hold&&n.t>3&&n.t<240&&!route.some((m,j)=>j!==i&&m.d===n.d&&Math.abs(m.t-n.t)<.25));
           return {note:i,direction:route[i].d,time:route[i].t};
         }""")
         button=page.locator('#inputPad [data-dir="'+chosen["direction"]+'"]')
         button.scroll_into_view_if_needed()
         if width>=1000: page.locator("#leave").focus()
         armed.update(chosen)
-        page.wait_for_timeout(1800)
         # Wait for the intercepted status to supply a target, then press near it.
         deadline=time.monotonic()+5
         while "target" not in armed and time.monotonic()<deadline: page.wait_for_timeout(20)
