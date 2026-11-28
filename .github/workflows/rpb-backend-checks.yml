@@ -7,13 +7,17 @@ on:
       - 'dev/alpha035/matchmaking-live-smoke.py'
       - 'levels.js'
       - 'team33.js'
+      - 'game.js'
+      - 'index.html'
+      - 'dev/alpha035/dev-guard.js'
+      - 'dev/alpha035/mobile-shell.css'
       - '.github/workflows/rpb-backend-checks.yml'
 permissions:
   contents: read
 jobs:
   emulator:
     runs-on: ubuntu-24.04
-    timeout-minutes: 22
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: dev/alpha035/backend
