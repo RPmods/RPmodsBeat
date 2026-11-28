@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
-const {planMatch,reserveMatch,respondReservation,expireReservations}=createRequire(import.meta.url)("./matchmaking.cjs");
+const {planMatch,reserveMatch,respondReservation,expireReservations,openRoom,respondRoom,expireRooms}=createRequire(import.meta.url)("./matchmaking.cjs");
 const now=100000;
 const group=(id,size,ratings,extra={})=>({id,size,mode:"ranked",createdAt:now-1000,difficulty:"any",players:ratings.map((mmr,i)=>({uid:id+"_"+i,mmr,simulated:false})),...extra});
 for(let size=1;size<=5;size++){
@@ -51,3 +51,33 @@ assert.equal(declined.state.groups.p,undefined);
 assert.ok(declined.state.groups.q);
 assert.ok(reserveMatch(declined.state,"q","newOffer",now+1).reservation);
 console.log("PASS reservation locks, idempotency, authorization, expiry, decline and unanimous acceptance 1v1–5v5");
+
+for(let size=1;size<=5;size++){
+ const groups=Array.from({length:2*size},(_,i)=>group("roomg"+i,size,[1000]));
+ let {state,reservation}=reserveMatch(stateFor(groups),"roomg0","roomA",now);
+ assert.throws(()=>openRoom(state,"roomA",now),/not ready/);
+ const uids=[...reservation.players.cherry,...reservation.players.nova];
+ for(const uid of uids)state=respondReservation(state,"roomA",uid,true,now+1).state;
+ state=openRoom(state,"roomA",now+2);
+ assert.equal(openRoom(state,"roomA",now+3),state);
+ assert.deepEqual(state.rooms.roomA.players,reservation.players);
+ assert.throws(()=>respondRoom(state,"roomA","outsider","loaded",now+3),/participant/);
+ const waiting=expireRooms(state,now+60002);
+ assert.equal(waiting.rooms.roomA.status,"closed");
+ assert.equal(waiting.reservations.roomA.status,"closed");
+ assert.equal(Object.keys(waiting.groups).length,0);
+ for(const uid of uids){
+  state=respondRoom(state,"roomA",uid,"loaded",now+10);
+  assert.equal(respondRoom(state,"roomA",uid,"loaded",now+11),state);
+ }
+ assert.equal(state.rooms.roomA.status,"scheduled");
+ assert.equal(state.rooms.roomA.startAt,now+5010);
+ assert.equal(reserveMatch(state,"roomg0","otherRoom",now+60000).reservation,null);
+ const timed=expireRooms(state,now+900010);
+ assert.equal(timed.rooms.roomA.status,"closed");
+ const left=respondRoom(state,"roomA",uids[0],"leave",now+20);
+ assert.equal(left.rooms.roomA.reason,"participant-left");
+ assert.equal(left.reservations.roomA.status,"closed");
+ assert.equal(Object.keys(left.groups).length,0);
+}
+console.log("PASS room handoff, immutable rosters, load barrier, common start, expiry and release 1v1–5v5");
