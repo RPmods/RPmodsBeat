@@ -28,11 +28,12 @@ function preparePreview(room){
  if(key){audio.preload="metadata";audio.src=audioPaths[room.config.song];$("audioStatus").textContent="Preparando audio de prueba…";}
 }
 let routeKey=null,personalRoute=[],routeCursor=-1;
+const inputHeld=new Map(),inputSent=new Set();
 const arrows={left:"←",up:"↑",down:"↓",right:"→"};
 function prepareRoute(room){
  const cfg=room?.config,key=cfg&&localConfig(cfg)?[room.id,cfg.hash,cfg.difficulty,room.size,room.slot].join("|"):null;
  if(key===routeKey)return;
- routeKey=key;personalRoute=[];routeCursor=-1;$("routeNotes").replaceChildren();$("routePreview").hidden=true;
+ routeKey=key;personalRoute=[];routeCursor=-1;inputHeld.clear();inputSent.clear();$("inputFeedback").textContent="";for(const b of $("inputPad").querySelectorAll("button"))b.dataset.held="false";$("routeNotes").replaceChildren();$("routePreview").hidden=true;
  if(!key)return;
  const chart=window.CHERRY_LEVELS.find(l=>l.id===cfg.song).chart;
  try{personalRoute=CBTeam33.assignedRoute(chart.charts[cfg.difficulty],room.size,room.slot,chart.teamSections?.[cfg.difficulty]||[],room.id);}
@@ -53,6 +54,47 @@ function renderRoute(room){
  }
  const next=personalRoute[i];$("routePhase").textContent=!next?"Ruta completada":next.t-t>1.25?"Descanso · próxima nota en "+Math.max(0,next.t-t).toFixed(1)+" s":(next.teamWidth||1)>1?"Sección compartida · "+next.teamWidth+" jugadores":"Tu turno";
 }
+function playing(room){return !!(routeKey&&room?.status==="scheduled"&&now()>=room.startAt&&now()<room.startAt+room.config.duration*1000)}
+function renderInput(room){
+ $("inputPad").hidden=!playing(room);
+ const own=room?.performance,teams=room?.teamPerformance;
+ $("demoScores").textContent=own?"Puntos de prueba: "+own.points+" · Aciertos: "+own.hits+"/"+own.notes+(teams?" · Cherry: "+teams.cherry.reduce((n,p)=>n+p.points,0)+" · Nova: "+teams.nova.reduce((n,p)=>n+p.points,0):""):"";
+}
+async function sendInput(record,edge){
+ if(!token||record.key!==routeKey||record.id!==view.room?.id)return false;
+ try{
+  const p=await post(callURL,{data:{action:"input",id:record.id,note:record.note,direction:record.dir,edge}},token);
+  if(record.key!==routeKey)return false;
+  const receipt=p.result?.receipt;if(!receipt)throw Error("Sin confirmación del servidor");
+  $("inputFeedback").textContent=receipt.grade?({perfect:"Perfect",great:"Great",good:"Good",miss:"Miss"}[receipt.grade]||"Confirmado"):"Mantén pulsado";
+  return true;
+ }catch(e){if(record.key===routeKey)$("inputFeedback").textContent="Entrada no confirmada: "+e.message;return false;}
+}
+function pressInput(dir){
+ const room=view.room;if(!playing(room)||inputHeld.has(dir))return;
+ const t=(now()-room.startAt)/1000;
+ let index=-1,delta=.201;
+ for(let i=0;i<personalRoute.length;i++){const n=personalRoute[i],d=Math.abs(n.t-t);if(n.d===dir&&!inputSent.has(i)&&d<delta){index=i;delta=d;}}
+ if(index<0){$("inputFeedback").textContent="Fuera de tiempo";return;}
+ const record={id:room.id,key:routeKey,note:index,dir,hold:!!personalRoute[index].hold};
+ inputSent.add(index);inputHeld.set(dir,record);
+ $("inputPad").querySelector('[data-dir="'+dir+'"]').dataset.held="true";
+ record.pending=sendInput(record,"press").then(ok=>{if(!ok&&record.key===routeKey)inputSent.delete(index);return ok});
+}
+function releaseInput(dir){
+ const record=inputHeld.get(dir);if(!record)return;
+ inputHeld.delete(dir);$("inputPad").querySelector('[data-dir="'+dir+'"]').dataset.held="false";
+ if(record.hold)record.pending.then(ok=>{if(ok)sendInput(record,"release")});
+}
+const keyDirs={ArrowLeft:"left",ArrowUp:"up",ArrowDown:"down",ArrowRight:"right"};
+document.addEventListener("keydown",e=>{const dir=keyDirs[e.key];if(!dir||$("inputPad").hidden||e.target.closest("input,select,textarea,button,[contenteditable=true]"))return;e.preventDefault();if(!e.repeat)pressInput(dir);});
+document.addEventListener("keyup",e=>{const dir=keyDirs[e.key];if(dir&&inputHeld.has(dir)){e.preventDefault();releaseInput(dir);}});
+for(const b of $("inputPad").querySelectorAll("button")){
+ const dir=b.dataset.dir;
+ b.addEventListener("pointerdown",e=>{if(e.button!==0)return;e.preventDefault();b.setPointerCapture(e.pointerId);pressInput(dir)});
+ for(const event of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(event,()=>releaseInput(dir));
+}
+window.addEventListener("blur",()=>{for(const dir of [...inputHeld.keys()])releaseInput(dir)});
 function render(){
  const signed=!!token,s=view.status,offer=view.reservation,room=view.room,active=signed&&["queued","pending","ready"].includes(s);
  $("login").hidden=signed;$("account").hidden=!signed;
@@ -75,7 +117,7 @@ function render(){
 }
 function tick(){
  const room=view.room,offer=view.reservation,deadline=room?.startAt||room?.expiresAt||(view.status==="pending"?offer?.expiresAt:0);
- $("clock").hidden=!deadline;renderRoute(room);
+ $("clock").hidden=!deadline;renderRoute(room);renderInput(room);
  $("preview").hidden=!audioRoom;
  $("preview").disabled=busy||!audioRoom||audio.readyState<1||now()<(room?.startAt||Infinity)||now()>=((room?.startAt||0)+(room?.config?.duration||0)*1000);
  if(audioRoom&&!audio.paused&&room?.startAt&&now()>=room.startAt+(room.config.duration*1000)){audio.pause();$("audioStatus").textContent="Prueba de audio finalizada.";}
