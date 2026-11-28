@@ -136,3 +136,19 @@ for(let size=1;size<=5;size++){
  }
 }
 console.log("PASS demo input: server clock, note ownership, holds, duplicate and tampered points");
+
+for(let size=1;size<=5;size++){
+ const config=configFor("result-test-"+size,"normal",size),uid="a0";
+ let room={id:"result-test-"+size,config,size,status:"scheduled",startAt:1000000,players:{cherry:Array.from({length:size},(_,i)=>"a"+i),nova:Array.from({length:size},(_,i)=>"b"+i)}};
+ const end=Math.ceil(room.startAt+config.duration*1000);
+ assert.equal(Gameplay.finalResult(room,end-1),null);
+ assert.equal(Gameplay.finalResult(room,end).winner,"draw");
+ const route=Gameplay.routeFor(room,uid),i=route.findIndex(n=>!n.hold),n=route[i],q={note:i,direction:n.d,edge:"press"};
+ room=Gameplay.submitInput(room,uid,q,room.startAt+Math.round(n.t*1000));
+ const result=Gameplay.finalResult(room,end);
+ assert.equal(result.winner,"cherry");assert.equal(result.teams.cherry.players[0].misses,route.length-1);
+ assert.equal(result.teams.nova.points,0);assert.deepEqual(Gameplay.finalResult(room,end+1000),result);
+ assert.throws(()=>Gameplay.submitInput(room,uid,q,end),/Not playing/);
+ assert.equal(Gameplay.finalResult({...room,status:"closed"},end),null);
+}
+console.log("PASS demo final results: all five sizes, draw, winner, misses, immutable score and no early result");
