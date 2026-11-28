@@ -46,6 +46,11 @@ function totals(p,members,weights,limit=Infinity){
   return {base:basePoints,bonus:bonusPoints,total:basePoints+bonusPoints};
  });
 }
-const api={revision,baseMax,bonusMax,plan,totals};
+function splitRoutes(base,n){let routes=Array.from({length:n},()=>[]),groups=[],chunk=[],last=-99;for(let note of base){if(chunk.length&&(note.t-last>1.25||note.t-chunk[0].t>=5.2||chunk.length>=13)){groups.push(chunk);chunk=[]}chunk.push(note);last=note.t}if(chunk.length)groups.push(chunk);for(let [g,group] of groups.entries()){let width=Math.min(n,g%3===0?1:g%3===1?2:3,Math.ceil(group.length/3)),order=Array.from({length:n},(_,i)=>i).sort((a,b)=>routes[a].length-routes[b].length||((a-g%n+n)%n)-((b-g%n+n)%n)).slice(0,width);for(let [i,note] of group.entries()){let lane=order[Math.floor(i/3)%width];routes[lane].push(note)}}return routes}
+function assignedRoute(base,size,slot,sections=[],seed='default'){
+ if(!Array.isArray(base)||!Number.isInteger(size)||size<1||size>5||!Number.isInteger(slot)||slot<0||slot>=size)throw Error('Invalid route assignment');
+ return size===1?base:size===2?splitRoutes(base,size)[slot]:plan(base,size,sections,seed).routes[slot];
+}
+const api={revision,baseMax,bonusMax,plan,totals,splitRoutes,assignedRoute};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.CBTeam33=api;
 })(typeof window==='object'?window:globalThis);
