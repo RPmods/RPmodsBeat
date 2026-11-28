@@ -36,24 +36,32 @@ with sync_playwright() as p:
         page.evaluate("document.getElementById('music').currentTime=15.5")
         page.wait_for_function("document.querySelector('#notesLayer.rpb-pixi-active canvas') && document.querySelector('#notesLayer > .note')",timeout=15000)
         expect(page.locator("#notesLayer canvas")).to_be_visible()
-        # Actual game character meshes must render nontransparent pixels, not just initialize.
+        # Test the displayed character's own canvas, not the shared intermediate
+        # WebGL surface (its contents can change between character draws).
+        def painted(renderer):
+            return page.wait_for_function("""renderer => Array.from(document.querySelectorAll('#game .motion-ready .motion-canvas')).some(c=>{
+                if(c.dataset.motionRenderer!==renderer||!c.getClientRects().length)return false;
+                const probe=document.createElement('canvas');probe.width=probe.height=64;
+                const ctx=probe.getContext('2d');ctx.drawImage(c,0,0,64,64);
+                const pixels=ctx.getImageData(0,0,64,64).data;
+                let count=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>32)count++;
+                return count>30;
+            })""",arg=renderer,timeout=30000)
         page.wait_for_function("CherryMotion.pixiStatus().state==='ready' && CherryMotion.pixiStatus().draws>0",timeout=20000)
-        page.wait_for_function("""() => {
-            const c=CherryMotion.pixiCanvas(); if(!c) return false;
-            const probe=document.createElement('canvas');probe.width=probe.height=64;
-            const ctx=probe.getContext('2d');ctx.drawImage(c,0,0,64,64);
-            const pixels=ctx.getImageData(0,0,64,64).data;
-            let count=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>32)count++;
-            return count>30;
-        }""",timeout=15000)
-        # Keep the original mesh renderer available after loss of the experimental context.
+        try:
+            painted("pixi")
+        except Exception:
+            print("PIXIMESH DIAGNOSTIC",page.evaluate("""() => ({
+                status:CherryMotion.pixiStatus(),time:document.getElementById('music').currentTime,
+                canvases:Array.from(document.querySelectorAll('#game .motion-canvas')).map(c=>({
+                    renderer:c.dataset.motionRenderer,width:c.width,height:c.height,visible:!!c.getClientRects().length
+                }))
+            })"""),flush=True)
+            raise
+        # Keep the original mesh renderer available after simulated loss.
         page.evaluate("CherryMotion.pixiCanvas().dispatchEvent(new Event('webglcontextlost',{cancelable:true}))")
         page.wait_for_function("CherryMotion.pixiStatus().state==='fallback' && CherryMotion.backend()!=='PixiJS mesh'")
-        page.wait_for_function("""() => Array.from(document.querySelectorAll('#game .motion-ready .motion-canvas')).some(c=>{
-            const p=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
-            for(let i=3;i<p.length;i+=4)if(p[i]>32)return true;
-            return false;
-        })""",timeout=15000)
+        painted("legacy")
         print("PASS character mesh and fallback",device,flush=True)
         # Exercise the recovery handler deterministically; real driver loss still requires device tests.
         page.locator("#notesLayer canvas").evaluate("(e)=>e.dispatchEvent(new Event('webglcontextlost',{cancelable:true}))")
