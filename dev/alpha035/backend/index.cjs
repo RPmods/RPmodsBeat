@@ -62,6 +62,10 @@ exports.matchmakingDemo=onCall({region:"us-central1",maxInstances:5},async reque
   const tx=await ref.transaction(current=>{
    let state=Match.expireRooms(Match.expireReservations(current||{},now),now);
    const active=mine(state);
+   if(active?.status==="ready"&&state.rooms?.[active.id]){
+    const oldRoom=state.rooms[active.id],updated=Gameplay.expireHolds(oldRoom,now);
+    if(updated!==oldRoom)state={...state,rooms:{...state.rooms,[active.id]:updated}};
+   }
    const groups={...(state.groups||{})};
    // Do not expire tickets while their participants are reserved.
    const held=new Set(Object.values(state.reservations||{}).filter(r=>["pending","ready"].includes(r.status)).flatMap(r=>[...r.cherry,...r.nova]));
@@ -112,7 +116,7 @@ exports.matchmakingDemo=onCall({region:"us-central1",maxInstances:5},async reque
   if(action==="input"&&(!room||room.id!==q.id))throw new HttpsError("permission-denied","Sala ajena o cerrada.");
   const receipt=action==="input"?room.inputs?.[uid]?.[String(q.note)]||null:null;
   if(action==="input"&&(!receipt||Gameplay.routeFor(room,uid)[q.note]?.d!==q.direction||(q.edge==="release"&&(!receipt.releasedAt))))throw new HttpsError("failed-precondition","Entrada fuera de la ruta o ventana de tiempo.");
-  const response={serverNow:now,receipt,room:room?{id:room.id,config:room.config,status:room.status,size:room.size,difficulty:room.difficulty,team:room.players.cherry.includes(uid)?"cherry":"nova",slot:(room.players.cherry.includes(uid)?room.players.cherry:room.players.nova).indexOf(uid),loaded:(room.loaded||[]).length,loadedByMe:(room.loaded||[]).includes(uid),required:room.size*2,startAt:room.startAt||null,expiresAt:room.expiresAt,ownReceipts:Object.keys(room.inputs?.[uid]||{}).map(Number).filter(Number.isSafeInteger),result:Gameplay.finalResult(room,now),performance:Gameplay.summary(room,uid),teamPerformance:{cherry:room.players.cherry.map(p=>Gameplay.summary(room,p)),nova:room.players.nova.map(p=>Gameplay.summary(room,p))}}:null,status:active?.status||(state.groups?.[uid]?"queued":"idle"),reservation:active?{id:active.id,size:active.size,difficulty:active.difficulty,expiresAt:active.expiresAt,accepted:(active.accepted||[]).length,required:active.size*2,acceptedByMe:(active.accepted||[]).includes(uid)}:null};
+  const response={serverNow:now,receipt,room:room?{id:room.id,config:room.config,status:room.status,size:room.size,difficulty:room.difficulty,team:room.players.cherry.includes(uid)?"cherry":"nova",slot:(room.players.cherry.includes(uid)?room.players.cherry:room.players.nova).indexOf(uid),loaded:(room.loaded||[]).length,loadedByMe:(room.loaded||[]).includes(uid),required:room.size*2,startAt:room.startAt||null,expiresAt:room.expiresAt,ownReceipts:Object.keys(room.inputs?.[uid]||{}).map(Number).filter(Number.isSafeInteger),pendingHolds:Gameplay.pendingHolds(room,uid),result:Gameplay.finalResult(room,now),performance:Gameplay.summary(room,uid),teamPerformance:{cherry:room.players.cherry.map(p=>Gameplay.summary(room,p)),nova:room.players.nova.map(p=>Gameplay.summary(room,p))}}:null,status:active?.status||(state.groups?.[uid]?"queued":"idle"),reservation:active?{id:active.id,size:active.size,difficulty:active.difficulty,expiresAt:active.expiresAt,accepted:(active.accepted||[]).length,required:active.size*2,acceptedByMe:(active.accepted||[]).includes(uid)}:null};
   return {...response,serverSentAt:Date.now()};
  }catch(e){if(e instanceof HttpsError)throw e;console.error("demo matchmaking failed",e?.message);throw new HttpsError("internal","No se pudo procesar la búsqueda.");}
 });
