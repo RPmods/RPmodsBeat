@@ -68,8 +68,14 @@ with sync_playwright() as p:
         assert page.evaluate("document.getElementById('previewAudio').paused && !document.getElementById('previewAudio').hasAttribute('src')")
     # Second real match: use the original full gameplay on both devices.
     requests=[[],[]]
+    inputs=[[],[]]
     for index,page in enumerate(pages):
         page.on("request",lambda req,i=index:requests[i].append(req.url) if req.url.endswith(".mp4") else None)
+        def log_input(req,i=index):
+            if "matchmakingDemo" in req.url and req.method=="POST":
+                data=(req.post_data_json or {}).get("data",{})
+                if data.get("action")=="input":inputs[i].append({k:data[k] for k in ("note","direction","edge")})
+        page.on("request",log_input)
         page.locator("#difficulty").select_option("easy")
         page.locator("#join").click()
     for page in pages:
@@ -115,10 +121,11 @@ with sync_playwright() as p:
                 const title=document.getElementById('intro').querySelector('h1').textContent;
                 const chart=CHERRY_LEVELS.find(l=>l.chart.title===title).chart;
                 const t=a.currentTime;
-                return chart.charts.easy.find(n=>!n.hold&&n.t>t+1&&n.t<t+25);
+                return chart.charts.easy.find((n,i,all)=>!n.hold&&n.t>t+1&&n.t<t+35&&(i===0||all[i-1].t+(all[i-1].hold||0)<n.t-.35));
             }""")
             assert note,"No upcoming tap note"
             target=note["t"]
+            frame.locator("#game").focus()
             frame.locator("#music").evaluate("""(a,t)=>new Promise(resolve=>{
                 const check=()=>a.currentTime>=t-.045?resolve():setTimeout(check,8);check();
             })""",target)
@@ -133,6 +140,7 @@ with sync_playwright() as p:
                 expect(frame.locator("#pAcc")).to_have_text(__import__("re").compile(r"Confirmados: [1-9][0-9]*/"),timeout=3500)
                 break
             except AssertionError:
+                print("INPUT DIAGNOSTIC",index,attempt,note,inputs[index][-3:],frame.locator("#rpbDemoReceipt").inner_text(),frame.locator("#game").evaluate("e=>({focus:document.activeElement?.id,clock:document.getElementById(\'music\').currentTime})"),flush=True)
                 if attempt==3:raise
         print("PASS original gameplay confirmed input",index,flush=True)
     # A full song, not a client-side seek: both sessions see the same authoritative result.
