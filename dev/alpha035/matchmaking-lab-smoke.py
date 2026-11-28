@@ -7,7 +7,7 @@ with sync_playwright() as p:
     browser=p.chromium.launch()
     for width,height in [(360,640),(393,873),(873,393),(1366,768),(1920,1080)]:
         page=browser.new_page(viewport={"width":width,"height":height},has_touch=width<1000)
-        errors=[];calls=[];fail_leave=[False];state={"status":"idle"};config={"song":"aiscream","title":"AI♡SCREAM！","duration":261.991,"hash":"4b09400d","revision":"team-sync-v2","difficulty":"normal","size":5}
+        errors=[];calls=[];fail_leave=[False];finish=[False];state={"status":"idle"};config={"song":"aiscream","title":"AI♡SCREAM！","duration":261.991,"hash":"4b09400d","revision":"team-sync-v2","difficulty":"normal","size":5}
         page.on("pageerror",lambda error:errors.append(str(error)))
         def route(r):
             url=r.request.url
@@ -32,6 +32,9 @@ with sync_playwright() as p:
             elif action=="loaded":
                 assert all(q[k]==config[k] for k in ["song","hash","revision"])
                 state["room"].update(status="scheduled",loaded=10,loadedByMe=True,startAt=t+5000)
+            elif action=="status" and finish[0] and state.get("room"):
+                player={"points":1200,"hits":10,"notes":100,"judged":10,"misses":90}
+                state["room"].update(startAt=t-263000,result={"winner":"nova","teams":{"cherry":{"points":0,"players":[player]*5},"nova":{"points":6000,"players":[player]*5}},"experimental":True})
             elif action=="leave":
                 if fail_leave[0]:
                     fail_leave[0]=False
@@ -76,8 +79,15 @@ with sync_playwright() as p:
             assert bounds and bounds["height"]>=44 and bounds["width"]>=44,(width,height,bounds)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
 
+        finish[0]=True
+        expect(page.locator("#matchResult")).to_be_visible(timeout=10000)
+        expect(page.locator("#resultWinner")).to_have_text("Victoria")
+        expect(page.locator("#resultPersonal")).to_contain_text("Fallos: 90")
+        expect(page.locator("#inputPad")).to_be_hidden()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
         page.locator("#leave").click()
         expect(page.locator("#status")).to_have_text("Listo para buscar")
+        expect(page.locator("#matchResult")).to_be_hidden()
         expect(page.locator("#inputPad")).to_be_hidden()
         fail_leave[0]=True
         page.locator("#signOut").click()
