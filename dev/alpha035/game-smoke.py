@@ -12,11 +12,13 @@ with sync_playwright() as p:
         ctx=browser.new_context(viewport={"width":width,"height":height},is_mobile=device=="mobile",has_touch=device=="mobile")
         page=ctx.new_page()
         page.set_default_timeout(15000)
-        errors=[]; external=[]
+        errors=[]; external=[]; media_requests=[]
         page.on("pageerror",lambda e: errors.append(str(e)))
         def route_request(route):
             url=route.request.url
-            if url.startswith(BASE+"/"): route.continue_()
+            if url.startswith(BASE+"/"):
+                if url.endswith(".mp4"): media_requests.append(url)
+                route.continue_()
             else:
                 external.append(url)
                 route.abort()
@@ -132,6 +134,9 @@ with sync_playwright() as p:
             page.locator("#deviceProfile").select_option(device)
             page.locator("#videoEnabled").uncheck()
             expect(page.locator("#videoQuality")).to_be_disabled()
+            page.locator("#videoEnabled").check()
+            playback_quality="lite" if device=="mobile" else "hd"
+            page.locator("#videoQuality").select_option(playback_quality)
             page.locator("#saveSettings").click()
             print("PASS video preference persistence",device,flush=True)
             click_page("play")
@@ -141,6 +146,15 @@ with sync_playwright() as p:
             assert not page.locator("#songLoadStatus").inner_text().startswith("No se pudo cargar"),page.locator("#songLoadStatus").inner_text()
             expect(page.locator("#game")).to_be_visible()
             page.wait_for_function("document.getElementById(\'music\').currentTime > 0.5",timeout=15000)
+            page.wait_for_function("document.getElementById('bg').readyState>=2 && !document.getElementById('bg').paused",timeout=20000)
+            expected_video="/background-lite.mp4" if device=="mobile" else "/background.mp4"
+            assert any(u.endswith(expected_video) for u in media_requests),media_requests
+            page.wait_for_function("Math.abs(document.getElementById('bg').currentTime-document.getElementById('music').currentTime)<0.5",timeout=12000)
+            if device=="mobile":
+                for button in ["#pauseBtn","#fullBtn"]:
+                    size=page.locator(button).bounding_box()
+                    assert size and size["width"]>=44 and size["height"]>=44,(button,size)
+            print("PASS real video playback and audio sync",device,playback_quality,flush=True)
             page.locator("#pauseBtn").click()
             expect(page.locator("#pauseOverlay")).to_be_visible()
             if device=="mobile":
