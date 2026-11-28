@@ -170,6 +170,13 @@ for(let size=1;size<=5;size++){
  assert.equal(result.teams.nova.points,0);assert.deepEqual(Gameplay.finalResult(room,end+1000),result);
  assert.throws(()=>Gameplay.submitInput(room,uid,q,end),/Not playing/);
  assert.equal(Gameplay.finalResult({...room,status:"closed"},end),null);
+ const sealed=Gameplay.sealResult(room,end);
+ assert.deepEqual(sealed.final,result);
+ assert.equal(Gameplay.sealResult(sealed,end+100),sealed);
+ assert.equal(Gameplay.sealResult(room,end-1),room);
+ assert.throws(()=>Gameplay.submitInput(sealed,uid,q,room.startAt+Math.round(n.t*1000)),/Not playing/);
+ assert.deepEqual(Gameplay.finalResult({...sealed,status:"closed"},end+1),result);
+
 }
 console.log("PASS demo final results: all five sizes, draw, winner, misses, immutable score and no early result");
 
