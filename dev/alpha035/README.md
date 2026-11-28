@@ -1,4 +1,4 @@
-# RPmods Beat — Alpha 0.35 Dev 7
+# RPmods Beat — Alpha 0.35 Dev 8
 **Estado:** desarrollo experimental; no es una versión candidata a publicar en Pages.
 **Base estable:** f784ee3f36b896abea3bdf72ea6631e76f98f98c.
 **Temporada 0 — Los Inicios:** indefinida, acceso gratuito, 50 niveles iniciales propuestos.
@@ -56,6 +56,12 @@ New backend/matchmaking.cjs plans two full real teams, 1v1–5v5, keeps premades
 - Existing WebGL/Canvas2D fallback during loading, errors and context loss. Notes and character paths share one pinned library download.
 - Extended Chromium smoke for actual character mesh pixels and fallback in PC/mobile. CI on Dev 7 must be checked; no full-song, real GPU, visual parity or FPS claim.
 - Dev 6 emulator and general CI passed (46178332795 and 46178332776). The secure backend is still isolated; no deployment or migration.
+
+## Dev 8: QA and independent device preferences
+- Dev 7 head fdf3c47 passed Firebase emulator run 46179451298 and general run 46179451321. Logs confirm seven lab sizes, real menus at 360x640, 393x873, 1366x768, 1920x1080, actual character and note PixiJS rendering and simulated WebGL context loss in PC/mobile Chromium. Mesh geometry 990 poses / 1,902,780 coordinates and route lookup 7,253 queries unchanged. Software WebGL, not a physical-device FPS or pixel parity measurement.
+- PC and mobile now remember their own Lite/HD preferences, migrating the existing single saved preference for the current device. Switching the selector in settings preserves the draft for each device. Existing device-specific gameplay options remain unchanged.
+- Portrait mobile pause/fullscreen controls have 44px touch targets; result buttons use minimum 46px height. PC keyboard focus is visible. Updated experimental version labels.
+- Extended real-game smoke covers phone rotation, independent quality preferences, real Lite/HD playback, audio/video sync sample, touch targets, pause/resume and results (seek to end, not a full song). Dev 8 checks must pass before claiming these new checks succeeded. No change to scores, charts, assets, Firebase deployment or main.
 
 ## Pendiente, obligatorio antes de producción
 1. Capturar referencia visual y métricas reales de Alpha 0.34.3 (mismo mapa, misma máquina, 1v1–5v5); ejecutar pruebas en navegadores móviles y PC.
