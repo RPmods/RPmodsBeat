@@ -14,10 +14,12 @@ for(const c of Object.keys(window.CBRigData))for(const action of old.actions)for
  assert.equal(n.length,b.length);for(let i=0;i<b.length;i++)assert.equal(n[i],b[i],c+" "+action+" "+i);poses++;coords+=b.length;
 }
 console.log("PASS mesh equality",poses,"poses",coords,"coordinates");
-for(const [hostname,search,expected] of [["rpmods.github.io","?rpb-emulator=1",false],["localhost","",false],["localhost","?rpb-emulator=1",true],["127.0.0.1","?rpb-emulator=1",true],["example.org","",false],["[::1]","?rpb-emulator=1",false]]){
- const w={CB_FIREBASE:{projectId:"production"}};vm.runInNewContext(read("dev/alpha035/dev-guard.js"),{window:w,location:{hostname,search},URLSearchParams});assert.equal(!!w.CB_FIREBASE.useEmulators,expected);assert.notEqual(w.CB_FIREBASE.projectId,"production");assert.equal(w.RPB_DEV_MODE,true)
+for(const [hostname,protocol,search,expected] of [["rpmods.github.io","https:","?rpb-emulator=1",false],["localhost","http:","",false],["localhost","http:","?rpb-emulator=1",true],["127.0.0.1","http:","?rpb-emulator=1",true],["example.org","http:","",false],["[::1]","http:","?rpb-emulator=1",false],["localhost","https:","?rpb-emulator=1",false],["localhost","http:","?rpb-emulator=0",false]]){
+ const w={CB_FIREBASE:{projectId:"production"}},entry={hidden:true},document={readyState:"complete",getElementById:id=>id==="rpbOnlineDemoEntry"?entry:null};
+ vm.runInNewContext(read("dev/alpha035/dev-guard.js"),{window:w,location:{hostname,protocol,search},URLSearchParams,document});
+ assert.equal(!!w.CB_FIREBASE.useEmulators,expected);assert.equal(entry.hidden,!expected);assert.notEqual(w.CB_FIREBASE.projectId,"production");assert.equal(w.RPB_DEV_MODE,true);
 }
-console.log("PASS production isolation, six host/query cases");
+console.log("PASS production isolation and guarded entry, eight host/protocol/query cases");
 for(const path of ["index.html","dev/alpha035/index.html"]){const src=read(path);const ids=[...src.matchAll(/\bid\s*=\s*["']([^"']+)["']/g)].map(x=>x[1]);assert.equal(ids.length,new Set(ids).size,path+" duplicate ids");}
 console.log("PASS HTML id uniqueness");
 for(const path of ["game.js","online.js","motion.js","alpha-notice.js","dev/alpha035/studio-intro.js","dev/alpha035/dev-guard.js","dev/alpha035/perf.js"])new vm.Script(read(path),{filename:path});
