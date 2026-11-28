@@ -70,6 +70,8 @@ with sync_playwright() as p:
         expect(frame.locator("#skillPanel")).to_be_hidden()
         expect(frame.locator("#pauseBtn")).to_be_hidden()
         expect(frame.locator("#hud")).to_have_class(re.compile("visible"),timeout=35000)
+        expect(frame.locator("#teamBonus")).to_be_visible()
+        expect(frame.locator("#teamBonus")).to_contain_text("SINCRONÍA")
         assert frame.locator("html").evaluate("el=>el.scrollWidth<=innerWidth+1")
         assert frame.locator("#music").evaluate("a=>!a.paused&&a.currentTime>0")
         # Route count derives from the actual assigned chart, not the full solo chart.
@@ -108,6 +110,12 @@ with sync_playwright() as p:
         assert call(i,"status")["room"]["performance"]["hits"]>=1
     status=call(2,"status")["room"]
     assert sum(v["hits"] for team in status["teamPerformance"].values() for v in team)>=2
+    assert all(0<=score["base"]<=13000 and 0<=score["bonus"]<=1500 and score["total"]==score["base"]+score["bonus"] for score in status["teamScores"].values())
+    for i,frame in enumerate(frames):
+        own=rooms[i]["team"];rival="nova" if own=="cherry" else "cherry"
+        expect(frame.locator("#pScore")).to_have_text(re.compile(r"^0*"+str(status["teamScores"][own]["total"])+r"$"),timeout=10000)
+        expect(frame.locator("#bScore")).to_have_text(re.compile(r"^0*"+str(status["teamScores"][rival]["total"])+r"$"),timeout=10000)
+    print("PASS live 5v5 canonical team totals and synchronization HUD",flush=True)
     print("PASS live 5v5 original keyboard and touch input, team totals visible to other authenticated participant",flush=True)
     call(9,"leave")
     for page in pages:
