@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
-const {planMatch}=createRequire(import.meta.url)("./matchmaking.cjs");
+const {planMatch,reserveMatch,respondReservation,expireReservations}=createRequire(import.meta.url)("./matchmaking.cjs");
 const now=100000;
 const group=(id,size,ratings,extra={})=>({id,size,mode:"ranked",createdAt:now-1000,difficulty:"any",players:ratings.map((mmr,i)=>({uid:id+"_"+i,mmr,simulated:false})),...extra});
 for(let size=1;size<=5;size++){
@@ -16,3 +16,38 @@ assert.equal(planMatch(a,[b,{...c,players:[{uid:"a_0",mmr:1050,simulated:false}]
 assert.equal(planMatch(a,[b,{...c,players:[{uid:"bot",mmr:1050,simulated:true}]}],now),null);
 const solo=group("solo",1,[1000]),far=group("far",1,[1400]);assert.equal(planMatch(solo,[far],now),null);assert.ok(planMatch({...solo,createdAt:now-10000},[far],now));
 console.log("PASS real-team planner: 1v1–5v5, premades, MMR window, difficulty, duplicate and bot exclusion");
+
+const stateFor=groups=>({groups:Object.fromEntries(groups.map(g=>[g.id,g])),reservations:{}});
+for(let size=1;size<=5;size++){
+ const groups=Array.from({length:2*size},(_,i)=>group("g"+i,size,[1000]));
+ const initial=stateFor(groups),snapshot=JSON.stringify(initial);
+ let {state,reservation}=reserveMatch(initial,"g0","matchA",now);
+ assert.ok(reservation);assert.equal(reservation.status,"pending");
+ assert.equal(JSON.stringify(initial),snapshot);
+ assert.equal(reserveMatch(state,"g1","matchB",now).reservation,null);
+ assert.deepEqual(reserveMatch(state,"g0","matchA",now).reservation,reservation);
+ assert.throws(()=>reserveMatch(state,"g1","matchA",now),/conflict/);
+ assert.throws(()=>respondReservation(state,"matchA","stranger",true,now),/participant/);
+ const uids=[...reservation.players.cherry,...reservation.players.nova];
+ for(const uid of uids){
+  const response=respondReservation(state,"matchA",uid,true,now+1);
+  state=response.state;
+  assert.equal(respondReservation(state,"matchA",uid,true,now+1).state,state);
+ }
+ assert.equal(state.reservations.matchA.status,"ready");
+ assert.equal(reserveMatch(state,"g0","matchC",now+60000).reservation,null);
+}
+const premades=[group("p",2,[1000,1000]),group("q",2,[1000,1000]),group("r",2,[1000,1000],{players:[{uid:"p_0",mmr:1000,simulated:false},{uid:"r_1",mmr:1000,simulated:false}]}),group("s",2,[1000,1000])];
+let pending=reserveMatch(stateFor(premades),"p","offer",now,5000);
+assert.ok(pending.reservation);
+assert.equal(reserveMatch(pending.state,"r","other",now).reservation,null);
+const expired=expireReservations(pending.state,now+5000);
+assert.equal(expired.reservations.offer.status,"expired");
+assert.equal(respondReservation(expired,"offer","p_0",true,now+5000).reservation.status,"expired");
+assert.ok(reserveMatch(expired,"p","retry",now+5000).reservation);
+const declined=respondReservation(pending.state,"offer","p_0",false,now+1);
+assert.equal(declined.reservation.status,"declined");
+assert.equal(declined.state.groups.p,undefined);
+assert.ok(declined.state.groups.q);
+assert.ok(reserveMatch(declined.state,"q","newOffer",now+1).reservation);
+console.log("PASS reservation locks, idempotency, authorization, expiry, decline and unanimous acceptance 1v1–5v5");
