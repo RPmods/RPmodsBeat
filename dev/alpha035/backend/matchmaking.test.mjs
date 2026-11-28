@@ -253,3 +253,12 @@ for(let size=1;size<=5;size++){
  assert.equal(final.winner,"cherry");
 }
 console.log("PASS canonical team scoring 1v1–5v5: shared notes require every assigned player, base and bonus caps, identical sealed results");
+
+{
+ const id="sparse-receipts",config=configFor(id,"easy",1),room={id,config,size:1,status:"scheduled",startAt:1000000,players:{cherry:["a"],nova:["b"]},inputs:{a:[null,{grade:"perfect",pressedAt:1000100},null]}};
+ assert.equal(Gameplay.summary(room,"a").hits,1);
+ assert.equal(Gameplay.pendingHolds(room,"a").length,0);
+ assert.equal(Gameplay.expireHolds(room,1000200),room);
+ assert.ok(Gameplay.teamScores(room).cherry.total>0);
+}
+console.log("PASS sparse Firebase receipts do not corrupt score or hold processing");
