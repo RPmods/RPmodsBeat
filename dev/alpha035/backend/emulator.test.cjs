@@ -31,6 +31,34 @@ async function run(){
  const tooMuch=await call(a.idToken,{...draw,requestId:"emulator-draw-0002"},"drawBanner");assert.equal(tooMuch.status,400,JSON.stringify(tooMuch.body));
  const mismatch=await call(a.idToken,{...draw,count:1},"drawBanner");assert.equal(mismatch.status,409,JSON.stringify(mismatch.body));
  const final=(await ref.get()).val();assert.equal(final.wallet.crystals,5);assert.equal(Object.keys(final.draws).length,1);assert.equal(final.draws[draw.requestId].results.length,10);
+ // Real authenticated emulator clients; no trusted fields are taken from the caller.
+ const mm=(token,data)=>call(token,data,"matchmakingDemo");
+ const noAuth=await mm(null,{action:"join",size:1,difficulty:"any"});assert.equal(noAuth.status,401);
+ const noVerify=await mm(b.idToken,{action:"join",size:1,difficulty:"any"});assert.equal(noVerify.status,400);
+ await getAuth().updateUser(b.localId,{emailVerified:true});
+ const c=await signup("outsider");await getAuth().updateUser(c.localId,{emailVerified:true});
+ const join={action:"join",size:1,difficulty:"any",mmr:9999,uid:c.localId,mode:"ranked"};
+ const joined=await Promise.all([mm(a.idToken,join),mm(b.idToken,join)]);
+ for(const x of joined)assert.equal(x.status,200,JSON.stringify(x.body));
+ const states=await Promise.all([mm(a.idToken,{action:"status"}),mm(b.idToken,{action:"status"})]);
+ for(const x of states){assert.equal(x.status,200,JSON.stringify(x.body));assert.equal(x.body.result.status,"pending")}
+ const offer=states[0].body.result.reservation.id;assert.equal(states[1].body.result.reservation.id,offer);
+ const mmRef=getDatabase().ref("rpbSecure/matchmakingDemo"),data=(await mmRef.get()).val();
+ assert.equal(Object.keys(data.reservations).length,1);
+ assert.equal(data.groups[a.localId].players[0].mmr,1000);assert.equal(data.groups[a.localId].mode,"casual");
+ assert.equal(data.groups[c.localId],undefined);
+ const forbidden=await mm(c.idToken,{action:"respond",id:offer,accept:true});assert.equal(forbidden.status,403,JSON.stringify(forbidden.body));
+ const responses=await Promise.all([mm(a.idToken,{action:"respond",id:offer,accept:true}),mm(b.idToken,{action:"respond",id:offer,accept:true})]);
+ for(const x of responses)assert.equal(x.status,200,JSON.stringify(x.body));
+ const ready=await mm(a.idToken,{action:"status"});assert.equal(ready.body.result.status,"ready");assert.equal(ready.body.result.reservation.accepted,2);
+ const again=await mm(a.idToken,{action:"join",size:5,difficulty:"hard"});assert.equal(again.body.result.reservation.id,offer);
+ const queueRead=await fetch("http://127.0.0.1:9000/rpbSecure/matchmakingDemo.json?ns="+ns+"&auth="+encodeURIComponent(a.idToken));
+ assert.ok([401,403].includes(queueRead.status),await queueRead.text());
+ const d=await signup("queueleave");await getAuth().updateUser(d.localId,{emailVerified:true});
+ const queued=await mm(d.idToken,{action:"join",size:5,difficulty:"hard"});assert.equal(queued.body.result.status,"queued");
+ const left=await mm(d.idToken,{action:"leave"});assert.equal(left.body.result.status,"idle");
+ assert.equal((await mmRef.child("groups").child(d.localId).get()).exists(),false);
+ console.log("PASS Firebase emulator: authenticated real queue, concurrent reservation, unanimous acceptance, outsider denial, private state and cancellation");
  console.log("PASS Firebase emulator: actual gacha transaction, concurrent retry, insufficient funds, request conflict");
  console.log("PASS Firebase emulator: concurrent claims, verified identity, tampered payload ignored, own read, denied writes/cross-account read");
 }
