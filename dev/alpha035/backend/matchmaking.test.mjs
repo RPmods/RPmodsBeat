@@ -92,3 +92,21 @@ for(let size=1;size<=5;size++){
  assert.equal(Object.keys(left.groups).length,0);
 }
 console.log("PASS room handoff, immutable rosters, load barrier, common start, expiry and release 1v1–5v5");
+
+const Team=createRequire(import.meta.url)("../../../team33.js");
+let routeCases=0;
+for(const {chart} of levels.filter(x=>!x.eventOnly))for(const diff of ["easy","normal","hard"])for(let size=1;size<=5;size++){
+ const base=chart.charts[diff],sections=chart.teamSections?.[diff]||[],seed="room-canonical";
+ const snapshot=JSON.stringify(base);
+ const expected=size===1?[base]:size===2?Team.splitRoutes(base,size):Team.plan(base,size,sections,seed).routes;
+ const routes=Array.from({length:size},(_,slot)=>Team.assignedRoute(base,size,slot,sections,seed));
+ assert.deepEqual(routes,expected);
+ assert.deepEqual(routes,Array.from({length:size},(_,slot)=>Team.assignedRoute(base,size,slot,sections,seed)));
+ assert.equal(JSON.stringify(base),snapshot);
+ assert.ok(routes.every(route=>route.every((n,i)=>i===0||route[i-1].t<=n.t)));
+ if(size<=2)assert.equal(routes.flat().length,base.length);
+ else assert.equal(new Set(routes.flat().map(n=>n.teamIndex)).size,base.length);
+ routeCases+=size;
+}
+assert.throws(()=>Team.assignedRoute([],5,5),/Invalid route/);
+console.log("PASS canonical personal route assignments across "+routeCases+" song/difficulty/slot cases");
