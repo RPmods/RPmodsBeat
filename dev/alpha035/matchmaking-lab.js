@@ -27,12 +27,12 @@ function preparePreview(room){
  $("audioStatus").textContent="";$("audioStatus").hidden=!key;
  if(key){audio.preload="metadata";audio.src=audioPaths[room.config.song];$("audioStatus").textContent="Preparando audio de prueba…";}
 }
-let routeKey=null,personalRoute=[],routeCursor=-1,routeCells=[];
+let routeKey=null,personalRoute=[],routeCursor=-1;
 const arrows={left:"←",up:"↑",down:"↓",right:"→"};
 function prepareRoute(room){
  const cfg=room?.config,key=cfg&&localConfig(cfg)?[room.id,cfg.hash,cfg.difficulty,room.size,room.slot].join("|"):null;
  if(key===routeKey)return;
- routeKey=key;personalRoute=[];routeCursor=-1;routeCells=[];$("routeNotes").replaceChildren();$("routePreview").hidden=true;
+ routeKey=key;personalRoute=[];routeCursor=-1;$("routeNotes").replaceChildren();$("routePreview").hidden=true;
  if(!key)return;
  const chart=window.CHERRY_LEVELS.find(l=>l.id===cfg.song).chart;
  try{personalRoute=CBTeam33.assignedRoute(chart.charts[cfg.difficulty],room.size,room.slot,chart.teamSections?.[cfg.difficulty]||[],room.id);}
@@ -43,13 +43,12 @@ function prepareRoute(room){
 function renderRoute(room){
  if(!routeKey)return;
  const t=room?.startAt?Math.max(0,(now()-room.startAt)/1000):0;
- let lo=0,hi=personalRoute.length;while(lo<hi){const m=(lo+hi)>>1,n=personalRoute[m];if(n.t+(n.hold||0)+.18<t)lo=m+1;else hi=m;}
- const i=lo;
+ const found=personalRoute.findIndex(n=>n.t+(n.hold||0)+.18>=t),i=found<0?personalRoute.length:found;
  if(i!==routeCursor){
-  routeCursor=i;routeCells=[];$("routeNotes").replaceChildren();
+  routeCursor=i;$("routeNotes").replaceChildren();
   for(const n of personalRoute.slice(i,i+4)){
    const cell=document.createElement("div"),arrow=document.createElement("b"),label=document.createElement("small");
-   cell.className="routeCue";cell.dataset.shared=String((n.teamWidth||1)>1);arrow.textContent=arrows[n.d]||"?";label.textContent=(n.hold?"Mantener "+n.hold.toFixed(2)+" s":"Toque") + ((n.teamWidth||1)>1?" · Compartida":"");cell.append(arrow,label);$("routeNotes").append(cell);routeCells.push(cell);
+   cell.className="routeCue";cell.dataset.shared=String((n.teamWidth||1)>1);arrow.textContent=arrows[n.d]||"?";label.textContent=(n.hold?"Mantener "+n.hold.toFixed(2)+" s":"Toque") + ((n.teamWidth||1)>1?" · Compartida":"");cell.append(arrow,label);$("routeNotes").append(cell);
   }
  }
  const next=personalRoute[i];$("routePhase").textContent=!next?"Ruta completada":next.t-t>1.25?"Descanso · próxima nota en "+Math.max(0,next.t-t).toFixed(1)+" s":(next.teamWidth||1)>1?"Sección compartida · "+next.teamWidth+" jugadores":"Tu turno";
