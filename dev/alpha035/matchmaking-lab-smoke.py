@@ -7,10 +7,12 @@ with sync_playwright() as p:
     browser=p.chromium.launch()
     for width,height in [(360,640),(393,873),(873,393),(1366,768),(1920,1080)]:
         page=browser.new_page(viewport={"width":width,"height":height},has_touch=width<1000)
-        errors=[];calls=[];fail_leave=[False];finish=[False];armed={};state={"status":"idle"};config={"song":"aiscream","title":"AI♡SCREAM！","duration":261.991,"hash":"4b09400d","revision":"team-sync-v2","difficulty":"normal","size":5}
+        errors=[];calls=[];fail_audio=[True];fail_leave=[False];finish=[False];armed={};state={"status":"idle"};config={"song":"aiscream","title":"AI♡SCREAM！","duration":261.991,"hash":"4b09400d","revision":"team-sync-v2","difficulty":"normal","size":5}
         page.on("pageerror",lambda error:errors.append(str(error)))
         def route(r):
             url=r.request.url
+            if url.startswith(BASE+"/") and url.endswith("/song.mp3") and fail_audio[0]:
+                r.abort();return
             if url.startswith(BASE+"/"):r.continue_();return
             if not (url.startswith("http://127.0.0.1:9099/") or url.startswith("http://127.0.0.1:5001/")):r.abort();return
             headers={"access-control-allow-origin":"*","access-control-allow-headers":"content-type,authorization","access-control-allow-methods":"POST,OPTIONS"}
@@ -68,7 +70,14 @@ with sync_playwright() as p:
         expect(page.locator("#status")).to_have_text("Listo para buscar")
         page.locator("#join").click()
         page.locator("#accept").click()
-        expect(page.locator("#loaded")).to_be_enabled()
+        expect(page.locator("#retryAudio")).to_be_visible(timeout=15000)
+        expect(page.locator("#audioStatus")).to_contain_text("No se pudo preparar",timeout=15000)
+        expect(page.locator("#loaded")).to_be_disabled()
+        assert "loaded" not in calls
+        fail_audio[0]=False
+        page.locator("#retryAudio").click()
+        expect(page.locator("#loaded")).to_be_enabled(timeout=20000)
+        expect(page.locator("#retryAudio")).to_be_hidden()
         expect(page.locator("#song")).to_contain_text("Ruta compatible")
         expect(page.locator("#routePreview")).to_be_visible()
         expect(page.locator("#routeSummary")).to_contain_text("P3 ·")
