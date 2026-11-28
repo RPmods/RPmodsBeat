@@ -7,23 +7,28 @@ const levels=JSON.parse(fs.readFileSync(path.join(__dirname,"../../../levels.js"
 const windows={easy:[65,115,175],normal:[45,85,135],hard:[30,60,105]};
 const weight={perfect:1,great:.8,good:.5,miss:0};
 const routeCache=new Map(),MAX_ROUTE_ROOMS=32;
-function routeFor(room,uid){
+function chartFor(room){
  const c=room.config,t=tracks.find(t=>t.id===c?.song),level=levels.find(l=>l.id===c?.song&&!l.eventOnly);
  if(!t||!level||c.hash!==t.hash||c.revision!==revision||c.duration!==t.duration||!windows[c.difficulty]||c.size!==room.size)throw Error("Invalid chart");
+ const chart=level.chart;
+ const key=JSON.stringify([room.id,c.song,c.hash,c.difficulty,c.revision,room.size]);
+ let entry=routeCache.get(key);
+ if(!entry){
+  const base=chart.charts[c.difficulty],sections=chart.teamSections?.[c.difficulty]||[];
+  const plan=room.size>=3?Team.plan(base,room.size,sections,room.id):null;
+  const raw=room.size===1?[base]:room.size===2?Team.splitRoutes(base,2):plan.routes;
+  const routes=Object.freeze(raw.map(route=>Object.freeze(route.map(n=>Object.freeze({...n})))));
+  entry={routes,plan,length:base.length};
+  if(routeCache.size>=MAX_ROUTE_ROOMS)routeCache.delete(routeCache.keys().next().value);
+  routeCache.set(key,entry);
+ }
+ return entry;
+}
+function routeFor(room,uid){
  const side=room.players.cherry.includes(uid)?"cherry":room.players.nova.includes(uid)?"nova":null;
  if(!side)throw Error("Not a participant");
- const slot=room.players[side].indexOf(uid),chart=level.chart;
- if(slot<0||slot>=room.size)throw Error("Invalid slot");
- const key=JSON.stringify([room.id,c.song,c.hash,c.difficulty,c.revision,room.size]);
- let routes=routeCache.get(key);
- if(!routes){
-  const base=chart.charts[c.difficulty],sections=chart.teamSections?.[c.difficulty]||[];
-  const raw=room.size===1?[base]:room.size===2?Team.splitRoutes(base,2):Team.plan(base,room.size,sections,room.id).routes;
-  routes=Object.freeze(raw.map(route=>Object.freeze(route.map(n=>Object.freeze({...n})))));
-  if(routeCache.size>=MAX_ROUTE_ROOMS)routeCache.delete(routeCache.keys().next().value);
-  routeCache.set(key,routes);
- }
- return routes[slot];
+ const slot=room.players[side].indexOf(uid);if(slot<0||slot>=room.size)throw Error("Invalid slot");
+ return chartFor(room).routes[slot];
 }
 function validInput(q){return q&&Number.isSafeInteger(q.note)&&q.note>=0&&q.note<100000&&["left","up","down","right"].includes(q.direction)&&["press","release"].includes(q.edge)}
 function submitInput(room,uid,q,now){
@@ -77,14 +82,32 @@ function summary(room,uid){
  const route=routeFor(room,uid),events=Object.values(room.inputs?.[uid]||{}).filter(e=>Object.hasOwn(weight,e.grade));
  return {hits:events.filter(e=>e.grade!=="miss").length,judged:events.length,notes:route.length,points:Math.round(13000*events.reduce((a,e)=>a+weight[e.grade],0)/Math.max(1,route.length))};
 }
+// Canonical team scoring: solo/duel use the original base normalization; 3–5 use original shared-note scoring.
+function teamScores(room){
+ const chart=chartFor(room),members=["cherry","nova"].flatMap((side,i)=>room.players[side].map((uid,idx)=>{
+  const route=chart.routes[idx],events=[];
+  for(const [key,e] of Object.entries(room.inputs?.[uid]||{})){
+   const n=route[Number(key)];
+   if(!n||!Object.hasOwn(weight,e.grade))continue;
+   events.push({t:n.t,teamIndex:n.teamIndex,g:e.grade});
+  }
+  return {side:i,idx,stats:{events}};
+ }));
+ const totals=chart.plan?Team.totals(chart.plan,members,weight):[0,1].map(side=>{
+  const value=members.filter(m=>m.side===side).reduce((sum,m)=>sum+m.stats.events.reduce((n,e)=>n+weight[e.g],0),0);
+  const base=Math.round(Team.baseMax*value/Math.max(1,chart.length));return {base,bonus:0,total:base};
+ });
+ return {cherry:totals[0],nova:totals[1]};
+}
 // Final demonstration result: no settlement, rewards, rank or external writes.
 function finalResult(room,now){
  if(room.final)return room.final;
  if(room.status!=="scheduled"||!Number.isSafeInteger(now)||now<room.startAt+room.config.duration*1000)return null;
  room=expireHolds(room,now);
+ const scores=teamScores(room);
  const teams=Object.fromEntries(["cherry","nova"].map(side=>{
   const players=room.players[side].map(uid=>{const p=summary(room,uid);return {...p,misses:p.notes-p.hits};});
-  return [side,{players,points:players.reduce((n,p)=>n+p.points,0)}];
+  return [side,{players,points:scores[side].total,base:scores[side].base,bonus:scores[side].bonus}];
  }));
  const winner=teams.cherry.points===teams.nova.points?"draw":teams.cherry.points>teams.nova.points?"cherry":"nova";
  return {winner,teams,endedAt:Math.ceil(room.startAt+room.config.duration*1000),experimental:true};
@@ -94,4 +117,4 @@ function sealResult(room,now){
  const final=finalResult(room,now);
  return final?{...expireHolds(room,now),final}:room;
 }
-module.exports={routeFor,validInput,submitInput,summary,finalResult,expireHolds,pendingHolds,sealResult};
+module.exports={routeFor,validInput,submitInput,summary,finalResult,expireHolds,pendingHolds,sealResult,teamScores};
