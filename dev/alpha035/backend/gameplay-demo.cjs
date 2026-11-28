@@ -60,7 +60,7 @@ function expireHolds(room,now){
  for(const uid of [...room.players.cherry,...room.players.nova]){
   const own=room.inputs[uid];if(!own)continue;
   let updated=own;
-  const pending=Object.entries(own).filter(([,e])=>!e.grade&&Number.isSafeInteger(e.pressedAt));
+  const pending=Object.entries(own).filter(([,e])=>e&&!e.grade&&Number.isSafeInteger(e.pressedAt));
   if(!pending.length)continue;
   const route=routeFor(room,uid);
   for(const [key,e] of pending){
@@ -76,10 +76,10 @@ function expireHolds(room,now){
 }
 function pendingHolds(room,uid){
  const route=routeFor(room,uid);
- return Object.entries(room.inputs?.[uid]||{}).filter(([key,e])=>!e.grade&&route[Number(key)]?.hold).map(([key])=>({note:Number(key),direction:route[Number(key)].d,endAt:room.startAt+Math.round((route[Number(key)].t+route[Number(key)].hold)*1000)}));
+ return Object.entries(room.inputs?.[uid]||{}).filter(([key,e])=>e&&!e.grade&&route[Number(key)]?.hold).map(([key])=>({note:Number(key),direction:route[Number(key)].d,endAt:room.startAt+Math.round((route[Number(key)].t+route[Number(key)].hold)*1000)}));
 }
 function summary(room,uid){
- const route=routeFor(room,uid),events=Object.entries(room.inputs?.[uid]||{}).filter(([key,e])=>route[Number(key)]&&Object.hasOwn(weight,e.grade));
+ const route=routeFor(room,uid),events=Object.entries(room.inputs?.[uid]||{}).filter(([key,e])=>e&&route[Number(key)]&&Object.hasOwn(weight,e.grade));
  let lastAction=null;
  for(const [key,e] of events){
   const at=e.releasedAt??e.expiredAt??e.pressedAt;
@@ -93,7 +93,7 @@ function teamScores(room){
   const route=chart.routes[idx],events=[];
   for(const [key,e] of Object.entries(room.inputs?.[uid]||{})){
    const n=route[Number(key)];
-   if(!n||!Object.hasOwn(weight,e.grade))continue;
+   if(!n||!e||!Object.hasOwn(weight,e.grade))continue;
    events.push({t:n.t,teamIndex:n.teamIndex,g:e.grade});
   }
   return {side:i,idx,stats:{events}};
