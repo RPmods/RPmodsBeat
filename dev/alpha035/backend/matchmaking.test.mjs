@@ -110,3 +110,29 @@ for(const {chart} of levels.filter(x=>!x.eventOnly))for(const diff of ["easy","n
 }
 assert.throws(()=>Team.assignedRoute([],5,5),/Invalid route/);
 console.log("PASS canonical personal route assignments across "+routeCases+" song/difficulty/slot cases");
+
+const Gameplay=createRequire(import.meta.url)("./gameplay-demo.cjs");
+for(let size=1;size<=5;size++){
+ const config=configFor("input-test-"+size,"normal",size),uid="testA0";
+ let room={id:"input-test-"+size,config,size,status:"scheduled",startAt:1000000,players:{cherry:Array.from({length:size},(_,i)=>"testA"+i),nova:Array.from({length:size},(_,i)=>"testB"+i)}};
+ const route=Gameplay.routeFor(room,uid),i=route.findIndex(n=>!n.hold),note=route[i],at=room.startAt+Math.round(note.t*1000),q={note:i,direction:note.d,edge:"press"};
+ assert.throws(()=>Gameplay.submitInput(room,"foreign",q,at),/participant/);
+ assert.throws(()=>Gameplay.submitInput(room,uid,q,room.startAt-1),/Not playing/);
+ assert.throws(()=>Gameplay.submitInput(room,uid,q,at-500),/timing/);
+ assert.throws(()=>Gameplay.submitInput(room,uid,{...q,direction:note.d==="left"?"right":"left"},at),/Wrong note/);
+ room=Gameplay.submitInput(room,uid,{...q,points:999999,grade:"perfect"},at);
+ assert.equal(Gameplay.summary(room,uid).hits,1);
+ assert.equal(Gameplay.submitInput(room,uid,q,at+10),room);
+ assert.equal(Gameplay.summary(room,"testB0").hits,0);
+ const hold=route.findIndex(n=>n.hold>0);
+ if(hold>=0){
+  const n=route[hold],start=room.startAt+Math.round(n.t*1000),end=room.startAt+Math.round((n.t+n.hold)*1000),input={note:hold,direction:n.d,edge:"press"};
+  room=Gameplay.submitInput(room,uid,input,start);
+  assert.equal(Gameplay.summary(room,uid).hits,1);
+  const released=Gameplay.submitInput(room,uid,{...input,edge:"release"},end);
+  assert.equal(Gameplay.summary(released,uid).hits,2);
+  assert.equal(Gameplay.submitInput(released,uid,{...input,edge:"release"},end+10),released);
+  if(end-start>100)assert.equal(Gameplay.summary(Gameplay.submitInput(room,uid,{...input,edge:"release"},start+10),uid).hits,1);
+ }
+}
+console.log("PASS demo input: server clock, note ownership, holds, duplicate and tampered points");
