@@ -93,6 +93,16 @@ async function run(){
  const forbiddenWrite=await fetch("http://127.0.0.1:9000/rpbSecure/matchmakingDemo/rooms/"+offer+"/inputs.json?ns="+ns+"&auth="+encodeURIComponent(a.idToken),{method:"PUT",headers:{"content-type":"application/json"},body:"{}"});
  assert.ok([401,403].includes(forbiddenWrite.status));
  console.log("PASS Firebase emulator: authenticated note input, server clock, idempotent receipt, peer totals and denied direct writes");
+ const preResult=await mm(a.idToken,{action:"status"});assert.equal(preResult.body.result.room.result,null);
+ await roomRef.child("startAt").set(Date.now()-Math.ceil(raw.config.duration*1000)-1000);
+ const finals=await Promise.all([mm(a.idToken,{action:"status"}),mm(b.idToken,{action:"status"})]);
+ for(const x of finals)assert.equal(x.status,200,JSON.stringify(x.body));
+ assert.deepEqual(finals[0].body.result.room.result,finals[1].body.result.room.result);
+ const result=finals[0].body.result.room.result;
+ assert.equal(result.winner,finals[0].body.result.room.team);
+ assert.equal(result.teams[result.winner].players[0].hits,1);
+ assert.equal(result.experimental,true);
+ console.log("PASS Firebase emulator: identical final results for both clients");
  const leaveRoom=await mm(a.idToken,{action:"leave"});assert.equal(leaveRoom.body.result.status,"idle");assert.equal(leaveRoom.body.result.room,null);
  const peerAfterLeave=await mm(b.idToken,{action:"status"});assert.equal(peerAfterLeave.body.result.status,"idle");
  const closed=(await mmRef.child("rooms").child(offer).get()).val();assert.equal(closed.status,"closed");assert.equal(closed.reason,"participant-left");
