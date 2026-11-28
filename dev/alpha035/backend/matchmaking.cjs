@@ -1,4 +1,5 @@
 /* Server-side candidate selection. Pure planner; no queue claims or database writes. */
+const {configFor}=require("./catalog.cjs");
 const valid=s=>typeof s==="string"&&/^[A-Za-z0-9_-]{1,128}$/.test(s)&&!["__proto__","constructor","prototype"].includes(s);
 function planMatch(anchor,queue,now,{maxCandidates=14}={}){
  if(!Number.isSafeInteger(now)||!Number.isInteger(maxCandidates)||maxCandidates<1||maxCandidates>18)throw Error("Invalid search bounds");
@@ -99,7 +100,7 @@ function openRoom(state,id,now){
  const reservations=state.reservations||{},rooms=state.rooms||{};
  if(!own(reservations,id)||reservations[id].status!=="ready")throw Error("Reservation not ready");
  if(own(rooms,id))return state;
- const r=reservations[id],room={id,mode:r.mode,size:r.size,difficulty:r.difficulty,players:r.players,status:"loading",createdAt:now,expiresAt:now+60000,loaded:[]};
+ const r=reservations[id],room={id,mode:r.mode,size:r.size,difficulty:r.difficulty,players:r.players,config:configFor(id,r.difficulty,r.size),status:"loading",createdAt:now,expiresAt:now+60000,loaded:[]};
  return {...state,rooms:{...rooms,[id]:room}};
 }
 function closeRoom(state,id,reason,now){
@@ -116,12 +117,13 @@ function expireRooms(state,now){
  }
  return state;
 }
-function respondRoom(state,id,uid,action,now){
+function respondRoom(state,id,uid,action,now,config){
  if(!valid(id)||!valid(uid)||!["loaded","leave"].includes(action))throw Error("Invalid room action");
  state=expireRooms(state,now);
  const room=state.rooms?.[id];
  if(!room||!members(room).includes(uid))throw Error("Not a participant");
  if(room.status==="closed")return state;
+ if(action==="loaded"&&(!config||config.hash!==room.config?.hash||config.song!==room.config?.song||config.revision!==room.config?.revision))throw Error("Chart mismatch");
  if(action==="leave")return closeRoom(state,id,"participant-left",now);
  if(room.status!=="loading"||(room.loaded||[]).includes(uid))return state;
  const loaded=[...(room.loaded||[]),uid],all=loaded.length===members(room).length;
