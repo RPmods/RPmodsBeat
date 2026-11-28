@@ -56,13 +56,18 @@ async function run(){
  assert.ok([401,403].includes(queueRead.status),await queueRead.text());
  const readyRoom=ready.body.result.room;assert.equal(readyRoom.status,"loading");assert.equal(readyRoom.id,offer);assert.equal(readyRoom.required,2);
  const bRoom=await mm(b.idToken,{action:"status"});assert.equal(bRoom.body.result.room.id,offer);assert.notEqual(bRoom.body.result.room.team,readyRoom.team);
- const foreignLoad=await mm(c.idToken,{action:"loaded",id:offer});assert.equal(foreignLoad.status,403,JSON.stringify(foreignLoad.body));
- const loads=await Promise.all([mm(a.idToken,{action:"loaded",id:offer}),mm(b.idToken,{action:"loaded",id:offer})]);
+ assert.deepEqual(bRoom.body.result.room.config,readyRoom.config);
+ const config=readyRoom.config;assert.ok(["aiscream","nakano"].includes(config.song));assert.equal(config.size,1);assert.equal(config.revision,"team-sync-v2");
+ const loadedRequest={action:"loaded",id:offer,song:config.song,hash:config.hash,revision:config.revision};
+ const mismatchChart=await mm(a.idToken,{...loadedRequest,hash:"wrong"});assert.equal(mismatchChart.status,400,JSON.stringify(mismatchChart.body));
+ const stillLoading=await mm(a.idToken,{action:"status"});assert.equal(stillLoading.body.result.room.loaded,0);
+ const foreignLoad=await mm(c.idToken,loadedRequest);assert.equal(foreignLoad.status,403,JSON.stringify(foreignLoad.body));
+ const loads=await Promise.all([mm(a.idToken,loadedRequest),mm(b.idToken,loadedRequest)]);
  for(const x of loads)assert.equal(x.status,200,JSON.stringify(x.body));
  const roomViews=await Promise.all([mm(a.idToken,{action:"status"}),mm(b.idToken,{action:"status"})]);
  for(const x of roomViews){assert.equal(x.body.result.room.status,"scheduled");assert.equal(x.body.result.room.loaded,2);assert.ok(x.body.result.room.startAt>0)}
  assert.equal(roomViews[0].body.result.room.startAt,roomViews[1].body.result.room.startAt);
- const repeatedLoad=await mm(a.idToken,{action:"loaded",id:offer});assert.equal(repeatedLoad.body.result.room.startAt,roomViews[0].body.result.room.startAt);
+ const repeatedLoad=await mm(a.idToken,loadedRequest);assert.equal(repeatedLoad.body.result.room.startAt,roomViews[0].body.result.room.startAt);
  const leaveRoom=await mm(a.idToken,{action:"leave"});assert.equal(leaveRoom.body.result.status,"idle");assert.equal(leaveRoom.body.result.room,null);
  const peerAfterLeave=await mm(b.idToken,{action:"status"});assert.equal(peerAfterLeave.body.result.status,"idle");
  const closed=(await mmRef.child("rooms").child(offer).get()).val();assert.equal(closed.status,"closed");assert.equal(closed.reason,"participant-left");
