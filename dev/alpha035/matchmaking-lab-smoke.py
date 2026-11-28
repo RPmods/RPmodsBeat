@@ -69,8 +69,16 @@ with sync_playwright() as p:
         page.locator("#loaded").click()
         expect(page.locator("#status")).to_have_text("Inicio programado")
         expect(page.locator("#progressText")).to_contain_text("10/10")
+        expect(page.locator("#inputPad")).to_be_visible(timeout=10000)
+        expect(page.locator("#inputPad button")).to_have_count(4)
+        for button in page.locator("#inputPad button").all():
+            bounds=button.bounding_box()
+            assert bounds and bounds["height"]>=44 and bounds["width"]>=44,(width,height,bounds)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+
         page.locator("#leave").click()
         expect(page.locator("#status")).to_have_text("Listo para buscar")
+        expect(page.locator("#inputPad")).to_be_hidden()
         fail_leave[0]=True
         page.locator("#signOut").click()
         expect(page.locator("#notice")).to_contain_text("Fallo de red de prueba")
