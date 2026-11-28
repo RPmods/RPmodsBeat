@@ -1,0 +1,36 @@
+/* Server-side candidate selection. Pure planner; no queue claims or database writes. */
+const valid=s=>typeof s==="string"&&/^[A-Za-z0-9_-]{1,128}$/.test(s)&&!["__proto__","constructor","prototype"].includes(s);
+function planMatch(anchor,queue,now,{maxCandidates=14}={}){
+ if(!Number.isSafeInteger(now)||!Number.isInteger(maxCandidates)||maxCandidates<1||maxCandidates>18)throw Error("Invalid search bounds");
+ const good=g=>g&&valid(g.id)&&["casual","ranked"].includes(g.mode)&&Number.isInteger(g.size)&&g.size>=1&&g.size<=5&&Number.isSafeInteger(g.createdAt)&&g.createdAt<=now&&["any","easy","normal","hard"].includes(g.difficulty)&&Array.isArray(g.players)&&g.players.length>=1&&g.players.length<=g.size&&g.players.every(p=>p&&valid(p.uid)&&Number.isInteger(p.mmr)&&p.mmr>=0&&p.mmr<=10000&&p.simulated===false)&&new Set(g.players.map(p=>p.uid)).size===g.players.length;
+ if(!good(anchor)||!Array.isArray(queue))throw Error("Invalid anchor");
+ const mean=g=>g.players.reduce((a,p)=>a+p.mmr,0)/g.players.length;
+ const age=now-anchor.createdAt,window=Math.min(1000,150+Math.floor(age/5000)*150);
+ const candidates=queue.filter(g=>good(g)&&g.id!==anchor.id&&g.mode===anchor.mode&&g.size===anchor.size&&Math.abs(mean(g)-mean(anchor))<=window).sort((a,b)=>a.createdAt-b.createdAt||a.id.localeCompare(b.id)).slice(0,maxCandidates);
+ let best=null;const used=new Set(anchor.players.map(p=>p.uid)),groups=new Set([anchor.id]),a=[anchor],b=[];
+ const count=t=>t.reduce((n,g)=>n+g.players.length,0);
+ function visit(i,na,nb,diff){
+  if(na===anchor.size&&nb===anchor.size){
+   const avg=t=>t.flatMap(g=>g.players).reduce((n,p)=>n+p.mmr,0)/anchor.size;
+   const gap=Math.abs(avg(a)-avg(b));if(gap>window)return;
+   const wait=[...a,...b].reduce((n,g)=>n+now-g.createdAt,0);
+   const score=gap*1000-Math.min(wait,999999)/1000;
+   if(!best||score<best.score)best={score,gap,difficulty:diff==="any"?"normal":diff,cherry:a.map(g=>g.id),nova:b.map(g=>g.id),players:{cherry:a.flatMap(g=>g.players.map(p=>p.uid)),nova:b.flatMap(g=>g.players.map(p=>p.uid))}};
+   return;
+  }
+  if(i===candidates.length)return;
+  const g=candidates[i],n=g.players.length;
+  const compatible=diff==="any"||g.difficulty==="any"||diff===g.difficulty;
+  if(compatible&&!groups.has(g.id)&&g.players.every(p=>!used.has(p.uid))){
+   groups.add(g.id);for(const p of g.players)used.add(p.uid);
+   const next=diff==="any"?g.difficulty:diff;
+   if(na+n<=anchor.size){a.push(g);visit(i+1,na+n,nb,next);a.pop()}
+   if(nb+n<=anchor.size){b.push(g);visit(i+1,na,nb+n,next);b.pop()}
+   groups.delete(g.id);for(const p of g.players)used.delete(p.uid);
+  }
+  visit(i+1,na,nb,diff);
+ }
+ visit(0,anchor.players.length,0,anchor.difficulty);
+ if(!best)return null;const {score,...result}=best;return result;
+}
+module.exports={planMatch};
