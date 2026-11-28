@@ -52,7 +52,7 @@ exports.matchmakingDemo=onCall({region:"us-central1",maxInstances:5},async reque
  if(!["join","status","respond","leave","loaded"].includes(action))throw new HttpsError("invalid-argument","Acción inválida.");
  if(action==="join"&&(!Number.isInteger(q.size)||q.size<1||q.size>5||!["any","easy","normal","hard"].includes(q.difficulty)))throw new HttpsError("invalid-argument","Formato inválido.");
  if(action==="respond"&&(typeof q.id!=="string"||!/^[a-f0-9-]{36}$/.test(q.id)||typeof q.accept!=="boolean"))throw new HttpsError("invalid-argument","Respuesta inválida.");
- if(action==="loaded"&&(typeof q.id!=="string"||!/^[a-f0-9-]{36}$/.test(q.id)))throw new HttpsError("invalid-argument","Sala inválida.");
+ if(action==="loaded"&&(typeof q.id!=="string"||!/^[a-f0-9-]{36}$/.test(q.id)||typeof q.song!=="string"||typeof q.hash!=="string"||typeof q.revision!=="string"))throw new HttpsError("invalid-argument","Sala inválida.");
  const now=Date.now(),id=randomUUID(),ref=getDatabase().ref("rpbSecure/matchmakingDemo");
  const mine=(state)=>Object.values(state.reservations||{}).filter(r=>["pending","ready"].includes(r.status)&&[...r.players.cherry,...r.players.nova].includes(uid))[0];
  try{
@@ -72,7 +72,9 @@ exports.matchmakingDemo=onCall({region:"us-central1",maxInstances:5},async reque
    }
    if(action==="loaded"){
     if(active?.status!=="ready"||active.id!==q.id||!state.rooms?.[q.id])return state;
-    return Match.respondRoom(state,q.id,uid,"loaded",now);
+    const config=state.rooms[q.id].config;
+    if(!config||q.song!==config.song||q.hash!==config.hash||q.revision!==config.revision)return state;
+    return Match.respondRoom(state,q.id,uid,"loaded",now,q);
    }
    if(action==="leave"){
     if(active?.status==="ready"&&state.rooms?.[active.id])return Match.respondRoom(state,active.id,uid,"leave",now);
@@ -99,6 +101,7 @@ exports.matchmakingDemo=onCall({region:"us-central1",maxInstances:5},async reque
   if(action==="respond"&&active&&active.id!==q.id)throw new HttpsError("permission-denied","Reserva ajena.");
   if(action==="loaded"&&(!active||active.id!==q.id||!state.rooms?.[q.id]))throw new HttpsError("permission-denied","Sala ajena o cerrada.");
   const room=active&&state.rooms?.[active.id];
-  return {serverNow:now,room:room?{id:room.id,status:room.status,size:room.size,difficulty:room.difficulty,team:room.players.cherry.includes(uid)?"cherry":"nova",slot:(room.players.cherry.includes(uid)?room.players.cherry:room.players.nova).indexOf(uid),loaded:(room.loaded||[]).length,loadedByMe:(room.loaded||[]).includes(uid),required:room.size*2,startAt:room.startAt||null,expiresAt:room.expiresAt}:null,status:active?.status||(state.groups?.[uid]?"queued":"idle"),reservation:active?{id:active.id,size:active.size,difficulty:active.difficulty,expiresAt:active.expiresAt,accepted:(active.accepted||[]).length,required:active.size*2,acceptedByMe:(active.accepted||[]).includes(uid)}:null};
+  if(action==="loaded"&&(!room.config||q.song!==room.config.song||q.hash!==room.config.hash||q.revision!==room.config.revision))throw new HttpsError("failed-precondition","La canción o versión de la ruta no coincide.");
+  return {serverNow:now,room:room?{id:room.id,config:room.config,status:room.status,size:room.size,difficulty:room.difficulty,team:room.players.cherry.includes(uid)?"cherry":"nova",slot:(room.players.cherry.includes(uid)?room.players.cherry:room.players.nova).indexOf(uid),loaded:(room.loaded||[]).length,loadedByMe:(room.loaded||[]).includes(uid),required:room.size*2,startAt:room.startAt||null,expiresAt:room.expiresAt}:null,status:active?.status||(state.groups?.[uid]?"queued":"idle"),reservation:active?{id:active.id,size:active.size,difficulty:active.difficulty,expiresAt:active.expiresAt,accepted:(active.accepted||[]).length,required:active.size*2,acceptedByMe:(active.accepted||[]).includes(uid)}:null};
  }catch(e){if(e instanceof HttpsError)throw e;console.error("demo matchmaking failed",e?.message);throw new HttpsError("internal","No se pudo procesar la búsqueda.");}
 });
