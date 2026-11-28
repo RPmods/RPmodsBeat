@@ -86,11 +86,25 @@ with sync_playwright() as p:
         page.locator("#gachaReveal").evaluate("(e)=>e.classList.add('hidden')")
         for name in ["shop","inventory","profile","versus","play","home"]: click_page(name)
         click_page("versus")
-        page.locator("#matchSearch").click()
-        expect(page.locator("#queue")).to_be_visible()
-        assert page.locator("#queue .rpb-queue-team").count()==2
-        page.locator("#cancelQueue").click()
-        expect(page.locator("#queue")).to_be_hidden()
+        for size in range(1,6):
+            page.locator(f'#teamModes [data-team="{size}"]').click()
+            page.locator("#matchSearch").click()
+            expect(page.locator("#queue")).to_be_visible()
+            expect(page.locator("#queue .rpb-queue-team")).to_have_count(2)
+            expect(page.locator("#queue .rpb-queue-slot")).to_have_count(size*2)
+            expect(page.locator("#queueText")).to_contain_text("simulados")
+            if size==5 and device=="mobile":
+                page.set_viewport_size({"width":height,"height":width})
+                expect(page.locator("#cancelQueue")).to_be_visible()
+            if size%2:
+                page.locator("#cancelQueue").click()
+            else:
+                page.keyboard.press("Escape")
+            expect(page.locator("#queue")).to_be_hidden()
+            expect(page.locator("#songLoad")).to_be_hidden()
+            if size==5 and device=="mobile":
+                page.set_viewport_size({"width":width,"height":height})
+        print("PASS local team queue 1v1 to 5v5 and cancellation",device,width,height,flush=True)
         click_page("home")
         if device=="mobile":
             page.locator("#rpbMobileMore").click()
