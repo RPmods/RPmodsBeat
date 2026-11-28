@@ -38,12 +38,12 @@ function preparePreview(room){
  if(key){audio.preload="metadata";audio.src=audioPaths[room.config.song];$("audioStatus").textContent="Preparando audio de prueba…";}
 }
 let routeKey=null,personalRoute=[],routeCursor=-1,routeScan=0,lastRouteTime=-1;
-const inputHeld=new Map(),inputSent=new Set();
+const inputHeld=new Map(),inputSent=new Set(),inputReleasing=new Set();
 const arrows={left:"←",up:"↑",down:"↓",right:"→"};
 function prepareRoute(room){
  const cfg=room?.config,key=cfg&&localConfig(cfg)?[room.id,cfg.hash,cfg.difficulty,room.size,room.slot].join("|"):null;
  if(key===routeKey){for(const i of room?.ownReceipts||[])inputSent.add(i);return;}
- routeKey=key;personalRoute=[];routeCursor=-1;routeScan=0;lastRouteTime=-1;inputHeld.clear();inputSent.clear();$("inputFeedback").textContent="";for(const b of $("inputPad").querySelectorAll("button"))b.dataset.held="false";$("routeNotes").replaceChildren();$("routePreview").hidden=true;
+ routeKey=key;personalRoute=[];routeCursor=-1;routeScan=0;lastRouteTime=-1;inputHeld.clear();inputSent.clear();inputReleasing.clear();$("inputFeedback").textContent="";for(const b of $("inputPad").querySelectorAll("button"))b.dataset.held="false";$("routeNotes").replaceChildren();$("routePreview").hidden=true;
  if(!key)return;
  const chart=window.CHERRY_LEVELS.find(l=>l.id===cfg.song).chart;
  try{personalRoute=CBTeam33.assignedRoute(chart.charts[cfg.difficulty],room.size,room.slot,chart.teamSections?.[cfg.difficulty]||[],room.id);}
@@ -78,6 +78,9 @@ function renderInput(room){
  if(result){const personal=result.teams[room.team].players[room.slot];$("resultWinner").textContent=result.winner==="draw"?"Empate":result.winner===room.team?"Victoria":"Derrota";$("resultTotals").textContent="Cherry "+result.teams.cherry.points+" · Nova "+result.teams.nova.points;$("resultPersonal").textContent="Tus puntos: "+personal.points+" · Aciertos: "+personal.hits+" · Fallos: "+personal.misses;}
 
  $("inputPad").hidden=!playing(room);
+ const interrupted=(room?.pendingHolds||[]).filter(h=>inputHeld.get(h.direction)?.note!==h.note&&!inputReleasing.has(h.note));
+ $("holdRecovery").hidden=!playing(room)||interrupted.length===0;
+ setText("holdRecovery",interrupted.length?"Nota larga interrumpida. Sin una liberación válida, se registrará como fallo.":"");
  const own=room?.performance,teams=room?.teamPerformance;
  setText("demoScores",own?"Puntos de prueba: "+own.points+" · Aciertos: "+own.hits+"/"+own.notes+(teams?" · Cherry: "+teams.cherry.reduce((n,p)=>n+p.points,0)+" · Nova: "+teams.nova.reduce((n,p)=>n+p.points,0):""):"");
 }
@@ -89,7 +92,7 @@ async function sendInput(record,edge){
   const receipt=p.result?.receipt;if(!receipt)throw Error("Sin confirmación del servidor");
   if(p.result.room?.performance&&view.room?.id===record.id){
  const current=view.room.performance,next=p.result.room.performance;
- if(!current||next.judged>=current.judged){view.room={...view.room,performance:next,teamPerformance:p.result.room.teamPerformance};renderInput(view.room);}
+ if(!current||next.judged>=current.judged){view.room={...view.room,performance:next,teamPerformance:p.result.room.teamPerformance,pendingHolds:p.result.room.pendingHolds??view.room.pendingHolds};renderInput(view.room);}
  }
  $("inputFeedback").textContent=receipt.grade?({perfect:"Perfect",great:"Great",good:"Good",miss:"Miss"}[receipt.grade]||"Confirmado"):"Mantén pulsado";
   return true;
@@ -109,7 +112,7 @@ function pressInput(dir){
 function releaseInput(dir){
  const record=inputHeld.get(dir);if(!record)return;
  inputHeld.delete(dir);$("inputPad").querySelector('[data-dir="'+dir+'"]').dataset.held="false";
- if(record.hold)record.pending.then(ok=>{if(ok)sendInput(record,"release")});
+ if(record.hold){inputReleasing.add(record.note);record.pending.then(ok=>ok?sendInput(record,"release"):false).finally(()=>{if(record.key===routeKey)inputReleasing.delete(record.note)});}
 }
 const keyDirs={ArrowLeft:"left",ArrowUp:"up",ArrowDown:"down",ArrowRight:"right"};
 document.addEventListener("keydown",e=>{const dir=keyDirs[e.key];if(!dir||$("inputPad").hidden||e.target.closest("input,select,textarea,[contenteditable=true]"))return;e.preventDefault();if(!e.repeat)pressInput(dir);});
