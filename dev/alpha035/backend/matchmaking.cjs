@@ -33,4 +33,63 @@ function planMatch(anchor,queue,now,{maxCandidates=14}={}){
  visit(0,anchor.players.length,0,anchor.difficulty);
  if(!best)return null;const {score,...result}=best;return result;
 }
-module.exports={planMatch};
+// Server-only state reducer. Persist the returned state in a single RTDB transaction.
+// Pending reservations lock both group IDs and UIDs, even across duplicate queue entries.
+// No database access, authentication or production writes in this module.
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const members=r=>[...r.players.cherry,...r.players.nova];
+const locked=(r,now)=>r.status==="ready"||(r.status==="pending"&&r.expiresAt>now);
+function expireReservations(state,now){
+ if(!Number.isSafeInteger(now)||now<0)throw Error("Invalid server clock");
+ const reservations=state.reservations||{};let next=reservations;
+ for(const [id,r] of Object.entries(reservations)){
+  if(r.status==="pending"&&r.expiresAt<=now){
+   if(next===reservations)next={...reservations};
+   next[id]={...r,status:"expired"};
+  }
+ }
+ return next===reservations?state:{...state,reservations:next};
+}
+function reserveMatch(state,anchorId,reservationId,now,ttl=30000){
+ if(!valid(anchorId)||!valid(reservationId)||!Number.isSafeInteger(ttl)||ttl<1000||ttl>120000||!Number.isSafeInteger(now+ttl))throw Error("Invalid reservation");
+ state=expireReservations(state,now);
+ const reservations=state.reservations||{},queue=state.groups||{};
+ if(own(reservations,reservationId)){
+  const existing=reservations[reservationId];
+  if(existing.anchorId!==anchorId)throw Error("Reservation ID conflict");
+  return {state,reservation:existing};
+ }
+ const groupLocks=new Set(),uidLocks=new Set();
+ for(const r of Object.values(reservations))if(locked(r,now)){
+  for(const id of [...r.cherry,...r.nova])groupLocks.add(id);
+  for(const uid of members(r))uidLocks.add(uid);
+ }
+ const available=Object.entries(queue).filter(([id,g])=>g?.id===id&&!groupLocks.has(id)&&Array.isArray(g.players)&&g.players.every(p=>p&&!uidLocks.has(p.uid))).map(([,g])=>g);
+ const anchor=available.find(g=>g.id===anchorId);
+ if(!anchor)return {state,reservation:null};
+ const plan=planMatch(anchor,available,now);
+ if(!plan)return {state,reservation:null};
+ const reservation={id:reservationId,anchorId,mode:anchor.mode,size:anchor.size,createdAt:now,expiresAt:now+ttl,status:"pending",accepted:[],...plan};
+ return {state:{...state,reservations:{...reservations,[reservationId]:reservation}},reservation};
+}
+function respondReservation(state,id,uid,accept,now){
+ if(!valid(id)||!valid(uid)||typeof accept!=="boolean")throw Error("Invalid response");
+ state=expireReservations(state,now);
+ const reservations=state.reservations||{};
+ if(!own(reservations,id))throw Error("Unknown reservation");
+ const r=reservations[id];
+ if(!members(r).includes(uid))throw Error("Not a participant");
+ if(r.status!=="pending")return {state,reservation:r};
+ if(accept&&r.accepted.includes(uid))return {state,reservation:r};
+ const accepted=accept?[...r.accepted,uid]:r.accepted;
+ const updated={...r,accepted,status:!accept?"declined":accepted.length===members(r).length?"ready":"pending"};
+ // A declining player's entire premade leaves the search, avoiding immediate rematches.
+ // Other groups stay queued with their original wait time.
+ let groups=state.groups;
+ if(!accept){
+  groups={...groups};
+  for(const groupId of [...r.cherry,...r.nova])if(groups[groupId]?.players?.some(p=>p.uid===uid))delete groups[groupId];
+ }
+ return {state:{...state,groups,reservations:{...reservations,[id]:updated}},reservation:updated};
+}
+module.exports={planMatch,reserveMatch,respondReservation,expireReservations};
