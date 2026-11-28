@@ -7,7 +7,7 @@ with sync_playwright() as p:
     browser=p.chromium.launch()
     for width,height in [(360,640),(393,873),(873,393),(1366,768),(1920,1080)]:
         page=browser.new_page(viewport={"width":width,"height":height},has_touch=width<1000)
-        errors=[];calls=[];state={"status":"idle"};config={"song":"aiscream","title":"AI♡SCREAM！","duration":261.991,"hash":"4b09400d","revision":"team-sync-v2","difficulty":"normal","size":5}
+        errors=[];calls=[];fail_leave=[False];state={"status":"idle"};config={"song":"aiscream","title":"AI♡SCREAM！","duration":261.991,"hash":"4b09400d","revision":"team-sync-v2","difficulty":"normal","size":5}
         page.on("pageerror",lambda error:errors.append(str(error)))
         def route(r):
             url=r.request.url
@@ -32,7 +32,11 @@ with sync_playwright() as p:
             elif action=="loaded":
                 assert all(q[k]==config[k] for k in ["song","hash","revision"])
                 state["room"].update(status="scheduled",loaded=10,loadedByMe=True,startAt=t+5000)
-            elif action=="leave":state.clear();state.update(status="idle")
+            elif action=="leave":
+                if fail_leave[0]:
+                    fail_leave[0]=False
+                    r.fulfill(status=503,json={"error":{"message":"Fallo de red de prueba"}},headers=headers);return
+                state.clear();state.update(status="idle")
             r.fulfill(json={"result":{**state,"serverNow":t}},headers=headers)
         page.route("**/*",route)
         page.goto(URL)
@@ -63,6 +67,10 @@ with sync_playwright() as p:
         expect(page.locator("#progressText")).to_contain_text("10/10")
         page.locator("#leave").click()
         expect(page.locator("#status")).to_have_text("Listo para buscar")
+        fail_leave[0]=True
+        page.locator("#signOut").click()
+        expect(page.locator("#notice")).to_contain_text("Fallo de red de prueba")
+        expect(page.locator("#account")).to_be_visible()
         page.locator("#signOut").click()
         expect(page.locator("#login")).to_be_visible()
         assert not errors,errors
