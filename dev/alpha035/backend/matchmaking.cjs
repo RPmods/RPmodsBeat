@@ -100,7 +100,7 @@ function openRoom(state,id,now){
  const reservations=state.reservations||{},rooms=state.rooms||{};
  if(!own(reservations,id)||reservations[id].status!=="ready")throw Error("Reservation not ready");
  if(own(rooms,id))return state;
- const r=reservations[id],room={id,mode:r.mode,size:r.size,difficulty:r.difficulty,players:r.players,config:configFor(id,r.difficulty,r.size),status:"loading",createdAt:now,expiresAt:now+60000,loaded:[]};
+ const r=reservations[id],room={id,mode:r.mode,size:r.size,difficulty:r.difficulty,players:r.players,config:configFor(id,r.difficulty,r.size),status:"loading",createdAt:now,expiresAt:now+180000,loaded:[]};
  return {...state,rooms:{...rooms,[id]:room}};
 }
 function closeRoom(state,id,reason,now){
