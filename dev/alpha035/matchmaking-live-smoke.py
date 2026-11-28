@@ -47,6 +47,21 @@ with sync_playwright() as p:
     t_b=b.evaluate("document.getElementById('previewAudio').currentTime")
     assert abs(t_a-t_b)<1.5,(t_a,t_b)
     print("PASS live PC/mobile audio preview aligned to shared room clock",flush=True)
+    # Reload a client without leaving the reservation; credentials are never persisted.
+    b.reload()
+    expect(b.locator("#login")).to_be_visible()
+    b.locator("#email").fill("arena-mobile@example.invalid")
+    b.locator("#password").fill("TestOnly-12345")
+    b.locator("#signIn").click()
+    expect(b.locator("#status")).to_have_text("Inicio programado",timeout=20000)
+    expect(b.locator("#progressText")).to_contain_text("2/2")
+    expect(b.locator("#song")).to_have_text(a.locator("#song").inner_text())
+    expect(b.locator("#inputPad")).to_be_visible(timeout=10000)
+    expect(b.locator("#preview")).to_be_enabled(timeout=20000)
+    b.locator("#preview").click()
+    b.wait_for_function("!document.getElementById('previewAudio').paused && document.getElementById('previewAudio').readyState>=2",timeout=15000)
+    assert abs(a.evaluate("document.getElementById('previewAudio').currentTime")-b.evaluate("document.getElementById('previewAudio').currentTime"))<1.5
+    print("PASS live mobile reload and verified re-login preserves room, route and shared playback",flush=True)
     b.locator("#leave").click()
     for page in pages:
         expect(page.locator("#status")).to_have_text("Listo para buscar",timeout=20000)
