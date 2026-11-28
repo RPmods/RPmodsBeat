@@ -1,0 +1,61 @@
+/* Standalone emulator-only client. Never contacts production or stores credentials. */
+(()=>{"use strict";
+const $=id=>document.getElementById(id);
+const allowed=["localhost","127.0.0.1"].includes(location.hostname)&&location.protocol==="http:"&&new URLSearchParams(location.search).get("rpb-emulator")==="1";
+$("blocked").hidden=allowed;$("workspace").hidden=!allowed;if(!allowed)return;
+const host=location.hostname,authURL="http://"+host+":9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key",callURL="http://"+host+":5001/demo-rpb-alpha035/us-central1/matchmakingDemo";
+let token=null,view={status:"idle"},busy=false,timer=0,serverBase=Date.now(),clientBase=performance.now();
+const now=()=>serverBase+performance.now()-clientBase;
+async function post(url,body,auth){
+ const res=await fetch(url,{method:"POST",headers:{"content-type":"application/json",...(auth?{authorization:"Bearer "+auth}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
+ const payload=await res.json();if(!res.ok)throw Error(payload.error?.message||"Solicitud rechazada ("+res.status+")");return payload;
+}
+function localConfig(config){
+ if(!config||!window.CBTeam33||config.revision!==CBTeam33.revision)return null;
+ const level=(window.CHERRY_LEVELS||[]).find(l=>l.id===config.song&&!l.eventOnly);if(!level)return null;
+ let h=2166136261;const str=CBTeam33.revision+"|"+JSON.stringify(level.chart);
+ for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);
+ if((h>>>0).toString(16)!==config.hash||level.chart.duration!==config.duration)return null;
+ return {song:config.song,hash:config.hash,revision:config.revision};
+}
+function render(){
+ const signed=!!token,s=view.status,offer=view.reservation,room=view.room,active=signed&&s!=="idle";
+ $("login").hidden=signed;$("account").hidden=!signed;
+ $("status").textContent=!signed?"Sin conexión":room?.status==="scheduled"?"Inicio programado":room?"Preparación de sala":s==="pending"?"Partida encontrada":s==="queued"?"Buscando jugadores…":"Listo para buscar";
+ $("details").textContent=!signed?"Inicia sesión para participar.":room?"Equipo y posición fijados por el servidor.":s==="pending"?"Todos deben aceptar antes de crear la sala.":s==="queued"?"Esperando participantes reales. No se añaden bots.":"Selecciona formato y dificultad.";
+ const size=room?.size||offer?.size||Number($("size").value);
+ $("teams").hidden=!active;
+ for(const side of ["cherry","nova"]){const team=$(side),slots=team.querySelector(".slots");team.dataset.mine=String(room?.team===side);slots.replaceChildren();for(let i=0;i<size;i++){const e=document.createElement("span");e.className="slot";e.textContent=room?.team===side&&room.slot===i?"Tú":String(i+1);slots.append(e)}}
+ $("progress").hidden=!offer&&!room;
+ const count=room?room.loaded:offer?.accepted||0,total=room?.required||offer?.required||1,percent=Math.round(100*count/total);
+ $("progressText").textContent=count+"/"+total+(room?" rutas confirmadas":" participantes confirmados");$("bar").style.width=percent+"%";$("bar").parentElement.setAttribute("aria-valuenow",String(percent));
+ $("song").textContent=room?.config?room.config.title+" · "+room.config.difficulty+(localConfig(room.config)?" · Ruta compatible":" · Ruta incompatible"):"";
+ $("accept").hidden=s!=="pending"||!!offer?.acceptedByMe;$("decline").hidden=s!=="pending";
+ $("loaded").hidden=room?.status!=="loading"||!!room.loadedByMe;
+ $("leave").hidden=!active;
+ $("join").disabled=busy||active;$("size").disabled=busy||active;$("difficulty").disabled=busy||active;
+ for(const id of ["signIn","signOut","accept","decline","leave"])$(id).disabled=busy;
+ $("loaded").disabled=busy||!localConfig(room?.config);
+ tick();
+}
+function tick(){
+ const room=view.room,offer=view.reservation,deadline=room?.startAt||room?.expiresAt||(view.status==="pending"?offer?.expiresAt:0);
+ $("clock").hidden=!deadline;
+ if(deadline){const seconds=Math.max(0,Math.ceil((deadline-now())/1000));$("clock").textContent=room?.status==="scheduled"?(seconds?String(seconds):"Inicio alcanzado · gameplay pendiente"):seconds+" s";}
+}
+function poll(){clearTimeout(timer);if(token)timer=setTimeout(()=>perform({action:"status"},true),1500)}
+async function perform(data,quiet=false){
+ if(!token||busy)return;busy=true;clearTimeout(timer);render();
+ try{const start=performance.now(),p=await post(callURL,{data},token),end=performance.now();view=p.result;if(Number.isFinite(view.serverNow)){serverBase=view.serverNow+(end-start)/2;clientBase=end;}if(!quiet)$("notice").textContent="";else if($("notice").dataset.network==="true")$("notice").textContent="";$("notice").dataset.network="false";}
+ catch(e){$("notice").textContent="No se pudo completar la solicitud: "+e.message;$("notice").dataset.network=String(quiet);}
+ finally{busy=false;render();poll();}
+}
+$("login").addEventListener("submit",async e=>{e.preventDefault();if(busy)return;busy=true;render();try{const p=await post(authURL,{email:$("email").value,password:$("password").value,returnSecureToken:true});if(!p.idToken)throw Error("Sesión no disponible");token=p.idToken;$("password").value="";$("notice").textContent="";}catch(e){$("notice").textContent="No se pudo conectar: "+e.message;}finally{busy=false;render();}if(token)perform({action:"status"});});
+$("signOut").onclick=async()=>{if(busy||!token)return;await perform({action:"leave"});clearTimeout(timer);token=null;view={status:"idle"};$("notice").textContent="Sesión cerrada. Si falló la salida, la reserva caducará en el servidor.";render()};
+$("join").onclick=()=>perform({action:"join",size:Number($("size").value),difficulty:$("difficulty").value});
+$("accept").onclick=()=>perform({action:"respond",id:view.reservation.id,accept:true});
+$("decline").onclick=()=>perform({action:"respond",id:view.reservation.id,accept:false});
+$("loaded").onclick=()=>{const config=localConfig(view.room?.config);if(config)perform({action:"loaded",id:view.room.id,...config});};
+$("leave").onclick=()=>perform({action:"leave"});$("size").onchange=render;
+setInterval(tick,250);render();
+})();
