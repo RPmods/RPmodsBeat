@@ -117,12 +117,28 @@ with sync_playwright() as p:
         expect(frame.locator("#bScore")).to_have_text(re.compile(r"^0*"+str(status["teamScores"][rival]["total"])+r"$"),timeout=10000)
     print("PASS live 5v5 canonical team totals and synchronization HUD",flush=True)
     print("PASS live 5v5 original keyboard and touch input, team totals visible to other authenticated participant",flush=True)
-    call(9,"leave")
+    # Play the full original song without a seek or Admin clock adjustment.
     for page in pages:
-        expect(page.locator("#mainFrameOverlay")).to_be_hidden(timeout=20000)
-        expect(page.locator("#status")).to_have_text("Listo para buscar",timeout=20000)
+        expect(page.locator("#mainFrameOverlay")).to_be_hidden(timeout=330000)
+        expect(page.locator("#matchResult")).to_be_visible(timeout=20000)
+        expect(page.locator("#resultTotals")).to_contain_text("Sincronía")
+        expect(page.locator("#inputPad")).to_be_hidden()
+    finals=[call(i,"status")["room"]["result"] for i in range(10)]
+    assert all(result==finals[0] for result in finals)
+    assert finals[0]["experimental"] and sum(v["hits"] for team in finals[0]["teams"].values() for v in team["players"])>=2
+    for team in finals[0]["teams"].values():
+        assert team["points"]==team["base"]+team["bonus"] and 0<=team["points"]<=14500
+    assert pages[0].locator("#resultTotals").inner_text()==pages[1].locator("#resultTotals").inner_text()
+    call(9,"leave")
+    for page in pages:expect(page.locator("#matchResult")).to_be_visible()
+    for i in range(2,9):assert call(i,"leave")["status"]=="idle"
+    pages[1].locator("#leave").click()
+    expect(pages[1].locator("#status")).to_have_text("Listo para buscar",timeout=20000)
+    expect(pages[0].locator("#matchResult")).to_be_visible()
+    pages[0].locator("#leave").click()
+    expect(pages[0].locator("#status")).to_have_text("Listo para buscar",timeout=20000)
     for i in range(10):assert call(i,"status")["status"]=="idle"
     assert not errors,errors
-    print("PASS live 5v5 room cancellation releases all ten participants and both graphical clients",flush=True)
+    print("PASS full-length 5v5, identical sealed results for ten accounts and independent result exit",flush=True)
     browser.close()
     api.dispose()
