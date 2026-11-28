@@ -67,7 +67,7 @@ function expireHolds(room,now){
    const n=route[Number(key)];
    if(!n?.hold||now>=songEnd||now>room.startAt+Math.round((n.t+n.hold)*1000)+1500){
     if(updated===own)updated={...own};
-    updated[key]={...e,grade:"miss",expired:true};
+    updated[key]={...e,grade:"miss",expired:true,expiredAt:Math.ceil(Math.min(songEnd,n?.hold?room.startAt+Math.round((n.t+n.hold)*1000)+1501:now))};
    }
   }
   if(updated!==own){if(next===room.inputs)next={...room.inputs};next[uid]=updated;}
@@ -79,8 +79,13 @@ function pendingHolds(room,uid){
  return Object.entries(room.inputs?.[uid]||{}).filter(([key,e])=>!e.grade&&route[Number(key)]?.hold).map(([key])=>({note:Number(key),direction:route[Number(key)].d,endAt:room.startAt+Math.round((route[Number(key)].t+route[Number(key)].hold)*1000)}));
 }
 function summary(room,uid){
- const route=routeFor(room,uid),events=Object.values(room.inputs?.[uid]||{}).filter(e=>Object.hasOwn(weight,e.grade));
- return {hits:events.filter(e=>e.grade!=="miss").length,judged:events.length,notes:route.length,points:Math.round(13000*events.reduce((a,e)=>a+weight[e.grade],0)/Math.max(1,route.length))};
+ const route=routeFor(room,uid),events=Object.entries(room.inputs?.[uid]||{}).filter(([key,e])=>route[Number(key)]&&Object.hasOwn(weight,e.grade));
+ let lastAction=null;
+ for(const [key,e] of events){
+  const at=e.releasedAt??e.expiredAt??e.pressedAt;
+  if(Number.isSafeInteger(at)&&(!lastAction||at>lastAction.at||at===lastAction.at&&Number(key)>lastAction.note))lastAction={note:Number(key),at,direction:route[Number(key)].d,grade:e.grade};
+ }
+ return {hits:events.filter(([,e])=>e.grade!=="miss").length,judged:events.length,notes:route.length,points:Math.round(13000*events.reduce((a,[,e])=>a+weight[e.grade],0)/Math.max(1,route.length)),lastAction};
 }
 // Canonical team scoring: solo/duel use the original base normalization; 3–5 use original shared-note scoring.
 function teamScores(room){
