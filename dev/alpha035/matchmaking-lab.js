@@ -20,12 +20,12 @@ async function post(url,body,auth){
  const res=await fetch(url,{method:"POST",headers:{"content-type":"application/json",...(auth?{authorization:"Bearer "+auth}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
  const payload=await res.json();if(!res.ok)throw Error(payload.error?.message||"Solicitud rechazada ("+res.status+")");return payload;
 }
+const chartHashes=new Map();
 function localConfig(config){
  if(!config||!window.CBTeam33||config.revision!==CBTeam33.revision)return null;
  const level=(window.CHERRY_LEVELS||[]).find(l=>l.id===config.song&&!l.eventOnly);if(!level)return null;
- let h=2166136261;const str=CBTeam33.revision+"|"+JSON.stringify(level.chart);
- for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);
- if((h>>>0).toString(16)!==config.hash||level.chart.duration!==config.duration)return null;
+ if(!chartHashes.has(level.id)){let h=2166136261;const str=CBTeam33.revision+"|"+JSON.stringify(level.chart);for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);chartHashes.set(level.id,(h>>>0).toString(16));}
+ if(chartHashes.get(level.id)!==config.hash||level.chart.duration!==config.duration)return null;
  return {song:config.song,hash:config.hash,revision:config.revision};
 }
 const audio=$("previewAudio"),audioPaths={aiscream:"../../assets/aiscream/song.mp3",nakano:"../../assets/nakano/song.mp3"};
@@ -37,13 +37,13 @@ function preparePreview(room){
  $("audioStatus").textContent="";$("audioStatus").hidden=!key;
  if(key){audio.preload="metadata";audio.src=audioPaths[room.config.song];$("audioStatus").textContent="Preparando audio de prueba…";}
 }
-let routeKey=null,personalRoute=[],routeCursor=-1;
+let routeKey=null,personalRoute=[],routeCursor=-1,routeScan=0,lastRouteTime=-1;
 const inputHeld=new Map(),inputSent=new Set();
 const arrows={left:"←",up:"↑",down:"↓",right:"→"};
 function prepareRoute(room){
  const cfg=room?.config,key=cfg&&localConfig(cfg)?[room.id,cfg.hash,cfg.difficulty,room.size,room.slot].join("|"):null;
  if(key===routeKey){for(const i of room?.ownReceipts||[])inputSent.add(i);return;}
- routeKey=key;personalRoute=[];routeCursor=-1;inputHeld.clear();inputSent.clear();$("inputFeedback").textContent="";for(const b of $("inputPad").querySelectorAll("button"))b.dataset.held="false";$("routeNotes").replaceChildren();$("routePreview").hidden=true;
+ routeKey=key;personalRoute=[];routeCursor=-1;routeScan=0;lastRouteTime=-1;inputHeld.clear();inputSent.clear();$("inputFeedback").textContent="";for(const b of $("inputPad").querySelectorAll("button"))b.dataset.held="false";$("routeNotes").replaceChildren();$("routePreview").hidden=true;
  if(!key)return;
  const chart=window.CHERRY_LEVELS.find(l=>l.id===cfg.song).chart;
  try{personalRoute=CBTeam33.assignedRoute(chart.charts[cfg.difficulty],room.size,room.slot,chart.teamSections?.[cfg.difficulty]||[],room.id);}
@@ -55,7 +55,9 @@ function prepareRoute(room){
 function renderRoute(room){
  if(!routeKey)return;
  const t=room?.startAt?Math.max(0,(now()-room.startAt)/1000):0;
- const found=personalRoute.findIndex(n=>n.t+(n.hold||0)+.18>=t),i=found<0?personalRoute.length:found;
+ if(t<lastRouteTime)routeScan=0;lastRouteTime=t;
+ while(routeScan<personalRoute.length&&personalRoute[routeScan].t+(personalRoute[routeScan].hold||0)+.18<t)routeScan++;
+ const i=routeScan;
  if(i!==routeCursor){
   routeCursor=i;$("routeNotes").replaceChildren();
   for(const n of personalRoute.slice(i,i+4)){
@@ -69,6 +71,7 @@ function renderRoute(room){
  $("routePhase").textContent=!next?"Ruta completada":next.t-t>1.25?"Descanso · próxima nota en "+Math.max(0,next.t-t).toFixed(1)+" s":(next.teamWidth||1)>1?"Sección compartida · "+next.teamWidth+" jugadores":"Tu turno";
 }
 function playing(room){return !!(routeKey&&room?.status==="scheduled"&&now()>=room.startAt&&now()<room.startAt+room.config.duration*1000)}
+function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 function renderInput(room){
  const result=room?.result;
  $("matchResult").hidden=!result;
@@ -76,7 +79,7 @@ function renderInput(room){
 
  $("inputPad").hidden=!playing(room);
  const own=room?.performance,teams=room?.teamPerformance;
- $("demoScores").textContent=own?"Puntos de prueba: "+own.points+" · Aciertos: "+own.hits+"/"+own.notes+(teams?" · Cherry: "+teams.cherry.reduce((n,p)=>n+p.points,0)+" · Nova: "+teams.nova.reduce((n,p)=>n+p.points,0):""):"";
+ setText("demoScores",own?"Puntos de prueba: "+own.points+" · Aciertos: "+own.hits+"/"+own.notes+(teams?" · Cherry: "+teams.cherry.reduce((n,p)=>n+p.points,0)+" · Nova: "+teams.nova.reduce((n,p)=>n+p.points,0):""):"");
 }
 async function sendInput(record,edge){
  if(!token||record.key!==routeKey||record.id!==view.room?.id||!playing(view.room))return false;
@@ -149,7 +152,11 @@ function tick(){
 function poll(){clearTimeout(timer);if(token)timer=setTimeout(()=>perform({action:"status"},true),1500)}
 async function perform(data,quiet=false){
  if(!token||busy)return;busy=true;clearTimeout(timer);render();
- try{const start=performance.now(),p=await post(callURL,{data},token),end=performance.now();if(!p.result||typeof p.result.status!=="string")throw Error("Respuesta de sala inválida");view=p.result;syncClock(view,start,end);if(!quiet)$("notice").textContent="";else if($("notice").dataset.network==="true")$("notice").textContent="";$("notice").dataset.network="false";return true;}
+ try{const start=performance.now(),p=await post(callURL,{data},token),end=performance.now();if(!p.result||typeof p.result.status!=="string")throw Error("Respuesta de sala inválida");const incoming=p.result,previous=view.room;
+ if(incoming.room&&previous?.id===incoming.room.id&&previous.performance&&(!incoming.room.performance||previous.performance.judged>incoming.room.performance.judged)){
+ incoming.room.performance=previous.performance;incoming.room.teamPerformance=previous.teamPerformance;
+ }
+ view=incoming;syncClock(view,start,end);if(!quiet)$("notice").textContent="";else if($("notice").dataset.network==="true")$("notice").textContent="";$("notice").dataset.network="false";return true;}
  catch(e){$("notice").textContent="No se pudo completar la solicitud: "+e.message;$("notice").dataset.network=String(quiet);return false;}
  finally{busy=false;render();poll();}
 }
