@@ -7,7 +7,7 @@ function project(n,t,hit,speed,vertical,width,height,size,held,order=dirs){
 }
 let app=null,loading=null,layer=null,tailLayer=null,noteLayer=null,cache=new Map(),active=new Map(),free=[],failed=false,lastW=0,lastH=0;
 let requested;function enabled(){return requested??=(new URLSearchParams(location.search).get("rpb-pixi")==="1")}
-function script(){if(root.PIXI)return Promise.resolve(root.PIXI);return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/pixi.js@8.19.0/dist/pixi.min.js";const timer=setTimeout(()=>{s.remove();reject(Error("PixiJS timeout"))},8000);s.onload=()=>{clearTimeout(timer);root.PIXI?resolve(root.PIXI):reject(Error("PixiJS missing"))};s.onerror=()=>{clearTimeout(timer);s.remove();reject(Error("PixiJS unavailable"))};document.head.append(s)})}
+function script(){if(root.PIXI)return Promise.resolve(root.PIXI);if(root.RPBPixiBundle)return root.RPBPixiBundle;return root.RPBPixiBundle=new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/pixi.js@8.19.0/dist/pixi.min.js";const timer=setTimeout(()=>{s.remove();reject(Error("PixiJS timeout"))},8000);s.onload=()=>{clearTimeout(timer);root.PIXI?resolve(root.PIXI):reject(Error("PixiJS missing"))};s.onerror=()=>{clearTimeout(timer);s.remove();reject(Error("PixiJS unavailable"))};document.head.append(s)})}
 function fallback(e){failed=true;layer?.classList.remove("rpb-pixi-active");if(app?.canvas)app.canvas.hidden=true;console.warn("RPB Pixi fallback",e?.message||e);return false}
 function warm(target){
  if(!enabled()||failed)return Promise.resolve(false);if(app)return Promise.resolve(true);if(loading)return loading;
