@@ -44,6 +44,7 @@ exports.drawBanner=onCall({region:"us-central1",maxInstances:5},async request=>{
 const Match=require("./matchmaking.cjs");
 const {randomUUID}=require("node:crypto");
 exports.matchmakingDemo=onCall({region:"us-central1",maxInstances:5},async request=>{
+ const receivedAt=Date.now();
  if(!demo)throw new HttpsError("failed-precondition","Solo disponible en el emulador.");
  if(!request.auth)throw new HttpsError("unauthenticated","Inicia sesión primero.");
  const identity=await getAuth().getUser(request.auth.uid),uid=identity.uid;
@@ -85,7 +86,7 @@ exports.matchmakingDemo=onCall({region:"us-central1",maxInstances:5},async reque
    if(action==="input"){
     if(active?.status!=="ready"||active.id!==q.id||!state.rooms?.[q.id])return state;
     const room=state.rooms[q.id];
-    try{return {...state,rooms:{...state.rooms,[q.id]:Gameplay.submitInput(room,uid,q,now)}}}catch(e){if(["Not playing","Wrong note","Outside timing window","No active hold","Hold expired"].includes(e.message))return state;throw e;}
+    try{return {...state,rooms:{...state.rooms,[q.id]:Gameplay.submitInput(room,uid,q,receivedAt)}}}catch(e){if(["Not playing","Wrong note","Outside timing window","No active hold","Hold expired"].includes(e.message))return state;throw e;}
    }
    if(action==="leave"){
     if(active?.status==="ready"&&state.rooms?.[active.id])return Match.respondRoom(state,active.id,uid,"leave",now);
@@ -116,7 +117,7 @@ exports.matchmakingDemo=onCall({region:"us-central1",maxInstances:5},async reque
   if(action==="input"&&(!room||room.id!==q.id))throw new HttpsError("permission-denied","Sala ajena o cerrada.");
   const receipt=action==="input"?room.inputs?.[uid]?.[String(q.note)]||null:null;
   if(action==="input"&&(!receipt||Gameplay.routeFor(room,uid)[q.note]?.d!==q.direction||(q.edge==="release"&&(!receipt.releasedAt))))throw new HttpsError("failed-precondition","Entrada fuera de la ruta o ventana de tiempo.");
-  const response={serverNow:now,receipt,room:room?{id:room.id,config:room.config,status:room.status,size:room.size,difficulty:room.difficulty,team:room.players.cherry.includes(uid)?"cherry":"nova",slot:(room.players.cherry.includes(uid)?room.players.cherry:room.players.nova).indexOf(uid),loaded:(room.loaded||[]).length,loadedByMe:(room.loaded||[]).includes(uid),required:room.size*2,startAt:room.startAt||null,expiresAt:room.expiresAt,ownReceipts:Object.keys(room.inputs?.[uid]||{}).map(Number).filter(Number.isSafeInteger),pendingHolds:Gameplay.pendingHolds(room,uid),result:Gameplay.finalResult(room,now),performance:Gameplay.summary(room,uid),teamPerformance:{cherry:room.players.cherry.map(p=>Gameplay.summary(room,p)),nova:room.players.nova.map(p=>Gameplay.summary(room,p))}}:null,status:active?.status||(state.groups?.[uid]?"queued":"idle"),reservation:active?{id:active.id,size:active.size,difficulty:active.difficulty,expiresAt:active.expiresAt,accepted:(active.accepted||[]).length,required:active.size*2,acceptedByMe:(active.accepted||[]).includes(uid)}:null};
+  const response={serverNow:now,receipt,room:room?{id:room.id,config:room.config,status:room.status,size:room.size,difficulty:room.difficulty,team:room.players.cherry.includes(uid)?"cherry":"nova",slot:(room.players.cherry.includes(uid)?room.players.cherry:room.players.nova).indexOf(uid),loaded:(room.loaded||[]).length,loadedByMe:(room.loaded||[]).includes(uid),required:room.size*2,startAt:room.startAt||null,expiresAt:room.expiresAt,ownReceipts:Object.keys(room.inputs?.[uid]||{}).map(Number).filter(Number.isSafeInteger),pendingHolds:Gameplay.pendingHolds(room,uid),result:Gameplay.finalResult(room,now),teamScores:Gameplay.teamScores(room),performance:Gameplay.summary(room,uid),teamPerformance:{cherry:room.players.cherry.map(p=>Gameplay.summary(room,p)),nova:room.players.nova.map(p=>Gameplay.summary(room,p))}}:null,status:active?.status||(state.groups?.[uid]?"queued":"idle"),reservation:active?{id:active.id,size:active.size,difficulty:active.difficulty,expiresAt:active.expiresAt,accepted:(active.accepted||[]).length,required:active.size*2,acceptedByMe:(active.accepted||[]).includes(uid)}:null};
   return {...response,serverSentAt:Date.now()};
  }catch(e){if(e instanceof HttpsError)throw e;console.error("demo matchmaking failed",e?.message);throw new HttpsError("internal","No se pudo procesar la búsqueda.");}
 });
