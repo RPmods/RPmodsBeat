@@ -59,6 +59,10 @@ function renderRoute(room){
 }
 function playing(room){return !!(routeKey&&room?.status==="scheduled"&&now()>=room.startAt&&now()<room.startAt+room.config.duration*1000)}
 function renderInput(room){
+ const result=room?.result;
+ $("matchResult").hidden=!result;
+ if(result){const personal=result.teams[room.team].players[room.slot];$("resultWinner").textContent=result.winner==="draw"?"Empate":result.winner===room.team?"Victoria":"Derrota";$("resultTotals").textContent="Cherry "+result.teams.cherry.points+" · Nova "+result.teams.nova.points;$("resultPersonal").textContent="Tus puntos: "+personal.points+" · Aciertos: "+personal.hits+" · Fallos: "+personal.misses;}
+
  $("inputPad").hidden=!playing(room);
  const own=room?.performance,teams=room?.teamPerformance;
  $("demoScores").textContent=own?"Puntos de prueba: "+own.points+" · Aciertos: "+own.hits+"/"+own.notes+(teams?" · Cherry: "+teams.cherry.reduce((n,p)=>n+p.points,0)+" · Nova: "+teams.nova.reduce((n,p)=>n+p.points,0):""):"";
@@ -106,7 +110,7 @@ window.addEventListener("blur",()=>{for(const dir of [...inputHeld.keys()])relea
 function render(){
  const signed=!!token,s=view.status,offer=view.reservation,room=view.room,active=signed&&["queued","pending","ready"].includes(s);
  $("login").hidden=signed;$("account").hidden=!signed;
- $("status").textContent=!signed?"Sin conexión":room?.status==="scheduled"?"Inicio programado":room?"Preparación de sala":s==="pending"?"Partida encontrada":s==="queued"?"Buscando jugadores…":"Listo para buscar";
+ $("status").textContent=!signed?"Sin conexión":room?.result?"Partida finalizada":room?.status==="scheduled"?"Inicio programado":room?"Preparación de sala":s==="pending"?"Partida encontrada":s==="queued"?"Buscando jugadores…":"Listo para buscar";
  $("details").textContent=!signed?"Inicia sesión para participar.":room?"Equipo y posición fijados por el servidor.":s==="pending"?"Todos deben aceptar antes de crear la sala.":s==="queued"?"Esperando participantes reales. No se añaden bots.":s==="declined"?"Reserva rechazada. Puedes buscar otra partida.":s==="expired"?"La reserva caducó. Puedes volver a buscar.":"Selecciona formato y dificultad.";
  const size=room?.size||offer?.size||Number($("size").value);
  $("teams").hidden=!active;
@@ -125,7 +129,7 @@ function render(){
 }
 function tick(){
  const room=view.room,offer=view.reservation,deadline=room?.startAt||room?.expiresAt||(view.status==="pending"?offer?.expiresAt:0);
- $("clock").hidden=!deadline;renderRoute(room);renderInput(room);
+ $("clock").hidden=!deadline||!!room?.result;renderRoute(room);renderInput(room);
  $("preview").hidden=!audioRoom;
  $("preview").disabled=busy||!audioRoom||audio.readyState<1||now()<(room?.startAt||Infinity)||now()>=((room?.startAt||0)+(room?.config?.duration||0)*1000);
  if(audioRoom&&!audio.paused&&room?.startAt&&now()>=room.startAt+(room.config.duration*1000)){audio.pause();$("audioStatus").textContent="Prueba de audio finalizada.";}
