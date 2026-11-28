@@ -26,6 +26,7 @@ with sync_playwright() as p:
         page.goto(BASE+"/index.html",wait_until="domcontentloaded")
         page.wait_for_function("!!window.CBGame && !!window.RPBProgress && !!window.RPBGacha")
         assert page.evaluate("window.RPB_DEV_MODE && !CBOnline.configured && !CBOnline.active")
+        expect(page.locator("#rpbOnlineDemoEntry")).to_be_hidden()
         expect(page.locator("#rpbStudioIntro")).to_be_visible()
         page.locator("#rpbIntroSkip").click()
         expect(page.locator("#alphaNotice")).to_be_visible()
