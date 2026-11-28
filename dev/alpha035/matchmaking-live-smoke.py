@@ -66,6 +66,78 @@ with sync_playwright() as p:
     for page in pages:
         expect(page.locator("#status")).to_have_text("Listo para buscar",timeout=20000)
         assert page.evaluate("document.getElementById('previewAudio').paused && !document.getElementById('previewAudio').hasAttribute('src')")
+    # Second real match: use the original full gameplay on both devices.
+    requests=[[],[]]
+    for index,page in enumerate(pages):
+        page.on("request",lambda req,i=index:requests[i].append(req.url) if req.url.endswith(".mp4") else None)
+        page.locator("#difficulty").select_option("easy")
+        page.locator("#join").click()
+    for page in pages:
+        expect(page.locator("#accept")).to_be_visible(timeout=20000)
+        page.locator("#accept").click()
+    for page in pages:
+        expect(page.locator("#prepareMain")).to_be_visible(timeout=20000)
+        page.locator("#prepareMain").click()
+    for index,page in enumerate(pages):
+        expect(page.locator("#mainStatus")).to_contain_text("Gameplay principal preparado",timeout=90000)
+        expect(page.locator("#mainFrameOverlay")).to_be_hidden()
+        expect(page.locator("#loaded")).to_be_enabled()
+        assert any(url.endswith("/"+("background.mp4" if index==0 else "background-lite.mp4")) for url in requests[index]),requests[index]
+    profiles=[page.evaluate("localStorage.getItem('rpb-alpha035-dev.profile')") for page in pages]
+    for page in pages:
+        page.locator("#loaded").click()
+    for page in pages:
+        expect(page.locator("#launchMain")).to_be_enabled(timeout=20000)
+        page.locator("#launchMain").click()
+    frames=[page.frame_locator("#mainFrame") for page in pages]
+    for index,frame in enumerate(frames):
+        expect(frame.locator("#game")).to_be_visible(timeout=20000)
+        expect(frame.locator("#game")).to_have_attribute("data-lane","horizontal" if index==0 else "vertical")
+        expect(frame.locator("#skillPanel")).to_be_hidden()
+        frame.locator("#music").evaluate("(a)=>a.play().catch(()=>{})")
+        frame.locator("#music").evaluate("(a)=>{if(a.paused)throw Error('Audio paused')}")
+        expect(frame.locator(".livebadge")).to_contain_text("ONLINE DEMO",timeout=15000)
+        assert frame.locator("html").evaluate("(el)=>el.scrollWidth<=innerWidth+1")
+    t_a=frames[0].locator("#music").evaluate("(a)=>a.currentTime")
+    t_b=frames[1].locator("#music").evaluate("(a)=>a.currentTime")
+    assert abs(t_a-t_b)<1.5,(t_a,t_b)
+    print("PASS full original gameplay: PC HD and mobile Lite, canonical room clock, original HUD, no skill rewards",flush=True)
+    # Try physical browser events against upcoming original tap notes, not fabricated scores.
+    for index,(page,frame) in enumerate(zip(pages,frames)):
+        expect(frame.locator("#hud")).to_have_class(__import__("re").compile("visible"),timeout=35000)
+        for attempt in range(4):
+            note=frame.locator("#music").evaluate("""a=>{
+                const title=document.getElementById('intro').querySelector('h1').textContent;
+                const chart=CHERRY_LEVELS.find(l=>l.chart.title===title).chart;
+                const t=a.currentTime;
+                return chart.charts.easy.find(n=>!n.hold&&n.t>t+1&&n.t<t+25);
+            }""")
+            assert note,"No upcoming tap note"
+            target=note["t"]
+            frame.locator("#music").evaluate("""(a,t)=>new Promise(resolve=>{
+                const check=()=>a.currentTime>=t-.045?resolve():setTimeout(check,8);check();
+            })""",target)
+            if index==0:
+                page.keyboard.press("Arrow"+note["d"].capitalize())
+            else:
+                button=frame.locator('[data-key="'+note["d"]+'"]:visible').first
+                bounds=button.bounding_box()
+                assert bounds,bounds
+                page.touchscreen.tap(bounds["x"]+bounds["width"]/2,bounds["y"]+bounds["height"]/2)
+            try:
+                expect(frame.locator("#pAcc")).not_to_contain_text("Confirmados: 0/",timeout=3500)
+                break
+            except AssertionError:
+                if attempt==3:raise
+        print("PASS original gameplay confirmed input",index,flush=True)
+    for page in pages:
+        page.locator("#closeMain").click()
+        expect(page.locator("#mainFrameOverlay")).to_be_hidden()
+        expect(page.locator("#inputPad")).to_be_visible()
+    assert [page.evaluate("localStorage.getItem('rpb-alpha035-dev.profile')") for page in pages]==profiles
+    b.locator("#leave").click()
+    for page in pages:
+        expect(page.locator("#status")).to_have_text("Listo para buscar",timeout=20000)
         page.locator("#signOut").click()
         expect(page.locator("#login")).to_be_visible(timeout=20000)
     assert not errors,errors
