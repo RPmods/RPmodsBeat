@@ -54,6 +54,19 @@ async function run(){
  const again=await mm(a.idToken,{action:"join",size:5,difficulty:"hard"});assert.equal(again.body.result.reservation.id,offer);
  const queueRead=await fetch("http://127.0.0.1:9000/rpbSecure/matchmakingDemo.json?ns="+ns+"&auth="+encodeURIComponent(a.idToken));
  assert.ok([401,403].includes(queueRead.status),await queueRead.text());
+ const readyRoom=ready.body.result.room;assert.equal(readyRoom.status,"loading");assert.equal(readyRoom.id,offer);assert.equal(readyRoom.required,2);
+ const bRoom=await mm(b.idToken,{action:"status"});assert.equal(bRoom.body.result.room.id,offer);assert.notEqual(bRoom.body.result.room.team,readyRoom.team);
+ const foreignLoad=await mm(c.idToken,{action:"loaded",id:offer});assert.equal(foreignLoad.status,403,JSON.stringify(foreignLoad.body));
+ const loads=await Promise.all([mm(a.idToken,{action:"loaded",id:offer}),mm(b.idToken,{action:"loaded",id:offer})]);
+ for(const x of loads)assert.equal(x.status,200,JSON.stringify(x.body));
+ const roomViews=await Promise.all([mm(a.idToken,{action:"status"}),mm(b.idToken,{action:"status"})]);
+ for(const x of roomViews){assert.equal(x.body.result.room.status,"scheduled");assert.equal(x.body.result.room.loaded,2);assert.ok(x.body.result.room.startAt>0)}
+ assert.equal(roomViews[0].body.result.room.startAt,roomViews[1].body.result.room.startAt);
+ const repeatedLoad=await mm(a.idToken,{action:"loaded",id:offer});assert.equal(repeatedLoad.body.result.room.startAt,roomViews[0].body.result.room.startAt);
+ const leaveRoom=await mm(a.idToken,{action:"leave"});assert.equal(leaveRoom.body.result.status,"idle");assert.equal(leaveRoom.body.result.room,null);
+ const peerAfterLeave=await mm(b.idToken,{action:"status"});assert.equal(peerAfterLeave.body.result.status,"idle");
+ const closed=(await mmRef.child("rooms").child(offer).get()).val();assert.equal(closed.status,"closed");assert.equal(closed.reason,"participant-left");
+ console.log("PASS Firebase emulator: one room, immutable teams, synchronized load barrier and start clock, outsider denial, idempotency and release");
  const d=await signup("queueleave");await getAuth().updateUser(d.localId,{emailVerified:true});
  const queued=await mm(d.idToken,{action:"join",size:5,difficulty:"hard"});assert.equal(queued.body.result.status,"queued");
  const left=await mm(d.idToken,{action:"leave"});assert.equal(left.body.result.status,"idle");
