@@ -68,6 +68,31 @@ async function run(){
  for(const x of roomViews){assert.equal(x.body.result.room.status,"scheduled");assert.equal(x.body.result.room.loaded,2);assert.ok(x.body.result.room.startAt>0)}
  assert.equal(roomViews[0].body.result.room.startAt,roomViews[1].body.result.room.startAt);
  const repeatedLoad=await mm(a.idToken,loadedRequest);assert.equal(repeatedLoad.body.result.room.startAt,roomViews[0].body.result.room.startAt);
+ const Gameplay=require("./gameplay-demo.cjs");
+ const roomRef=mmRef.child("rooms").child(offer),raw=(await roomRef.get()).val();
+ const route=Gameplay.routeFor(raw,a.localId),noteIndex=route.findIndex(n=>!n.hold&&n.t>0.25),note=route[noteIndex];
+ const input={action:"input",id:offer,note:noteIndex,direction:note.d,edge:"press",points:999999};
+ const early=await mm(a.idToken,input);assert.equal(early.status,400);
+ const foreignInput=await mm(c.idToken,input);assert.equal(foreignInput.status,403);
+ // Test-only Admin fixture moves the room clock near an original note.
+ let acceptedInput;
+ for(let attempt=0;attempt<3;attempt++){
+  const target=Date.now()+250;
+  await roomRef.child("startAt").set(target-Math.round(note.t*1000));
+  await new Promise(resolve=>setTimeout(resolve,Math.max(0,target-Date.now())));
+  acceptedInput=await mm(a.idToken,input);
+  if(acceptedInput.status===200)break;
+ }
+ assert.equal(acceptedInput.status,200,JSON.stringify(acceptedInput.body));
+ assert.equal(acceptedInput.body.result.room.performance.hits,1);
+ assert.ok(acceptedInput.body.result.room.performance.points<999999);
+ const retryInput=await mm(a.idToken,input);assert.equal(retryInput.status,200);
+ assert.deepEqual(retryInput.body.result.receipt,acceptedInput.body.result.receipt);
+ const peerInput=await mm(b.idToken,{action:"status"});assert.equal(peerInput.body.result.room.performance.hits,0);
+ assert.equal(Object.values(peerInput.body.result.room.teamPerformance).flat().reduce((n,p)=>n+p.hits,0),1);
+ const forbiddenWrite=await fetch("http://127.0.0.1:9000/rpbSecure/matchmakingDemo/rooms/"+offer+"/inputs.json?ns="+ns+"&auth="+encodeURIComponent(a.idToken),{method:"PUT",headers:{"content-type":"application/json"},body:"{}"});
+ assert.ok([401,403].includes(forbiddenWrite.status));
+ console.log("PASS Firebase emulator: authenticated note input, server clock, idempotent receipt, peer totals and denied direct writes");
  const leaveRoom=await mm(a.idToken,{action:"leave"});assert.equal(leaveRoom.body.result.status,"idle");assert.equal(leaveRoom.body.result.room,null);
  const peerAfterLeave=await mm(b.idToken,{action:"status"});assert.equal(peerAfterLeave.body.result.status,"idle");
  const closed=(await mmRef.child("rooms").child(offer).get()).val();assert.equal(closed.status,"closed");assert.equal(closed.reason,"participant-left");
