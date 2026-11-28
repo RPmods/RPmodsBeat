@@ -63,7 +63,7 @@ exports.matchmakingDemo=onCall({region:"us-central1",maxInstances:5},async reque
    let state=Match.pruneHistory(Match.expireRooms(Match.expireReservations(current||{},now),now),now);
    const active=mine(state);
    if(active?.status==="ready"&&state.rooms?.[active.id]){
-    const oldRoom=state.rooms[active.id],updated=Gameplay.expireHolds(oldRoom,now);
+    const oldRoom=state.rooms[active.id],updated=Gameplay.sealResult(Gameplay.expireHolds(oldRoom,now),now);
     if(updated!==oldRoom)state={...state,rooms:{...state.rooms,[active.id]:updated}};
    }
    const groups={...(state.groups||{})};
