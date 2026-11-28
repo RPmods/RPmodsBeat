@@ -37,6 +37,7 @@ function closeMain(reason="return"){
  try{mainFrame.contentWindow?.CBGame?.demoAbort()}catch{}
  mainOverlay.hidden=true;mainFrame.removeAttribute("src");$("workspace").inert=false;
  $("mainStatus").hidden=false;
+ preparePreview(reason==="finish"||reason==="closed"?null:view.room);
  setText("mainStatus",reason==="finish"?"Gameplay terminado. Esperando resultados del servidor.":reason==="closed"?"La sala se cerró.":reason==="error"?"No se pudo preparar el gameplay. Puedes reintentar o usar la arena compacta.":"Regresaste a la arena. La sala sigue activa.");
  if(old&&reason==="finish"&&!busy)perform({action:"status"},true);
 }
@@ -44,7 +45,7 @@ function mainReady(room){return !!(main?.ready&&main.id===room?.id);}
 async function prepareMain(){
  const room=view.room;if(!room||!["loading","scheduled"].includes(room.status)||!localConfig(room.config)||main)return;
  audio.pause();const epoch=++frameEpoch,device=matchMedia("(max-width:700px), (pointer:coarse)").matches?"mobile":"pc";
- const session={id:room.id,ready:false,running:false};main=session;
+ const session={id:room.id,ready:false,running:false};main=session;preparePreview(null);
  $("mainStatus").hidden=false;setText("mainStatus","Preparando motor original, personajes, audio y vídeo…");
  mainOverlay.hidden=false;$("workspace").inert=true;
  try{
@@ -67,7 +68,7 @@ async function prepareMain(){
  }catch(e){if(main===session)closeMain("error");}
 }
 async function launchMain(){
- const room=view.room,session=main;if(!mainReady(room)||session.running||!playing(room))return;
+ const room=view.room,session=main;if(!mainReady(room)||session.running||room?.status!=="scheduled"||room.result||now()>=room.startAt+room.config.duration*1000)return;
  audio.pause();for(const dir of [...inputHeld.keys()])releaseInput(dir);
  session.running=true;mainOverlay.hidden=false;$("workspace").inert=true;
  try{const ok=await mainFrame.contentWindow.CBGame.demoStart(room);if(main===session&&!ok)closeMain("error");}catch(e){if(main===session)closeMain("error");}
@@ -83,10 +84,10 @@ async function submitMain(session,q){
  inputSent.add(q.note);return receipt;
  }catch(e){if(main===session)setText("mainStatus","Entrada no confirmada: "+e.message);return null;}
 }
-$("prepareMain").onclick=prepareMain;$("launchMain").onclick=launchMain;$("closeMain").onclick=()=>closeMain();
+$("prepareMain").onclick=prepareMain;$("launchMain").onclick=launchMain;$("closeMain").onclick=()=>closeMain();$("discardMain").onclick=()=>closeMain();
 
 function preparePreview(room){
- const key=["loading","scheduled"].includes(room?.status)&&localConfig(room.config)&&Object.hasOwn(audioPaths,room.config.song)?room.id:null;
+ const key=!room?.result&&["loading","scheduled"].includes(room?.status)&&localConfig(room.config)&&Object.hasOwn(audioPaths,room.config.song)?room.id:null;
  if(key===audioRoom)return;
  audioRoom=key;audio.pause();audio.removeAttribute("src");audio.load();
  $("audioStatus").textContent="";$("audioStatus").hidden=!key;
@@ -198,7 +199,7 @@ function render(){
  $("join").disabled=busy||active;$("size").disabled=busy||active;$("difficulty").disabled=busy||active;
  for(const id of ["signIn","signOut","accept","decline","leave"])$(id).disabled=busy;
  $("loaded").disabled=busy||!localConfig(room?.config);
- preparePreview(signed?room:null);prepareRoute(signed?room:null);tick();
+ preparePreview(signed&&!main?room:null);prepareRoute(signed?room:null);tick();
 }
 function mediaReady(room){return !!(room&&audioRoom===room.id&&audio.readyState>=2&&Number.isFinite(audio.duration)&&audio.duration>0&&!audio.error);}
 function tick(){
@@ -208,9 +209,11 @@ function tick(){
  $("prepareMain").hidden=!room||!["loading","scheduled"].includes(room.status)||!!main||!!room.result;
  $("prepareMain").disabled=busy||!localConfig(room?.config);
  $("launchMain").hidden=!mainReady(room)||room?.status!=="scheduled"||!!main?.running||!!room?.result;
- $("launchMain").disabled=!playing(room)||busy;
+ $("launchMain").disabled=busy||!room||now()>=room.startAt+room.config.duration*1000;
+ $("discardMain").hidden=!mainReady(room)||!!main?.running;
+ $("discardMain").disabled=busy;
  if(main?.running&&room?.result)closeMain("finish");
- $("retryAudio").hidden=!(room?.status==="loading"&&!room.loadedByMe&&audioRoom&&!mediaReady(room));
+ $("retryAudio").hidden=!!main||!(room?.status==="loading"&&!room.loadedByMe&&audioRoom&&!mediaReady(room));
  $("retryAudio").disabled=busy;
  $("preview").hidden=room?.status!=="scheduled"||!audioRoom||!!main?.running;
  $("preview").disabled=busy||!audioRoom||audio.readyState<1||now()<(room?.startAt||Infinity)||now()>=((room?.startAt||0)+(room?.config?.duration||0)*1000);
