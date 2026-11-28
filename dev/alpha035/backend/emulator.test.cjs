@@ -94,6 +94,10 @@ async function run(){
  assert.ok([401,403].includes(forbiddenWrite.status));
  console.log("PASS Firebase emulator: authenticated note input, server clock, idempotent receipt, peer totals and denied direct writes");
  const preResult=await mm(a.idToken,{action:"status"});assert.equal(preResult.body.result.room.result,null);
+ assert.deepEqual(preResult.body.result.room.ownReceipts,[noteIndex]);
+ assert.deepEqual(peerInput.body.result.room.ownReceipts,[]);
+ assert.ok(preResult.body.result.serverSentAt>=preResult.body.result.serverNow);
+ console.log("PASS private receipt recovery and separate server clock timestamps");
  await roomRef.child("startAt").set(Date.now()-Math.ceil(raw.config.duration*1000)-1000);
  const finals=await Promise.all([mm(a.idToken,{action:"status"}),mm(b.idToken,{action:"status"})]);
  for(const x of finals)assert.equal(x.status,200,JSON.stringify(x.body));
