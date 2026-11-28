@@ -92,4 +92,40 @@ function respondReservation(state,id,uid,accept,now){
  }
  return {state:{...state,groups,reservations:{...reservations,[id]:updated}},reservation:updated};
 }
-module.exports={planMatch,reserveMatch,respondReservation,expireReservations};
+// Room handoff: one immutable room per unanimously accepted reservation.
+// A room is only a loading/start coordinator; there is no score adjudication here.
+function openRoom(state,id,now){
+ if(!valid(id)||!Number.isSafeInteger(now)||now<0||!Number.isSafeInteger(now+60000))throw Error("Invalid room");
+ const reservations=state.reservations||{},rooms=state.rooms||{};
+ if(!own(reservations,id)||reservations[id].status!=="ready")throw Error("Reservation not ready");
+ if(own(rooms,id))return state;
+ const r=reservations[id],room={id,mode:r.mode,size:r.size,difficulty:r.difficulty,players:r.players,status:"loading",createdAt:now,expiresAt:now+60000,loaded:[]};
+ return {...state,rooms:{...rooms,[id]:room}};
+}
+function closeRoom(state,id,reason,now){
+ const room=state.rooms?.[id],r=state.reservations?.[id];
+ if(!room||!r||room.status==="closed")return state;
+ const groups={...(state.groups||{})};
+ for(const key of [...r.cherry,...r.nova])delete groups[key];
+ return {...state,groups,reservations:{...state.reservations,[id]:{...r,status:"closed"}},rooms:{...state.rooms,[id]:{...room,status:"closed",reason,closedAt:now}}};
+}
+function expireRooms(state,now){
+ if(!Number.isSafeInteger(now)||now<0)throw Error("Invalid server clock");
+ for(const room of Object.values(state.rooms||{})){
+  if(room.status!=="closed"&&room.expiresAt<=now)state=closeRoom(state,room.id,"timeout",now);
+ }
+ return state;
+}
+function respondRoom(state,id,uid,action,now){
+ if(!valid(id)||!valid(uid)||!["loaded","leave"].includes(action))throw Error("Invalid room action");
+ state=expireRooms(state,now);
+ const room=state.rooms?.[id];
+ if(!room||!members(room).includes(uid))throw Error("Not a participant");
+ if(room.status==="closed")return state;
+ if(action==="leave")return closeRoom(state,id,"participant-left",now);
+ if(room.status!=="loading"||(room.loaded||[]).includes(uid))return state;
+ const loaded=[...(room.loaded||[]),uid],all=loaded.length===members(room).length;
+ const updated={...room,loaded,...(all?{status:"scheduled",startAt:now+5000,expiresAt:now+15*60000}:{})};
+ return {...state,rooms:{...state.rooms,[id]:updated}};
+}
+module.exports={planMatch,reserveMatch,respondReservation,expireReservations,openRoom,respondRoom,expireRooms};
