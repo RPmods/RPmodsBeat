@@ -80,8 +80,8 @@ function respondReservation(state,id,uid,accept,now){
  const r=reservations[id];
  if(!members(r).includes(uid))throw Error("Not a participant");
  if(r.status!=="pending")return {state,reservation:r};
- if(accept&&r.accepted.includes(uid))return {state,reservation:r};
- const accepted=accept?[...r.accepted,uid]:r.accepted;
+ if(accept&&(r.accepted||[]).includes(uid))return {state,reservation:r};
+ const accepted=accept?[...(r.accepted||[]),uid]:(r.accepted||[]);
  const updated={...r,accepted,status:!accept?"declined":accepted.length===members(r).length?"ready":"pending"};
  // A declining player's entire premade leaves the search, avoiding immediate rematches.
  // Other groups stay queued with their original wait time.
