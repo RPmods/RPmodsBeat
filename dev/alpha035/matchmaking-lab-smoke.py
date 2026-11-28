@@ -7,7 +7,7 @@ with sync_playwright() as p:
     browser=p.chromium.launch()
     for width,height in [(360,640),(393,873),(873,393),(1366,768),(1920,1080)]:
         page=browser.new_page(viewport={"width":width,"height":height},has_touch=width<1000)
-        errors=[];calls=[];fail_leave=[False];finish=[False];state={"status":"idle"};config={"song":"aiscream","title":"AI♡SCREAM！","duration":261.991,"hash":"4b09400d","revision":"team-sync-v2","difficulty":"normal","size":5}
+        errors=[];calls=[];fail_leave=[False];finish=[False];armed={};state={"status":"idle"};config={"song":"aiscream","title":"AI♡SCREAM！","duration":261.991,"hash":"4b09400d","revision":"team-sync-v2","difficulty":"normal","size":5}
         page.on("pageerror",lambda error:errors.append(str(error)))
         def route(r):
             url=r.request.url
@@ -32,6 +32,14 @@ with sync_playwright() as p:
             elif action=="loaded":
                 assert all(q[k]==config[k] for k in ["song","hash","revision"])
                 state["room"].update(status="scheduled",loaded=10,loadedByMe=True,startAt=t+5000)
+            elif action=="input":
+                assert q["note"]==armed["note"] and q["direction"]==armed["direction"] and q["edge"]=="press",q
+                player={"points":120,"hits":1,"notes":100,"judged":1}
+                state["room"].update(ownReceipts=[q["note"]],performance=player)
+                r.fulfill(json={"result":{**state,"serverNow":t,"serverSentAt":t,"receipt":{"grade":"perfect","pressedAt":t}}},headers=headers);return
+            elif action=="status" and armed.get("note") is not None and "target" not in armed:
+                armed["target"]=t+1800
+                state["room"]["startAt"]=armed["target"]-round(armed["time"]*1000)
             elif action=="status" and finish[0] and state.get("room"):
                 player={"points":1200,"hits":10,"notes":100,"judged":10,"misses":90}
                 state["room"].update(startAt=t-263000,result={"winner":"nova","teams":{"cherry":{"points":0,"players":[player]*5},"nova":{"points":6000,"players":[player]*5}},"experimental":True})
@@ -79,6 +87,30 @@ with sync_playwright() as p:
             assert bounds and bounds["height"]>=44 and bounds["width"]>=44,(width,height,bounds)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
 
+        chosen=page.evaluate("""() => {
+          const chart=CHERRY_LEVELS.find(l=>l.id==='aiscream').chart;
+          const route=CBTeam33.assignedRoute(chart.charts.normal,5,2,chart.teamSections?.normal||[],'offer');
+          const i=route.findIndex(n=>!n.hold&&n.t>3&&n.t<240);
+          return {note:i,direction:route[i].d,time:route[i].t};
+        }""")
+        button=page.locator('#inputPad [data-dir="'+chosen["direction"]+'"]')
+        button.scroll_into_view_if_needed()
+        if width>=1000: page.locator("#leave").focus()
+        armed.update(chosen)
+        page.wait_for_timeout(1800)
+        # Wait for the intercepted status to supply a target, then press near it.
+        deadline=time.monotonic()+5
+        while "target" not in armed and time.monotonic()<deadline: page.wait_for_timeout(20)
+        assert "target" in armed
+        page.wait_for_function("(target)=>Date.now()>=target-30",arg=armed["target"],timeout=5000)
+        if width<1000:
+            bounds=button.bounding_box()
+            page.touchscreen.tap(bounds["x"]+bounds["width"]/2,bounds["y"]+bounds["height"]/2)
+        else:
+            page.keyboard.press("Arrow"+chosen["direction"].capitalize())
+        expect(page.locator("#inputFeedback")).to_have_text("Perfect",timeout=5000)
+        expect(page.locator("#demoScores")).to_contain_text("120")
+        assert calls.count("input")==1
         finish[0]=True
         expect(page.locator("#matchResult")).to_be_visible(timeout=10000)
         expect(page.locator("#resultWinner")).to_have_text("Victoria")
