@@ -179,3 +179,19 @@ for(let size=1;size<=5;size++){
 }
 assert.ok(holdCases>0,"Expected at least one canonical hold");
 console.log("PASS abandoned holds expire exactly once, remain private and never grant points ("+holdCases+" formats)");
+
+for(let size=1;size<=5;size++){
+ const id="cache-check-"+size,config=configFor(id,"normal",size);
+ const room={id,config,size,players:{cherry:Array.from({length:size},(_,i)=>"a"+i),nova:Array.from({length:size},(_,i)=>"b"+i)}};
+ const chart=levels.find(x=>x.id===config.song).chart;
+ for(let slot=0;slot<size;slot++){
+  const route=Gameplay.routeFor(room,"a"+slot);
+  assert.deepEqual(route,Team.assignedRoute(chart.charts[config.difficulty],size,slot,chart.teamSections?.[config.difficulty]||[],id));
+  assert.equal(route,Gameplay.routeFor(room,"b"+slot));
+  assert.ok(Object.isFrozen(route));
+  if(route.length)assert.ok(Object.isFrozen(route[0]));
+ }
+ assert.throws(()=>Gameplay.routeFor({...room,config:{...config,hash:"wrong"}},"a0"),/Invalid chart/);
+ assert.throws(()=>Gameplay.routeFor(room,"foreign"),/participant/);
+}
+console.log("PASS immutable cached routes preserve original chart and membership validation for all five formats");
