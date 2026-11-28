@@ -46,6 +46,10 @@ La raíz de esta rama experimental no carga firebase-config.js y desactiva Fireb
 - Isolated backend draft: callable account bonuses (server identity/verified email, atomic claim, separate protected ledger); 7 rank tiers and team Elo settlement domain, no bots/duplicate match IDs, 32 assertions. No deployment, no legacy profile balance migration, no ranked adjudicator, no client connection. Firebase emulators and dependency runtime still require testing. See backend/README.md.
 - Run `node dev/alpha035/pixi-notes.test.mjs` and `node dev/alpha035/backend/domain.test.mjs` for new pure tests. CI also installs the pinned PixiJS bundle for browser checks. Test-only software WebGL is not a phone GPU benchmark.
 
+## Dev 6
+Dev 5 CI 46172714323 passed, including real PixiJS and simulated context-loss recovery in Chromium PC 1366x768 and mobile 393x873. Software WebGL only.
+New backend/matchmaking.cjs plans two full real teams, 1v1–5v5, keeps premades intact, widens MMR window with waiting time, checks difficulty and excludes duplicate identities and simulated players. 29 pure assertions passed. Candidate search bounded to 14 by default. No live queue integration, atomic reservations, server identity validation or deployment yet. Planner inputs must originate from trusted server data. Existing online behavior unchanged.
+
 ## Pendiente, obligatorio antes de producción
 1. Capturar referencia visual y métricas reales de Alpha 0.34.3 (mismo mapa, misma máquina, 1v1–5v5); ejecutar pruebas en navegadores móviles y PC.
 2. Migrar notas y mallas de personajes al renderizador compartido PixiJS/WebGL, preservar reloj musical, precisión, movimientos, cosméticos y reglas. Implementar fallback y calidad adaptativa; no prometer FPS.
