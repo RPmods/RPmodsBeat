@@ -27,6 +27,33 @@ function preparePreview(room){
  $("audioStatus").textContent="";$("audioStatus").hidden=!key;
  if(key){audio.preload="metadata";audio.src=audioPaths[room.config.song];$("audioStatus").textContent="Preparando audio de prueba…";}
 }
+let routeKey=null,personalRoute=[],routeCursor=-1,routeCells=[];
+const arrows={left:"←",up:"↑",down:"↓",right:"→"};
+function prepareRoute(room){
+ const cfg=room?.config,key=cfg&&localConfig(cfg)?[room.id,cfg.hash,cfg.difficulty,room.size,room.slot].join("|"):null;
+ if(key===routeKey)return;
+ routeKey=key;personalRoute=[];routeCursor=-1;routeCells=[];$("routeNotes").replaceChildren();$("routePreview").hidden=true;
+ if(!key)return;
+ const chart=window.CHERRY_LEVELS.find(l=>l.id===cfg.song).chart;
+ try{personalRoute=CBTeam33.assignedRoute(chart.charts[cfg.difficulty],room.size,room.slot,chart.teamSections?.[cfg.difficulty]||[],room.id);}
+ catch(e){$("notice").textContent="No se pudo asignar la ruta de prueba.";routeKey=null;return;}
+ $("routeSummary").textContent="P"+(room.slot+1)+" · "+personalRoute.length+" notas asignadas";
+ $("routePreview").hidden=false;
+}
+function renderRoute(room){
+ if(!routeKey)return;
+ const t=room?.startAt?Math.max(0,(now()-room.startAt)/1000):0;
+ let lo=0,hi=personalRoute.length;while(lo<hi){const m=(lo+hi)>>1,n=personalRoute[m];if(n.t+(n.hold||0)+.18<t)lo=m+1;else hi=m;}
+ const i=lo;
+ if(i!==routeCursor){
+  routeCursor=i;routeCells=[];$("routeNotes").replaceChildren();
+  for(const n of personalRoute.slice(i,i+4)){
+   const cell=document.createElement("div"),arrow=document.createElement("b"),label=document.createElement("small");
+   cell.className="routeCue";cell.dataset.shared=String((n.teamWidth||1)>1);arrow.textContent=arrows[n.d]||"?";label.textContent=(n.hold?"Mantener "+n.hold.toFixed(2)+" s":"Toque") + ((n.teamWidth||1)>1?" · Compartida":"");cell.append(arrow,label);$("routeNotes").append(cell);routeCells.push(cell);
+  }
+ }
+ const next=personalRoute[i];$("routePhase").textContent=!next?"Ruta completada":next.t-t>1.25?"Descanso · próxima nota en "+Math.max(0,next.t-t).toFixed(1)+" s":(next.teamWidth||1)>1?"Sección compartida · "+next.teamWidth+" jugadores":"Tu turno";
+}
 function render(){
  const signed=!!token,s=view.status,offer=view.reservation,room=view.room,active=signed&&["queued","pending","ready"].includes(s);
  $("login").hidden=signed;$("account").hidden=!signed;
@@ -45,11 +72,11 @@ function render(){
  $("join").disabled=busy||active;$("size").disabled=busy||active;$("difficulty").disabled=busy||active;
  for(const id of ["signIn","signOut","accept","decline","leave"])$(id).disabled=busy;
  $("loaded").disabled=busy||!localConfig(room?.config);
- preparePreview(signed?room:null);tick();
+ preparePreview(signed?room:null);prepareRoute(signed?room:null);tick();
 }
 function tick(){
  const room=view.room,offer=view.reservation,deadline=room?.startAt||room?.expiresAt||(view.status==="pending"?offer?.expiresAt:0);
- $("clock").hidden=!deadline;
+ $("clock").hidden=!deadline;renderRoute(room);
  $("preview").hidden=!audioRoom;
  $("preview").disabled=busy||!audioRoom||audio.readyState<1||now()<(room?.startAt||Infinity)||now()>=((room?.startAt||0)+(room?.config?.duration||0)*1000);
  if(audioRoom&&!audio.paused&&room?.startAt&&now()>=room.startAt+(room.config.duration*1000)){audio.pause();$("audioStatus").textContent="Prueba de audio finalizada.";}
