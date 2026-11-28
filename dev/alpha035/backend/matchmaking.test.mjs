@@ -73,7 +73,8 @@ for(let size=1;size<=5;size++){
  const config=state.rooms.roomA.config;assert.equal(config.size,size);assert.equal(config.difficulty,reservation.difficulty);
  assert.throws(()=>respondRoom(state,"roomA",uids[0],"loaded",now+3,{...config,hash:"wrong"}),/Chart mismatch/);
  assert.throws(()=>respondRoom(state,"roomA","outsider","loaded",now+3),/participant/);
- const waiting=expireRooms(state,now+60002);
+ assert.equal(expireRooms(state,now+60002).rooms.roomA.status,"loading");
+ const waiting=expireRooms(state,now+180002);
  assert.equal(waiting.rooms.roomA.status,"closed");
  assert.equal(waiting.reservations.roomA.status,"closed");
  assert.equal(Object.keys(waiting.groups).length,0);
