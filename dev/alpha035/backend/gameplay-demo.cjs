@@ -6,13 +6,24 @@ const {tracks,revision}=require("./catalog.cjs");
 const levels=JSON.parse(fs.readFileSync(path.join(__dirname,"../../../levels.js"),"utf8").replace(/^window\.CHERRY_LEVELS\s*=\s*/,"").replace(/;\s*$/,""));
 const windows={easy:[65,115,175],normal:[45,85,135],hard:[30,60,105]};
 const weight={perfect:1,great:.8,good:.5,miss:0};
+const routeCache=new Map(),MAX_ROUTE_ROOMS=32;
 function routeFor(room,uid){
  const c=room.config,t=tracks.find(t=>t.id===c?.song),level=levels.find(l=>l.id===c?.song&&!l.eventOnly);
  if(!t||!level||c.hash!==t.hash||c.revision!==revision||c.duration!==t.duration||!windows[c.difficulty]||c.size!==room.size)throw Error("Invalid chart");
  const side=room.players.cherry.includes(uid)?"cherry":room.players.nova.includes(uid)?"nova":null;
  if(!side)throw Error("Not a participant");
  const slot=room.players[side].indexOf(uid),chart=level.chart;
- return Team.assignedRoute(chart.charts[c.difficulty],room.size,slot,chart.teamSections?.[c.difficulty]||[],room.id);
+ if(slot<0||slot>=room.size)throw Error("Invalid slot");
+ const key=JSON.stringify([room.id,c.song,c.hash,c.difficulty,c.revision,room.size]);
+ let routes=routeCache.get(key);
+ if(!routes){
+  const base=chart.charts[c.difficulty],sections=chart.teamSections?.[c.difficulty]||[];
+  const raw=room.size===1?[base]:room.size===2?Team.splitRoutes(base,2):Team.plan(base,room.size,sections,room.id).routes;
+  routes=Object.freeze(raw.map(route=>Object.freeze(route.map(n=>Object.freeze({...n})))));
+  if(routeCache.size>=MAX_ROUTE_ROOMS)routeCache.delete(routeCache.keys().next().value);
+  routeCache.set(key,routes);
+ }
+ return routes[slot];
 }
 function validInput(q){return q&&Number.isSafeInteger(q.note)&&q.note>=0&&q.note<100000&&["left","up","down","right"].includes(q.direction)&&["press","release"].includes(q.edge)}
 function submitInput(room,uid,q,now){
