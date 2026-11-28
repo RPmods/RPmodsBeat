@@ -108,8 +108,12 @@ async function run(){
  assert.equal(result.experimental,true);
  console.log("PASS Firebase emulator: identical final results for both clients");
  const leaveRoom=await mm(a.idToken,{action:"leave"});assert.equal(leaveRoom.body.result.status,"idle");assert.equal(leaveRoom.body.result.room,null);
- const peerAfterLeave=await mm(b.idToken,{action:"status"});assert.equal(peerAfterLeave.body.result.status,"idle");
- const closed=(await mmRef.child("rooms").child(offer).get()).val();assert.equal(closed.status,"closed");assert.equal(closed.reason,"participant-left");
+ const peerAfterLeave=await mm(b.idToken,{action:"status"});assert.equal(peerAfterLeave.body.result.status,"ready");assert.deepEqual(peerAfterLeave.body.result.room.result,result);
+ const requeue=await mm(a.idToken,{action:"join",size:5,difficulty:"hard"});assert.equal(requeue.body.result.status,"queued");
+ const peerLeave=await mm(b.idToken,{action:"leave"});assert.equal(peerLeave.body.result.status,"idle");
+ assert.equal((await mmRef.child("groups").child(a.localId).get()).exists(),true);
+ await mm(a.idToken,{action:"leave"});
+ const closed=(await mmRef.child("rooms").child(offer).get()).val();assert.equal(closed.status,"closed");assert.equal(closed.reason,"completed");
  console.log("PASS Firebase emulator: one room, immutable teams, synchronized load barrier and start clock, outsider denial, idempotency and release");
  const d=await signup("queueleave");await getAuth().updateUser(d.localId,{emailVerified:true});
  const queued=await mm(d.idToken,{action:"join",size:5,difficulty:"hard"});assert.equal(queued.body.result.status,"queued");
