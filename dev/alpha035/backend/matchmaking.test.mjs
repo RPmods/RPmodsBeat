@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
 const {planMatch,reserveMatch,respondReservation,expireReservations,openRoom,respondRoom,expireRooms}=createRequire(import.meta.url)("./matchmaking.cjs");
+const {tracks,revision,configFor}=createRequire(import.meta.url)("./catalog.cjs");
+const levels=JSON.parse(readFileSync(new URL("../../../levels.js",import.meta.url),"utf8").replace(/^window\.CHERRY_LEVELS\s*=\s*/,"").replace(/;\s*$/,""));
+const team=readFileSync(new URL("../../../team33.js",import.meta.url),"utf8");
+assert.equal(revision,team.match(/const revision='([^']+)'/)[1]);
+const expected=levels.filter(x=>!x.eventOnly).map(x=>{let h=2166136261;const str=revision+"|"+JSON.stringify(x.chart);for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return {id:x.id,title:x.chart.title,duration:x.chart.duration,hash:(h>>>0).toString(16)}});
+assert.deepEqual(tracks,expected);
+assert.deepEqual(configFor("same-id","normal",5),configFor("same-id","normal",5));
+console.log("PASS server catalog exact parity with original song charts and team revision");
 const now=100000;
 const group=(id,size,ratings,extra={})=>({id,size,mode:"ranked",createdAt:now-1000,difficulty:"any",players:ratings.map((mmr,i)=>({uid:id+"_"+i,mmr,simulated:false})),...extra});
 for(let size=1;size<=5;size++){
@@ -61,14 +70,16 @@ for(let size=1;size<=5;size++){
  state=openRoom(state,"roomA",now+2);
  assert.equal(openRoom(state,"roomA",now+3),state);
  assert.deepEqual(state.rooms.roomA.players,reservation.players);
+ const config=state.rooms.roomA.config;assert.equal(config.size,size);assert.equal(config.difficulty,reservation.difficulty);
+ assert.throws(()=>respondRoom(state,"roomA",uids[0],"loaded",now+3,{...config,hash:"wrong"}),/Chart mismatch/);
  assert.throws(()=>respondRoom(state,"roomA","outsider","loaded",now+3),/participant/);
  const waiting=expireRooms(state,now+60002);
  assert.equal(waiting.rooms.roomA.status,"closed");
  assert.equal(waiting.reservations.roomA.status,"closed");
  assert.equal(Object.keys(waiting.groups).length,0);
  for(const uid of uids){
-  state=respondRoom(state,"roomA",uid,"loaded",now+10);
-  assert.equal(respondRoom(state,"roomA",uid,"loaded",now+11),state);
+  state=respondRoom(state,"roomA",uid,"loaded",now+10,config);
+  assert.equal(respondRoom(state,"roomA",uid,"loaded",now+11,config),state);
  }
  assert.equal(state.rooms.roomA.status,"scheduled");
  assert.equal(state.rooms.roomA.startAt,now+5010);
