@@ -221,3 +221,33 @@ for(let size=1;size<=5;size++){
  assert.throws(()=>Gameplay.routeFor(room,"foreign"),/participant/);
 }
 console.log("PASS immutable cached routes preserve original chart and membership validation for all five formats");
+
+for(let size=1;size<=5;size++){
+ const id="team-score-"+size,config=configFor(id,"normal",size);
+ let room={id,config,size,status:"scheduled",startAt:1000000,players:{cherry:Array.from({length:size},(_,i)=>"a"+i),nova:Array.from({length:size},(_,i)=>"b"+i)}};
+ const chart=levels.find(x=>x.id===config.song).chart,base=chart.charts[config.difficulty];
+ const plan=size>=3?Team.plan(base,size,chart.teamSections?.[config.difficulty]||[],id):null;
+ assert.deepEqual(Gameplay.teamScores(room),{cherry:{base:0,bonus:0,total:0},nova:{base:0,bonus:0,total:0}});
+ if(plan){
+  const shared=plan.slots.findIndex(slots=>slots.length>1);assert.ok(shared>=0);
+  for(const slot of plan.slots[shared]){
+   const uid="a"+slot,route=Gameplay.routeFor(room,uid),i=route.findIndex(n=>n.teamIndex===shared),n=route[i];
+   const q={note:i,direction:n.d,edge:"press"};
+   room=Gameplay.submitInput(room,uid,q,room.startAt+Math.round(n.t*1000));
+   if(n.hold)room=Gameplay.submitInput(room,uid,{...q,edge:"release"},room.startAt+Math.round((n.t+n.hold)*1000));
+   if(slot!==plan.slots[shared].at(-1))assert.equal(Gameplay.teamScores(room).cherry.bonus,0);
+  }
+  assert.ok(Gameplay.teamScores(room).cherry.bonus>0);
+ }
+ const inputs={};
+ for(const uid of room.players.cherry)inputs[uid]=Object.fromEntries(Gameplay.routeFor(room,uid).map((n,i)=>[i,{grade:"perfect"}]));
+ const perfect={...room,inputs};
+ const expected=plan&&plan.sharedWeight>0?Team.baseMax+Team.bonusMax:Team.baseMax;
+ assert.equal(Gameplay.teamScores(perfect).cherry.total,expected);
+ assert.equal(Gameplay.teamScores(perfect).nova.total,0);
+ const final=Gameplay.sealResult(perfect,Math.ceil(room.startAt+config.duration*1000)).final;
+ assert.equal(final.teams.cherry.points,expected);
+ assert.equal(final.teams.cherry.bonus,expected-Team.baseMax);
+ assert.equal(final.winner,"cherry");
+}
+console.log("PASS canonical team scoring 1v1–5v5: shared notes require every assigned player, base and bonus caps, identical sealed results");
