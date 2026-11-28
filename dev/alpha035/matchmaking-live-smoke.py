@@ -94,8 +94,12 @@ with sync_playwright() as p:
         expect(frame.locator("#game")).to_be_visible(timeout=20000)
         expect(frame.locator("#game")).to_have_attribute("data-lane","horizontal" if index==0 else "vertical")
         expect(frame.locator("#skillPanel")).to_be_hidden()
-        frame.locator("#music").evaluate("(a)=>a.play().catch(()=>{})")
-        frame.locator("#music").evaluate("(a)=>{if(a.paused)throw Error('Audio paused')}")
+        frame.locator("#music").evaluate("""a=>new Promise((resolve,reject)=>{
+            const start=performance.now(),check=()=>{if(!a.paused&&a.readyState>=2&&a.currentTime>0)resolve(true);else if(performance.now()-start>15000)reject(Error('Audio did not start'));else setTimeout(check,50);};check();
+        })""")
+        frame.locator("#bg").evaluate("""v=>new Promise((resolve,reject)=>{
+            const start=performance.now(),check=()=>{if(!v.paused&&v.readyState>=2&&Math.abs(v.currentTime-document.getElementById('music').currentTime)<.5)resolve(true);else if(performance.now()-start>20000)reject(Error('Video not synchronized'));else setTimeout(check,100);};check();
+        })""")
         expect(frame.locator(".livebadge")).to_contain_text("ONLINE DEMO",timeout=15000)
         assert frame.locator("html").evaluate("(el)=>el.scrollWidth<=innerWidth+1")
     t_a=frames[0].locator("#music").evaluate("(a)=>a.currentTime")
@@ -105,6 +109,7 @@ with sync_playwright() as p:
     # Try physical browser events against upcoming original tap notes, not fabricated scores.
     for index,(page,frame) in enumerate(zip(pages,frames)):
         expect(frame.locator("#hud")).to_have_class(__import__("re").compile("visible"),timeout=35000)
+        frame.locator("#game").focus()
         for attempt in range(4):
             note=frame.locator("#music").evaluate("""a=>{
                 const title=document.getElementById('intro').querySelector('h1').textContent;
@@ -125,15 +130,19 @@ with sync_playwright() as p:
                 assert bounds,bounds
                 page.touchscreen.tap(bounds["x"]+bounds["width"]/2,bounds["y"]+bounds["height"]/2)
             try:
-                expect(frame.locator("#pAcc")).not_to_contain_text("Confirmados: 0/",timeout=3500)
+                expect(frame.locator("#pAcc")).to_have_text(__import__("re").compile(r"Confirmados: [1-9][0-9]*/"),timeout=3500)
                 break
             except AssertionError:
                 if attempt==3:raise
         print("PASS original gameplay confirmed input",index,flush=True)
+    # A full song, not a client-side seek: both sessions see the same authoritative result.
     for page in pages:
-        page.locator("#closeMain").click()
-        expect(page.locator("#mainFrameOverlay")).to_be_hidden()
-        expect(page.locator("#inputPad")).to_be_visible()
+        expect(page.locator("#mainFrameOverlay")).to_be_hidden(timeout=330000)
+        expect(page.locator("#matchResult")).to_be_visible(timeout=20000)
+        expect(page.locator("#resultPersonal")).to_contain_text(__import__("re").compile(r"Aciertos: [1-9][0-9]*"))
+        expect(page.locator("#inputPad")).to_be_hidden()
+    assert a.locator("#resultTotals").inner_text()==b.locator("#resultTotals").inner_text()
+    print("PASS full-length real PC/mobile match, identical authoritative totals and cleanup",flush=True)
     assert [page.evaluate("localStorage.getItem('rpb-alpha035-dev.profile')") for page in pages]==profiles
     b.locator("#leave").click()
     for page in pages:
