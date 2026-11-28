@@ -29,7 +29,7 @@ function validInput(q){return q&&Number.isSafeInteger(q.note)&&q.note>=0&&q.note
 function submitInput(room,uid,q,now){
  if(!validInput(q)||!Number.isSafeInteger(now))throw Error("Invalid input");
  const route=routeFor(room,uid),n=route[q.note];
- if(room.status!=="scheduled"||now<room.startAt||now>=room.startAt+room.config.duration*1000)throw Error("Not playing");
+ if(room.final||room.status!=="scheduled"||now<room.startAt||now>=room.startAt+room.config.duration*1000)throw Error("Not playing");
  if(!n||n.d!==q.direction)throw Error("Wrong note");
  const all=room.inputs||{},own=all[uid]||{},old=own[String(q.note)];
  if(old?.grade||q.edge==="press"&&old)return room;
@@ -49,7 +49,7 @@ function submitInput(room,uid,q,now){
 }
 // A disconnected or abandoned hold is never awarded a hit without a valid release.
 function expireHolds(room,now){
- if(room.status!=="scheduled"||!Number.isSafeInteger(now)||!room.inputs)return room;
+ if(room.final||room.status!=="scheduled"||!Number.isSafeInteger(now)||!room.inputs)return room;
  let next=room.inputs;
  const songEnd=room.startAt+room.config.duration*1000;
  for(const uid of [...room.players.cherry,...room.players.nova]){
@@ -79,6 +79,7 @@ function summary(room,uid){
 }
 // Final demonstration result: no settlement, rewards, rank or external writes.
 function finalResult(room,now){
+ if(room.final)return room.final;
  if(room.status!=="scheduled"||!Number.isSafeInteger(now)||now<room.startAt+room.config.duration*1000)return null;
  room=expireHolds(room,now);
  const teams=Object.fromEntries(["cherry","nova"].map(side=>{
@@ -88,4 +89,9 @@ function finalResult(room,now){
  const winner=teams.cherry.points===teams.nova.points?"draw":teams.cherry.points>teams.nova.points?"cherry":"nova";
  return {winner,teams,endedAt:Math.ceil(room.startAt+room.config.duration*1000),experimental:true};
 }
-module.exports={routeFor,validInput,submitInput,summary,finalResult,expireHolds,pendingHolds};
+function sealResult(room,now){
+ if(room.final)return room;
+ const final=finalResult(room,now);
+ return final?{...expireHolds(room,now),final}:room;
+}
+module.exports={routeFor,validInput,submitInput,summary,finalResult,expireHolds,pendingHolds,sealResult};
