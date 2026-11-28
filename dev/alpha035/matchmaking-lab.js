@@ -73,14 +73,30 @@ async function launchMain(){
  session.running=true;mainOverlay.hidden=false;$("workspace").inert=true;
  try{const ok=await mainFrame.contentWindow.CBGame.demoStart(room);if(main===session&&!ok)closeMain("error");}catch(e){if(main===session)closeMain("error");}
 }
+// Each player's judged count is monotonic; parallel input and status requests can arrive out of order.
+function mergeRoomScores(previous,incoming){
+ if(!previous||!incoming||previous.id!==incoming.id)return incoming;
+ const newer=(a,b)=>!a?b:!b?a:b.judged>=a.judged?b:a;
+ const teams=incoming.teamPerformance||previous.teamPerformance;
+ const merged=teams?Object.fromEntries(["cherry","nova"].map(side=>[side,(teams[side]||[]).map((p,i)=>newer(previous.teamPerformance?.[side]?.[i],p))])):undefined;
+ const older=previous.performance&&(!incoming.performance||previous.performance.judged>incoming.performance.judged);
+ return {...incoming,performance:newer(previous.performance,incoming.performance),teamPerformance:merged,
+  ownReceipts:[...new Set([...(previous.ownReceipts||[]),...(incoming.ownReceipts||[])])],
+  pendingHolds:older?previous.pendingHolds:incoming.pendingHolds??previous.pendingHolds};
+}
+function mergeInputScores(next){
+ if(!next||next.id!==view.room?.id)return;
+ const merged=mergeRoomScores(view.room,{...view.room,...next});
+ // Input responses cannot roll back the current room lifecycle.
+ view.room={...view.room,performance:merged.performance,teamPerformance:merged.teamPerformance,ownReceipts:merged.ownReceipts,pendingHolds:merged.pendingHolds};
+}
 async function submitMain(session,q){
  if(main!==session||!session.running||!playing(view.room)||!token||view.room.id!==session.id)return null;
  const n=personalRoute[q.note];if(!n||n.d!==q.direction||!["press","release"].includes(q.edge))return null;
  try{const p=await post(callURL,{data:{action:"input",id:session.id,note:q.note,direction:q.direction,edge:q.edge}},token);
  if(main!==session||view.room?.id!==session.id)return null;
  const receipt=p.result?.receipt;if(!receipt)return null;
- const next=p.result.room;if(next?.performance&&(!view.room.performance||next.performance.judged>=view.room.performance.judged)){
- view.room={...view.room,performance:next.performance,teamPerformance:next.teamPerformance,pendingHolds:next.pendingHolds??view.room.pendingHolds,ownReceipts:next.ownReceipts??view.room.ownReceipts};}
+ mergeInputScores(p.result.room);
  inputSent.add(q.note);return receipt;
  }catch(e){if(main===session)setText("mainStatus","Entrada no confirmada: "+e.message);return null;}
 }
@@ -146,10 +162,7 @@ async function sendInput(record,edge){
   const p=await post(callURL,{data:{action:"input",id:record.id,note:record.note,direction:record.dir,edge}},token);
   if(record.key!==routeKey||record.id!==view.room?.id)return false;
   const receipt=p.result?.receipt;if(!receipt)throw Error("Sin confirmación del servidor");
-  if(p.result.room?.performance&&view.room?.id===record.id){
- const current=view.room.performance,next=p.result.room.performance;
- if(!current||next.judged>=current.judged){view.room={...view.room,performance:next,teamPerformance:p.result.room.teamPerformance,pendingHolds:p.result.room.pendingHolds??view.room.pendingHolds};renderInput(view.room);}
- }
+  if(p.result.room?.performance&&view.room?.id===record.id){mergeInputScores({...p.result.room,id:record.id});renderInput(view.room);}
  $("inputFeedback").textContent=receipt.grade?({perfect:"Perfect",great:"Great",good:"Good",miss:"Miss"}[receipt.grade]||"Confirmado"):"Mantén pulsado";
   return true;
  }catch(e){if(record.key===routeKey)$("inputFeedback").textContent="Entrada no confirmada: "+e.message;return false;}
@@ -224,9 +237,7 @@ function poll(){clearTimeout(timer);if(token)timer=setTimeout(()=>perform({actio
 async function perform(data,quiet=false){
  if(!token||busy)return;busy=true;clearTimeout(timer);render();
  try{const start=performance.now(),p=await post(callURL,{data},token),end=performance.now();if(!p.result||typeof p.result.status!=="string")throw Error("Respuesta de sala inválida");const incoming=p.result,previous=view.room;
- if(incoming.room&&previous?.id===incoming.room.id&&previous.performance&&(!incoming.room.performance||previous.performance.judged>incoming.room.performance.judged)){
- incoming.room.performance=previous.performance;incoming.room.teamPerformance=previous.teamPerformance;
- }
+ if(incoming.room&&previous?.id===incoming.room.id)incoming.room=mergeRoomScores(previous,incoming.room);
  view=incoming;syncClock(view,start,end);if(!quiet)$("notice").textContent="";else if($("notice").dataset.network==="true")$("notice").textContent="";$("notice").dataset.network="false";return true;}
  catch(e){$("notice").textContent="No se pudo completar la solicitud: "+e.message;$("notice").dataset.network=String(quiet);return false;}
  finally{busy=false;render();poll();}
