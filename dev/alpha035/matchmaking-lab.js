@@ -18,6 +18,15 @@ function localConfig(config){
  if((h>>>0).toString(16)!==config.hash||level.chart.duration!==config.duration)return null;
  return {song:config.song,hash:config.hash,revision:config.revision};
 }
+const audio=$("previewAudio"),audioPaths={aiscream:"../../assets/aiscream/song.mp3",nakano:"../../assets/nakano/song.mp3"};
+let audioRoom=null;
+function preparePreview(room){
+ const key=room?.status==="scheduled"&&localConfig(room.config)&&Object.hasOwn(audioPaths,room.config.song)?room.id:null;
+ if(key===audioRoom)return;
+ audioRoom=key;audio.pause();audio.removeAttribute("src");audio.load();
+ $("audioStatus").textContent="";$("audioStatus").hidden=!key;
+ if(key){audio.preload="metadata";audio.src=audioPaths[room.config.song];$("audioStatus").textContent="Preparando audio de prueba…";}
+}
 function render(){
  const signed=!!token,s=view.status,offer=view.reservation,room=view.room,active=signed&&["queued","pending","ready"].includes(s);
  $("login").hidden=signed;$("account").hidden=!signed;
@@ -36,11 +45,14 @@ function render(){
  $("join").disabled=busy||active;$("size").disabled=busy||active;$("difficulty").disabled=busy||active;
  for(const id of ["signIn","signOut","accept","decline","leave"])$(id).disabled=busy;
  $("loaded").disabled=busy||!localConfig(room?.config);
- tick();
+ preparePreview(signed?room:null);tick();
 }
 function tick(){
  const room=view.room,offer=view.reservation,deadline=room?.startAt||room?.expiresAt||(view.status==="pending"?offer?.expiresAt:0);
  $("clock").hidden=!deadline;
+ $("preview").hidden=!audioRoom;
+ $("preview").disabled=busy||!audioRoom||audio.readyState<1||now()<(room?.startAt||Infinity)||now()>=((room?.startAt||0)+(room?.config?.duration||0)*1000);
+ if(audioRoom&&!audio.paused&&room?.startAt&&now()>=room.startAt+(room.config.duration*1000)){audio.pause();$("audioStatus").textContent="Prueba de audio finalizada.";}
  if(deadline){const seconds=Math.max(0,Math.ceil((deadline-now())/1000));$("clock").textContent=room?.status==="scheduled"?(seconds?String(seconds):"Inicio alcanzado · gameplay pendiente"):seconds+" s";}
 }
 function poll(){clearTimeout(timer);if(token)timer=setTimeout(()=>perform({action:"status"},true),1500)}
@@ -56,6 +68,15 @@ $("join").onclick=()=>perform({action:"join",size:Number($("size").value),diffic
 $("accept").onclick=()=>perform({action:"respond",id:view.reservation.id,accept:true});
 $("decline").onclick=()=>perform({action:"respond",id:view.reservation.id,accept:false});
 $("loaded").onclick=()=>{const config=localConfig(view.room?.config);if(config)perform({action:"loaded",id:view.room.id,...config});};
+audio.addEventListener("loadedmetadata",()=>{if(audioRoom)$("audioStatus").textContent="Audio preparado. Inicia la prueba cuando termine la cuenta regresiva.";tick();});
+audio.addEventListener("error",()=>{if(audioRoom)$("audioStatus").textContent="No se pudo preparar el audio de prueba.";});
+$("preview").onclick=async()=>{
+ const room=view.room,key=audioRoom;if(!key||$("preview").disabled||!room?.startAt)return;
+ const target=Math.max(0,(now()-room.startAt)/1000);
+ if(!Number.isFinite(audio.duration)||target>=Math.min(audio.duration,room.config.duration))return;
+ try{audio.currentTime=target;await audio.play();if(audioRoom===key)$("audioStatus").textContent="Audio de prueba sincronizado con el inicio de sala.";}
+ catch(e){if(audioRoom===key)$("audioStatus").textContent="No se pudo reproducir el audio: "+e.message;}
+};
 $("leave").onclick=()=>perform({action:"leave"});$("size").onchange=render;
 setInterval(tick,250);render();
 })();
