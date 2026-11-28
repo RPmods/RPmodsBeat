@@ -40,4 +40,14 @@ function summary(room,uid){
  const route=routeFor(room,uid),events=Object.values(room.inputs?.[uid]||{}).filter(e=>Object.hasOwn(weight,e.grade));
  return {hits:events.filter(e=>e.grade!=="miss").length,judged:events.length,notes:route.length,points:Math.round(13000*events.reduce((a,e)=>a+weight[e.grade],0)/Math.max(1,route.length))};
 }
-module.exports={routeFor,validInput,submitInput,summary};
+// Final demonstration result: no settlement, rewards, rank or external writes.
+function finalResult(room,now){
+ if(room.status!=="scheduled"||!Number.isSafeInteger(now)||now<room.startAt+room.config.duration*1000)return null;
+ const teams=Object.fromEntries(["cherry","nova"].map(side=>{
+  const players=room.players[side].map(uid=>{const p=summary(room,uid);return {...p,misses:p.notes-p.hits};});
+  return [side,{players,points:players.reduce((n,p)=>n+p.points,0)}];
+ }));
+ const winner=teams.cherry.points===teams.nova.points?"draw":teams.cherry.points>teams.nova.points?"cherry":"nova";
+ return {winner,teams,endedAt:Math.ceil(room.startAt+room.config.duration*1000),experimental:true};
+}
+module.exports={routeFor,validInput,submitInput,summary,finalResult};
