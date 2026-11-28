@@ -16,7 +16,7 @@ with sync_playwright() as p:
             elif r.request.url=="https://cdn.jsdelivr.net/npm/pixi.js@8.19.0/dist/pixi.min.js": r.fulfill(path=BUNDLE,content_type="application/javascript")
             else: r.abort()
         page.route("**/*",route)
-        page.goto(BASE+"/index.html?rpb-pixi=1")
+        page.goto(BASE+"/index.html?rpb-pixi=1&rpb-pixi-characters=1")
         page.wait_for_function("!!window.CBGame && !!window.RPBPixiNotes")
         page.locator("#rpbIntroSkip").click()
         page.locator("#alphaNoticeContinue").click()
@@ -36,6 +36,25 @@ with sync_playwright() as p:
         page.evaluate("document.getElementById('music').currentTime=15.5")
         page.wait_for_function("document.querySelector('#notesLayer.rpb-pixi-active canvas') && document.querySelector('#notesLayer > .note')",timeout=15000)
         expect(page.locator("#notesLayer canvas")).to_be_visible()
+        # Actual game character meshes must render nontransparent pixels, not just initialize.
+        page.wait_for_function("CherryMotion.pixiStatus().state==='ready' && CherryMotion.pixiStatus().draws>0",timeout=20000)
+        page.wait_for_function("""() => {
+            const c=CherryMotion.pixiCanvas(); if(!c) return false;
+            const probe=document.createElement('canvas');probe.width=probe.height=64;
+            const ctx=probe.getContext('2d');ctx.drawImage(c,0,0,64,64);
+            const pixels=ctx.getImageData(0,0,64,64).data;
+            let count=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>32)count++;
+            return count>30;
+        }""",timeout=15000)
+        # Keep the original mesh renderer available after loss of the experimental context.
+        page.evaluate("CherryMotion.pixiCanvas().dispatchEvent(new Event('webglcontextlost',{cancelable:true}))")
+        page.wait_for_function("CherryMotion.pixiStatus().state==='fallback' && CherryMotion.backend()!=='PixiJS mesh'")
+        page.wait_for_function("""() => Array.from(document.querySelectorAll('#game .motion-ready .motion-canvas')).some(c=>{
+            const p=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+            for(let i=3;i<p.length;i+=4)if(p[i]>32)return true;
+            return false;
+        })""",timeout=15000)
+        print("PASS character mesh and fallback",device,flush=True)
         # Exercise the recovery handler deterministically; real driver loss still requires device tests.
         page.locator("#notesLayer canvas").evaluate("(e)=>e.dispatchEvent(new Event('webglcontextlost',{cancelable:true}))")
         page.wait_for_function("RPBPixiNotes.status()==='fallback' && !document.getElementById('notesLayer').classList.contains('rpb-pixi-active')")
