@@ -152,7 +152,12 @@ with sync_playwright() as p:
     assert a.locator("#resultTotals").inner_text()==b.locator("#resultTotals").inner_text()
     print("PASS full-length real PC/mobile match, identical authoritative totals and cleanup",flush=True)
     assert [page.evaluate("localStorage.getItem('rpb-alpha035-dev.profile')") for page in pages]==profiles
+    totals=a.locator("#resultTotals").inner_text()
     b.locator("#leave").click()
+    expect(b.locator("#status")).to_have_text("Listo para buscar",timeout=20000)
+    expect(a.locator("#matchResult")).to_be_visible(timeout=10000)
+    expect(a.locator("#resultTotals")).to_have_text(totals)
+    a.locator("#leave").click()
     for page in pages:
         expect(page.locator("#status")).to_have_text("Listo para buscar",timeout=20000)
         page.locator("#signOut").click()
