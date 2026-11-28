@@ -52,7 +52,10 @@ function renderRoute(room){
    cell.className="routeCue";cell.dataset.shared=String((n.teamWidth||1)>1);arrow.textContent=arrows[n.d]||"?";label.textContent=(n.hold?"Mantener "+n.hold.toFixed(2)+" s":"Toque") + ((n.teamWidth||1)>1?" · Compartida":"");cell.append(arrow,label);$("routeNotes").append(cell);
   }
  }
- const next=personalRoute[i];$("routePhase").textContent=!next?"Ruta completada":next.t-t>1.25?"Descanso · próxima nota en "+Math.max(0,next.t-t).toFixed(1)+" s":(next.teamWidth||1)>1?"Sección compartida · "+next.teamWidth+" jugadores":"Tu turno";
+ const next=personalRoute[i];
+ const cues=$("routeNotes").children;
+ for(let j=0;j<cues.length;j++){const n=personalRoute[i+j],remaining=n.t-t;const label=cues[j].querySelector("small");const timing=remaining>0?"En "+remaining.toFixed(2)+" s":n.hold&&t<n.t+n.hold?"Mantener":"Ahora";const msg=timing+(n.hold?" · "+n.hold.toFixed(2)+" s":"") + ((n.teamWidth||1)>1?" · Compartida":"");if(label.textContent!==msg)label.textContent=msg;cues[j].dataset.active=String(Math.abs(remaining)<=.15||(n.hold&&remaining<=0&&t<n.t+n.hold));}
+ $("routePhase").textContent=!next?"Ruta completada":next.t-t>1.25?"Descanso · próxima nota en "+Math.max(0,next.t-t).toFixed(1)+" s":(next.teamWidth||1)>1?"Sección compartida · "+next.teamWidth+" jugadores":"Tu turno";
 }
 function playing(room){return !!(routeKey&&room?.status==="scheduled"&&now()>=room.startAt&&now()<room.startAt+room.config.duration*1000)}
 function renderInput(room){
@@ -61,12 +64,16 @@ function renderInput(room){
  $("demoScores").textContent=own?"Puntos de prueba: "+own.points+" · Aciertos: "+own.hits+"/"+own.notes+(teams?" · Cherry: "+teams.cherry.reduce((n,p)=>n+p.points,0)+" · Nova: "+teams.nova.reduce((n,p)=>n+p.points,0):""):"";
 }
 async function sendInput(record,edge){
- if(!token||record.key!==routeKey||record.id!==view.room?.id)return false;
+ if(!token||record.key!==routeKey||record.id!==view.room?.id||!playing(view.room))return false;
  try{
   const p=await post(callURL,{data:{action:"input",id:record.id,note:record.note,direction:record.dir,edge}},token);
-  if(record.key!==routeKey)return false;
+  if(record.key!==routeKey||record.id!==view.room?.id)return false;
   const receipt=p.result?.receipt;if(!receipt)throw Error("Sin confirmación del servidor");
-  $("inputFeedback").textContent=receipt.grade?({perfect:"Perfect",great:"Great",good:"Good",miss:"Miss"}[receipt.grade]||"Confirmado"):"Mantén pulsado";
+  if(p.result.room?.performance&&view.room?.id===record.id){
+ const current=view.room.performance,next=p.result.room.performance;
+ if(!current||next.judged>=current.judged){view.room={...view.room,performance:next,teamPerformance:p.result.room.teamPerformance};renderInput(view.room);}
+ }
+ $("inputFeedback").textContent=receipt.grade?({perfect:"Perfect",great:"Great",good:"Good",miss:"Miss"}[receipt.grade]||"Confirmado"):"Mantén pulsado";
   return true;
  }catch(e){if(record.key===routeKey)$("inputFeedback").textContent="Entrada no confirmada: "+e.message;return false;}
 }
@@ -87,12 +94,13 @@ function releaseInput(dir){
  if(record.hold)record.pending.then(ok=>{if(ok)sendInput(record,"release")});
 }
 const keyDirs={ArrowLeft:"left",ArrowUp:"up",ArrowDown:"down",ArrowRight:"right"};
-document.addEventListener("keydown",e=>{const dir=keyDirs[e.key];if(!dir||$("inputPad").hidden||e.target.closest("input,select,textarea,button,[contenteditable=true]"))return;e.preventDefault();if(!e.repeat)pressInput(dir);});
+document.addEventListener("keydown",e=>{const dir=keyDirs[e.key];if(!dir||$("inputPad").hidden||e.target.closest("input,select,textarea,[contenteditable=true]"))return;e.preventDefault();if(!e.repeat)pressInput(dir);});
 document.addEventListener("keyup",e=>{const dir=keyDirs[e.key];if(dir&&inputHeld.has(dir)){e.preventDefault();releaseInput(dir);}});
 for(const b of $("inputPad").querySelectorAll("button")){
- const dir=b.dataset.dir;
- b.addEventListener("pointerdown",e=>{if(e.button!==0)return;e.preventDefault();b.setPointerCapture(e.pointerId);pressInput(dir)});
- for(const event of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(event,()=>releaseInput(dir));
+ const dir=b.dataset.dir;let owner=null;
+ b.addEventListener("pointerdown",e=>{if(e.button!==0||owner!==null||inputHeld.has(dir))return;e.preventDefault();owner=e.pointerId;b.setPointerCapture(e.pointerId);pressInput(dir)});
+ for(const event of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(event,e=>{if(owner!==e.pointerId)return;owner=null;releaseInput(dir)});
+
 }
 window.addEventListener("blur",()=>{for(const dir of [...inputHeld.keys()])releaseInput(dir)});
 function render(){
@@ -146,5 +154,5 @@ $("preview").onclick=async()=>{
  catch(e){if(audioRoom===key)$("audioStatus").textContent="No se pudo reproducir el audio: "+e.message;}
 };
 $("leave").onclick=()=>perform({action:"leave"});$("size").onchange=render;
-setInterval(tick,250);render();
+setInterval(tick,50);render();
 })();
