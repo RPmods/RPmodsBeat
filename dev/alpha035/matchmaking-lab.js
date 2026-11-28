@@ -31,11 +31,11 @@ function localConfig(config){
 const audio=$("previewAudio"),audioPaths={aiscream:"../../assets/aiscream/song.mp3",nakano:"../../assets/nakano/song.mp3"};
 let audioRoom=null;
 function preparePreview(room){
- const key=room?.status==="scheduled"&&localConfig(room.config)&&Object.hasOwn(audioPaths,room.config.song)?room.id:null;
+ const key=["loading","scheduled"].includes(room?.status)&&localConfig(room.config)&&Object.hasOwn(audioPaths,room.config.song)?room.id:null;
  if(key===audioRoom)return;
  audioRoom=key;audio.pause();audio.removeAttribute("src");audio.load();
  $("audioStatus").textContent="";$("audioStatus").hidden=!key;
- if(key){audio.preload="metadata";audio.src=audioPaths[room.config.song];$("audioStatus").textContent="Preparando audio de prueba…";}
+ if(key){audio.preload="auto";audio.src=audioPaths[room.config.song];audio.load();$("audioStatus").textContent="Preparando audio de prueba…";}
 }
 let routeKey=null,personalRoute=[],routeCursor=-1,routeScan=0,lastRouteTime=-1;
 const inputHeld=new Map(),inputSent=new Set(),inputReleasing=new Set();
@@ -144,10 +144,14 @@ function render(){
  $("loaded").disabled=busy||!localConfig(room?.config);
  preparePreview(signed?room:null);prepareRoute(signed?room:null);tick();
 }
+function mediaReady(room){return !!(room&&audioRoom===room.id&&audio.readyState>=2&&Number.isFinite(audio.duration)&&audio.duration>0&&!audio.error);}
 function tick(){
  const room=view.room,offer=view.reservation,deadline=room?.startAt||room?.expiresAt||(view.status==="pending"?offer?.expiresAt:0);
  $("clock").hidden=!deadline||!!room?.result;renderRoute(room);renderInput(room);
- $("preview").hidden=!audioRoom;
+ $("loaded").disabled=busy||!localConfig(room?.config)||!routeKey||!mediaReady(room);
+ $("retryAudio").hidden=!(room?.status==="loading"&&!room.loadedByMe&&audioRoom&&!mediaReady(room));
+ $("retryAudio").disabled=busy;
+ $("preview").hidden=room?.status!=="scheduled"||!audioRoom;
  $("preview").disabled=busy||!audioRoom||audio.readyState<1||now()<(room?.startAt||Infinity)||now()>=((room?.startAt||0)+(room?.config?.duration||0)*1000);
  if(audioRoom&&!audio.paused&&room?.startAt){const target=(now()-room.startAt)/1000;if(target>=room.config.duration){audio.pause();$("audioStatus").textContent="Prueba de audio finalizada.";}else if(audio.readyState>=2&&!audio.seeking&&performance.now()-lastAudioSync>1500&&Math.abs(audio.currentTime-target)>.4){lastAudioSync=performance.now();audio.currentTime=Math.max(0,Math.min(target,audio.duration-.05));}}
  if(deadline){const seconds=Math.max(0,Math.ceil((deadline-now())/1000));$("clock").textContent=room?.status==="scheduled"?(seconds?String(seconds):"Inicio alcanzado · gameplay pendiente"):seconds+" s";}
@@ -168,9 +172,11 @@ $("signOut").onclick=async()=>{if(busy||!token)return;const left=await perform({
 $("join").onclick=()=>perform({action:"join",size:Number($("size").value),difficulty:$("difficulty").value});
 $("accept").onclick=()=>perform({action:"respond",id:view.reservation.id,accept:true});
 $("decline").onclick=()=>perform({action:"respond",id:view.reservation.id,accept:false});
-$("loaded").onclick=()=>{const config=localConfig(view.room?.config);if(config)perform({action:"loaded",id:view.room.id,...config});};
-audio.addEventListener("loadedmetadata",()=>{if(audioRoom)$("audioStatus").textContent="Audio preparado. Inicia la prueba cuando termine la cuenta regresiva.";tick();});
-audio.addEventListener("error",()=>{if(audioRoom)$("audioStatus").textContent="No se pudo preparar el audio de prueba.";});
+$("loaded").onclick=()=>{const config=localConfig(view.room?.config);if(config&&routeKey&&mediaReady(view.room))perform({action:"loaded",id:view.room.id,...config});};
+audio.addEventListener("loadeddata",()=>{if(audioRoom)$("audioStatus").textContent="Audio preparado. Confirma la carga o espera el inicio.";tick();});
+audio.addEventListener("canplay",tick);
+$("retryAudio").onclick=()=>{if(audioRoom&&!mediaReady(view.room)){$("audioStatus").textContent="Preparando audio de prueba…";audio.load();}};
+audio.addEventListener("error",()=>{if(audioRoom)$("audioStatus").textContent="No se pudo preparar el audio de prueba. Reintenta la carga.";tick();});
 $("preview").onclick=async()=>{
  const room=view.room,key=audioRoom;if(!key||$("preview").disabled||!room?.startAt)return;
  const target=Math.max(0,(now()-room.startAt)/1000);
