@@ -31,11 +31,11 @@ with sync_playwright() as p:
                     state.update(status="ready",room={"id":"offer","status":"loading","size":5,"team":"nova","slot":2,"config":config,"loaded":9,"required":10,"loadedByMe":False,"expiresAt":t+60000})
             elif action=="loaded":
                 assert all(q[k]==config[k] for k in ["song","hash","revision"])
-                state["room"].update(status="scheduled",loaded=10,loadedByMe=True,startAt=t+5000)
+                state["room"].update(status="scheduled",loaded=10,loadedByMe=True,startAt=t+5000,pendingHolds=[{"note":999,"direction":"left","endAt":t+60000}])
             elif action=="input":
                 assert q["note"]==armed["note"] and q["direction"]==armed["direction"] and q["edge"]=="press",q
                 player={"points":120,"hits":1,"notes":100,"judged":1}
-                state["room"].update(ownReceipts=[q["note"]],performance=player)
+                state["room"].update(ownReceipts=[q["note"]],performance=player,pendingHolds=[])
                 r.fulfill(json={"result":{**state,"serverNow":t,"serverSentAt":t,"receipt":{"grade":"perfect","pressedAt":t}}},headers=headers);return
             elif action=="status" and armed.get("note") is not None and "target" not in armed:
                 armed["target"]=t+1800
@@ -82,6 +82,8 @@ with sync_playwright() as p:
         expect(page.locator("#progressText")).to_contain_text("10/10")
         expect(page.locator("#inputPad")).to_be_visible(timeout=10000)
         expect(page.locator("#inputPad button")).to_have_count(4)
+        expect(page.locator("#holdRecovery")).to_be_visible()
+        expect(page.locator("#holdRecovery")).to_contain_text("Nota larga interrumpida")
         for button in page.locator("#inputPad button").all():
             bounds=button.bounding_box()
             assert bounds and bounds["height"]>=44 and bounds["width"]>=44,(width,height,bounds)
@@ -109,6 +111,7 @@ with sync_playwright() as p:
             page.keyboard.press("Arrow"+chosen["direction"].capitalize())
         expect(page.locator("#inputFeedback")).to_have_text("Perfect",timeout=5000)
         expect(page.locator("#demoScores")).to_contain_text("120")
+        expect(page.locator("#holdRecovery")).to_be_hidden()
         assert calls.count("input")==1
         finish[0]=True
         expect(page.locator("#matchResult")).to_be_visible(timeout=10000)
