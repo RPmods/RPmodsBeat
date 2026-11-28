@@ -32,7 +32,7 @@ with sync_playwright() as p:
         expect(page.locator("#boot")).to_have_class(__import__("re").compile("hidden"),timeout=65000)
         expect(page.locator("#home")).to_be_visible()
         def click_page(name):
-            if device=="mobile":
+            if page.locator(".rpb-mobile-nav").is_visible():
                 links=page.locator('.rpb-mobile-nav [data-page="'+name+'"]')
                 if links.count(): links.click()
                 else:
@@ -50,6 +50,20 @@ with sync_playwright() as p:
             expect(play).to_be_in_viewport()
         else:
             expect(page.locator(".rpb-mobile-nav")).to_be_hidden()
+        # Device defaults and rotation must not discard the selected profile.
+        expect(page.locator("#game")).to_have_attribute("data-lane","vertical" if device=="mobile" else "horizontal")
+        assert page.evaluate("JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')).videoQuality")==("lite" if device=="mobile" else "hd")
+        if device=="mobile" and width==393:
+            page.set_viewport_size({"width":height,"height":width})
+            expect(page.locator(".rpb-mobile-nav")).to_be_hidden()
+            expect(page.locator(".sidebar")).to_be_visible()
+            click_page("shop")
+            click_page("home")
+            expect(page.locator("#game")).to_have_attribute("data-lane","vertical")
+            page.set_viewport_size({"width":width,"height":height})
+            expect(page.locator(".rpb-mobile-nav")).to_be_visible()
+            expect(page.locator(".sidebar")).to_be_hidden()
+            print("PASS portrait/landscape navigation",width,height,flush=True)
         page.locator("#rpbMissionsOpen").click()
         expect(page.locator("#rpbMissionsDialog")).to_be_visible()
         page.locator('[data-rpb-period="season"]').click()
@@ -95,8 +109,21 @@ with sync_playwright() as p:
                 page.locator("#rpbMobileMore").click()
                 page.locator('#rpbMobileMenu [data-rpb-open="settingsBtn"]').click()
             else: page.locator("#settingsBtn").click()
-            page.locator("#videoEnabled").uncheck()
+            expect(page.locator("#videoQuality")).to_have_value("lite" if device=="mobile" else "hd")
+            page.locator("#videoEnabled").check()
+            quality="hd" if device=="mobile" else "lite"
+            page.locator("#videoQuality").select_option(quality)
             page.locator("#saveSettings").click()
+            if device=="mobile":
+                page.locator("#rpbMobileMore").click()
+                page.locator('#rpbMobileMenu [data-rpb-open="settingsBtn"]').click()
+            else: page.locator("#settingsBtn").click()
+            expect(page.locator("#videoQuality")).to_have_value(quality)
+            assert page.evaluate("JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')).videoQuality")==quality
+            page.locator("#videoEnabled").uncheck()
+            expect(page.locator("#videoQuality")).to_be_disabled()
+            page.locator("#saveSettings").click()
+            print("PASS video preference persistence",device,flush=True)
             click_page("play")
             page.locator("#startNormal").click()
             page.wait_for_function("!document.getElementById('game').classList.contains('hidden') || !document.getElementById('songReady').classList.contains('hidden') || document.getElementById('songLoadStatus').textContent.startsWith('No se pudo cargar')",timeout=65000)
@@ -106,9 +133,22 @@ with sync_playwright() as p:
             page.wait_for_function("document.getElementById(\'music\').currentTime > 0.5",timeout=15000)
             page.locator("#pauseBtn").click()
             expect(page.locator("#pauseOverlay")).to_be_visible()
-            page.locator("#quitBtn").click()
+            if device=="mobile":
+                page.locator("#resumeBtn").click()
+                page.wait_for_function("!document.getElementById('music').paused")
+                before=page.evaluate("CBGame.profile().matches")
+                # Seek to the end to exercise results without a four-minute test.
+                # This is not a real full-song or accuracy test.
+                page.evaluate("const a=document.getElementById('music');a.currentTime=Math.max(0,a.duration-0.25)")
+                expect(page.locator("#resultOverlay")).to_be_visible(timeout=20000)
+                expect(page.locator("#resultHome")).to_be_visible(timeout=25000)
+                assert page.evaluate("CBGame.profile().matches")==before+1
+                page.locator("#resultHome").click()
+                print("PASS pause/resume and results transition",width,height,flush=True)
+            else:
+                page.locator("#quitBtn").click()
             expect(page.locator("#home")).to_be_visible()
-            print("PASS audio and practice start/quit",width,height,flush=True)
+            print("PASS audio and practice return",width,height,flush=True)
         assert page.evaluate("localStorage.getItem('cherrybeat04.profile')===null")
         assert not any("firebase" in u or "googleapis" in u for u in external),external
         assert not errors,errors
