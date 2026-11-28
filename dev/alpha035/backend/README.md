@@ -20,3 +20,6 @@ La arena local usa las rutas originales de cada posición, controles de teclado/
 
 ## Reglas para futuras pruebas
 No cambiar las reglas del Firebase de producción. database.emulator.rules.json deniega por defecto todas las escrituras de clientes; la lectura de rpbSecure/users/{uid} se limita al titular autenticado. Las salas y entradas solo se consultan mediante funciones autorizadas. Para pruebas alojadas será necesario preparar otro proyecto Firebase, revisar el empaquetado, límites, costes y seguridad, y validar sus reglas antes de habilitar funciones. No copiar estas reglas sobre una base de datos existente ni desactivar la protección para probar.
+
+## Resultados de prueba
+Al concluir la duración de la canción según el reloj del servidor, el callable devuelve el resultado experimental calculado exclusivamente de los recibos ya registrados. Incluye puntos, aciertos, fallos, totales y ganador o empate. La sala sigue reservada hasta que un participante salga o caduque. No hay liquidación persistente, recompensas, MMR ni integración con el HUD principal. Las pruebas nuevas incluyen los cinco formatos y dos clientes del emulador con un reloj adelantado por fixture; no equivalen a partidas completas en dispositivos físicos.
