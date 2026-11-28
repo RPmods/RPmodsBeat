@@ -14,3 +14,16 @@
 #queue .rpb-queue-slot{display:flex;flex-direction:column;gap:3px;padding:3px;text-align:center}
 #queue .rpb-queue-slot strong{font-size:9px;line-height:1.15}#queue .rpb-queue-slot small{font-size:8px}
 }
+
+/* Keep the ten-player roster and cancel action usable on short screens. */
+#queue:has(.rpb-local-roster){box-sizing:border-box;max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+#queue .rpb-queue-slot .party-avatar{max-width:100%;flex-shrink:0}
+#queue .rpb-queue-slot small{overflow-wrap:anywhere}
+#queue:has(.rpb-local-roster) #cancelQueue{min-height:44px;position:sticky;bottom:0;z-index:1}
+@media(max-width:700px) and (orientation:portrait){
+ #queue .rpb-queue-slots{grid-template-columns:repeat(min(var(--rpb-queue-size),3),minmax(0,1fr))}
+ #queue .rpb-queue-slot{min-height:64px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #queue .rpb-queue-slots{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
