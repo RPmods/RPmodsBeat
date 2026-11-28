@@ -120,6 +120,16 @@ with sync_playwright() as p:
             else: page.locator("#settingsBtn").click()
             expect(page.locator("#videoQuality")).to_have_value(quality)
             assert page.evaluate("JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')).videoQuality")==quality
+            # Switching the device selector must restore each profile's own preference.
+            other="pc" if device=="mobile" else "mobile"
+            page.locator("#deviceProfile").select_option(other)
+            expect(page.locator("#videoQuality")).to_have_value("hd" if other=="pc" else "lite")
+            page.locator("#videoQuality").select_option("lite" if other=="pc" else "hd")
+            page.locator("#deviceProfile").select_option(device)
+            expect(page.locator("#videoQuality")).to_have_value(quality)
+            page.locator("#deviceProfile").select_option(other)
+            expect(page.locator("#videoQuality")).to_have_value("lite" if other=="pc" else "hd")
+            page.locator("#deviceProfile").select_option(device)
             page.locator("#videoEnabled").uncheck()
             expect(page.locator("#videoQuality")).to_be_disabled()
             page.locator("#saveSettings").click()
