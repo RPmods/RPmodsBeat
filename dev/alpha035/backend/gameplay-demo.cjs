@@ -36,6 +36,32 @@ function submitInput(room,uid,q,now){
  }
  return {...room,inputs:{...all,[uid]:{...own,[String(q.note)]:next}}};
 }
+// A disconnected or abandoned hold is never awarded a hit without a valid release.
+function expireHolds(room,now){
+ if(room.status!=="scheduled"||!Number.isSafeInteger(now)||!room.inputs)return room;
+ let next=room.inputs;
+ const songEnd=room.startAt+room.config.duration*1000;
+ for(const uid of [...room.players.cherry,...room.players.nova]){
+  const own=room.inputs[uid];if(!own)continue;
+  let updated=own;
+  const pending=Object.entries(own).filter(([,e])=>!e.grade&&Number.isSafeInteger(e.pressedAt));
+  if(!pending.length)continue;
+  const route=routeFor(room,uid);
+  for(const [key,e] of pending){
+   const n=route[Number(key)];
+   if(!n?.hold||now>=songEnd||now>room.startAt+Math.round((n.t+n.hold)*1000)+1500){
+    if(updated===own)updated={...own};
+    updated[key]={...e,grade:"miss",expired:true};
+   }
+  }
+  if(updated!==own){if(next===room.inputs)next={...room.inputs};next[uid]=updated;}
+ }
+ return next===room.inputs?room:{...room,inputs:next};
+}
+function pendingHolds(room,uid){
+ const route=routeFor(room,uid);
+ return Object.entries(room.inputs?.[uid]||{}).filter(([key,e])=>!e.grade&&route[Number(key)]?.hold).map(([key])=>({note:Number(key),direction:route[Number(key)].d,endAt:room.startAt+Math.round((route[Number(key)].t+route[Number(key)].hold)*1000)}));
+}
 function summary(room,uid){
  const route=routeFor(room,uid),events=Object.values(room.inputs?.[uid]||{}).filter(e=>Object.hasOwn(weight,e.grade));
  return {hits:events.filter(e=>e.grade!=="miss").length,judged:events.length,notes:route.length,points:Math.round(13000*events.reduce((a,e)=>a+weight[e.grade],0)/Math.max(1,route.length))};
@@ -43,6 +69,7 @@ function summary(room,uid){
 // Final demonstration result: no settlement, rewards, rank or external writes.
 function finalResult(room,now){
  if(room.status!=="scheduled"||!Number.isSafeInteger(now)||now<room.startAt+room.config.duration*1000)return null;
+ room=expireHolds(room,now);
  const teams=Object.fromEntries(["cherry","nova"].map(side=>{
   const players=room.players[side].map(uid=>{const p=summary(room,uid);return {...p,misses:p.notes-p.hits};});
   return [side,{players,points:players.reduce((n,p)=>n+p.points,0)}];
@@ -50,4 +77,4 @@ function finalResult(room,now){
  const winner=teams.cherry.points===teams.nova.points?"draw":teams.cherry.points>teams.nova.points?"cherry":"nova";
  return {winner,teams,endedAt:Math.ceil(room.startAt+room.config.duration*1000),experimental:true};
 }
-module.exports={routeFor,validInput,submitInput,summary,finalResult};
+module.exports={routeFor,validInput,submitInput,summary,finalResult,expireHolds,pendingHolds};
