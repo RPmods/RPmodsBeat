@@ -30,6 +30,61 @@ function localConfig(config){
 }
 const audio=$("previewAudio"),audioPaths={aiscream:"../../assets/aiscream/song.mp3",nakano:"../../assets/nakano/song.mp3"};
 let audioRoom=null;
+const mainFrame=$("mainFrame"),mainOverlay=$("mainFrameOverlay");
+let main=null,frameEpoch=0;
+function closeMain(reason="return"){
+ const old=main;main=null;frameEpoch++;
+ try{mainFrame.contentWindow?.CBGame?.demoAbort()}catch{}
+ mainOverlay.hidden=true;mainFrame.removeAttribute("src");$("workspace").inert=false;
+ $("mainStatus").hidden=false;
+ setText("mainStatus",reason==="finish"?"Gameplay terminado. Esperando resultados del servidor.":reason==="closed"?"La sala se cerró.":reason==="error"?"No se pudo preparar el gameplay. Puedes reintentar o usar la arena compacta.":"Regresaste a la arena. La sala sigue activa.");
+ if(old&&reason==="finish"&&!busy)perform({action:"status"},true);
+}
+function mainReady(room){return !!(main?.ready&&main.id===room?.id);}
+async function prepareMain(){
+ const room=view.room;if(!room||!["loading","scheduled"].includes(room.status)||!localConfig(room.config)||main)return;
+ audio.pause();const epoch=++frameEpoch,device=matchMedia("(max-width:700px), (pointer:coarse)").matches?"mobile":"pc";
+ const session={id:room.id,ready:false,running:false};main=session;
+ $("mainStatus").hidden=false;setText("mainStatus","Preparando motor original, personajes, audio y vídeo…");
+ mainOverlay.hidden=false;$("workspace").inert=true;
+ try{
+  const api=await new Promise((resolve,reject)=>{
+   let timeout=setTimeout(()=>finish(Error("Tiempo de carga agotado")),45000);
+   function finish(err){clearTimeout(timeout);mainFrame.removeEventListener("load",loaded);err?reject(err):resolve(mainFrame.contentWindow.CBGame);}
+   function loaded(){if(epoch!==frameEpoch){finish(Error("Cancelado"));return;}if(!mainFrame.contentWindow?.CBGame?.demoPrepare){finish(Error("Motor no disponible"));return;}finish();}
+   mainFrame.addEventListener("load",loaded);mainFrame.src="../../index.html?rpb-gameplay-frame=1";
+  });
+  if(main!==session)return;
+  const ok=await api.demoPrepare(view.room,{
+   now,snapshot:()=>main===session&&view.room?.id===session.id?view.room:null,
+   submit:q=>submitMain(session,q),
+   exit:reason=>{if(main===session)closeMain(reason);}
+  },device);
+  if(main!==session)return;
+  if(!ok)throw Error("Recursos no disponibles");
+  session.ready=true;mainOverlay.hidden=true;$("workspace").inert=false;
+  setText("mainStatus","Gameplay principal preparado. Confirma la carga y entra cuando comience la partida.");tick();
+ }catch(e){if(main===session)closeMain("error");}
+}
+async function launchMain(){
+ const room=view.room,session=main;if(!mainReady(room)||session.running||!playing(room))return;
+ audio.pause();for(const dir of [...inputHeld.keys()])releaseInput(dir);
+ session.running=true;mainOverlay.hidden=false;$("workspace").inert=true;
+ try{const ok=await mainFrame.contentWindow.CBGame.demoStart(room);if(main===session&&!ok)closeMain("error");}catch(e){if(main===session)closeMain("error");}
+}
+async function submitMain(session,q){
+ if(main!==session||!session.running||!playing(view.room)||!token||view.room.id!==session.id)return null;
+ const n=personalRoute[q.note];if(!n||n.d!==q.direction||!["press","release"].includes(q.edge))return null;
+ try{const p=await post(callURL,{data:{action:"input",id:session.id,note:q.note,direction:q.direction,edge:q.edge}},token);
+ if(main!==session||view.room?.id!==session.id)return null;
+ const receipt=p.result?.receipt;if(!receipt)return null;
+ const next=p.result.room;if(next?.performance&&(!view.room.performance||next.performance.judged>=view.room.performance.judged)){
+ view.room={...view.room,performance:next.performance,teamPerformance:next.teamPerformance,pendingHolds:next.pendingHolds??view.room.pendingHolds,ownReceipts:next.ownReceipts??view.room.ownReceipts};}
+ inputSent.add(q.note);return receipt;
+ }catch(e){if(main===session)setText("mainStatus","Entrada no confirmada: "+e.message);return null;}
+}
+$("prepareMain").onclick=prepareMain;$("launchMain").onclick=launchMain;$("closeMain").onclick=()=>closeMain();
+
 function preparePreview(room){
  const key=["loading","scheduled"].includes(room?.status)&&localConfig(room.config)&&Object.hasOwn(audioPaths,room.config.song)?room.id:null;
  if(key===audioRoom)return;
@@ -77,7 +132,7 @@ function renderInput(room){
  $("matchResult").hidden=!result;
  if(result){const personal=result.teams[room.team].players[room.slot];$("resultWinner").textContent=result.winner==="draw"?"Empate":result.winner===room.team?"Victoria":"Derrota";$("resultTotals").textContent="Cherry "+result.teams.cherry.points+" · Nova "+result.teams.nova.points;$("resultPersonal").textContent="Tus puntos: "+personal.points+" · Aciertos: "+personal.hits+" · Fallos: "+personal.misses;}
 
- $("inputPad").hidden=!playing(room);
+ $("inputPad").hidden=!playing(room)||!!main?.running;
  const interrupted=(room?.pendingHolds||[]).filter(h=>inputHeld.get(h.direction)?.note!==h.note&&!inputReleasing.has(h.note));
  $("holdRecovery").hidden=!playing(room)||interrupted.length===0;
  setText("holdRecovery",interrupted.length?"Nota larga interrumpida. Sin una liberación válida, se registrará como fallo.":"");
@@ -126,6 +181,7 @@ for(const b of $("inputPad").querySelectorAll("button")){
 window.addEventListener("blur",()=>{for(const dir of [...inputHeld.keys()])releaseInput(dir)});
 function render(){
  const signed=!!token,s=view.status,offer=view.reservation,room=view.room,active=signed&&["queued","pending","ready"].includes(s);
+ if(main&&(!signed||main.id!==room?.id))closeMain("closed");
  $("login").hidden=signed;$("account").hidden=!signed;
  $("status").textContent=!signed?"Sin conexión":room?.result?"Partida finalizada":room?.status==="scheduled"?"Inicio programado":room?"Preparación de sala":s==="pending"?"Partida encontrada":s==="queued"?"Buscando jugadores…":"Listo para buscar";
  $("details").textContent=!signed?"Inicia sesión para participar.":room?"Equipo y posición fijados por el servidor.":s==="pending"?"Todos deben aceptar antes de crear la sala.":s==="queued"?"Esperando participantes reales. No se añaden bots.":s==="declined"?"Reserva rechazada. Puedes buscar otra partida.":s==="expired"?"La reserva caducó. Puedes volver a buscar.":"Selecciona formato y dificultad.";
@@ -148,10 +204,15 @@ function mediaReady(room){return !!(room&&audioRoom===room.id&&audio.readyState>
 function tick(){
  const room=view.room,offer=view.reservation,deadline=room?.startAt||room?.expiresAt||(view.status==="pending"?offer?.expiresAt:0);
  $("clock").hidden=!deadline||!!room?.result;renderRoute(room);renderInput(room);
- $("loaded").disabled=busy||!localConfig(room?.config)||!routeKey||!mediaReady(room);
+ $("loaded").disabled=busy||!localConfig(room?.config)||!routeKey||(main?!mainReady(room):!mediaReady(room));
+ $("prepareMain").hidden=!room||!["loading","scheduled"].includes(room.status)||!!main||!!room.result;
+ $("prepareMain").disabled=busy||!localConfig(room?.config);
+ $("launchMain").hidden=!mainReady(room)||room?.status!=="scheduled"||!!main?.running||!!room?.result;
+ $("launchMain").disabled=!playing(room)||busy;
+ if(main?.running&&room?.result)closeMain("finish");
  $("retryAudio").hidden=!(room?.status==="loading"&&!room.loadedByMe&&audioRoom&&!mediaReady(room));
  $("retryAudio").disabled=busy;
- $("preview").hidden=room?.status!=="scheduled"||!audioRoom;
+ $("preview").hidden=room?.status!=="scheduled"||!audioRoom||!!main?.running;
  $("preview").disabled=busy||!audioRoom||audio.readyState<1||now()<(room?.startAt||Infinity)||now()>=((room?.startAt||0)+(room?.config?.duration||0)*1000);
  if(audioRoom&&!audio.paused&&room?.startAt){const target=(now()-room.startAt)/1000;if(target>=room.config.duration){audio.pause();$("audioStatus").textContent="Prueba de audio finalizada.";}else if(audio.readyState>=2&&!audio.seeking&&performance.now()-lastAudioSync>1500&&Math.abs(audio.currentTime-target)>.4){lastAudioSync=performance.now();audio.currentTime=Math.max(0,Math.min(target,audio.duration-.05));}}
  if(deadline){const seconds=Math.max(0,Math.ceil((deadline-now())/1000));$("clock").textContent=room?.status==="scheduled"?(seconds?String(seconds):"Inicio alcanzado · gameplay pendiente"):seconds+" s";}
@@ -172,13 +233,13 @@ $("signOut").onclick=async()=>{if(busy||!token)return;const left=await perform({
 $("join").onclick=()=>perform({action:"join",size:Number($("size").value),difficulty:$("difficulty").value});
 $("accept").onclick=()=>perform({action:"respond",id:view.reservation.id,accept:true});
 $("decline").onclick=()=>perform({action:"respond",id:view.reservation.id,accept:false});
-$("loaded").onclick=()=>{const config=localConfig(view.room?.config);if(config&&routeKey&&mediaReady(view.room))perform({action:"loaded",id:view.room.id,...config});};
+$("loaded").onclick=()=>{const config=localConfig(view.room?.config);if(config&&routeKey&&(main?mainReady(view.room):mediaReady(view.room)))perform({action:"loaded",id:view.room.id,...config});};
 audio.addEventListener("loadeddata",()=>{if(audioRoom)$("audioStatus").textContent="Audio preparado. Confirma la carga o espera el inicio.";tick();});
 audio.addEventListener("canplay",tick);
 $("retryAudio").onclick=()=>{if(audioRoom&&!mediaReady(view.room)){$("audioStatus").textContent="Preparando audio de prueba…";audio.load();}};
 audio.addEventListener("error",()=>{if(audioRoom)$("audioStatus").textContent="No se pudo preparar el audio de prueba. Reintenta la carga.";tick();});
 $("preview").onclick=async()=>{
- const room=view.room,key=audioRoom;if(!key||$("preview").disabled||!room?.startAt)return;
+ const room=view.room,key=audioRoom;if(!key||$("preview").disabled||!room?.startAt||main?.running)return;
  const target=Math.max(0,(now()-room.startAt)/1000);
  if(!Number.isFinite(audio.duration)||target>=Math.min(audio.duration,room.config.duration))return;
  try{audio.currentTime=target;await audio.play();if(audioRoom===key)$("audioStatus").textContent="Audio de prueba sincronizado con el inicio de sala.";}
