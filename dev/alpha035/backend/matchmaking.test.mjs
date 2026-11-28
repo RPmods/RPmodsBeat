@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
-const {planMatch,reserveMatch,respondReservation,expireReservations,openRoom,respondRoom,expireRooms}=createRequire(import.meta.url)("./matchmaking.cjs");
+const {planMatch,reserveMatch,respondReservation,expireReservations,openRoom,respondRoom,expireRooms,pruneHistory}=createRequire(import.meta.url)("./matchmaking.cjs");
 const {tracks,revision,configFor}=createRequire(import.meta.url)("./catalog.cjs");
 const levels=JSON.parse(readFileSync(new URL("../../../levels.js",import.meta.url),"utf8").replace(/^window\.CHERRY_LEVELS\s*=\s*/,"").replace(/;\s*$/,""));
 const team=readFileSync(new URL("../../../team33.js",import.meta.url),"utf8");
@@ -91,6 +91,25 @@ for(let size=1;size<=5;size++){
  assert.equal(left.rooms.roomA.reason,"participant-left");
  assert.equal(left.reservations.roomA.status,"closed");
  assert.equal(Object.keys(left.groups).length,0);
+ const end=Math.ceil(state.rooms.roomA.startAt+config.duration*1000);
+ const first=respondRoom(state,"roomA",uids[0],"leave",end);
+ assert.equal(first.rooms.roomA.status,"scheduled");
+ assert.deepEqual(first.rooms.roomA.departed,[uids[0]]);
+ assert.equal(respondRoom(first,"roomA",uids[0],"leave",end+1),first);
+ assert.equal(first.reservations.roomA.status,"ready");
+ const ticket={...groups[0],createdAt:end,lastSeen:end};
+ const peerTicket={...group("newpeer",size,[1000]),createdAt:end,lastSeen:end};
+ let next={...first,groups:{[ticket.id]:ticket,[peerTicket.id]:peerTicket}};
+ for(const uid of uids.slice(1))next=respondRoom(next,"roomA",uid,"leave",end+2);
+ assert.equal(next.rooms.roomA.reason,"completed");
+ assert.deepEqual(next.groups[ticket.id],ticket);
+ assert.deepEqual(next.groups[peerTicket.id],peerTicket);
+ assert.equal(pruneHistory(next,end+2+899999).rooms.roomA.status,"closed");
+ const pruned=pruneHistory(next,end+2+900000);
+ assert.equal(pruned.rooms.roomA,undefined);
+ assert.equal(pruned.reservations.roomA,undefined);
+ assert.deepEqual(pruned.groups,next.groups);
+
 }
 console.log("PASS room handoff, immutable rosters, load barrier, common start, expiry and release 1v1–5v5");
 
