@@ -29,3 +29,6 @@ El cliente conserva la sala al recargar si el usuario vuelve a autenticarse con 
 
 ## Notas largas interrumpidas
 Las pulsaciones sin liberación válida caducan como fallo tras 1500 ms de margen después del final de la nota o al concluir la canción. La sala devuelve solo las notas pendientes del usuario autenticado; la interfaz avisa si no existe una pulsación local activa. No se reconstruye una pulsación física tras recargar, no se conceden puntos automáticamente y la caducidad es idempotente. La prueba visual usa respuestas controladas y la prueba de dominio usa rutas originales; ambas requieren nueva ejecución de CI.
+
+## Preparación de medios en la arena
+Antes de enviar loaded, el cliente exige ruta compatible y audio original con datos iniciales reproducibles (readyState >= 2). El botón queda bloqueado si falla el archivo y se ofrece reintento explícito. Se conserva el mismo elemento de audio al pasar de loading a scheduled. Esto es una comprobación local de preparación, no una prueba de integridad remota ni garantía de descarga completa; aún falta la integración con el cargador de vídeo y HUD principal. Las pruebas de navegador incluyen fallo controlado de audio y recuperación en cinco resoluciones.
