@@ -152,3 +152,29 @@ for(let size=1;size<=5;size++){
  assert.equal(Gameplay.finalResult({...room,status:"closed"},end),null);
 }
 console.log("PASS demo final results: all five sizes, draw, winner, misses, immutable score and no early result");
+
+let holdCases=0;
+for(let size=1;size<=5;size++){
+ const id="hold-expire-"+size,config=configFor(id,"normal",size),uid="a0";
+ let room={id,config,size,status:"scheduled",startAt:1000000,players:{cherry:Array.from({length:size},(_,i)=>"a"+i),nova:Array.from({length:size},(_,i)=>"b"+i)}};
+ const route=Gameplay.routeFor(room,uid),i=route.findIndex(n=>n.hold>0&&n.t+n.hold+2<config.duration);
+ if(i<0)continue;
+ const n=route[i],at=room.startAt+Math.round(n.t*1000),end=room.startAt+Math.round((n.t+n.hold)*1000),q={note:i,direction:n.d,edge:"press"};
+ room=Gameplay.submitInput(room,uid,q,at);
+ assert.deepEqual(Gameplay.pendingHolds(room,uid),[{note:i,direction:n.d,endAt:end}]);
+ assert.deepEqual(Gameplay.pendingHolds(room,"b0"),[]);
+ assert.equal(Gameplay.expireHolds(room,end+1500),room);
+ const expired=Gameplay.expireHolds(room,end+1501);
+ assert.equal(expired.inputs[uid][i].grade,"miss");
+ assert.equal(expired.inputs[uid][i].expired,true);
+ assert.equal(room.inputs[uid][i].grade,undefined);
+ assert.equal(Gameplay.summary(expired,uid).hits,0);
+ assert.equal(Gameplay.summary(expired,uid).judged,1);
+ assert.deepEqual(Gameplay.pendingHolds(expired,uid),[]);
+ assert.equal(Gameplay.expireHolds(expired,end+1600),expired);
+ assert.equal(Gameplay.submitInput(expired,uid,{...q,edge:"release"},end+1600),expired);
+ assert.equal(Gameplay.finalResult(room,Math.ceil(room.startAt+config.duration*1000)).teams.cherry.players[0].judged,1);
+ holdCases++;
+}
+assert.ok(holdCases>0,"Expected at least one canonical hold");
+console.log("PASS abandoned holds expire exactly once, remain private and never grant points ("+holdCases+" formats)");
