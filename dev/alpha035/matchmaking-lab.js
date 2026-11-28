@@ -5,7 +5,17 @@ const allowed=["localhost","127.0.0.1"].includes(location.hostname)&&location.pr
 $("blocked").hidden=allowed;$("workspace").hidden=!allowed;if(!allowed)return;
 const host=location.hostname,authURL="http://"+host+":9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key",callURL="http://"+host+":5001/demo-rpb-alpha035/us-central1/matchmakingDemo";
 let token=null,view={status:"idle"},busy=false,timer=0,serverBase=Date.now(),clientBase=performance.now();
-const now=()=>serverBase+performance.now()-clientBase;
+let clockInitialized=false,lastClock=0,lastAudioSync=0;
+const now=()=>{const t=serverBase+performance.now()-clientBase;lastClock=Math.max(lastClock,t);return lastClock;};
+function syncClock(p,start,end){
+ if(!Number.isFinite(p.serverNow))return;
+ const sent=Number.isFinite(p.serverSentAt)?p.serverSentAt:p.serverNow;
+ const processing=Math.max(0,sent-p.serverNow),network=Math.max(0,end-start-processing);
+ const estimate=sent+network/2;
+ if(!clockInitialized){serverBase=estimate;clientBase=end;lastClock=estimate;clockInitialized=true;return;}
+ const previous=serverBase+end-clientBase;
+ serverBase=previous+Math.max(-100,Math.min(100,estimate-previous));clientBase=end;
+}
 async function post(url,body,auth){
  const res=await fetch(url,{method:"POST",headers:{"content-type":"application/json",...(auth?{authorization:"Bearer "+auth}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
  const payload=await res.json();if(!res.ok)throw Error(payload.error?.message||"Solicitud rechazada ("+res.status+")");return payload;
@@ -32,12 +42,13 @@ const inputHeld=new Map(),inputSent=new Set();
 const arrows={left:"←",up:"↑",down:"↓",right:"→"};
 function prepareRoute(room){
  const cfg=room?.config,key=cfg&&localConfig(cfg)?[room.id,cfg.hash,cfg.difficulty,room.size,room.slot].join("|"):null;
- if(key===routeKey)return;
+ if(key===routeKey){for(const i of room?.ownReceipts||[])inputSent.add(i);return;}
  routeKey=key;personalRoute=[];routeCursor=-1;inputHeld.clear();inputSent.clear();$("inputFeedback").textContent="";for(const b of $("inputPad").querySelectorAll("button"))b.dataset.held="false";$("routeNotes").replaceChildren();$("routePreview").hidden=true;
  if(!key)return;
  const chart=window.CHERRY_LEVELS.find(l=>l.id===cfg.song).chart;
  try{personalRoute=CBTeam33.assignedRoute(chart.charts[cfg.difficulty],room.size,room.slot,chart.teamSections?.[cfg.difficulty]||[],room.id);}
  catch(e){$("notice").textContent="No se pudo asignar la ruta de prueba.";routeKey=null;return;}
+ for(const i of room.ownReceipts||[])inputSent.add(i);
  $("routeSummary").textContent="P"+(room.slot+1)+" · "+personalRoute.length+" notas asignadas";
  $("routePreview").hidden=false;
 }
@@ -132,17 +143,17 @@ function tick(){
  $("clock").hidden=!deadline||!!room?.result;renderRoute(room);renderInput(room);
  $("preview").hidden=!audioRoom;
  $("preview").disabled=busy||!audioRoom||audio.readyState<1||now()<(room?.startAt||Infinity)||now()>=((room?.startAt||0)+(room?.config?.duration||0)*1000);
- if(audioRoom&&!audio.paused&&room?.startAt&&now()>=room.startAt+(room.config.duration*1000)){audio.pause();$("audioStatus").textContent="Prueba de audio finalizada.";}
+ if(audioRoom&&!audio.paused&&room?.startAt){const target=(now()-room.startAt)/1000;if(target>=room.config.duration){audio.pause();$("audioStatus").textContent="Prueba de audio finalizada.";}else if(audio.readyState>=2&&!audio.seeking&&performance.now()-lastAudioSync>1500&&Math.abs(audio.currentTime-target)>.4){lastAudioSync=performance.now();audio.currentTime=Math.max(0,Math.min(target,audio.duration-.05));}}
  if(deadline){const seconds=Math.max(0,Math.ceil((deadline-now())/1000));$("clock").textContent=room?.status==="scheduled"?(seconds?String(seconds):"Inicio alcanzado · gameplay pendiente"):seconds+" s";}
 }
 function poll(){clearTimeout(timer);if(token)timer=setTimeout(()=>perform({action:"status"},true),1500)}
 async function perform(data,quiet=false){
  if(!token||busy)return;busy=true;clearTimeout(timer);render();
- try{const start=performance.now(),p=await post(callURL,{data},token),end=performance.now();if(!p.result||typeof p.result.status!=="string")throw Error("Respuesta de sala inválida");view=p.result;if(Number.isFinite(view.serverNow)){serverBase=view.serverNow+(end-start)/2;clientBase=end;}if(!quiet)$("notice").textContent="";else if($("notice").dataset.network==="true")$("notice").textContent="";$("notice").dataset.network="false";return true;}
+ try{const start=performance.now(),p=await post(callURL,{data},token),end=performance.now();if(!p.result||typeof p.result.status!=="string")throw Error("Respuesta de sala inválida");view=p.result;syncClock(view,start,end);if(!quiet)$("notice").textContent="";else if($("notice").dataset.network==="true")$("notice").textContent="";$("notice").dataset.network="false";return true;}
  catch(e){$("notice").textContent="No se pudo completar la solicitud: "+e.message;$("notice").dataset.network=String(quiet);return false;}
  finally{busy=false;render();poll();}
 }
-$("login").addEventListener("submit",async e=>{e.preventDefault();if(busy)return;busy=true;render();try{const p=await post(authURL,{email:$("email").value,password:$("password").value,returnSecureToken:true});if(!p.idToken)throw Error("Sesión no disponible");token=p.idToken;$("password").value="";$("notice").textContent="";}catch(e){$("notice").textContent="No se pudo conectar: "+e.message;}finally{busy=false;render();}if(token)perform({action:"status"});});
+$("login").addEventListener("submit",async e=>{e.preventDefault();if(busy)return;busy=true;render();try{const p=await post(authURL,{email:$("email").value,password:$("password").value,returnSecureToken:true});if(!p.idToken)throw Error("Sesión no disponible");token=p.idToken;clockInitialized=false;lastClock=0;$("password").value="";$("notice").textContent="";}catch(e){$("notice").textContent="No se pudo conectar: "+e.message;}finally{busy=false;render();}if(token)perform({action:"status"});});
 $("signOut").onclick=async()=>{if(busy||!token)return;const left=await perform({action:"leave"});if(!left)return;clearTimeout(timer);token=null;view={status:"idle"};$("notice").textContent="Sesión cerrada.";render()};
 $("join").onclick=()=>perform({action:"join",size:Number($("size").value),difficulty:$("difficulty").value});
 $("accept").onclick=()=>perform({action:"respond",id:view.reservation.id,accept:true});
