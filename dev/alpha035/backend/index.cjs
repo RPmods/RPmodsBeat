@@ -49,15 +49,16 @@ exports.matchmakingDemo=onCall({region:"us-central1",maxInstances:5},async reque
  const identity=await getAuth().getUser(request.auth.uid),uid=identity.uid;
  if(identity.disabled||!identity.emailVerified)throw new HttpsError("failed-precondition","Verifica tu correo primero.");
  const q=request.data||{},action=q.action;
- if(!["join","status","respond","leave"].includes(action))throw new HttpsError("invalid-argument","Acción inválida.");
+ if(!["join","status","respond","leave","loaded"].includes(action))throw new HttpsError("invalid-argument","Acción inválida.");
  if(action==="join"&&(!Number.isInteger(q.size)||q.size<1||q.size>5||!["any","easy","normal","hard"].includes(q.difficulty)))throw new HttpsError("invalid-argument","Formato inválido.");
  if(action==="respond"&&(typeof q.id!=="string"||!/^[a-f0-9-]{36}$/.test(q.id)||typeof q.accept!=="boolean"))throw new HttpsError("invalid-argument","Respuesta inválida.");
+ if(action==="loaded"&&(typeof q.id!=="string"||!/^[a-f0-9-]{36}$/.test(q.id)))throw new HttpsError("invalid-argument","Sala inválida.");
  const now=Date.now(),id=randomUUID(),ref=getDatabase().ref("rpbSecure/matchmakingDemo");
  const mine=(state)=>Object.values(state.reservations||{}).filter(r=>["pending","ready"].includes(r.status)&&[...r.players.cherry,...r.players.nova].includes(uid))[0];
  try{
   await ref.get();
   const tx=await ref.transaction(current=>{
-   let state=Match.expireReservations(current||{},now);
+   let state=Match.expireRooms(Match.expireReservations(current||{},now),now);
    const active=mine(state);
    const groups={...(state.groups||{})};
    // Do not expire tickets while their participants are reserved.
@@ -66,13 +67,20 @@ exports.matchmakingDemo=onCall({region:"us-central1",maxInstances:5},async reque
    state={...state,groups};
    if(action==="respond"){
     if(!active||active.id!==q.id||active.status!=="pending")return state;
-    return Match.respondReservation(state,q.id,uid,q.accept,now).state;
+    const response=Match.respondReservation(state,q.id,uid,q.accept,now);
+    return response.reservation.status==="ready"?Match.openRoom(response.state,q.id,now):response.state;
+   }
+   if(action==="loaded"){
+    if(active?.status!=="ready"||active.id!==q.id||!state.rooms?.[q.id])return state;
+    return Match.respondRoom(state,q.id,uid,"loaded",now);
    }
    if(action==="leave"){
+    if(active?.status==="ready"&&state.rooms?.[active.id])return Match.respondRoom(state,active.id,uid,"leave",now);
     if(active?.status==="ready")return state;
     if(active)return Match.respondReservation(state,active.id,uid,false,now).state;
     delete groups[uid];return state;
    }
+   if(active?.status==="ready"&&!state.rooms?.[active.id])return Match.openRoom(state,active.id,now);
    if(active)return state;
    const old=groups[uid];
    if(action==="join"){
@@ -89,6 +97,8 @@ exports.matchmakingDemo=onCall({region:"us-central1",maxInstances:5},async reque
    return {status:previous.status,reservation:null};
   }
   if(action==="respond"&&active&&active.id!==q.id)throw new HttpsError("permission-denied","Reserva ajena.");
-  return {status:active?.status||(state.groups?.[uid]?"queued":"idle"),reservation:active?{id:active.id,size:active.size,difficulty:active.difficulty,expiresAt:active.expiresAt,accepted:(active.accepted||[]).length,required:active.size*2,acceptedByMe:(active.accepted||[]).includes(uid)}:null};
+  if(action==="loaded"&&(!active||active.id!==q.id||!state.rooms?.[q.id]))throw new HttpsError("permission-denied","Sala ajena o cerrada.");
+  const room=active&&state.rooms?.[active.id];
+  return {serverNow:now,room:room?{id:room.id,status:room.status,size:room.size,difficulty:room.difficulty,team:room.players.cherry.includes(uid)?"cherry":"nova",slot:(room.players.cherry.includes(uid)?room.players.cherry:room.players.nova).indexOf(uid),loaded:(room.loaded||[]).length,loadedByMe:(room.loaded||[]).includes(uid),required:room.size*2,startAt:room.startAt||null,expiresAt:room.expiresAt}:null,status:active?.status||(state.groups?.[uid]?"queued":"idle"),reservation:active?{id:active.id,size:active.size,difficulty:active.difficulty,expiresAt:active.expiresAt,accepted:(active.accepted||[]).length,required:active.size*2,acceptedByMe:(active.accepted||[]).includes(uid)}:null};
  }catch(e){if(e instanceof HttpsError)throw e;console.error("demo matchmaking failed",e?.message);throw new HttpsError("internal","No se pudo procesar la búsqueda.");}
 });
