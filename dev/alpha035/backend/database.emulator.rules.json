@@ -47,8 +47,8 @@
         },
         "slots": {
           "$slot": {
-            ".write": "auth != null && auth.token.email_verified === true && data.parent().parent().child('meta').exists() && data.parent().parent().child('meta/createdAt').val() + 1800000 > now && !data.parent().parent().child('start').exists() && (($slot === '0' && data.parent().parent().child('meta/size').val() >= 1) || ($slot === '1' && data.parent().parent().child('meta/size').val() >= 1) || ($slot === '2' && data.parent().parent().child('meta/size').val() >= 2) || ($slot === '3' && data.parent().parent().child('meta/size').val() >= 2) || ($slot === '4' && data.parent().parent().child('meta/size').val() >= 3) || ($slot === '5' && data.parent().parent().child('meta/size').val() >= 3) || ($slot === '6' && data.parent().parent().child('meta/size').val() >= 4) || ($slot === '7' && data.parent().parent().child('meta/size').val() >= 4) || ($slot === '8' && data.parent().parent().child('meta/size').val() >= 5) || ($slot === '9' && data.parent().parent().child('meta/size').val() >= 5)) && (!data.exists() || data.child('uid').val() === auth.uid) && (!newData.exists() || newData.child('uid').val() === auth.uid) && ($slot !== '0' || data.parent().parent().child('meta/host').val() === auth.uid)",
-            ".validate": "newData.hasChildren(['uid','ready'])",
+            ".write": "auth != null && auth.token.email_verified === true && data.parent().parent().child('meta').exists() && data.parent().parent().child('meta/createdAt').val() + 1800000 > now && !data.parent().parent().child('start').exists() && (($slot === '0' && data.parent().parent().child('meta/size').val() >= 1) || ($slot === '1' && data.parent().parent().child('meta/size').val() >= 1) || ($slot === '2' && data.parent().parent().child('meta/size').val() >= 2) || ($slot === '3' && data.parent().parent().child('meta/size').val() >= 2) || ($slot === '4' && data.parent().parent().child('meta/size').val() >= 3) || ($slot === '5' && data.parent().parent().child('meta/size').val() >= 3) || ($slot === '6' && data.parent().parent().child('meta/size').val() >= 4) || ($slot === '7' && data.parent().parent().child('meta/size').val() >= 4) || ($slot === '8' && data.parent().parent().child('meta/size').val() >= 5) || ($slot === '9' && data.parent().parent().child('meta/size').val() >= 5)) && (!data.exists() || data.child('uid').val() === auth.uid) && (!newData.exists() || newData.child('uid').val() === auth.uid) && ($slot !== '0' || data.parent().parent().child('meta/host').val() === auth.uid) && (!newData.exists() || (($slot === '0' || data.parent().child('0/uid').val() !== auth.uid) && ($slot === '1' || data.parent().child('1/uid').val() !== auth.uid) && ($slot === '2' || data.parent().child('2/uid').val() !== auth.uid) && ($slot === '3' || data.parent().child('3/uid').val() !== auth.uid) && ($slot === '4' || data.parent().child('4/uid').val() !== auth.uid) && ($slot === '5' || data.parent().child('5/uid').val() !== auth.uid) && ($slot === '6' || data.parent().child('6/uid').val() !== auth.uid) && ($slot === '7' || data.parent().child('7/uid').val() !== auth.uid) && ($slot === '8' || data.parent().child('8/uid').val() !== auth.uid) && ($slot === '9' || data.parent().child('9/uid').val() !== auth.uid)))",
+            ".validate": "newData.hasChildren(['uid','ready','at'])",
             "uid": {
               ".validate": "newData.val() === auth.uid"
             },
@@ -57,6 +57,9 @@
             },
             "$other": {
               ".validate": false
+            },
+            "at": {
+              ".validate": "newData.val() === now"
             }
           }
         },
