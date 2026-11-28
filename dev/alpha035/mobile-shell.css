@@ -53,3 +53,19 @@ html[data-device=mobile] #shell #home .lobby-play strong{font-size:19px!importan
  html[data-device=mobile] #shell #gacha .gacha-actions{display:grid!important;position:relative!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;height:auto!important;min-height:0!important}
  html[data-device=mobile] #shell #gacha #buyTicket{grid-column:1/-1!important}
 }
+
+/* Dev 8: portrait HUD controls have touch-sized targets; keep the legacy grid
+   and do not move the note hit line or character layers. */
+@media (orientation:portrait){
+ #game[data-mobile-layout=yes] .hud .matchtop .game-top-controls button{
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  border-radius:10px;line-height:1;touch-action:manipulation
+ }
+ #game[data-mobile-layout=yes] .hud .matchtop .game-top-controls{gap:4px}
+}
+#game[data-mobile-layout=no] :is(.game-top-controls button,.touchkeys button,#skillButton,#resultHome,#againBtn):focus-visible{
+ outline:2px solid #f0c7fb;outline-offset:3px
+}
+#game[data-mobile-layout=yes] #winnerStage :is(#resultHome,#againBtn,#resultMusic){
+ min-height:46px;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation
+}
