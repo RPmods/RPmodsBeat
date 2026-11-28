@@ -46,7 +46,7 @@ function expireReservations(state,now){
  for(const [id,r] of Object.entries(reservations)){
   if(r.status==="pending"&&r.expiresAt<=now){
    if(next===reservations)next={...reservations};
-   next[id]={...r,status:"expired"};
+   next[id]={...r,status:"expired",endedAt:now};
   }
  }
  return next===reservations?state:{...state,reservations:next};
@@ -62,8 +62,8 @@ function reserveMatch(state,anchorId,reservationId,now,ttl=30000){
  }
  const groupLocks=new Set(),uidLocks=new Set();
  for(const r of Object.values(reservations))if(locked(r,now)){
-  for(const id of [...r.cherry,...r.nova])groupLocks.add(id);
-  for(const uid of members(r))uidLocks.add(uid);
+  if(!state.rooms?.[r.id]?.queueConsumed)for(const id of [...r.cherry,...r.nova])groupLocks.add(id);
+  for(const uid of members(r))if(!(state.rooms?.[r.id]?.departed||[]).includes(uid))uidLocks.add(uid);
  }
  const available=Object.entries(queue).filter(([id,g])=>g?.id===id&&!groupLocks.has(id)&&Array.isArray(g.players)&&g.players.every(p=>p&&!uidLocks.has(p.uid))).map(([,g])=>g);
  const anchor=available.find(g=>g.id===anchorId);
@@ -83,7 +83,7 @@ function respondReservation(state,id,uid,accept,now){
  if(r.status!=="pending")return {state,reservation:r};
  if(accept&&(r.accepted||[]).includes(uid))return {state,reservation:r};
  const accepted=accept?[...(r.accepted||[]),uid]:(r.accepted||[]);
- const updated={...r,accepted,status:!accept?"declined":accepted.length===members(r).length?"ready":"pending"};
+ const updated={...r,accepted,status:!accept?"declined":accepted.length===members(r).length?"ready":"pending",...(!accept?{endedAt:now}:{})};
  // A declining player's entire premade leaves the search, avoiding immediate rematches.
  // Other groups stay queued with their original wait time.
  let groups=state.groups;
@@ -100,15 +100,16 @@ function openRoom(state,id,now){
  const reservations=state.reservations||{},rooms=state.rooms||{};
  if(!own(reservations,id)||reservations[id].status!=="ready")throw Error("Reservation not ready");
  if(own(rooms,id))return state;
- const r=reservations[id],room={id,mode:r.mode,size:r.size,difficulty:r.difficulty,players:r.players,config:configFor(id,r.difficulty,r.size),status:"loading",createdAt:now,expiresAt:now+180000,loaded:[]};
- return {...state,rooms:{...rooms,[id]:room}};
+ const r=reservations[id],room={id,mode:r.mode,size:r.size,difficulty:r.difficulty,players:r.players,config:configFor(id,r.difficulty,r.size),status:"loading",createdAt:now,expiresAt:now+180000,loaded:[],queueConsumed:true};
+ const groups={...(state.groups||{})};for(const key of [...r.cherry,...r.nova])delete groups[key];
+ return {...state,groups,rooms:{...rooms,[id]:room}};
 }
 function closeRoom(state,id,reason,now){
  const room=state.rooms?.[id],r=state.reservations?.[id];
  if(!room||!r||room.status==="closed")return state;
  const groups={...(state.groups||{})};
- for(const key of [...r.cherry,...r.nova])delete groups[key];
- return {...state,groups,reservations:{...state.reservations,[id]:{...r,status:"closed"}},rooms:{...state.rooms,[id]:{...room,status:"closed",reason,closedAt:now}}};
+ if(!room.queueConsumed)for(const key of [...r.cherry,...r.nova])delete groups[key];
+ return {...state,groups,reservations:{...state.reservations,[id]:{...r,status:"closed",endedAt:now}},rooms:{...state.rooms,[id]:{...room,status:"closed",reason,closedAt:now}}};
 }
 function expireRooms(state,now){
  if(!Number.isSafeInteger(now)||now<0)throw Error("Invalid server clock");
@@ -124,10 +125,32 @@ function respondRoom(state,id,uid,action,now,config){
  if(!room||!members(room).includes(uid))throw Error("Not a participant");
  if(room.status==="closed")return state;
  if(action==="loaded"&&(!config||config.hash!==room.config?.hash||config.song!==room.config?.song||config.revision!==room.config?.revision))throw Error("Chart mismatch");
- if(action==="leave")return closeRoom(state,id,"participant-left",now);
+ if(action==="leave"){
+  if(room.status!=="scheduled"||now<room.startAt+room.config.duration*1000)return closeRoom(state,id,"participant-left",now);
+  if((room.departed||[]).includes(uid))return state;
+  const departed=[...(room.departed||[]),uid],groups={...(state.groups||{})};
+  if(!room.queueConsumed){const r=state.reservations[id];for(const key of [...r.cherry,...r.nova])delete groups[key];}
+  const updated={...room,departed,queueConsumed:true};
+  const next={...state,groups,rooms:{...state.rooms,[id]:updated}};
+  return departed.length===members(room).length?closeRoom(next,id,"completed",now):next;
+ }
  if(room.status!=="loading"||(room.loaded||[]).includes(uid))return state;
  const loaded=[...(room.loaded||[]),uid],all=loaded.length===members(room).length;
  const updated={...room,loaded,...(all?{status:"scheduled",startAt:now+5000,expiresAt:now+15*60000}:{})};
  return {...state,rooms:{...state.rooms,[id]:updated}};
 }
-module.exports={planMatch,reserveMatch,respondReservation,expireReservations,openRoom,respondRoom,expireRooms};
+// Bounded retention for completed/cancelled rooms and terminal reservations only.
+function pruneHistory(state,now,retention=15*60000){
+ if(!Number.isSafeInteger(now)||!Number.isSafeInteger(retention)||retention<60000)throw Error("Invalid retention");
+ let rooms=state.rooms||{},reservations=state.reservations||{};
+ for(const [id,r] of Object.entries(reservations)){
+  if(!["closed","declined","expired"].includes(r.status))continue;
+  const room=rooms[id],ended=r.endedAt??room?.closedAt??r.expiresAt;
+  if(!Number.isFinite(ended)||ended+retention>now||room&&room.status!=="closed")continue;
+  if(reservations===state.reservations)reservations={...reservations};
+  delete reservations[id];
+  if(room){if(rooms===state.rooms)rooms={...rooms};delete rooms[id];}
+ }
+ return rooms===state.rooms&&reservations===state.reservations?state:{...state,rooms,reservations};
+}
+module.exports={planMatch,reserveMatch,respondReservation,expireReservations,openRoom,respondRoom,expireRooms,pruneHistory};
