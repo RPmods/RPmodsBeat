@@ -63,6 +63,12 @@ New backend/matchmaking.cjs plans two full real teams, 1v1–5v5, keeps premades
 - Portrait mobile pause/fullscreen controls have 44px touch targets; result buttons use minimum 46px height. PC keyboard focus is visible. Updated experimental version labels.
 - Extended real-game smoke covers phone rotation, independent quality preferences, real Lite/HD playback, audio/video sync sample, touch targets, pause/resume and results (seek to end, not a full song). Dev 8 checks must pass before claiming these new checks succeeded. No change to scores, charts, assets, Firebase deployment or main.
 
+## Arena online experimental: validación de navegador
+- El commit 8cc742a pasó los checks generales 46192916944 y Firebase 46192916939. Incluyen menús PC/móvil, rotación, PixiJS y fallback, reproducción Lite/HD, y dos sesiones Chromium independientes conectadas al emulador real de Auth, Functions y RTDB para búsqueda 1v1, aceptación, ruta común, inicio y salida.
+- Abrir desde Versus del laboratorio o desde http://127.0.0.1:8000/dev/alpha035/matchmaking-lab.html?rpb-emulator=1 con servidor HTTP y emuladores locales activos. Usar únicamente cuentas de prueba verificadas; no introducir credenciales de producción. La arena se bloquea fuera de localhost/127.0.0.1.
+- La vista previa musical usa el MP3 original y el tiempo de inicio común. Requiere pulsar el botón de audio por las restricciones de autoplay. La prueba de navegador se amplía para medir la diferencia de posiciones entre dos clientes y comprobar la liberación del audio al salir. Pendiente confirmar el nuevo CI; no es todavía gameplay sincronizado ni puntuación autoritativa.
+- No se han cambiado las canciones, rutas, personajes, rama principal ni Firebase de producción.
+
 ## Pendiente, obligatorio antes de producción
 1. Capturar referencia visual y métricas reales de Alpha 0.34.3 (mismo mapa, misma máquina, 1v1–5v5); ejecutar pruebas en navegadores móviles y PC.
 2. Migrar notas y mallas de personajes al renderizador compartido PixiJS/WebGL, preservar reloj musical, precisión, movimientos, cosméticos y reglas. Implementar fallback y calidad adaptativa; no prometer FPS.
