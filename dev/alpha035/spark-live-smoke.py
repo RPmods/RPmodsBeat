@@ -39,7 +39,7 @@ with sync_playwright() as p:
     for i,frame in enumerate(frames):
         expect(frame.locator("#game")).to_be_visible(timeout=30000)
         expect(frame.locator("#game")).to_have_attribute("data-lane","horizontal" if i==0 else "vertical")
-        expect(frame.locator("#pAcc")).to_contain_text("Local:")
+        expect(frame.locator("#pAcc")).to_contain_text("Aciertos:")
         assert frame.locator("html").evaluate("e=>e.scrollWidth<=innerWidth+1")
         expect(frame.locator("#hud")).to_have_class(re.compile("visible"),timeout=35000)
     print("PASS Spark original gameplay in PC and mobile with direct realtime database",flush=True)
@@ -65,12 +65,13 @@ with sync_playwright() as p:
                 assert box
                 page.touchscreen.tap(box["x"]+box["width"]/2,box["y"]+box["height"]/2)
             try:
-                expect(frame.locator("#pAcc")).to_have_text(re.compile(r"Local: [1-9][0-9]*/"),timeout=3000)
+                expect(frame.locator("#pAcc")).to_have_text(re.compile(r"Aciertos: [1-9][0-9]*/"),timeout=3000)
                 break
             except AssertionError:
                 if attempt==3:raise
         assert frame.locator("#music").evaluate("a=>!a.paused")
         page.locator("#closeFrame").click()
+        page.locator("#arenaMessageAccept").click()
         expect(page.locator("#scores")).to_contain_text(re.compile(r"Tus aciertos [1-9][0-9]*"))
         before=int(re.search(r"Tus aciertos (\d+)",page.locator("#scores").inner_text()).group(1))
         page.reload()

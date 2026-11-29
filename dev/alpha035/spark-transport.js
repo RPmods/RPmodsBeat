@@ -6,7 +6,17 @@ function create(){
  if(!environment)throw Error("Entorno de pruebas no autorizado");
  let token=null,uid=null,stream=null,code=null,data=null,offset=0,base=performance.now(),wall=Date.now(),clockReady=false,refreshToken=null,expiresAt=0,refreshing=null,authEpoch=0,accessState='signed-out';
  const listeners=new Set();let online=false,writes=0;
- function adopt(p){if(!p.idToken||!p.localId)throw Error("No se pudo establecer la sesión.");authEpoch++;token=p.idToken;uid=p.localId;refreshToken=p.refreshToken||null;expiresAt=Date.now()+Number(p.expiresIn||3600)*1000;accessState="checking";}
+ const sessionKey="rpb.resonance.auth.session.v1";
+ function persist(){if(environment.kind!=="production"||!uid||!refreshToken)return;try{sessionStorage.setItem(sessionKey,JSON.stringify({uid,refreshToken}));}catch{}}
+ function eraseSession(){if(environment.kind==="production")try{sessionStorage.removeItem(sessionKey);}catch{}}
+ async function restore(){
+  if(environment.kind!=="production"||uid)return false;
+  let saved;try{saved=JSON.parse(sessionStorage.getItem(sessionKey)||"null");}catch{return false;}
+  if(!saved||typeof saved.uid!=="string"||typeof saved.refreshToken!=="string")return false;
+  uid=saved.uid;refreshToken=saved.refreshToken;expiresAt=0;authEpoch++;accessState="checking";
+  try{await refreshAuth();await checkAccess();return true;}catch(e){if(e.status===400||e.status===401||e.status===403){eraseSession();uid=refreshToken=token=null;accessState="signed-out";return false;}accessState="connection";return true;}
+ }
+ function adopt(p){if(!p.idToken||!p.localId)throw Error("No se pudo establecer la sesión.");authEpoch++;token=p.idToken;uid=p.localId;refreshToken=p.refreshToken||null;expiresAt=Date.now()+Number(p.expiresIn||3600)*1000;accessState="checking";persist();}
  async function authCall(action,payload){
   const endpoint=new URL(environment.auth);endpoint.pathname=endpoint.pathname.replace(/accounts:[^/]+$/,"accounts:"+action);
   const res=await fetch(endpoint.toString(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(10000)});
@@ -31,8 +41,8 @@ function create(){
   const epoch=authEpoch;
   refreshing=(async()=>{const key=new URL(environment.auth).searchParams.get("key");
    const response=await fetch("https://securetoken.googleapis.com/v1/token?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"refresh_token",refresh_token:refreshToken}),signal:AbortSignal.timeout(10000)});
-   const p=await response.json();if(!response.ok||!p.id_token||p.user_id!==uid||epoch!==authEpoch)throw Error("Sesión caducada; vuelve a conectar");
-   token=p.id_token;refreshToken=p.refresh_token||refreshToken;expiresAt=Date.now()+Number(p.expires_in||3600)*1000;
+   const p=await response.json();if(!response.ok||!p.id_token||p.user_id!==uid||epoch!==authEpoch){const e=Error("No se pudo renovar la sesión.");e.status=response.status;throw e;}
+   token=p.id_token;refreshToken=p.refresh_token||refreshToken;expiresAt=Date.now()+Number(p.expires_in||3600)*1000;persist();
    if(code)watch(code,true);
   })();try{await refreshing;}finally{refreshing=null;}
  }
@@ -70,7 +80,8 @@ function create(){
   try{await authCall("sendOobCode",{requestType:"VERIFY_EMAIL",idToken:token});return {sent:true};}
   catch{return {sent:false};}
  },
- async verifyAgain(){if(!token)throw Error("Inicia sesión primero.");await refreshAuth();return checkAccess();},
+ async restore(){return restore();},
+ async verifyAgain(){if(!uid)throw Error("Inicia sesión primero.");await refreshAuth();return checkAccess();},
  async resendVerification(){if(!token)throw Error("Inicia sesión primero.");await refreshAuth();await authCall("sendOobCode",{requestType:"VERIFY_EMAIL",idToken:token});},
  async resetPassword(email){await authCall("sendOobCode",{requestType:"PASSWORD_RESET",email});},
  async create(meta){const id=await provision(meta);watch(id);return {id,slot:0};},
@@ -102,8 +113,9 @@ function create(){
  async ready(slot){return request(code+"/slots/"+slot,"PUT",{uid,ready:true,at:TS});},
  async start(){return request(code+"/start","PUT",TS);},
  async send(slot,snapshot){return request(code+"/scores/"+slot,"PUT",{...snapshot,at:TS});},
+ async abandonSolo(id){if(!code||code!==id)return false;const r=await request(id,"GET",undefined,"rpbSparkV1",{versioned:true});if(r.value?.meta?.host!==uid||r.value.start||Object.values(r.value.slots||{}).filter(Boolean).length!==1)return false;try{await request(id,"DELETE",null,"rpbSparkV1",{etag:r.etag});stop();return true;}catch(e){if([401,403,412].includes(e.status))return false;throw e;}},
  async leave(slot){if(code&&!data?.start){if(data?.meta?.host===uid)await request(code,"DELETE",null);else await request(code+"/slots/"+slot,"DELETE",null);}stop();},
- signOut(){authEpoch++;stop();token=null;uid=null;refreshToken=null;expiresAt=0;clockReady=false;offset=0;accessState='signed-out';}
+ signOut(){authEpoch++;eraseSession();stop();token=null;uid=null;refreshToken=null;expiresAt=0;clockReady=false;offset=0;accessState='signed-out';}
  };
 }
 window.RPBSparkTransport={create};

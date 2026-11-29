@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id),environment=window.RPBSparkEnvironment?.resolve(location,window.RPB_SPARK_STAGING,window.CB_FIREBASE),allowed=!!environment;
 $("blocked").hidden=allowed;$("workspace").hidden=!allowed;if(!allowed)return;
 window.RPB_SPARK_ENVIRONMENT=environment.kind;
-if(environment.kind==="production"){document.title="RPmods Beat · Versus";$("onlineHeading").textContent="Versus Arena";$("onlineAccountHeading").textContent="Elige tu partida";$("onlineDescription").textContent="Elige tu canción, reúne a tu equipo y compite de 1v1 a 5v5. Partidas casuales sin clasificación ni recompensas.";$("onlineEdition").textContent="TEMPORADA 0 · RESONANCE";}
+if(environment.kind==="production"){document.title="RPmods Beat · Versus";$("onlineHeading").textContent="Versus Arena";$("onlineAccountHeading").textContent="Elige tu partida";$("onlineDescription").textContent="Tu ritmo, tu equipo. Desafía a otros artistas de 1v1 a 5v5 en partidas casuales.";$("onlineEdition").textContent="TEMPORADA 0 · RESONANCE";}
 const transport=RPBSparkTransport.create(),Core=RPBSparkCore,Team=CBTeam33;
 const catalog={aiscream:{title:"AI♡SCREAM！",hash:"4b09400d",durationMs:261991},nakano:{title:"Because It Was You",hash:"7ff4e961",durationMs:275342}};
 let session=null,room=null,model=null,ledger=null,computed=null,dirty=true,accepted={},sequence=0,finalAck=false,writeBusy=false,lastWrite=-Infinity,busy=false,prepared=false,running=false,epoch=0;
@@ -16,7 +16,25 @@ function save(){if(!session||!room||!ledger)return;const trace=ledger.snapshot()
 function forget(){try{const k=storageKey();if(k)sessionStorage.removeItem(k);}catch{}savedTrace=null;}
 window.addEventListener("pagehide",save);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save();});
-function notice(s){text("notice",s);}
+function notice(s,tone="info"){text("notice",s);$("notice").dataset.tone=tone;}
+const embedded=environment.kind==="production"&&parent!==window&&location.origin==="https://rpmods.github.io";
+let searchTimer=0;
+function stopSearch(){clearTimeout(searchTimer);searchTimer=0;}
+const messageDialog=$("arenaMessage");
+let messageResolve=null;
+function dismissMessage(answer){if(!messageResolve)return;const done=messageResolve;messageResolve=null;if(messageDialog.open)messageDialog.close();done(answer);}
+function ask(title,body,accept,cancel="Cancelar"){if(messageResolve)dismissMessage(false);text("arenaMessageTitle",title);text("arenaMessageText",body);text("arenaMessageAccept",accept);text("arenaMessageCancel",cancel);messageDialog.showModal();return new Promise(resolve=>{messageResolve=resolve;});}
+$("arenaMessageAccept").onclick=()=>dismissMessage(true);$("arenaMessageCancel").onclick=$("arenaMessageClose").onclick=()=>dismissMessage(false);messageDialog.addEventListener("cancel",e=>{e.preventDefault();dismissMessage(false);});
+async function returnLobby(){if(busy)return;if(session&&!(await ask("Volver al lobby","Saldrás de la sala actual. Tu cuenta seguirá conectada.","Volver al lobby","Continuar aquí")))return;await act(async()=>{stopSearch();if(session)await transport.leave(session.slot);forget();clear();if(embedded)parent.postMessage({type:"rpb-versus-close"},location.origin);else location.href="../../index.html";});}
+$("onlineBack").onclick=e=>{e.preventDefault();returnLobby();};
+window.addEventListener("message",e=>{if(embedded&&e.origin===location.origin&&e.source===parent&&e.data?.type==="rpb-versus-request-close")returnLobby();});
+function offerFallback(config,current){stopSearch();searchTimer=setTimeout(async()=>{
+ if(session!==current||!room||room.start||room.meta.host!==transport.uid||Object.values(room.slots||{}).filter(Boolean).length!==1||!embedded)return;
+ notice("No encontramos rivales disponibles. Puedes continuar con una partida CPU.");
+ const accepted=await ask("¡El ritmo no se detiene!","No hay otros jugadores disponibles en esta sala. Puedes jugar ahora contra rivales CPU, con nombres y equipos generados, o seguir esperando.","Jugar ahora","Seguir buscando");
+ if(!accepted||session!==current||busy)return;
+ await act(async()=>{if(!await transport.abandonSolo(current.id)){notice("Un jugador acaba de entrar. Continúa preparando la sala.");return;}forget();clear();parent.postMessage({type:"rpb-versus-cpu",config:{song:config.song,difficulty:config.difficulty,size:config.size}},location.origin);});
+ },12000);}
 function config(){const m=room?.meta;return m?{song:m.song,title:catalog[m.song]?.title,duration:m.durationMs/1000,hash:m.hash,revision:m.revision,difficulty:m.difficulty,size:m.size}:null;}
 function view(){const c=config();if(!c||!session)return null;return {id:session.id,size:c.size,slot:session.slot%c.size,team:session.slot<c.size?"cherry":"nova",status:room.start?"scheduled":"loading",startAt:room.start?room.start+7000:null,config:c,ownReceipts:[...ledger.snapshot()].flatMap((g,i)=>g==="-"?[]:[i]),...scores(true)};}
 function scores(force=false){
@@ -25,7 +43,7 @@ function scores(force=false){
  return {...computed,performance:computed.teamPerformance[session.slot<model.size?"cherry":"nova"][session.slot%model.size]};
 }
 function closeFrame(){epoch++;try{frame.contentWindow?.CBGame?.demoAbort()}catch{}overlay.hidden=true;frame.removeAttribute("src");$("workspace").inert=false;prepared=running=false;}
-function clear(){closeFrame();session=room=model=ledger=computed=null;accepted={};sequence=0;finalAck=false;lastWrite=-Infinity;dirty=true;}
+function clear(){stopSearch();closeFrame();session=room=model=ledger=computed=null;accepted={};sequence=0;finalAck=false;lastWrite=-Infinity;dirty=true;}
 function consume(data){
  if(!session)return;if(!data?.meta){if(room){forget();clear();transport.stop();notice("La sala se cerró.");}return;}
  const m=data.meta,entry=catalog[m.song],level=CHERRY_LEVELS.find(l=>l.id===m.song);
@@ -44,7 +62,7 @@ function consume(data){
  save();render();
 }
 transport.subscribe((data)=>consume(data));
-async function act(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){notice(e.message);}finally{busy=false;render();}}
+async function act(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){notice(e.message,"error");}finally{busy=false;render();}}
 function assign(s){clear();session=s;consume(transport.data);}
 const authDialog=$("authDialog");
 function authView(view){for(const [id,v] of [["authWarning","warning"],["login","login"],["register","register"],["recover","recover"]])$(id).hidden=view!==v; text("authTitle",view==="register"?"Crear RPmods ID":view==="recover"?"Recuperar contraseña":"RPmods ID");text("authStatus","");if(!authDialog.open)authDialog.showModal();}
@@ -62,16 +80,16 @@ $("recover").onsubmit=e=>{e.preventDefault();authAction(async()=>{await transpor
 $("verifySend").onclick=()=>act(async()=>{await transport.resendVerification();notice("Correo de verificación enviado. Revisa también la carpeta de spam.");});
 $("verifyCheck").onclick=()=>act(async()=>{await transport.verifyAgain();notice("");});
 function requireAccess(fn){if(!transport.uid){authView("warning");return;}if(transport.accessState!=="ready"){notice("Completa la comprobación de tu cuenta antes de jugar.");$("accessNotice").scrollIntoView({block:"nearest"});return;}return act(fn);}
-if(environment.kind!=="production")authView("login");else{const initialAuth=new URLSearchParams(location.search).get("auth");if(["login","register"].includes(initialAuth))authView(initialAuth);}
+if(environment.kind!=="production")authView("login");else{const initialAuth=new URLSearchParams(location.search).get("auth");busy=true;transport.restore().then(restored=>{if(restored){finishAuth();notice("Bienvenido de nuevo a Resonance.","success");}else if(["login","register"].includes(initialAuth))authView(initialAuth);}).catch(()=>notice("No se pudo recuperar la sesión. Inténtalo nuevamente.","error")).finally(()=>{busy=false;render();});}
 $("signOut").onclick=()=>act(async()=>{if(session)await transport.leave(session.slot);forget();clear();transport.signOut();});
 function selectedConfig(){const song=$("songChoice").value,e=catalog[song];return {song,hash:e.hash,durationMs:e.durationMs,revision:Team.revision,size:Number($("size").value),difficulty:$("difficulty").value};}
 $("create").onclick=()=>requireAccess(async()=>assign(await transport.create(selectedConfig())));
-$("match").onclick=()=>requireAccess(async()=>{notice("Buscando una sala compatible…");assign(await transport.match(selectedConfig()));notice("Sala de búsqueda encontrada. Prepara los recursos y confirma cuando estés listo.");});
+$("match").onclick=()=>requireAccess(async()=>{const choice=selectedConfig();notice("Buscando rivales para tu siguiente actuación…");assign(await transport.match(choice));notice("Buscando jugadores. Prepara tu canción mientras se completa el equipo.");if(environment.kind==="production")offerFallback(choice,session);});
 $("join").onclick=()=>requireAccess(async()=>assign(await transport.join($("code").value.trim().toUpperCase())));
 $("leave").onclick=()=>act(async()=>{if(session)await transport.leave(session.slot);forget();clear();notice("Saliste de la sala.");});
 $("ready").onclick=()=>act(()=>transport.ready(session.slot));
 $("start").onclick=()=>act(()=>transport.start());
-$("closeFrame").onclick=()=>{if(running&&!confirm("¿Salir del gameplay? Puedes volver a preparar y recuperar tu partida mientras siga activa."))return;closeFrame();render();};
+$("closeFrame").onclick=()=>{(async()=>{if(running&&!(await ask("Salir de la partida","Puedes volver a preparar y recuperar tu partida mientras siga activa.","Salir","Seguir jugando")))return;closeFrame();render();})();};
 $("prepare").onclick=()=>act(async()=>{
  const current=session,stamp=++epoch;overlay.hidden=false;$("workspace").inert=true;notice("Preparando canción…");
  try{
