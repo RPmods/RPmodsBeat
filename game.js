@@ -410,7 +410,12 @@ function newProfile(name){return {name,char:'ruby',matches:0,wins:0,best:{},hist
 function useProfile(data){profile={...newProfile('Player'),...data};profile.char=characters.includes(profile.char)?profile.char:'ruby';for(let key of ['owned','history','gachaHistory'])if(!Array.isArray(profile[key]))profile[key]=[];for(let key of ['looks','best'])if(!profile[key]||typeof profile[key]!=='object')profile[key]={};migrateCosmetics(profile);dressChar=profile.char;lastLobby='';syncProfile();renderHistory();renderShop();renderInventory();renderGacha();refreshLobby();showcase();}
 function chartHash(c){let str=CBTeam33.revision+'|'+JSON.stringify(c),h=2166136261;for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return (h>>>0).toString(16)}
 // Local-only renderer bridge. Authentication and scoring stay in the parent arena.
-function demoFrameAllowed(){try{return window.RPB_DEV_MODE&&window.parent!==window&&location.protocol==='http:'&&['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('rpb-gameplay-frame')==='1'&&window.parent.location.origin===location.origin&&['matchmaking-lab.html','spark-lab.html'].some(p=>window.parent.location.pathname.endsWith('/dev/alpha035/'+p))&&new URLSearchParams(window.parent.location.search).get('rpb-emulator')==='1';}catch{return false;}}
+function demoFrameAllowed(){try{
+ if(!window.RPB_DEV_MODE||window.parent===window||new URLSearchParams(location.search).get('rpb-gameplay-frame')!=='1'||window.parent.location.origin!==location.origin)return false;
+ const parent=window.parent.location,q=new URLSearchParams(parent.search);
+ if(location.protocol==='http:'&&['localhost','127.0.0.1'].includes(location.hostname)&&q.get('rpb-emulator')==='1')return ['matchmaking-lab.html','spark-lab.html'].some(p=>parent.pathname.endsWith('/dev/alpha035/'+p));
+ return location.protocol==='https:'&&parent.pathname.endsWith('/dev/alpha035/spark-lab.html')&&q.get('rpb-staging')==='1'&&window.parent.RPB_SPARK_ENVIRONMENT==='staging';
+ }catch{return false;}}
 function demoPeer(side,slot){const m=demoMatch;if(!m)return null;const team=side?(m.room.team==='cherry'?'nova':'cherry'):m.room.team;return m.hooks.snapshot()?.teamPerformance?.[team]?.[slot]||null;}
 function demoTeamScore(side){const m=demoMatch;if(!m)return null;const team=side?(m.room.team==='cherry'?'nova':'cherry'):m.room.team;return m.hooks.snapshot()?.teamScores?.[team]||null;}
 function demoTotals(){return [0,1].map(side=>demoTeamScore(side)?.total||0)}
