@@ -20,7 +20,11 @@ with sync_playwright() as p:
         page.add_init_script("""window.EventSource=class extends EventTarget {constructor(){super();setTimeout(()=>this.dispatchEvent(new MessageEvent('put',{data:JSON.stringify({path:'/',data:ROOM_FIXTURE})})),10)}close(){}};""".replace("ROOM_FIXTURE",json.dumps(ROOM)))
         def route_request(route):
             url=urlparse(route.request.url)
-            if url.hostname=="rpmods.github.io" and url.path.startswith("/RPmodsBeat/"):
+            if url.hostname=="rpmods.github.io" and url.path=="/favicon.ico":
+                route.fulfill(status=204)
+            elif route.request.method=="OPTIONS" and url.hostname in ["identitytoolkit.googleapis.com","rpmodsbeat-default-rtdb.firebaseio.com"]:
+                route.fulfill(status=204,headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET,POST,PUT,OPTIONS","Access-Control-Allow-Headers":"*"})
+            elif url.hostname=="rpmods.github.io" and url.path.startswith("/RPmodsBeat/"):
                 path=(ROOT/url.path.removeprefix("/RPmodsBeat/")).resolve()
                 if path.is_file() and path.is_relative_to(ROOT):
                     mime=mimetypes.guess_type(str(path))[0] or "application/octet-stream"
