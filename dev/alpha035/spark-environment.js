@@ -19,5 +19,9 @@ function resolve(loc,config,production){
   return Object.freeze({kind:"staging",database:db.origin,namespace:null,auth:"https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+encodeURIComponent(apiKey)});
  }catch{return null;}
 }
-return {resolve};
+function resolveAccount(loc,production){
+ if(loc.protocol!=="https:"||loc.origin!=="https://rpmods.github.io"||!/^\/RPmodsBeat\/(?:index\.html|alpha035\.html)?$/.test(loc.pathname)||new URLSearchParams(loc.search).has("rpb-gameplay-frame"))return null;
+ return resolve(new URL("/RPmodsBeat/dev/alpha035/spark-lab.html?rpb-online=1",loc.origin),null,production);
+}
+return {resolve,resolveAccount};
 });

@@ -201,6 +201,7 @@ function prepareLocalQueue(quick=false,requested=null){
  if(CBOnline.busy||CBOnline.room||state!=='menu'||$('queue').open)return;
  mode='versus';botLevel=quick?'standard':$('botVersus').value;diff=quick?CB31.chooseDifficulty($('quickDiff').value):$('vsDiff').value;
  if(requested){teamSize=requested.size;diff=requested.difficulty;botLevel='standard';pickSong(requested.song);}else if(quick)pickSong(CB31.pick(Object.keys(songs)));else updateDiff();
+ if(requested&&typeof requested.seed==='string'&&/^[A-F0-9]{12}$/.test(requested.seed)){pendingBotSeed=requested.seed;prepareSong();return;}
  const size=teamSize,seed=String(Math.random())+'|'+Date.now(),names=CB31.roster(seed),token=++localQueueToken,roster=$('queueRoster'),cards=[];
  pendingBotSeed=null;roster.replaceChildren();roster.classList.add('rpb-local-roster');roster.style.setProperty('--rpb-queue-size',size);
  for(let side=0;side<2;side++){const group=document.createElement('section'),head=document.createElement('h3'),grid=document.createElement('div');group.className='rpb-queue-team';group.dataset.side=side?'nova':'cherry';head.textContent=side?'TEAM NOVA':'TEAM CHERRY';grid.className='rpb-queue-slots';group.append(head,grid);roster.append(group);
