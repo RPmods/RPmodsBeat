@@ -11,13 +11,13 @@ with preview.http.server.ThreadingHTTPServer(("127.0.0.1",0),preview.Handler) as
     base=f"http://127.0.0.1:{server.server_port}"
     def fetch(path,headers=None,method="GET"):
         return urllib.request.urlopen(urllib.request.Request(base+path,headers=headers or {},method=method),timeout=10)
-    with fetch("/index.html") as r:
+    with fetch("/alpha035.html") as r:
         assert r.status==200 and b"RPmods" in r.read()
-    with fetch("/game.js",{"Range":"bytes=0-63"}) as r:
+    with fetch("/alpha035-game.js",{"Range":"bytes=0-63"}) as r:
         assert r.status==206 and len(r.read())==64 and r.headers["Content-Range"].startswith("bytes 0-63/")
-    with fetch("/game.js",{"Range":"bytes=-8"}) as r:
+    with fetch("/alpha035-game.js",{"Range":"bytes=-8"}) as r:
         assert r.status==206 and len(r.read())==8
-    with fetch("/game.js",method="HEAD") as r:
+    with fetch("/alpha035-game.js",method="HEAD") as r:
         assert int(r.headers["Content-Length"])>64 and r.read()==b""
     for path in ["/.git/config","/dev/alpha035/backend/database.emulator.rules.json","/firebase-config.js","/../.git/config"]:
         try:
