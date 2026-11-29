@@ -36,7 +36,7 @@
 #rpbIntroSkip{min-height:44px;bottom:max(18px,env(safe-area-inset-bottom));right:max(20px,env(safe-area-inset-right));background:#1f263bd9;color:#f2e4f6;z-index:4}
 #rpbIntroSkip:focus-visible{outline:2px solid #efc778;outline-offset:3px}
 @keyframes rpbIntroProgress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@media(prefers-reduced-motion:reduce){#rpbStudioIntro .rpb-intro-scene{animation:none!important;opacity:0}#rpbStudioIntro .rpb-intro-beat{opacity:1}#rpbStudioIntro .rpb-intro-progress i{animation:none}}
+@media(prefers-reduced-motion:reduce){#rpbStudioIntro .rpb-intro-scene{animation:none!important;opacity:0}#rpbStudioIntro .rpb-intro-games{opacity:1}#rpbStudioIntro .rpb-intro-progress i{animation:none}}
 
 #boot .rpb-boot-logo{display:block;width:clamp(58px,12vw,110px);height:auto;margin:0 auto 12px;filter:drop-shadow(0 0 20px #e98ab755)}#boot .boot-orbit{display:none}#rpbStudioIntro .rpb-intro-projects img{width:clamp(65px,11vw,120px)}
 
