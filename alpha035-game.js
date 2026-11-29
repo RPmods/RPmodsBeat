@@ -415,7 +415,7 @@ function demoFrameAllowed(){try{
  if(!window.RPB_DEV_MODE||window.parent===window||new URLSearchParams(location.search).get('rpb-gameplay-frame')!=='1'||window.parent.location.origin!==location.origin)return false;
  const parent=window.parent.location,q=new URLSearchParams(parent.search);
  if(location.protocol==='http:'&&['localhost','127.0.0.1'].includes(location.hostname)&&q.get('rpb-emulator')==='1')return ['matchmaking-lab.html','spark-lab.html'].some(p=>parent.pathname.endsWith('/dev/alpha035/'+p));
- return location.protocol==='https:'&&parent.pathname.endsWith('/dev/alpha035/spark-lab.html')&&q.get('rpb-staging')==='1'&&window.parent.RPB_SPARK_ENVIRONMENT==='staging';
+ return location.protocol==='https:'&&parent.pathname.endsWith('/dev/alpha035/spark-lab.html')&&((q.get('rpb-staging')==='1'&&window.parent.RPB_SPARK_ENVIRONMENT==='staging')||(location.origin==='https://rpmods.github.io'&&parent.pathname==='/RPmodsBeat/dev/alpha035/spark-lab.html'&&q.get('rpb-online')==='1'&&window.parent.RPB_SPARK_ENVIRONMENT==='production'));
  }catch{return false;}}
 function demoPeer(side,slot){const m=demoMatch;if(!m)return null;const team=side?(m.room.team==='cherry'?'nova':'cherry'):m.room.team;return m.hooks.snapshot()?.teamPerformance?.[team]?.[slot]||null;}
 function demoTeamScore(side){const m=demoMatch;if(!m)return null;const team=side?(m.room.team==='cherry'?'nova':'cherry'):m.room.team;return m.hooks.snapshot()?.teamScores?.[team]||null;}
