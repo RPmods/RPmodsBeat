@@ -1,0 +1,48 @@
+"""Local-only integration of the Spark arena and original gameplay."""
+import re
+from playwright.sync_api import sync_playwright, expect
+BASE="http://127.0.0.1:8000"
+URL=BASE+"/dev/alpha035/spark-lab.html?rpb-emulator=1&rpb-auto=1"
+with sync_playwright() as p:
+    browser=p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
+    pages=[]; errors=[]; requests=[[],[]]
+    for i,(w,h) in enumerate([(1366,768),(393,873)]):
+        ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=i==1,is_mobile=i==1)
+        page=ctx.new_page();pages.append(page)
+        page.on("pageerror",lambda error:errors.append(str(error)))
+        page.on("request",lambda req,i=i:requests[i].append(req.url) if req.method in ("PUT","POST") else None)
+        page.goto(URL)
+        page.locator("#email").fill("arena-"+("pc" if i==0 else "mobile")+"@example.invalid")
+        page.locator("#password").fill("TestOnly-12345")
+        page.locator("#loginSubmit").click()
+        expect(page.locator("#create")).to_be_enabled(timeout=15000)
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    a,b=pages
+    a.locator("#create").click()
+    expect(a.locator("#roomCode")).to_have_text(re.compile(r"Código: [A-F0-9]{12}"),timeout=20000)
+    code=a.locator("#roomCode").inner_text().split(": ")[1]
+    expect(a.locator("#start")).to_be_disabled()
+    expect(a.locator("#prepare")).to_be_hidden()
+    expect(a.locator("#frame")).not_to_have_attribute("src",re.compile(".+"))
+    b.locator("#code").fill(code);b.locator("#join").click()
+    for page in pages:
+        expect(page.locator("#roster .slot[data-occupied=yes]")).to_have_count(2)
+        expect(page.locator("#prepare")).to_be_hidden()
+        expect(page.locator("#ready")).to_be_hidden()
+        expect(page.locator("#frame")).not_to_have_attribute("src",re.compile(".+"))
+    expect(a.locator("#start")).to_be_enabled(timeout=20000)
+    a.locator("#start").click()
+    for page in pages:
+        expect(page.locator("#roster .slot[data-ready=yes]")).to_have_count(2,timeout=150000)
+        expect(page.locator("#frameOverlay")).to_be_visible(timeout=30000)
+    frames=[page.frame_locator("#frame") for page in pages]
+    for i,frame in enumerate(frames):
+        expect(frame.locator("#game")).to_be_visible(timeout=30000)
+        expect(frame.locator("#game")).to_have_attribute("data-lane","horizontal" if i==0 else "vertical")
+        expect(frame.locator("#pAcc")).to_contain_text("Aciertos:")
+        assert frame.locator("html").evaluate("e=>e.scrollWidth<=innerWidth+1")
+        expect(frame.locator("#hud")).to_have_class(re.compile("visible"),timeout=35000)
+    print("PASS Spark original gameplay in PC and mobile with direct realtime database",flush=True)
+    assert not errors,errors
+    print("PASS automatic shared preparation, readiness barrier and synchronized gameplay",flush=True)
+    browser.close()

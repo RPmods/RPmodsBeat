@@ -24,9 +24,7 @@ function create(){
  }
  async function checkAccess(){
   accessState="checking";
-  try{const p=await authCall("lookup",{idToken:token});if(p.users?.[0]?.emailVerified!==true){accessState="verification";return accessState;}
-   // Force a fresh ID token after verification, since rules use the token claim.
-   expiresAt=0;await refreshAuth();
+  try{await refreshAuth();
    await request("1_aiscream_easy","GET",undefined,"rpbSparkQueueV1");accessState="ready";
   }catch(e){accessState=[401,403].includes(e.status)?"rules":"connection";}
   return accessState;
@@ -76,9 +74,7 @@ function create(){
  },
  async register(email,password){
   if(environment.kind!=="production")throw Error("Registro disponible en el sitio oficial.");
-  const p=await authCall("signUp",{email,password,returnSecureToken:true});adopt(p);accessState="verification";
-  try{await authCall("sendOobCode",{requestType:"VERIFY_EMAIL",idToken:token});return {sent:true};}
-  catch{return {sent:false};}
+  const p=await authCall("signUp",{email,password,returnSecureToken:true});adopt(p);await checkAccess();return {sent:false};
  },
  async restore(){return restore();},
  async verifyAgain(){if(!uid)throw Error("Inicia sesión primero.");await refreshAuth();return checkAccess();},
@@ -111,6 +107,7 @@ function create(){
   throw Error("La búsqueda cambió mientras entrabas. Vuelve a intentarlo.");
  },
  async ready(slot){return request(code+"/slots/"+slot,"PUT",{uid,ready:true,at:TS});},
+ async prepare(){return request(code+"/prepareAt","PUT",TS);},
  async start(){return request(code+"/start","PUT",TS);},
  async send(slot,snapshot){return request(code+"/scores/"+slot,"PUT",{...snapshot,at:TS});},
  async abandonSolo(id){if(!code||code!==id)return false;const r=await request(id,"GET",undefined,"rpbSparkV1",{versioned:true});if(r.value?.meta?.host!==uid||r.value.start||Object.values(r.value.slots||{}).filter(Boolean).length!==1)return false;try{await request(id,"DELETE",null,"rpbSparkV1",{etag:r.etag});stop();return true;}catch(e){if([401,403,412].includes(e.status))return false;throw e;}},

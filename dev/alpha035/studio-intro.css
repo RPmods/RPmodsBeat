@@ -3,11 +3,11 @@
 #rpbStudioIntro{position:fixed;inset:0;z-index:1700;background:#080b12;color:#f4f2fa;overflow:hidden;text-align:center;isolation:isolate;display:grid;place-items:center}
 #rpbStudioIntro .rpb-intro-scene{position:absolute;inset:0;display:grid;place-items:center;padding:clamp(16px,4vw,48px);box-sizing:border-box;opacity:0;pointer-events:none}
 #rpbStudioIntro .rpb-intro-scene small{display:block;letter-spacing:.32em;font:500 clamp(8px,1.4vw,12px)/1.6 system-ui,sans-serif;color:#c0bfd0;margin-top:12px}
-#rpbStudioIntro .rpb-intro-projects{animation:rpbProjects 5.2s both}
+#rpbStudioIntro .rpb-intro-projects{animation:rpbProjects 6.6s both}
 #rpbStudioIntro .rpb-intro-projects strong{font:400 clamp(24px,4.5vw,56px)/1.15 system-ui,sans-serif;letter-spacing:-.04em}
 #rpbStudioIntro .rpb-intro-projects small{padding-top:12px;border-top:1px solid #777e90}
-#rpbStudioIntro .rpb-intro-games{animation:rpbGames 5.2s both;background:radial-gradient(ellipse at center,#392b5366,transparent 60%)}
-#rpbStudioIntro .rpb-intro-beat{animation:rpbBeat 5.2s both;background:radial-gradient(ellipse at center,#67375966,transparent 65%)}
+#rpbStudioIntro .rpb-intro-games{animation:rpbGames 6.6s both;background:radial-gradient(ellipse at center,#392b5366,transparent 60%)}
+#rpbStudioIntro .rpb-intro-beat{animation:rpbBeat 6.6s both;background:radial-gradient(ellipse at center,#67375966,transparent 65%)}
 #rpbStudioIntro .rpb-intro-title{z-index:1}
 #rpbStudioIntro .rpb-intro-title img{display:block;width:clamp(65px,12vw,135px);height:auto;margin:0 auto 20px;filter:drop-shadow(0 0 20px #a78bda55)}
 #rpbStudioIntro .rpb-intro-title strong{display:block;font:800 clamp(26px,5.8vw,74px)/1.1 system-ui,sans-serif;letter-spacing:-.045em}
@@ -31,9 +31,11 @@
 #rpbStudioIntro .rpb-intro-title img{filter:drop-shadow(0 0 26px #dca2e477)}
 #rpbStudioIntro .rpb-intro-title small{letter-spacing:.22em}
 #rpbStudioIntro .rpb-intro-progress{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:clamp(24px,5vw,70px);width:min(28vw,180px);height:3px;background:#a78bda33;border-radius:4px;overflow:hidden}
-#rpbStudioIntro .rpb-intro-progress i{display:block;width:100%;height:100%;transform-origin:left;background:linear-gradient(90deg,#78a9e8,#e98ab7,#efc778);animation:rpbIntroProgress 5.2s linear both}
+#rpbStudioIntro .rpb-intro-progress i{display:block;width:100%;height:100%;transform-origin:left;background:linear-gradient(90deg,#78a9e8,#e98ab7,#efc778);animation:rpbIntroProgress 6.6s linear both}
 #rpbStudioIntro .rpb-intro-edition{position:absolute;top:clamp(24px,5vw,65px);left:clamp(24px,5vw,65px);font-size:10px;letter-spacing:.14em;color:#c1b4d9}
 #rpbIntroSkip{min-height:44px;bottom:max(18px,env(safe-area-inset-bottom));right:max(20px,env(safe-area-inset-right));background:#1f263bd9;color:#f2e4f6;z-index:4}
 #rpbIntroSkip:focus-visible{outline:2px solid #efc778;outline-offset:3px}
 @keyframes rpbIntroProgress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media(prefers-reduced-motion:reduce){#rpbStudioIntro .rpb-intro-scene{animation:none!important;opacity:0}#rpbStudioIntro .rpb-intro-beat{opacity:1}#rpbStudioIntro .rpb-intro-progress i{animation:none}}
+
+#boot .rpb-boot-logo{display:block;width:clamp(58px,12vw,110px);height:auto;margin:0 auto 12px;filter:drop-shadow(0 0 20px #e98ab755)}#boot .boot-orbit{display:none}#rpbStudioIntro .rpb-intro-projects img{width:clamp(65px,11vw,120px)}
