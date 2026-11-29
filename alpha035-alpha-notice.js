@@ -2,7 +2,7 @@
 (()=>{'use strict';
  const notice=document.getElementById('alphaNotice'), button=document.getElementById('alphaNoticeContinue'), boot=document.getElementById('boot');
  const content=boot?.querySelector('.boot-content');
- if(!notice||!button||!content)return;
+ if(!notice||!button||!content)return;if(window.RPB_RESUME_LOBBY||new URLSearchParams(location.search).has("rpb-gameplay-frame")){notice.hidden=true;content.inert=false;return;}
  const previous=content.inert;
  let closed=false,autoTimer=0,finishTimer=0;
  const finish=()=>{clearTimeout(finishTimer);notice.hidden=true;content.inert=previous;};
