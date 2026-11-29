@@ -14,6 +14,7 @@ on:
       - 'dev/alpha035/matchmaking-team-live-smoke.py'
       - 'levels.js'
       - 'team33.js'
+      - 'alpha035*'
       - 'game.js'
       - 'index.html'
       - 'dev/alpha035/dev-guard.js'
