@@ -4,6 +4,7 @@ on:
     paths:
       - 'dev/alpha035/**'
       - 'JUGAR-ALPHA.cmd'
+      - 'alpha035*'
       - 'game.js'
       - 'index.html'
       - 'motion.js'
@@ -28,6 +29,7 @@ jobs:
           node-version: '22'
       - name: Logic and integration regressions
         run: |
+          node dev/alpha035/release-isolation.test.mjs
           node dev/alpha035/spark-core.test.cjs
           node dev/alpha035/core.test.mjs
           node dev/alpha035/local-integration.test.mjs
