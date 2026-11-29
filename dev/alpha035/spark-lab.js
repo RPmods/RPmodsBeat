@@ -62,7 +62,7 @@ $("recover").onsubmit=e=>{e.preventDefault();authAction(async()=>{await transpor
 $("verifySend").onclick=()=>act(async()=>{await transport.resendVerification();notice("Correo de verificación enviado. Revisa también la carpeta de spam.");});
 $("verifyCheck").onclick=()=>act(async()=>{await transport.verifyAgain();notice("");});
 function requireAccess(fn){if(!transport.uid){authView("warning");return;}if(transport.accessState!=="ready"){notice("Completa la comprobación de tu cuenta antes de jugar.");$("accessNotice").scrollIntoView({block:"nearest"});return;}return act(fn);}
-if(environment.kind!=="production")authView("login");else if(new URLSearchParams(location.search).get("auth")==="register")authView("register");
+if(environment.kind!=="production")authView("login");else{const initialAuth=new URLSearchParams(location.search).get("auth");if(["login","register"].includes(initialAuth))authView(initialAuth);}
 $("signOut").onclick=()=>act(async()=>{if(session)await transport.leave(session.slot);forget();clear();transport.signOut();});
 function selectedConfig(){const song=$("songChoice").value,e=catalog[song];return {song,hash:e.hash,durationMs:e.durationMs,revision:Team.revision,size:Number($("size").value),difficulty:$("difficulty").value};}
 $("create").onclick=()=>requireAccess(async()=>assign(await transport.create(selectedConfig())));
