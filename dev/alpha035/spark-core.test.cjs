@@ -46,3 +46,12 @@ console.log("PASS Spark staging opt-in, production rejection and correct emulato
  assert.equal(Env.resolve(new URL(url),cfg),null);
  console.log("PASS explicit production route, fixed project, origin and path, no staging fallback");
 }
+
+{
+ const Env=require("./spark-environment.js"),cfg={projectId:"rpmodsbeat",databaseURL:"https://rpmodsbeat-default-rtdb.firebaseio.com",apiKey:"test-public-key"};
+ for(const route of ["/RPmodsBeat/","/RPmodsBeat/index.html","/RPmodsBeat/alpha035.html"])assert.equal(Env.resolveAccount(new URL("https://rpmods.github.io"+route),cfg).kind,"production");
+ for(const route of ["/","/other/index.html","/RPmodsBeat/alpha035.html?rpb-gameplay-frame=1"])assert.equal(Env.resolveAccount(new URL("https://rpmods.github.io"+route),cfg),null);
+ assert.equal(Env.resolveAccount(new URL("https://other.github.io/RPmodsBeat/index.html"),cfg),null);
+ assert.equal(Env.resolveAccount(new URL("https://rpmods.github.io/RPmodsBeat/index.html"),{...cfg,databaseURL:"https://other.example"}),null);
+ console.log("PASS account transport is restricted to official public entry points");
+}
