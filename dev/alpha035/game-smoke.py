@@ -23,6 +23,7 @@ with sync_playwright() as p:
                 external.append(url)
                 route.abort()
         page.route("**/*",route_request)
+        ctx.add_init_script("""if(location.origin.startsWith('http://')){for(const k of ['cherrybeat04.profile','cherrybeat03.profile','cherrybeat02.profile','cherrybeat.profile','cherrybeat04.settings']){if(localStorage.getItem(k)===null)localStorage.setItem(k,JSON.stringify({releaseProbe:k,matches:42}));}}""")
         page.goto(BASE+"/index.html",wait_until="domcontentloaded")
         page.wait_for_function("!!window.CBGame && !!window.RPBProgress && !!window.RPBGacha")
         assert page.evaluate("window.RPB_DEV_MODE && !CBOnline.configured && !CBOnline.active")
@@ -188,7 +189,7 @@ with sync_playwright() as p:
                 page.locator("#quitBtn").click()
             expect(page.locator("#home")).to_be_visible()
             print("PASS audio and practice return",width,height,flush=True)
-        assert page.evaluate("localStorage.getItem('cherrybeat04.profile')===null")
+        assert page.evaluate("['cherrybeat04.profile','cherrybeat03.profile','cherrybeat02.profile','cherrybeat.profile','cherrybeat04.settings'].every(k=>localStorage.getItem(k)===JSON.stringify({releaseProbe:k,matches:42}))")
         assert not any("firebase" in u or "googleapis" in u for u in external),external
         assert not errors,errors
         print("PASS real game menus",width,height,device,flush=True)
