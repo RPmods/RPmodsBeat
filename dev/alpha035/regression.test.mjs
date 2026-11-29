@@ -26,3 +26,23 @@ for(const path of ["alpha035-game.js","alpha035-online.js","alpha035-motion.js",
 console.log("PASS JavaScript syntax");
 
 await import("./rank-transport.test.mjs");
+
+ // A requestAnimationFrame timestamp can precede performance.now() in the same frame.
+ // Exercise the actual production fade function with a strict HTMLMediaElement-like volume setter.
+ {
+ const src=read("alpha035-game.js");
+ const start=src.indexOf("function fadeCelebration(token)"),end=src.indexOf("function stopCelebration()",start);
+ assert.ok(start>=0&&end>start);
+ let callback,volumes=[];
+ const celebration={paused:false,set volume(v){assert.ok(Number.isFinite(v)&&v>=0&&v<=1,"Invalid audio volume "+v);volumes.push(v);}};
+ const settings={volume:65};
+ const context={celebration,settings,celebrationEpoch:1,celebrationRaf:0,state:"results",performance:{now:()=>100},clamp:(x,a,b)=>Math.min(b,Math.max(a,x)),requestAnimationFrame:f=>{callback=f;return 1},cancelAnimationFrame:()=>{}};
+ vm.runInNewContext(src.slice(start,end)+";fadeCelebration(1);",context);
+ callback(87.3);assert.equal(volumes.at(-1),0);
+ callback(600);assert.ok(Math.abs(volumes.at(-1)-.21125)<1e-9);
+ callback(1200);assert.ok(Math.abs(volumes.at(-1)-.4225)<1e-9);
+ settings.volume=-30;vm.runInNewContext("fadeCelebration(1)",context);callback(1200);assert.equal(volumes.at(-1),0);
+ settings.volume=500;vm.runInNewContext("fadeCelebration(1)",context);callback(1200);assert.equal(volumes.at(-1),1);
+ settings.volume=NaN;vm.runInNewContext("fadeCelebration(1)",context);callback(1200);assert.equal(volumes.at(-1),.325);
+ console.log("PASS actual celebration fade: early timestamp and invalid volume preferences");
+ }
