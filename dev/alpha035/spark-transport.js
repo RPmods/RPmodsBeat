@@ -1,22 +1,22 @@
 /* Emulator-only Spark transport: direct RTDB REST streaming, no callable functions. */
 (()=>{"use strict";
-const environment=window.RPBSparkEnvironment?.resolve(location,window.RPB_SPARK_STAGING,window.CB_FIREBASE);
+const environment=window.RPBSparkEnvironment?.resolve(location,window.RPB_SPARK_STAGING,window.CB_FIREBASE)||window.RPBSparkEnvironment?.resolveAccount(location,window.RPB_ACCOUNT_FIREBASE);
 const TS={".sv":"timestamp"};
 function create(){
  if(!environment)throw Error("Entorno de pruebas no autorizado");
- let token=null,uid=null,stream=null,code=null,data=null,offset=0,base=performance.now(),wall=Date.now(),clockReady=false,refreshToken=null,expiresAt=0,refreshing=null,authEpoch=0,accessState='signed-out';
+ let token=null,uid=null,stream=null,code=null,data=null,offset=0,base=performance.now(),wall=Date.now(),clockReady=false,refreshToken=null,expiresAt=0,refreshing=null,authEpoch=0,accessState='signed-out',email="";
  const listeners=new Set();let online=false,writes=0;
  const sessionKey="rpb.resonance.auth.session.v1";
- function persist(){if(environment.kind!=="production"||!uid||!refreshToken)return;try{sessionStorage.setItem(sessionKey,JSON.stringify({uid,refreshToken}));}catch{}}
- function eraseSession(){if(environment.kind==="production")try{sessionStorage.removeItem(sessionKey);}catch{}}
+ function persist(){if(environment.kind!=="production"||!uid||!refreshToken)return;try{localStorage.setItem(sessionKey,JSON.stringify({uid,refreshToken,email}));sessionStorage.removeItem(sessionKey);}catch{try{sessionStorage.setItem(sessionKey,JSON.stringify({uid,refreshToken,email}));}catch{}}}
+ function eraseSession(){if(environment.kind==="production"){try{localStorage.removeItem(sessionKey);}catch{}try{sessionStorage.removeItem(sessionKey);}catch{}}}
  async function restore(){
   if(environment.kind!=="production"||uid)return false;
-  let saved;try{saved=JSON.parse(sessionStorage.getItem(sessionKey)||"null");}catch{return false;}
+  let saved;try{saved=JSON.parse(localStorage.getItem(sessionKey)||sessionStorage.getItem(sessionKey)||"null");}catch{return false;}
   if(!saved||typeof saved.uid!=="string"||typeof saved.refreshToken!=="string")return false;
-  uid=saved.uid;refreshToken=saved.refreshToken;expiresAt=0;authEpoch++;accessState="checking";
+  uid=saved.uid;email=typeof saved.email==="string"?saved.email:"";refreshToken=saved.refreshToken;expiresAt=0;authEpoch++;accessState="checking";
   try{await refreshAuth();await checkAccess();return true;}catch(e){if(e.status===400||e.status===401||e.status===403){eraseSession();uid=refreshToken=token=null;accessState="signed-out";return false;}accessState="connection";return true;}
  }
- function adopt(p){if(!p.idToken||!p.localId)throw Error("No se pudo establecer la sesión.");authEpoch++;token=p.idToken;uid=p.localId;refreshToken=p.refreshToken||null;expiresAt=Date.now()+Number(p.expiresIn||3600)*1000;accessState="checking";persist();}
+ function adopt(p,address){email=String(p.email||address||"");if(!p.idToken||!p.localId)throw Error("No se pudo establecer la sesión.");authEpoch++;token=p.idToken;uid=p.localId;refreshToken=p.refreshToken||null;expiresAt=Date.now()+Number(p.expiresIn||3600)*1000;accessState="checking";persist();}
  async function authCall(action,payload){
   const endpoint=new URL(environment.auth);endpoint.pathname=endpoint.pathname.replace(/accounts:[^/]+$/,"accounts:"+action);
   const res=await fetch(endpoint.toString(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(10000)});
@@ -65,18 +65,19 @@ function create(){
  function stop(){stream?.close();stream=null;code=null;data=null;online=false;}
  async function provision(meta){const bytes=crypto.getRandomValues(new Uint8Array(6)),id=Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();await request(id+"/meta","PUT",{...meta,host:uid,createdAt:TS});try{await request(id+"/slots/0","PUT",{uid,ready:false,at:TS});}catch(e){try{await request(id,"DELETE",null);}catch{}throw e;}return id;}
  async function join(id){if(!/^[A-F0-9]{12}$/.test(id))throw Error("Código inválido");const room=await request(id);if(!room?.meta)throw Error("Sala inexistente");if(room.meta.createdAt+1800000<=now())throw Error("La sala caducó");const own=Object.entries(room.slots||{}).find(([,s])=>s?.uid===uid);if(own){if(!room.start){try{await request(id+"/slots/"+own[0],"PUT",{uid,ready:false,at:TS});}catch(e){const updated=await request(id);if(!updated?.start||updated.slots?.[own[0]]?.uid!==uid)throw e;}}watch(id);return {id,slot:Number(own[0])};}if(room.start)throw Error("La partida ya comenzó");for(let i=1;i<room.meta.size*2;i++){if(room.slots?.[i])continue;try{const key=id+"/slots/"+i,version=await request(key,"GET",undefined,"rpbSparkV1",{versioned:true});if(version.value!==null)continue;await request(key,"PUT",{uid,ready:false,at:TS},"rpbSparkV1",{etag:version.etag});watch(id);return {id,slot:i};}catch(e){if(![401,403,412].includes(e.status))throw e;}}const updated=await request(id);const claimed=Object.entries(updated?.slots||{}).find(([,s])=>s?.uid===uid);if(claimed){watch(id);return {id,slot:Number(claimed[0])};}throw Error("Sala llena o acceso no autorizado");}
- return {get uid(){return uid;},get accessState(){return accessState;},get connected(){return online;},get writes(){return writes;},get data(){return data;},now,request,watch,stop,
+ return {get uid(){return uid;},get email(){return email;},get accessState(){return accessState;},get connected(){return online;},get writes(){return writes;},get data(){return data;},now,request,watch,stop,
  subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},
  async signIn(email,password){
-  const p=await authCall("signInWithPassword",{email,password,returnSecureToken:true});adopt(p);
+  const p=await authCall("signInWithPassword",{email,password,returnSecureToken:true});adopt(p,email);
   if(environment.kind!=="production"){accessState="ready";return accessState;}
   return checkAccess();
  },
  async register(email,password){
   if(environment.kind!=="production")throw Error("Registro disponible en el sitio oficial.");
-  const p=await authCall("signUp",{email,password,returnSecureToken:true});adopt(p);await checkAccess();return {sent:false};
+  const p=await authCall("signUp",{email,password,returnSecureToken:true});adopt(p,email);await checkAccess();return {sent:false};
  },
  async restore(){return restore();},
+ async syncSession(){if(environment.kind!=="production")return false;let saved;try{saved=JSON.parse(localStorage.getItem(sessionKey)||sessionStorage.getItem(sessionKey)||"null");}catch{return false;}if(saved?.uid===uid&&token)return true;authEpoch++;stop();uid=token=refreshToken=null;email="";expiresAt=0;accessState="signed-out";return restore();},
  async verifyAgain(){if(!uid)throw Error("Inicia sesión primero.");await refreshAuth();return checkAccess();},
  async resendVerification(){if(!token)throw Error("Inicia sesión primero.");await refreshAuth();await authCall("sendOobCode",{requestType:"VERIFY_EMAIL",idToken:token});},
  async resetPassword(email){await authCall("sendOobCode",{requestType:"PASSWORD_RESET",email});},
@@ -112,7 +113,7 @@ function create(){
  async send(slot,snapshot){return request(code+"/scores/"+slot,"PUT",{...snapshot,at:TS});},
  async abandonSolo(id){if(!code||code!==id)return false;const r=await request(id,"GET",undefined,"rpbSparkV1",{versioned:true});if(r.value?.meta?.host!==uid||r.value.start||Object.values(r.value.slots||{}).filter(Boolean).length!==1)return false;try{await request(id,"DELETE",null,"rpbSparkV1",{etag:r.etag});stop();return true;}catch(e){if([401,403,412].includes(e.status))return false;throw e;}},
  async leave(slot){if(code&&!data?.start){if(data?.meta?.host===uid)await request(code,"DELETE",null);else await request(code+"/slots/"+slot,"DELETE",null);}stop();},
- signOut(){authEpoch++;eraseSession();stop();token=null;uid=null;refreshToken=null;expiresAt=0;clockReady=false;offset=0;accessState='signed-out';}
+ signOut(){authEpoch++;eraseSession();stop();token=null;uid=null;refreshToken=null;email="";expiresAt=0;clockReady=false;offset=0;accessState='signed-out';}
  };
 }
 window.RPBSparkTransport={create};
