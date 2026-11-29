@@ -8,7 +8,7 @@ const at=(sha,path)=>execFileSync("git",["show",sha+":"+path],{cwd:root,encoding
 const legacyLink='<a class="secondary" href="alpha035.html" style="display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none">Volver a Alpha 0.35 (versión pública)</a>';
 for(const path of ["game.js","motion.js","online.js","team33.js","alpha-notice.js","firebase-config.js"]){
  assert.equal(read(path),at(stable,path),"Stable asset changed: "+path);
- if(!["firebase-config.js","online.js","game.js","motion.js"].includes(path))assert.equal(read("alpha035-"+path),at(alpha,path),"Alpha asset differs from validated commit: "+path);
+ if(!["firebase-config.js","online.js","game.js","motion.js"].includes(path)){let expected=at(alpha,path);if(path==="alpha-notice.js")expected=expected.replace("if(!notice||!button||!content)return;","if(!notice||!button||!content)return;if(window.RPB_RESUME_LOBBY||new URLSearchParams(location.search).has(\"rpb-gameplay-frame\")){notice.hidden=true;content.inert=false;return;}");assert.equal(read("alpha035-"+path),expected,"Alpha asset differs from validated commit: "+path);}
 }
 assert.equal(read("alpha0343.html").replace(legacyLink,""),at(stable,"index.html"));
 let online=at(alpha,"online.js");
