@@ -10,7 +10,7 @@ with sync_playwright() as p:
         ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=i==1,is_mobile=i==1)
         page=ctx.new_page();pages.append(page)
         page.on("pageerror",lambda error:errors.append(str(error)))
-        page.on("request",lambda req,i=i:requests[i].append(req.url) if req.method=="PUT" else None)
+        page.on("request",lambda req,i=i:requests[i].append(req.url) if req.method in ("PUT","POST") else None)
         page.goto(URL)
         page.locator("#email").fill("arena-"+("pc" if i==0 else "mobile")+"@example.invalid")
         page.locator("#password").fill("TestOnly-12345")
@@ -22,6 +22,7 @@ with sync_playwright() as p:
     expect(a.locator("#roomCode")).to_have_text(re.compile(r"Código: [A-F0-9]{12}"),timeout=20000)
     code=a.locator("#roomCode").inner_text().split(": ")[1]
     b.locator("#code").fill(code);b.locator("#join").click()
+    expect(a.locator("#start")).to_be_disabled()
     for page in pages:
         expect(page.locator("#prepare")).to_be_visible(timeout=20000)
         expect(page.locator("#roster .slot")).to_have_count(2)
