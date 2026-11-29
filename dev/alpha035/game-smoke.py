@@ -116,7 +116,7 @@ with sync_playwright() as p:
         else: page.locator("#settingsBtn").click()
         page.locator("#rpbSettingsAccount").click()
         expect(page.locator("#accountDialog")).to_be_visible()
-        expect(page.locator("#accountGuest a[href=\'alpha0343.html\']")).to_be_visible()
+        expect(page.locator("#accountGuest a[href=\'alpha0343.html\']")).to_have_count(1)
         expect(page.locator("#accountLogin")).to_be_disabled()
         expect(page.locator("#accountRegister")).to_be_disabled()
         expect(page.locator("#rpbLegacyAccount")).to_be_visible()

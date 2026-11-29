@@ -16,7 +16,7 @@ with sync_playwright() as p:
             elif r.request.url=="https://cdn.jsdelivr.net/npm/pixi.js@8.19.0/dist/pixi.min.js": r.fulfill(path=BUNDLE,content_type="application/javascript")
             else: r.abort()
         page.route("**/*",route)
-        page.goto(BASE+"/alpha035.html?rpb-pixi=1&rpb-pixi-characters=1")
+        page.goto(BASE+"/alpha035.html")
         page.wait_for_function("!!window.CBGame && !!window.RPBPixiNotes")
         page.locator("#rpbIntroSkip").click()
         page.locator("#alphaNoticeContinue").click()
@@ -27,7 +27,11 @@ with sync_playwright() as p:
             page.locator('#rpbMobileMenu [data-rpb-open="settingsBtn"]').click()
         else: page.locator("#settingsBtn").click()
         page.locator("#videoEnabled").uncheck()
+        prefix="mobile" if device=="mobile" else "pc"
+        page.locator("#"+prefix+"PixiNotes").check()
+        page.locator("#"+prefix+"PixiCharacters").check()
         page.locator("#saveSettings").click()
+        assert page.evaluate("RPBRenderPreferences.enabled('notes') && RPBRenderPreferences.enabled('characters')")
         page.locator("#home .lobby-bottom [data-page=play]").click()
         page.locator("#startNormal").click()
         page.wait_for_function("!document.getElementById('game').classList.contains('hidden')",timeout=65000)
@@ -71,6 +75,6 @@ with sync_playwright() as p:
         page.locator("#quitBtn").click()
         expect(page.locator("#home")).to_be_visible()
         assert not errors,errors
-        print("PASS real PixiJS and fallback",device,width,height,flush=True)
+        print("PASS real PixiJS activated via settings and fallback",device,width,height,flush=True)
         page.close()
     browser.close()
