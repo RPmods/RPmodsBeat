@@ -14,3 +14,9 @@ El proyecto de producción es `rpmodsbeat`. Se mantiene el mismo UID de Firebase
 6. Mantener separados inventario/monedas heredados, economía protegida y progreso local hasta completar una migración idempotente. No activar Cloud Functions ni facturación sin autorización específica.
 
 Los requisitos actuales de Casual Lite incluyen correo verificado. La autenticación en el mismo proyecto permitiría usar cuentas existentes, pero el transporte todavía no permite el proyecto de producción. No se ha realizado un cambio de permisos ni de datos en producción.
+
+
+## Integración del cliente Casual Online
+El acceso desde Versus y Perfil abre Casual en el mismo sitio usando la configuración web pública existente de rpmodsbeat. Producción solo se resuelve en https://rpmods.github.io/RPmodsBeat/dev/alpha035/spark-lab.html?rpb-online=1. El login exige acceso a la cola de Casual y falla de forma segura si el correo no está verificado o las reglas nuevas no están publicadas. Los tokens se mantienen en memoria. Gameplay por iframe del mismo origen, resultados casuales sin premios o MMR. El registro de nuevas cuentas, recuperación de contraseña y migración de perfil/economía no se implementan en este acceso.
+
+El archivo firebase rules.txt facilitado el 28/11/2026 coincide estructuralmente con database.rules.json; database.casual-candidate.json conserva todos sus nodos anteriores y añade las dos rutas aprobadas. Antes de publicar, verificar que las reglas actuales de Firebase Console no cambiaron desde la exportación. No se ha publicado ninguna regla desde GitHub. Validar CI, publicar únicamente el candidato compatible, probar dos cuentas verificadas y después diez clientes reales. El acceso de invitado sigue funcionando sin Firebase.
