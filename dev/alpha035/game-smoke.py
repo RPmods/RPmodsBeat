@@ -219,20 +219,28 @@ with sync_playwright() as p:
             print("PASS real video playback and audio sync",device,playback_quality,flush=True)
             page.locator("#pauseBtn").click()
             expect(page.locator("#pauseOverlay")).to_be_visible()
-            if device=="mobile":
-                page.locator("#resumeBtn").click()
-                page.wait_for_function("!document.getElementById('music').paused")
-                before=page.evaluate("CBGame.profile().matches")
-                # Seek to the end to exercise results without a four-minute test.
-                # This is not a real full-song or accuracy test.
-                page.evaluate("const a=document.getElementById('music');a.currentTime=Math.max(0,a.duration-0.25)")
-                expect(page.locator("#resultOverlay")).to_be_visible(timeout=20000)
-                expect(page.locator("#resultHome")).to_be_visible(timeout=25000)
-                assert page.evaluate("CBGame.profile().matches")==before+1
-                page.locator("#resultHome").click()
-                print("PASS pause/resume and results transition",width,height,flush=True)
-            else:
-                page.locator("#quitBtn").click()
+            page.locator("#resumeBtn").click()
+            page.wait_for_function("!document.getElementById('music').paused")
+            before=page.evaluate("CBGame.profile().matches")
+            # Verify the dedicated SOLO replay on both physical viewport profiles.
+            # Seeking exercises layout and lifecycle, not full-song accuracy.
+            expect(page.locator("#game")).to_have_attribute("data-mode","solo")
+            avatar=page.locator("#game .stage .player-dancer")
+            expect(avatar).to_be_visible()
+            a=avatar.bounding_box()
+            assert a and a["width"]>0 and a["height"]>0,(device,a)
+            page.evaluate("const a=document.getElementById('music');a.currentTime=Math.max(0,a.duration-0.25)")
+            expect(page.locator("#resultOverlay")).to_be_visible(timeout=20000)
+            art=page.locator("#teamReview .cin-rows.solo .cin-art")
+            expect(art).to_be_visible()
+            box=art.bounding_box()
+            assert box and box["height"]>=(115 if device=="mobile" else 210),(device,box)
+            assert box["x"]>=-1 and box["x"]+box["width"]<=width+1,(device,box)
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(device,"SOLO replay overflow")
+            expect(page.locator("#resultHome")).to_be_visible(timeout=25000)
+            assert page.evaluate("CBGame.profile().matches")==before+1
+            page.locator("#resultHome").click()
+            print("PASS SOLO replay geometry and results transition",width,height,flush=True)
             expect(page.locator("#home")).to_be_visible()
             print("PASS audio and practice return",width,height,flush=True)
         assert page.evaluate("['cherrybeat04.profile','cherrybeat03.profile','cherrybeat02.profile','cherrybeat.profile','cherrybeat04.settings'].every(k=>localStorage.getItem(k)===JSON.stringify({releaseProbe:k,matches:42}))")
