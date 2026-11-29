@@ -27,7 +27,7 @@ with sync_playwright() as p:
     expect(a.locator("#roomCode")).to_have_text(re.compile(r"Código: [A-F0-9]{12}"),timeout=20000)
     code=a.locator("#roomCode").inner_text().split(": ")[1]
     def request(peer,path="",body=None):
-        url=DB+code+path+".json?ns=demo-rpb-alpha035&auth="+peer["idToken"]
+        url=DB+code+path+".json?ns=demo-rpb-alpha035-default-rtdb&auth="+peer["idToken"]
         response=api.get(url,timeout=15000) if body is None else api.put(url,data=body,timeout=15000)
         assert response.ok,(path,response.status,response.text())
         return response.json()
