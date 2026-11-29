@@ -33,6 +33,12 @@ with sync_playwright() as p:
         expect(page.locator("#alphaNotice")).to_be_visible()
         page.locator("#alphaNoticeContinue").click()
         page.locator('[data-device-choice="'+device+'"]').click()
+        expect(page.locator("#bootStart")).to_be_visible()
+        expect(page.locator("#bootLoad")).to_be_hidden()
+        page.locator("#bootStart").click()
+        expect(page.locator("#bootProgress")).to_be_visible()
+        progress=page.locator("#bootProgress").bounding_box()
+        assert progress and progress["width"]>=width*.85,(width,progress)
         expect(page.locator("#boot")).to_have_class(__import__("re").compile("hidden"),timeout=65000)
         expect(page.locator("#home")).to_be_visible()
         expect(page.locator("a[href='alpha0343.html']")).to_have_count(0)
@@ -42,7 +48,9 @@ with sync_playwright() as p:
         expect(page.locator("#rpbLobbyLevel")).to_have_text("Nivel 1")
         left=page.locator("#home .lobby-left").bounding_box();stage=page.locator("#home .lobby-stage").bounding_box();right=page.locator("#home .lobby-right").bounding_box()
         if device=="pc": assert left["x"]+left["width"]<=stage["x"]+1 and stage["x"]+stage["width"]<=right["x"]+1,(left,stage,right)
-        else: assert left["y"]+left["height"]<=stage["y"]+1 and stage["y"]+stage["height"]<=right["y"]+1,(left,stage,right)
+        else:
+            actions=page.locator("#home .lobby-bottom").bounding_box()
+            assert stage["y"]+stage["height"]<=actions["y"]+1 and actions["y"]+actions["height"]<=right["y"]+1 and right["y"]+right["height"]<=left["y"]+1,(left,stage,right,actions)
         def click_page(name):
             if page.locator(".rpb-mobile-nav").is_visible():
                 links=page.locator('.rpb-mobile-nav [data-page="'+name+'"]')
