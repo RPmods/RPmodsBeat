@@ -19,7 +19,7 @@ with sync_playwright() as p:
         page.goto(URL)
         page.locator("#email").fill("arena-"+("pc" if i==0 else "mobile")+"@example.invalid")
         page.locator("#password").fill("TestOnly-12345")
-        page.locator("#login button").click()
+        page.locator("#loginSubmit").click()
         expect(page.locator("#create")).to_be_enabled(timeout=15000)
     a,b=pages
     a.locator("#size").select_option("5")
