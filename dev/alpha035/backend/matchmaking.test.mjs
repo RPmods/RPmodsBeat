@@ -4,7 +4,7 @@ import {createRequire} from "node:module";
 const {planMatch,reserveMatch,respondReservation,expireReservations,openRoom,respondRoom,expireRooms,pruneHistory}=createRequire(import.meta.url)("./matchmaking.cjs");
 const {tracks,revision,configFor}=createRequire(import.meta.url)("./catalog.cjs");
 const levels=JSON.parse(readFileSync(new URL("../../../levels.js",import.meta.url),"utf8").replace(/^window\.CHERRY_LEVELS\s*=\s*/,"").replace(/;\s*$/,""));
-const team=readFileSync(new URL("../../../team33.js",import.meta.url),"utf8");
+const team=readFileSync(new URL("../../../alpha035-team33.js",import.meta.url),"utf8");
 assert.equal(revision,team.match(/const revision='([^']+)'/)[1]);
 const expected=levels.filter(x=>!x.eventOnly).map(x=>{let h=2166136261;const str=revision+"|"+JSON.stringify(x.chart);for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return {id:x.id,title:x.chart.title,duration:x.chart.duration,hash:(h>>>0).toString(16)}});
 assert.deepEqual(tracks,expected);
@@ -113,7 +113,7 @@ for(let size=1;size<=5;size++){
 }
 console.log("PASS room handoff, immutable rosters, load barrier, common start, expiry and release 1v1–5v5");
 
-const Team=createRequire(import.meta.url)("../../../team33.js");
+const Team=createRequire(import.meta.url)("../../../alpha035-team33.js");
 let routeCases=0;
 for(const {chart} of levels.filter(x=>!x.eventOnly))for(const diff of ["easy","normal","hard"])for(let size=1;size<=5;size++){
  const base=chart.charts[diff],sections=chart.teamSections?.[diff]||[],seed="room-canonical";
