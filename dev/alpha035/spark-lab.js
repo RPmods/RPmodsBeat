@@ -163,7 +163,34 @@ function render(){
  const virtual=bots(),preview=virtual.length,cpuNames=preview?CB31.roster(session.id):[];
  $("searchWait").hidden=!publicMatch||(!searchStarted&&!room?.meta?.publicMatch)||!!room?.prepareAt||!!room?.start;const elapsed=Math.max(0,Math.floor((room?.meta?.publicMatch?now-room.meta.createdAt:performance.now()-searchStarted)/1000));text("searchTime",String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0"));if(m)$("searchProgress").value=(Object.values(room.slots||{}).filter(Boolean).length+preview)/(m.size*2)*100;
  const rosterKey=JSON.stringify([session?.slot,m?.size,room?.slots,virtual,[...profileNames]]);
- if(rosterKey!==lastRoster){lastRoster=rosterKey;$("roster").replaceChildren();if(m)for(let side=0;side<2;side++){const team=document.createElement("div");team.className="team";const heading=document.createElement("strong");heading.textContent=side?"TEAM NOVA":"TEAM CHERRY";team.append(heading);for(let i=0;i<m.size;i++){const slot=side*m.size+i,s=room.slots?.[slot],el=document.createElement("div");el.className="slot";el.dataset.ready=s?.ready?"yes":"no";el.dataset.occupied=s?"yes":"no";el.dataset.self=slot===session.slot?"yes":"no";const name=document.createElement("span"),state=document.createElement("span");const bot=virtual.includes(slot);el.dataset.cpu=bot?"yes":"no";name.textContent=slot===session.slot?"Tú":s?(profileNames.get(s.uid)||"Jugador "+(i+1)):bot?cpuNames[side?5+i:i]:"Buscando…";state.textContent=s?.ready?"✓":s?"…":bot?"✓":"—";el.append(name,state);team.append(el);}$("roster").append(team);}}
+ if(rosterKey!==lastRoster){
+  lastRoster=rosterKey;
+  const roster=$("roster");
+  if(!m){if(roster.childElementCount)roster.replaceChildren();}
+  else{
+   // Preserve the actual slot elements when names, readiness or CPU occupancy change.
+   // A stable DOM avoids focus loss, animation restarts and transient detached geometry.
+   if(roster.children.length!==2||Array.from(roster.children).some(team=>team.children.length!==m.size+1)){
+    const fragment=document.createDocumentFragment();
+    for(let side=0;side<2;side++){
+     const team=document.createElement("div");team.className="team";
+     const heading=document.createElement("strong");heading.textContent=side?"TEAM NOVA":"TEAM CHERRY";team.append(heading);
+     for(let i=0;i<m.size;i++){const el=document.createElement("div");el.className="slot";el.append(document.createElement("span"),document.createElement("span"));team.append(el);}
+     fragment.append(team);
+    }
+    roster.replaceChildren(fragment);
+   }
+   for(let side=0;side<2;side++)for(let i=0;i<m.size;i++){
+    const slot=side*m.size+i,s=room.slots?.[slot],el=roster.children[side].children[i+1],bot=virtual.includes(slot);
+    const flags={ready:s?.ready?"yes":"no",occupied:s?"yes":"no",self:slot===session.slot?"yes":"no",cpu:bot?"yes":"no"};
+    for(const [key,value] of Object.entries(flags))if(el.dataset[key]!==value)el.dataset[key]=value;
+    const name=slot===session.slot?"Tú":s?(profileNames.get(s.uid)||"Jugador "+(i+1)):bot?cpuNames[side?5+i:i]:"Buscando…";
+    const state=s?.ready?"✓":s?"…":bot?"✓":"—";
+    if(el.children[0].textContent!==name)el.children[0].textContent=name;
+    if(el.children[1].textContent!==state)el.children[1].textContent=state;
+   }
+  }
+ }
  const all=!!m&&Array.from({length:m.size*2},(_,i)=>room.slots?.[i]?.ready===true||virtual.includes(i)).every(Boolean);
  const full=!!m&&Array.from({length:m.size*2},(_,i)=>!!room.slots?.[i]||virtual.includes(i)).every(Boolean);$("prepare").hidden=automatic?!autoFailed:!m||prepared||running||finished;$("ready").hidden=automatic||!m||!!start||!!room?.slots?.[session?.slot]?.ready;
  $("start").hidden=!m||!!start||m.host!==transport.uid||(automatic&&(!!room?.prepareAt||!!m.publicMatch));$("launch").hidden=!m||!start||!prepared||running||finished||(automatic&&!autoLaunchFailed);$("leave").hidden=!session;text("leave",publicMatch&&!room?.prepareAt&&!room?.start?"Cancelar búsqueda":"Salir de sala");
