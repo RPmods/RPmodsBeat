@@ -4,8 +4,23 @@ const environment=window.RPBSparkEnvironment?.resolve(location,window.RPB_SPARK_
 const TS={".sv":"timestamp"};
 function create(){
  if(!environment)throw Error("Entorno de pruebas no autorizado");
- let token=null,uid=null,stream=null,code=null,data=null,offset=0,base=performance.now(),wall=Date.now(),clockReady=false,refreshToken=null,expiresAt=0,refreshing=null,authEpoch=0;
+ let token=null,uid=null,stream=null,code=null,data=null,offset=0,base=performance.now(),wall=Date.now(),clockReady=false,refreshToken=null,expiresAt=0,refreshing=null,authEpoch=0,accessState='signed-out';
  const listeners=new Set();let online=false,writes=0;
+ function adopt(p){if(!p.idToken||!p.localId)throw Error("No se pudo establecer la sesión.");authEpoch++;token=p.idToken;uid=p.localId;refreshToken=p.refreshToken||null;expiresAt=Date.now()+Number(p.expiresIn||3600)*1000;accessState="checking";}
+ async function authCall(action,payload){
+  const endpoint=new URL(environment.auth);endpoint.pathname=endpoint.pathname.replace(/accounts:[^/]+$/,"accounts:"+action);
+  const res=await fetch(endpoint.toString(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(10000)});
+  const p=await res.json();if(!res.ok){const code=String(p?.error?.message||"").split(" : ")[0];const messages={INVALID_LOGIN_CREDENTIALS:"Correo o contraseña incorrectos.",INVALID_PASSWORD:"Correo o contraseña incorrectos.",EMAIL_NOT_FOUND:"Correo o contraseña incorrectos.",INVALID_EMAIL:"Introduce un correo válido.",EMAIL_EXISTS:"Ya existe una cuenta con ese correo. Inicia sesión.",WEAK_PASSWORD:"La contraseña debe tener al menos 6 caracteres.",TOO_MANY_ATTEMPTS_TRY_LATER:"Demasiados intentos. Inténtalo más tarde.",USER_DISABLED:"Esta cuenta está deshabilitada.",OPERATION_NOT_ALLOWED:"Este método de acceso no está habilitado."};throw Error(messages[code]||"No se pudo completar la solicitud de cuenta. Inténtalo de nuevo.");}return p;
+ }
+ async function checkAccess(){
+  accessState="checking";
+  try{const p=await authCall("lookup",{idToken:token});if(p.users?.[0]?.emailVerified!==true){accessState="verification";return accessState;}
+   // Force a fresh ID token after verification, since rules use the token claim.
+   expiresAt=0;await refreshAuth();
+   await request("1_aiscream_easy","GET",undefined,"rpbSparkQueueV1");accessState="ready";
+  }catch(e){accessState=[401,403].includes(e.status)?"rules":"connection";}
+  return accessState;
+ }
  function now(){return wall+performance.now()-base+offset;}
  function calibrate(at,t0,t1){if(!Number.isFinite(at))return;const estimate=at-(wall+(t0+t1)/2-base);offset=clockReady?offset+Math.max(-75,Math.min(75,estimate-offset)):estimate;clockReady=true;}
  function url(path,root="rpbSparkV1"){if(!token)throw Error("Sesión requerida");return environment.database+"/"+root+"/"+path+".json?"+(environment.namespace?"ns="+encodeURIComponent(environment.namespace)+"&":"")+"auth="+encodeURIComponent(token);}
@@ -42,9 +57,22 @@ function create(){
  function stop(){stream?.close();stream=null;code=null;data=null;online=false;}
  async function provision(meta){const bytes=crypto.getRandomValues(new Uint8Array(6)),id=Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();await request(id+"/meta","PUT",{...meta,host:uid,createdAt:TS});try{await request(id+"/slots/0","PUT",{uid,ready:false,at:TS});}catch(e){try{await request(id,"DELETE",null);}catch{}throw e;}return id;}
  async function join(id){if(!/^[A-F0-9]{12}$/.test(id))throw Error("Código inválido");const room=await request(id);if(!room?.meta)throw Error("Sala inexistente");if(room.meta.createdAt+1800000<=now())throw Error("La sala caducó");const own=Object.entries(room.slots||{}).find(([,s])=>s?.uid===uid);if(own){if(!room.start){try{await request(id+"/slots/"+own[0],"PUT",{uid,ready:false,at:TS});}catch(e){const updated=await request(id);if(!updated?.start||updated.slots?.[own[0]]?.uid!==uid)throw e;}}watch(id);return {id,slot:Number(own[0])};}if(room.start)throw Error("La partida ya comenzó");for(let i=1;i<room.meta.size*2;i++){if(room.slots?.[i])continue;try{const key=id+"/slots/"+i,version=await request(key,"GET",undefined,"rpbSparkV1",{versioned:true});if(version.value!==null)continue;await request(key,"PUT",{uid,ready:false,at:TS},"rpbSparkV1",{etag:version.etag});watch(id);return {id,slot:i};}catch(e){if(![401,403,412].includes(e.status))throw e;}}const updated=await request(id);const claimed=Object.entries(updated?.slots||{}).find(([,s])=>s?.uid===uid);if(claimed){watch(id);return {id,slot:Number(claimed[0])};}throw Error("Sala llena o acceso no autorizado");}
- return {get uid(){return uid;},get connected(){return online;},get writes(){return writes;},get data(){return data;},now,request,watch,stop,
+ return {get uid(){return uid;},get accessState(){return accessState;},get connected(){return online;},get writes(){return writes;},get data(){return data;},now,request,watch,stop,
  subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},
- async signIn(email,password){const res=await fetch(environment.auth,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password,returnSecureToken:true}),signal:AbortSignal.timeout(10000)}),p=await res.json();if(!res.ok||!p.idToken||!p.localId)throw Error("No se pudo iniciar sesión");authEpoch++;token=p.idToken;uid=p.localId;refreshToken=p.refreshToken||null;expiresAt=Date.now()+Number(p.expiresIn||3600)*1000;if(environment.kind==="production"){try{await request("1_aiscream_easy","GET",undefined,"rpbSparkQueueV1");}catch(e){this.signOut();if([401,403].includes(e.status))throw Error("Verifica tu correo de RPmods ID y comprueba que las reglas de Casual Online estén publicadas. No se modificó tu cuenta.");throw e;}}},
+ async signIn(email,password){
+  const p=await authCall("signInWithPassword",{email,password,returnSecureToken:true});adopt(p);
+  if(environment.kind!=="production"){accessState="ready";return accessState;}
+  return checkAccess();
+ },
+ async register(email,password){
+  if(environment.kind!=="production")throw Error("Registro disponible en el sitio oficial.");
+  const p=await authCall("signUp",{email,password,returnSecureToken:true});adopt(p);accessState="verification";
+  try{await authCall("sendOobCode",{requestType:"VERIFY_EMAIL",idToken:token});return {sent:true};}
+  catch{return {sent:false};}
+ },
+ async verifyAgain(){if(!token)throw Error("Inicia sesión primero.");await refreshAuth();return checkAccess();},
+ async resendVerification(){if(!token)throw Error("Inicia sesión primero.");await refreshAuth();await authCall("sendOobCode",{requestType:"VERIFY_EMAIL",idToken:token});},
+ async resetPassword(email){await authCall("sendOobCode",{requestType:"PASSWORD_RESET",email});},
  async create(meta){const id=await provision(meta);watch(id);return {id,slot:0};},
  async join(id){return join(id);},
  async match(meta){
@@ -75,7 +103,7 @@ function create(){
  async start(){return request(code+"/start","PUT",TS);},
  async send(slot,snapshot){return request(code+"/scores/"+slot,"PUT",{...snapshot,at:TS});},
  async leave(slot){if(code&&!data?.start){if(data?.meta?.host===uid)await request(code,"DELETE",null);else await request(code+"/slots/"+slot,"DELETE",null);}stop();},
- signOut(){authEpoch++;stop();token=null;uid=null;refreshToken=null;expiresAt=0;clockReady=false;offset=0;}
+ signOut(){authEpoch++;stop();token=null;uid=null;refreshToken=null;expiresAt=0;clockReady=false;offset=0;accessState='signed-out';}
  };
 }
 window.RPBSparkTransport={create};
