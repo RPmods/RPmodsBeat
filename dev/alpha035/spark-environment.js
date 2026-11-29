@@ -1,9 +1,14 @@
 /* Resolve only the local emulator or a deliberately configured isolated HTTPS staging site. */
 (function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;else root.RPBSparkEnvironment=api;})(typeof globalThis!=="undefined"?globalThis:this,()=>{
 "use strict";
-function resolve(loc,config){
+function resolve(loc,config,production){
  const q=new URLSearchParams(loc.search);
  if(loc.protocol==="http:"&&["localhost","127.0.0.1"].includes(loc.hostname)&&q.get("rpb-emulator")==="1")return Object.freeze({kind:"emulator",database:"http://"+loc.hostname+":9000",namespace:"demo-rpb-alpha035-default-rtdb",auth:"http://"+loc.hostname+":9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key"});
+ // Production is a distinct, explicitly selected route; never treat it as staging.
+ if(q.get("rpb-online")==="1"){
+  if(loc.protocol!=="https:"||loc.origin!=="https://rpmods.github.io"||loc.pathname!=="/RPmodsBeat/dev/alpha035/spark-lab.html"||q.has("rpb-staging")||q.has("rpb-emulator")||!production||production.projectId!=="rpmodsbeat"||production.databaseURL!=="https://rpmodsbeat-default-rtdb.firebaseio.com"||typeof production.apiKey!=="string"||!production.apiKey.trim())return null;
+  return Object.freeze({kind:"production",database:production.databaseURL,namespace:null,auth:"https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+encodeURIComponent(production.apiKey)});
+ }
  if(loc.protocol!=="https:"||q.get("rpb-staging")!=="1"||!config||config.allowedOrigin!==loc.origin)return null;
  const {projectId,apiKey,databaseURL}=config;
  if(typeof projectId!=="string"||!/^rpb-alpha035-test-[a-z0-9]{3,12}$/.test(projectId)||typeof apiKey!=="string"||!apiKey.trim())return null;
