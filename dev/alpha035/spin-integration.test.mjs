@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import * as G from "./gacha-local.mjs";
-const src=readFileSync(new URL("../../game.js",import.meta.url),"utf8");
+const src=readFileSync(new URL("../../alpha035-game.js",import.meta.url),"utf8");
 const pools=new Function("return "+src.match(/const pools=(\{[^\n]+\});/)[1])();
 const spin=src.slice(src.indexOf("function spin(count)"),src.indexOf("$('spinGacha').onclick"));
 function mockRun(balance,known=[],startPity={},mode=true){
