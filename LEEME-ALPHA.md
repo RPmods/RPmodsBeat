@@ -56,3 +56,6 @@ La portada index.html y alpha035.html presentan la misma Alpha 0.35. Los perfile
 
 ## Revisión de experiencia pública
 Alpha 0.35 ofrece dos controles gráficos experimentales separados para cada perfil de dispositivo: PixiJS para notas y para personajes. Por defecto permanecen desactivados para conservar el motor validado; se guardan al pulsar Guardar ajustes. Los parámetros de diagnóstico rpb-pixi y rpb-pixi-characters conservan prioridad. No se afirma una mejora de FPS hasta medir en hardware real. El acceso RPmods ID sin Firebase presenta una acción directa hacia la cuenta de Alpha 0.34.3 y oculta formularios inutilizables; los formularios siguen disponibles en el entorno de emulador configurado. No se transfieren monedas ni cuentas locales automáticamente.
+
+## Identidad visual RPB
+La portada recupera la paleta Midnight/Starlight/Cherry/Violet/Nova/Gold, escenario central, navegación lateral PC y barra inferior móvil, saldos BC/BCR/ES con iconos originales, progreso de temporada y acciones principales. Se preservan las rutas, personajes, canciones, lógica de puntuación, HUD y enlaces de cuentas anteriores. No es aún un rediseño completo del HUD ni de todos los recursos gráficos. Las pruebas de navegador verifican la separación de columnas/filas y los saldos.

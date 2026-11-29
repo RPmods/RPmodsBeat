@@ -37,6 +37,12 @@ with sync_playwright() as p:
         expect(page.locator("#home")).to_be_visible()
         expect(page.locator("#home a[href=\'alpha0343.html\']")).to_be_visible()
         assert page.title()=="RPmods Beat — Alpha 0.35"
+        expect(page.locator("#rpbCrystalBalance")).to_have_text("0")
+        expect(page.locator("#rpbShardBalance")).to_have_text("0")
+        expect(page.locator("#rpbLobbyLevel")).to_have_text("Nivel 1")
+        left=page.locator("#home .lobby-left").bounding_box();stage=page.locator("#home .lobby-stage").bounding_box();right=page.locator("#home .lobby-right").bounding_box()
+        if device=="pc": assert left["x"]+left["width"]<=stage["x"]+1 and stage["x"]+stage["width"]<=right["x"]+1,(left,stage,right)
+        else: assert left["y"]+left["height"]<=stage["y"]+1 and stage["y"]+stage["height"]<=right["y"]+1,(left,stage,right)
         def click_page(name):
             if page.locator(".rpb-mobile-nav").is_visible():
                 links=page.locator('.rpb-mobile-nav [data-page="'+name+'"]')
