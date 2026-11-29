@@ -75,7 +75,7 @@
               ".validate": "newData.isNumber() && newData.val()%1 === 0 && newData.val() >= 1 && newData.val() <= 256"
             },
             "trace": {
-              ".validate": "newData.isString() && newData.val().length <= 2048 && newData.val().matches(/^[-pgom]*$/)"
+              ".validate": "newData.isString() && newData.val().length <= 2048 && newData.val().matches(/^[-pgom]*$/) && (!data.exists() || newData.val().length >= data.val().length)"
             },
             "at": {
               ".validate": "newData.val() === now"
