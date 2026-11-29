@@ -151,7 +151,7 @@ with sync_playwright() as p:
         expect(page.locator("#accountRegister")).to_be_disabled()
         expect(page.locator("#rpbOfflineAccount")).to_be_visible()
         expect(page.locator("#rpbOfflineAccount")).to_contain_text("Juega como invitado")
-        expect(page.locator("#rpbOfflineAccount button")).to_be_visible()
+        expect(page.locator("#rpbOfflineAccount [data-close=accountDialog]")).to_be_visible()
         expect(page.locator("#accountMenu")).to_be_hidden()
         expect(page.locator("#accountLoginView")).to_be_hidden()
         expect(page.locator("#accountRegisterView")).to_be_hidden()
