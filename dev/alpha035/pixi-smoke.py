@@ -16,7 +16,7 @@ with sync_playwright() as p:
             elif r.request.url=="https://cdn.jsdelivr.net/npm/pixi.js@8.19.0/dist/pixi.min.js": r.fulfill(path=BUNDLE,content_type="application/javascript")
             else: r.abort()
         page.route("**/*",route)
-        page.goto(BASE+"/index.html?rpb-pixi=1&rpb-pixi-characters=1")
+        page.goto(BASE+"/alpha035.html?rpb-pixi=1&rpb-pixi-characters=1")
         page.wait_for_function("!!window.CBGame && !!window.RPBPixiNotes")
         page.locator("#rpbIntroSkip").click()
         page.locator("#alphaNoticeContinue").click()
