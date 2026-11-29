@@ -21,7 +21,7 @@ with sync_playwright() as p:
         page.goto(URL)
         page.locator("#email").fill(email)
         page.locator("#password").fill("TestOnly-12345")
-        page.locator("#login button").click()
+        page.locator("#loginSubmit").click()
         expect(page.locator("#match")).to_be_enabled(timeout=15000)
         page.locator("#size").select_option("2")
     def call(i,path,method="GET",body=None,ok=True):
@@ -73,7 +73,7 @@ with sync_playwright() as p:
     pages[5].reload()
     pages[5].locator("#email").fill("arena-team-4@example.invalid")
     pages[5].locator("#password").fill("TestOnly-12345")
-    pages[5].locator("#login button").click()
+    pages[5].locator("#loginSubmit").click()
     expect(pages[5].locator("#code")).to_have_value(third,timeout=15000)
     pages[5].locator("#join").click()
     assert code(pages[5])==third
