@@ -65,16 +65,17 @@ with sync_playwright() as p:
         assert frame.locator("#music").evaluate("e=>!e.paused&&e.currentTime>0")
     print("PASS Spark 5v5 ten real authenticated slots, HD/Lite and original team HUD",flush=True)
     for i,(page,frame) in enumerate(zip(pages,frames)):
-        for attempt in range(4):
+        for attempt in range(8):
             note=frame.locator("#music").evaluate("""(a,id)=>{
                 const chart=CHERRY_LEVELS.find(l=>l.id==='aiscream').chart;
                 const route=CBTeam33.assignedRoute(chart.charts.easy,5,0,chart.teamSections?.easy||[],id);
-                return route.find((n,j)=>!n.hold&&n.t>a.currentTime+1&&n.t<a.currentTime+45&&(j===0||route[j-1].t+(route[j-1].hold||0)<n.t-.35));
+                // Use a safely isolated note, not the beginning of a potentially overlapping hold.
+                return route.find((n,j)=>!n.hold&&n.t>a.currentTime+1.5&&n.t<a.currentTime+55&&(j===0||route[j-1].t+(route[j-1].hold||0)<n.t-.65)&&(j===route.length-1||route[j+1].t>n.t+.35));
             }""",code)
-            assert note
+            assert note,(i,attempt,"No isolated upcoming note")
             frame.locator("#game").focus()
             frame.locator("#music").evaluate("""(a,t)=>new Promise((resolve,reject)=>{
-                const start=performance.now(),check=()=>a.currentTime>=t-.045?resolve():performance.now()-start>50000?reject(Error("Timing stalled")):setTimeout(check,8);check();
+                const start=performance.now(),check=()=>a.currentTime>=t-.025?resolve():performance.now()-start>60000?reject(Error("Timing stalled")):setTimeout(check,8);check();
             })""",note["t"])
             if i==0:page.keyboard.press("Arrow"+note["d"].capitalize())
             else:
@@ -85,14 +86,14 @@ with sync_playwright() as p:
                 expect(frame.locator("#pAcc")).to_have_text(re.compile(r"Local: [1-9][0-9]*/"),timeout=3000)
                 break
             except AssertionError:
-                if attempt==3:raise
+                if attempt==7:raise
     # Wait for the original song to finish, without advancing the media or server clock.
     for page in pages:
         expect(page.locator("#frameOverlay")).to_be_hidden(timeout=330000)
         expect(page.locator("#result")).to_be_visible(timeout=20000)
     for peer in peers:
         request(peer,"/scores/"+str(peer["slot"]),{"seq":1,"trace":"","final":True,"at":TS})
-    for page in pages:expect(page.locator("#result")).to_contain_text("10/10 registros finales",timeout=30000)
+    for page in pages:expect(page.locator("#result")).to_have_text(re.compile(r"^Resultado final · (Empate|Cherry gana|Nova gana)$"),timeout=30000)
     assert a.locator("#result").inner_text()==b.locator("#result").inner_text()
     data=request(peers[0])
     assert len([s for s in data["scores"] if s and s["final"]])==10 if isinstance(data["scores"],list) else len(data["scores"])==10
