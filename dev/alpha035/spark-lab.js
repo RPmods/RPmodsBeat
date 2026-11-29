@@ -46,7 +46,9 @@ async function act(fn){if(busy)return;busy=true;render();try{await fn();}catch(e
 function assign(s){clear();session=s;consume(transport.data);}
 $("login").onsubmit=e=>{e.preventDefault();act(async()=>{await transport.signIn($("email").value,$("password").value);$("password").value="";const checkpoint=saved();if(checkpoint?.id&&checkpoint.expires>transport.now()){$("code").value=checkpoint.id;notice("Puedes recuperar tu sala anterior con el código guardado.");}else{forget();notice("");}});};
 $("signOut").onclick=()=>act(async()=>{if(session)await transport.leave(session.slot);forget();clear();transport.signOut();});
-$("create").onclick=()=>act(async()=>{const song=$("songChoice").value,e=catalog[song];assign(await transport.create({song,hash:e.hash,durationMs:e.durationMs,revision:Team.revision,size:Number($("size").value),difficulty:$("difficulty").value}));});
+function selectedConfig(){const song=$("songChoice").value,e=catalog[song];return {song,hash:e.hash,durationMs:e.durationMs,revision:Team.revision,size:Number($("size").value),difficulty:$("difficulty").value};}
+$("create").onclick=()=>act(async()=>assign(await transport.create(selectedConfig())));
+$("match").onclick=()=>act(async()=>{notice("Buscando una sala compatible…");assign(await transport.match(selectedConfig()));notice("Sala de búsqueda encontrada. Prepara los recursos y confirma cuando estés listo.");});
 $("join").onclick=()=>act(async()=>assign(await transport.join($("code").value.trim().toUpperCase())));
 $("leave").onclick=()=>act(async()=>{if(session)await transport.leave(session.slot);forget();clear();notice("Saliste de la sala.");});
 $("ready").onclick=()=>act(()=>transport.ready(session.slot));
@@ -77,7 +79,7 @@ let lastRoster="";
 function render(){
  const signed=!!transport.uid,m=room?.meta,start=room?.start?room.start+7000:0,end=start+(m?.durationMs||0),now=transport.now(),finished=!!start&&now>=end;
  $("login").hidden=signed;$("account").hidden=!signed;
- for(const id of ["create","join","size","songChoice","difficulty"])$(id).disabled=busy||!!session;
+ for(const id of ["create","match","join","size","songChoice","difficulty"])$(id).disabled=busy||!!session;
  $("signOut").disabled=busy;
  $("status").textContent=!signed?"Sin sesión":!session?"Listo para jugar":!room?"Conectando sala…":finished?"Partida finalizada":start?now<start?"Inicio en "+Math.ceil((start-now)/1000)+" s":"Partida en curso":"Preparación de sala";
  $("roomCode").textContent=session?"Código: "+session.id:"";
