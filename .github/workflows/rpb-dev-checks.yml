@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'dev/alpha035/**'
+      - 'JUGAR-ALPHA.cmd'
       - 'game.js'
       - 'index.html'
       - 'motion.js'
@@ -52,7 +53,8 @@ jobs:
           tar -xzf /tmp/rpb-pixi/pixi.js-8.19.0.tgz -C /tmp/rpb-pixi
       - name: Browser smoke tests (lab, game and experimental renderer)
         run: |
-          python -m http.server 8000 --bind 127.0.0.1 > /tmp/rpb-http.log 2>&1 &
+          python dev/alpha035/serve-alpha-smoke.py
+          python dev/alpha035/serve-alpha.py --no-browser > /tmp/rpb-http.log 2>&1 &
           for i in $(seq 1 20); do curl --fail --silent http://127.0.0.1:8000/dev/alpha035/ > /dev/null && break; sleep 1; done
           python dev/alpha035/browser-smoke.py
           python dev/alpha035/matchmaking-lab-smoke.py
