@@ -1,0 +1,18 @@
+/* Resolve only the local emulator or a deliberately configured isolated HTTPS staging site. */
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;else root.RPBSparkEnvironment=api;})(typeof globalThis!=="undefined"?globalThis:this,()=>{
+"use strict";
+function resolve(loc,config){
+ const q=new URLSearchParams(loc.search);
+ if(loc.protocol==="http:"&&["localhost","127.0.0.1"].includes(loc.hostname)&&q.get("rpb-emulator")==="1")return Object.freeze({kind:"emulator",database:"http://"+loc.hostname+":9000",namespace:"demo-rpb-alpha035-default-rtdb",auth:"http://"+loc.hostname+":9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key"});
+ if(loc.protocol!=="https:"||q.get("rpb-staging")!=="1"||!config||config.allowedOrigin!==loc.origin)return null;
+ const {projectId,apiKey,databaseURL}=config;
+ if(typeof projectId!=="string"||!/^rpb-alpha035-test-[a-z0-9]{3,12}$/.test(projectId)||typeof apiKey!=="string"||!apiKey.trim())return null;
+ try{
+  const db=new URL(databaseURL),prefix=projectId+"-default-rtdb";
+  if(db.protocol!=="https:"||db.username||db.password||db.port||db.pathname!=="/"||db.search||db.hash)return null;
+  if(db.hostname!==prefix+".firebaseio.com"&&!db.hostname.match(new RegExp("^"+prefix+"(?:\\.[a-z0-9-]+)?\\.firebasedatabase\\.app$")))return null;
+  return Object.freeze({kind:"staging",database:db.origin,namespace:null,auth:"https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+encodeURIComponent(apiKey)});
+ }catch{return null;}
+}
+return {resolve};
+});
