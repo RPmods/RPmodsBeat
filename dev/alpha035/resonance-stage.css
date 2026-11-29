@@ -2,10 +2,12 @@
 :root{--stage-bg:#090f1d;--stage-surface:#142338;--stage-line:#34475e;--stage-pink:#ff9fcc;--stage-cyan:#8be5ef;--stage-gold:#ffdc9a}
 html[data-rpb-startup=studios] #alphaNotice{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 #rpbStudioIntro{background:#090f1d!important;transition:opacity .65s ease;opacity:1}
-#rpbStudioIntro[data-scene=out]{opacity:0}
+#rpbStudioIntro[data-leaving=yes]{opacity:0}
 #rpbStudioIntro[data-scene] .rpb-intro-scene{animation:none!important;opacity:0!important;transform:translateY(9px) scale(.98)!important;transition:opacity .65s ease,transform .65s ease!important}
 #rpbStudioIntro[data-scene=projects] .rpb-intro-projects,#rpbStudioIntro[data-scene=games] .rpb-intro-games{opacity:1!important;transform:none!important}
-#rpbStudioIntro[data-scene=out] .rpb-intro-games{opacity:1!important}
+html[data-rpb-startup=studios] #boot,html[data-rpb-startup=notice] #boot{visibility:hidden!important}
+html[data-rpb-startup=studios] #shell,html[data-rpb-startup=notice] #shell{visibility:hidden!important}
+html[data-rpb-startup=studios],html[data-rpb-startup=notice]{background:#090f1d}
 #rpbStudioIntro[data-scene] .rpb-intro-progress i{animation:rpbIntroProgress 9.05s linear both!important}
 #rpbStudioIntro .rpb-intro-title strong{font-weight:850;letter-spacing:-.055em}
 #rpbStudioIntro .rpb-intro-title small{color:var(--stage-cyan);letter-spacing:.3em}
