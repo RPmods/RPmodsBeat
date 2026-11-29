@@ -15,7 +15,7 @@ with sync_playwright() as p:
     for w,h in [(320,568),(360,640),(393,873),(768,1024),(844,390),(1366,768),(1920,1080)]:
         ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=w<1000)
         page=ctx.new_page()
-        errors=[]; unexpected=[]
+        errors=[]; unexpected=[]; profile_writes=[]; profile_record={"profile":{"name":"Veterano","char":"ruby","coins":7500,"tickets":23,"matches":12,"wins":8,"owned":["exotic-galaxy"],"looks":{}},"updatedAt":1234,"redemptions":{"legacy":1}}
         page.on("pageerror",lambda e:errors.append(str(e)))
         page.add_init_script("""window.EventSource=class extends EventTarget {constructor(){super();setTimeout(()=>this.dispatchEvent(new MessageEvent('put',{data:JSON.stringify({path:'/',data:ROOM_FIXTURE})})),10)}close(){}};""".replace("ROOM_FIXTURE",json.dumps(ROOM)))
         def route_request(route):
@@ -39,7 +39,13 @@ with sync_playwright() as p:
             elif url.hostname=="securetoken.googleapis.com":
                 route.fulfill(json={"id_token":"fixture-token","user_id":"fixture-user","refresh_token":"fixture-refresh","expires_in":"3600"},headers={"Access-Control-Allow-Origin":"*"})
             elif url.hostname=="rpmodsbeat-default-rtdb.firebaseio.com":
-                payload=ROOM if url.path=="/rpbSparkV1/"+CODE+".json" else {"profile":{"name":"Veterano","char":"ruby","coins":7500,"tickets":23,"matches":12,"wins":8,"owned":["exotic-galaxy"],"looks":{}},"updatedAt":1234} if url.path=="/users/fixture-user.json" else None
+                if url.path=="/users/fixture-user.json" and route.request.method=="PUT":
+                    assert route.request.headers.get("if-match")=='"fixture-etag"'
+                    record=route.request.post_data_json
+                    assert record["redemptions"]=={"legacy":1}
+                    profile_writes.append(record)
+                    profile_record.update(record)
+                payload=ROOM if url.path=="/rpbSparkV1/"+CODE+".json" else profile_record if url.path=="/users/fixture-user.json" else None
                 route.fulfill(body=json.dumps(payload),content_type="application/json",headers={"Access-Control-Allow-Origin":"*","Access-Control-Expose-Headers":"ETag","ETag":'"fixture-etag"'})
             else:
                 unexpected.append(route.request.url);route.abort()
@@ -99,6 +105,11 @@ with sync_playwright() as p:
             assert page.evaluate("CBGame.profile().coins")==7500
             assert page.evaluate("CBGame.profile().tickets")==23
             assert page.evaluate("CBGame.profile().owned.includes('exotic-galaxy')")
+            assert not profile_writes, "Login must never replace an existing cloud profile"
+            page.evaluate("RPBAccountProfile.save({...CBGame.profile(),matches:13})")
+            expect(page.locator("#cloudState")).to_have_text("Progreso de cuenta sincronizado",timeout=15000)
+            assert len(profile_writes)==1 and profile_record["profile"]["matches"]==13
+            assert profile_record["profile"]["coins"]==7500 and profile_record["redemptions"]=={"legacy":1}
             page.locator("#accountLogout").click()
             expect(page.locator("#accountOpen")).to_have_text("Iniciar sesión")
             page.locator("#accountMenu [data-auth-view='login']").click()
