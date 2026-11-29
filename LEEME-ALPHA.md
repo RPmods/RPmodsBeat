@@ -68,3 +68,7 @@ La cinemática incorpora un motivo sonoro original sintetizado por Web Audio, co
 
 ## Pulido de experiencia pública
 La interfaz de Alpha 0.35 deja de enlazar a 0.34.3. Los archivos y datos históricos permanecen intactos para recuperación técnica; esto no migra cuentas ni habilita RPmods ID. Perfil ofrece respaldo JSON para el progreso local. Se reduce la presentación a 5,2 s, se conserva la opción de omitir y se respeta movimiento reducido. Se actualiza el historial de versión y la presentación de perfil, menús, colección y resultados sin modificar puntuación, economía ni reglas de Firebase. La validación completa requiere que los checks del PR terminen correctamente.
+
+
+## Casual Online con RPmods ID
+El enlace desde Versus/Perfil abre el cliente online de 1v1 a 5v5 con cuentas existentes verificadas. Solo utiliza las nuevas rutas Casual; no cambia saldos, inventario, MMR ni progreso local. Requiere reglas candidatas revisadas y publicadas por el propietario, checks CI aprobados y prueba remota real. Ver dev/alpha035/backend/CASUAL-PRODUCTION.md. El acceso de invitado sigue funcionando sin Firebase.
