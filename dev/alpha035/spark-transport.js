@@ -31,7 +31,7 @@ function create(){
  }
  function now(){return wall+performance.now()-base+offset;}
  function calibrate(at,t0,t1){if(!Number.isFinite(at))return;const estimate=at-(wall+(t0+t1)/2-base);offset=clockReady?offset+Math.max(-75,Math.min(75,estimate-offset)):estimate;clockReady=true;}
- function url(path,root="rpbSparkV1"){if(!token)throw Error("Sesión requerida");return environment.database+"/"+root+"/"+path+".json?"+(environment.namespace?"ns="+encodeURIComponent(environment.namespace)+"&":"")+"auth="+encodeURIComponent(token);}
+ function url(path,root="rpbSparkV1"){if(!token)throw Error("Sesión requerida");return environment.database+"/"+[root,path].filter(Boolean).join("/")+".json?"+(environment.namespace?"ns="+encodeURIComponent(environment.namespace)+"&":"")+"auth="+encodeURIComponent(token);}
  async function refreshAuth(){
   if(environment.kind==="emulator"||Date.now()+120000<expiresAt)return;
   if(!refreshToken)throw Error("Vuelve a iniciar sesión");
@@ -69,6 +69,13 @@ function create(){
  subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},
  async readProfile(){if(!uid)throw Error("Sesión requerida");return request(uid,"GET",undefined,"users",{versioned:true});},
  async writeProfile(record,etag){if(!uid||!etag)throw Error("Sesión requerida");return request(uid,"PUT",record,"users",{etag});},
+ async socialDirectory(){if(!uid)throw Error("Sesión requerida");const p=(await request(uid,"GET",undefined,"users"))?.profile;if(!p||typeof p.name!=="string"||p.name.length<1||p.name.length>24||!["ruby","neko","guizz","meli","zomby"].includes(p.char))throw Error("Completa tu perfil de RPmods ID antes de agregar amigos.");await request(uid,"PUT",{name:p.name,char:p.char},"publicProfiles");return request(uid,"GET",undefined,"friendLinks");},
+ async socialLinks(){if(!uid)throw Error("Sesión requerida");return request(uid,"GET",undefined,"friendLinks");},
+ async socialFriend(other,action){if(!uid||typeof other!=="string"||!/^[-_a-zA-Z0-9]{1,128}$/.test(other)||other===uid)throw Error("ID de jugador inválido");const a="friendLinks/"+uid+"/"+other,b="friendLinks/"+other+"/"+uid;const stamp={".sv":"timestamp"};let patch;
+ if(action==="add")patch={[a]:{status:"pending-out",createdAt:stamp},[b]:{status:"pending-in",createdAt:stamp}};
+ else if(action==="accept")patch={[a]:{status:"accepted",createdAt:stamp},[b]:{status:"accepted",createdAt:stamp}};
+ else if(action==="remove")patch={[a]:null,[b]:null};else throw Error("Acción inválida");
+ return request("","PATCH",patch,"");},
  async publicProfile(id){if(typeof id!=="string"||!/^[-_a-zA-Z0-9]{1,128}$/.test(id))return null;return request(id,"GET",undefined,"publicProfiles");},
  async signIn(email,password){
   const p=await authCall("signInWithPassword",{email,password,returnSecureToken:true});adopt(p,email);
