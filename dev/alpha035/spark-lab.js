@@ -18,7 +18,7 @@ window.addEventListener("pagehide",save);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save();});
 function notice(s,tone="info"){text("notice",s);$("notice").dataset.tone=tone;}
 const embedded=environment.kind==="production"&&parent!==window&&location.origin==="https://rpmods.github.io";
-let searchTimer=0,publicMatch=false,autoFailed=false,autoLaunchFailed=false;const production=environment.kind==="production",automatic=production||(environment.kind==="emulator"&&new URLSearchParams(location.search).get("rpb-auto")==="1");
+let searchTimer=0,publicMatch=false,autoFailed=false,autoLaunchFailed=false,nextCoordinatorAttempt=0;const production=environment.kind==="production",automatic=production||(environment.kind==="emulator"&&new URLSearchParams(location.search).get("rpb-auto")==="1");
 function stopSearch(){clearTimeout(searchTimer);searchTimer=0;}
 const messageDialog=$("arenaMessage");
 let messageResolve=null;
@@ -43,7 +43,7 @@ function scores(force=false){
  return {...computed,performance:computed.teamPerformance[session.slot<model.size?"cherry":"nova"][session.slot%model.size]};
 }
 function closeFrame(){epoch++;try{frame.contentWindow?.CBGame?.demoAbort()}catch{}overlay.hidden=true;frame.removeAttribute("src");$("workspace").inert=false;prepared=running=false;}
-function clear(){stopSearch();publicMatch=false;autoFailed=false;autoLaunchFailed=false;closeFrame();session=room=model=ledger=computed=null;accepted={};sequence=0;finalAck=false;lastWrite=-Infinity;dirty=true;}
+function clear(){stopSearch();publicMatch=false;autoFailed=false;autoLaunchFailed=false;nextCoordinatorAttempt=0;closeFrame();session=room=model=ledger=computed=null;accepted={};sequence=0;finalAck=false;lastWrite=-Infinity;dirty=true;}
 function consume(data){
  if(!session)return;if(!data?.meta){if(room){forget();clear();transport.stop();notice("La sala se cerró.");}return;}
  const m=data.meta,entry=catalog[m.song],level=CHERRY_LEVELS.find(l=>l.id===m.song);
@@ -105,7 +105,7 @@ async function prepareResources(){
 $("prepare").onclick=()=>act(async()=>{autoFailed=false;await prepareResources();});
 async function launchMatch(){if(!prepared||!room?.start)return;running=true;overlay.hidden=false;$("workspace").inert=true;if(!await frame.contentWindow.CBGame.demoStart(view())){running=false;overlay.hidden=true;$("workspace").inert=false;autoLaunchFailed=true;throw Error("Pulsa Jugar para habilitar el audio y entrar.");}}
 $("launch").onclick=()=>act(launchMatch);
-async function coordinate(){if(!automatic||busy||!session||!room||!transport.connected||running||messageResolve)return;const m=room.meta,full=Array.from({length:m.size*2},(_,i)=>!!room.slots?.[i]).every(Boolean),all=full&&Array.from({length:m.size*2},(_,i)=>room.slots?.[i]?.ready===true).every(Boolean),host=m.host===transport.uid;if(room.start&&transport.now()>=room.start+7000+m.durationMs)return;if(!room.start&&!room.prepareAt&&publicMatch&&host&&full){await act(()=>transport.prepare());return;}if((room.prepareAt||room.start)&&!prepared&&!autoFailed){await act(async()=>{try{await prepareResources();}catch(e){autoFailed=true;throw e;}});return;}if(room.prepareAt&&!room.start&&host&&all&&prepared){await act(()=>transport.start());return;}if(room.start&&prepared&&!autoLaunchFailed)await act(launchMatch);}
+async function coordinate(){if(!automatic||busy||!session||!room||!transport.connected||running||messageResolve||performance.now()<nextCoordinatorAttempt)return;const m=room.meta,full=Array.from({length:m.size*2},(_,i)=>!!room.slots?.[i]).every(Boolean),all=full&&Array.from({length:m.size*2},(_,i)=>room.slots?.[i]?.ready===true).every(Boolean),host=m.host===transport.uid;if(room.start&&transport.now()>=room.start+7000+m.durationMs)return;if(!room.start&&!room.prepareAt&&publicMatch&&host&&full){nextCoordinatorAttempt=performance.now()+2500;await act(()=>transport.prepare());return;}if((room.prepareAt||room.start)&&!prepared&&!autoFailed){await act(async()=>{try{await prepareResources();}catch(e){autoFailed=true;throw e;}});return;}if(room.prepareAt&&!room.start&&host&&all&&prepared){nextCoordinatorAttempt=performance.now()+2500;await act(()=>transport.start());return;}if(room.start&&prepared&&!autoLaunchFailed)await act(launchMatch);}
 async function flush(){
  if(!session||!ledger||!room?.start||finalAck||writeBusy||!transport.connected)return;
  const now=transport.now(),start=room.start+7000,end=start+room.meta.durationMs,final=now>=end;
@@ -135,7 +135,7 @@ function render(){
  const full=!!m&&Array.from({length:m.size*2},(_,i)=>!!room.slots?.[i]).every(Boolean);$("prepare").hidden=automatic?!autoFailed:!m||prepared||running||finished;$("ready").hidden=automatic||!m||!!start||!!room?.slots?.[session?.slot]?.ready;
  $("start").hidden=!m||!!start||m.host!==transport.uid||(automatic&&!!room?.prepareAt);$("launch").hidden=!m||!start||!prepared||running||finished||(automatic&&!autoLaunchFailed);$("leave").hidden=!session;
  $("prepare").disabled=busy;$("ready").disabled=busy||!prepared||!transport.connected;$("start").disabled=busy||!(automatic?full:all)||!transport.connected;$("launch").disabled=busy;$("leave").disabled=busy;
- text("roomProgress",m?Object.values(room.slots||{}).filter(Boolean).length+"/"+m.size*2+" jugadores · "+Object.values(room.slots||{}).filter(x=>x?.ready).length+"/"+m.size*2+" preparados":"Elige una modalidad para comenzar");const s=scores();text("scores",s.teamScores&&(!production||start)?"Cherry "+s.teamScores.cherry.total+" · Nova "+s.teamScores.nova.total+" · Tus aciertos "+s.performance.hits:"");
+ text("roomProgress",m?Object.values(room.slots||{}).filter(Boolean).length+"/"+m.size*2+" jugadores"+(room.prepareAt||start?" · "+Object.values(room.slots||{}).filter(x=>x?.ready).length+"/"+m.size*2+" preparados":" · Esperando equipo"):"Elige una modalidad para comenzar");const s=scores();text("scores",s.teamScores&&(!production||start)?"Cherry "+s.teamScores.cherry.total+" · Nova "+s.teamScores.nova.total+" · Tus aciertos "+s.performance.hits:"");
  text("net",session?(transport.connected?"Conectado":"Reconectando…"):"");
  $("result").hidden=!finished;if(finished){const count=Object.values(accepted).filter(x=>x.final).length,total=m.size*2;$("result").textContent=(count===total?"Resultado final":"Esperando resultados · "+count+"/"+total)+" · "+(s.teamScores.cherry.total===s.teamScores.nova.total?"Empate":s.teamScores.cherry.total>s.teamScores.nova.total?"Cherry gana":"Nova gana");}
 }
