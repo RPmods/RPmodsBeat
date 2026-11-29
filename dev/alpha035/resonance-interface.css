@@ -1,0 +1,204 @@
+/* Resonance interface: presentation only; no gameplay timing or economy changes. */
+:root{--rpb-ui-panel:#192135;--rpb-ui-line:#a6a4d044;--rpb-ui-accent:#f0b0d8;--rpb-ui-muted:#b9c3dc}
+#rpbStudioIntro{--intro-duration:8s}
+#rpbStudioIntro .rpb-intro-projects{animation:rpbOpeningProjects var(--intro-duration) both}
+#rpbStudioIntro .rpb-intro-games{animation:rpbOpeningGames var(--intro-duration) both}
+#rpbStudioIntro .rpb-intro-progress i{animation:rpbIntroProgress var(--intro-duration) linear both}
+@keyframes rpbOpeningProjects{0%{opacity:0;transform:translateY(7px)}9%,41%{opacity:1;transform:none}48%,100%{opacity:0;transform:none}}
+@keyframes rpbOpeningGames{0%,52%{opacity:0;transform:scale(.96)}60%,91%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+#boot:has(#bootLoad:not(.hidden)) .boot-content,#songLoad .boot-content{width:100%!important;max-width:none!important;padding-inline:clamp(16px,4vw,64px);box-sizing:border-box}
+#boot:has(#bootLoad:not(.hidden)) #bootStart{visibility:hidden}
+#boot #bootLoad:not(.hidden){position:absolute;left:clamp(14px,4vw,64px);right:clamp(14px,4vw,64px);bottom:max(24px,calc(env(safe-area-inset-bottom) + 18px));width:auto!important;max-width:none!important;display:flex;flex-direction:column;gap:9px;align-items:stretch}
+#boot #bootProgress,#songLoad #songProgressLoad{display:block;width:100%!important;max-width:none!important;height:12px;direction:ltr}
+#boot #bootStatus{margin:0;text-align:left}
+#songLoad #songProgressLoad{margin:16px auto}
+#shell .sidebar .nav{min-height:46px;border-radius:7px;letter-spacing:.015em}
+#shell .sidebar .navtitle{font-size:10px;letter-spacing:.17em;color:var(--rpb-ui-muted)}
+#shell .sidebar .nav i{font-size:19px;min-width:24px;text-align:center}
+#shell .top .wallet{border-radius:7px}
+#shell :is(#home,#play,#versus,#shop,#inventory,#gacha,#profile) .sectionhead{align-items:center;gap:12px}
+#shell .sectionhead h1{font-size:clamp(24px,3vw,44px);line-height:1.05}
+#shell :is(.primary,.secondary,.lobby-link,.lobby-play):focus-visible{outline:2px solid #f0c5e5;outline-offset:3px}
+#shell #home .live-lobby{background:radial-gradient(ellipse at 52% 48%,#795e9b45,transparent 54%),linear-gradient(100deg,#101727e8,#20243b88,#111827e8),url('../../assets/ui/scene-observatory.webp') center/cover!important;border-radius:12px}
+#shell #home .lobby-stage{border:0;background:radial-gradient(ellipse at 50% 68%,#b191da30,transparent 68%)}
+#shell #home .lobby-left .lobby-event{border-left:3px solid var(--rpb-ui-accent);text-align:left}
+#shell #home .lobby-bottom .lobby-play{min-height:62px;letter-spacing:.035em}
+#shell #home .rpb-lobby-actions{display:flex;gap:6px;flex-wrap:wrap}
+#shell #home .rpb-lobby-actions button{flex:1;min-height:44px;white-space:normal}
+#shell #play .track-picker button{min-height:48px}
+#shell #play .trackinfo .choices button{min-height:48px}
+#shell #play .trackinfo #startNormal{min-height:54px}
+#shell #versus .rpb-online-copy .rpb-account-link{min-height:54px}
+#shell #versus .rpb-online-emblem{min-height:140px}
+#shell #shop .shop-item,#shell #inventory .shop-item{border-radius:8px}
+#shell :is(#shop,#inventory) .shop-item .item-art{background:radial-gradient(ellipse at center,#9f8bc33d,transparent 70%),#151d30}
+#shell #gacha .summon-showcase{border-radius:12px;border-color:#d3a6e38c;box-shadow:inset 0 0 40px #0a102452}
+#shell #gacha .summon-copy h2{text-shadow:0 2px 16px #070b19;letter-spacing:-.055em}
+#shell #gacha .gacha-actions{gap:8px}
+#shell #gacha .gacha-actions #spinTen{background:linear-gradient(115deg,#f3d7a0,#f0a7d2);color:#241b32;border-color:#f9e2ba}
+#shell #gacha .gacha-rates,#shell #gacha .gacha-history{background:#182033;border-color:var(--rpb-ui-line)}
+#shell #gacha .gacha-item{border-radius:8px}
+#shell #gacha .gacha-item.exotic{border-color:#efa8e0}
+#shell #gacha .gacha-item.legendary{border-color:#ebc67e}
+#shell #gacha .gacha-item.epic{border-color:#af94ed}
+#shell #gacha .gacha-reveal:not(.hidden){animation:rpbRevealEnter .32s ease-out both}
+@keyframes rpbRevealEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(min-width:1000px) and (orientation:landscape){
+html[data-device=pc] #shell #home .live-lobby{grid-template-columns:minmax(160px,.85fr) minmax(260px,1.9fr) minmax(140px,.7fr)!important;min-height:clamp(440px,70dvh,790px)!important}
+html[data-device=pc] #shell #home .lobby-stage{height:auto!important;min-height:0!important}
+html[data-device=pc] #shell #home .lobby-dancer{height:clamp(270px,48dvh,570px)!important}
+html[data-device=pc] #shell #play .track{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(12px,2vw,28px)}
+html[data-device=pc] #shell #play .trackimage{min-height:clamp(200px,38dvh,440px)}
+html[data-device=pc] #shell #versus .rpb-online-hero{min-height:clamp(220px,34dvh,360px)}
+html[data-device=pc] #shell #gacha .summon-showcase{min-height:clamp(260px,40dvh,480px)!important}
+}
+@media(max-width:700px) and (orientation:portrait){
+html[data-device=mobile] #shell .rpb-mobile-nav{grid-template-columns:repeat(5,minmax(0,1fr));background:#121827;box-shadow:none}
+html[data-device=mobile] #shell .rpb-mobile-nav .nav.active{border-color:#ecadd5;background:#3f3153}
+html[data-device=mobile] #shell #home .live-lobby{grid-template-rows:auto auto auto auto!important;padding:8px!important;gap:8px!important}
+html[data-device=mobile] #shell #home .lobby-left{grid-row:1!important}
+html[data-device=mobile] #shell #home .lobby-stage{grid-row:2!important;height:clamp(180px,34dvh,340px)!important;min-height:0!important}
+html[data-device=mobile] #shell #home .lobby-bottom{grid-row:3!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+html[data-device=mobile] #shell #home .lobby-bottom .lobby-song{grid-column:1/-1}
+html[data-device=mobile] #shell #home .lobby-bottom .lobby-play{grid-column:1/-1;min-height:58px}
+html[data-device=mobile] #shell #home .lobby-right{grid-row:4!important}
+html[data-device=mobile] #shell #home .lobby-left .rpb-lobby-actions{grid-column:1/-1}
+html[data-device=mobile] #shell #inventory .closet-shell>.center-stage{min-height:250px!important;height:clamp(250px,39dvh,370px)!important}
+html[data-device=mobile] #shell #gacha .gacha-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html[data-device=mobile] #shell #gacha #buyTicket{grid-column:1/-1;min-height:44px}
+html[data-device=mobile] #shell #gacha .summon-showcase{box-shadow:none}
+html[data-device=mobile] #shell #gacha .summon-art{filter:none}
+html[data-device=mobile] #shell #versus .rpb-online-emblem{min-height:82px}
+}
+@media(prefers-reduced-motion:reduce){#rpbStudioIntro .rpb-intro-scene{animation:none!important;opacity:0}#rpbStudioIntro .rpb-intro-games{opacity:1}#rpbStudioIntro .rpb-intro-progress i,#shell #gacha .gacha-reveal{animation:none!important}}
+html[data-rpb-menu-fx=off] #shell .page *,html[data-rpb-menu-fx=off] .rpb-resonance *{animation:none!important;transition:none!important;filter:none!important;backdrop-filter:none!important}
+html[data-rpb-menu-fx=off] #boot .loading-wall{animation:none!important;filter:none!important}
+
+/* Full interface pass. Geometry of note targets, lanes, touch input and musical clock is unchanged. */
+#shell .sectionhead{position:relative;isolation:isolate;padding:12px 0 12px!important}
+#shell .sectionhead:after{content:"";position:absolute;bottom:0;left:0;width:clamp(60px,12vw,150px);height:2px;background:linear-gradient(90deg,#e8a3d7,#a1b9f2,transparent);pointer-events:none}
+#shell .sectionhead .eyebrow{font-weight:750;letter-spacing:.12em}
+#shell #play .track-picker{display:flex;gap:8px;flex-wrap:wrap}
+#shell #play .track-picker button{flex:1 1 140px;min-width:0;text-align:left;background:#182238;border:1px solid #a4a6cf44}
+#shell #play .track-picker button.selected{background:linear-gradient(110deg,#60446e,#293b56);border-color:#edb0d8}
+#shell #play .track{background:linear-gradient(130deg,#202c43,#121827);border-radius:12px;border-color:#b9a2d177}
+#shell #play .trackimage{isolation:isolate;position:relative}
+#shell #play .trackimage img{object-fit:cover}
+#shell #play .trackinfo h1{font-size:clamp(24px,3.3vw,52px);line-height:1.08;overflow-wrap:anywhere}
+#shell #play .trackinfo .tag{background:#27314a;border:1px solid #9d9ecb33;color:#ddd7ee}
+#shell #play #difficulty button{border:1px solid #939dc14d;border-bottom:3px solid #86d6bb;background:#222c42}
+#shell #play #difficulty button[data-diff=normal]{border-bottom-color:#e5bc72}
+#shell #play #difficulty button[data-diff=hard]{border-bottom-color:#e48bbd}
+#shell #play #difficulty button.selected{background:#4b3d5c;color:white}
+#shell #play #rankOpen{border-color:#d1b47a88;color:#f0d59e}
+#shell #shop .shop-sidebar{display:flex;flex-direction:column;gap:12px}
+#shell #shop .shop-hero{background:radial-gradient(ellipse at 55% 55%,#8976bc55,transparent 68%),linear-gradient(145deg,#29213e,#17283b);border-radius:12px}
+#shell #shop .shop-copy{border-left:2px solid #f1add5;padding-left:10px}
+#shell #shop .shop-balance-card{border-color:#bca06f66;background:linear-gradient(120deg,#332c3e,#1c2539)}
+#shell #shop .shop-balance-card strong{color:#f2d49a;font-variant-numeric:tabular-nums}
+#shell :is(#shop,#inventory) .filter-tabs{display:flex;flex-wrap:wrap;gap:6px}
+#shell :is(#shop,#inventory) .filter-tabs button{flex:1 1 auto;min-height:42px;border-radius:5px}
+#shell :is(#shop,#inventory) .filter-tabs button.selected{box-shadow:inset 0 -2px #f2aed9}
+#shell :is(#shop,#inventory) .shop-grid{gap:9px}
+#shell :is(#shop,#inventory) .shop-item{background:linear-gradient(145deg,#25324a,#151d30);border-color:#939ecb55}
+#shell :is(#shop,#inventory) .shop-item .item-art{border:1px solid #a8a1ce33}
+#shell :is(#shop,#inventory) .shop-item button{min-height:40px}
+#shell #inventory .closet-panel{background:#182235;border:1px solid #a5a7cb44}
+#shell #inventory .center-stage{background:radial-gradient(ellipse at 50% 53%,#8a6fb244,transparent 60%),linear-gradient(145deg,#19253b,#282139),url('../../assets/ui/scene-observatory.webp') center/cover}
+#shell #inventory .wardrobe-bottom{border:1px solid #ad9ac744;background:#172035dc}
+#shell #inventory .wardrobe-motion button{min-width:44px;min-height:44px}
+#shell #inventory .inventory-panel-head{padding:8px 0;border-bottom:1px solid #a5a7cb44}
+#shell #gacha .gacha-layout{gap:12px}
+#shell #gacha .gacha-right>div{border:1px solid #989bc84d;border-radius:9px;padding:12px}
+#shell #gacha .gacha-right h3{font-size:clamp(14px,1.5vw,19px);color:#e5d2f3}
+#shell #gacha .gacha-actions button{min-height:50px}
+#shell #gacha #featuredRewards{gap:8px}
+#shell #gacha .summon-tabs button{border-radius:6px}
+#shell #gacha .summon-tabs button.selected{border-left:3px solid #f4b6df}
+#shell #gacha .gacha-history .gacha-pull{border-bottom:1px solid #a3a6c42a}
+#shell #profile .profilecard{background:radial-gradient(ellipse at 10% 45%,#9f74a84a,transparent 66%),#182337;border-color:#b9a0d16b;gap:16px;padding:clamp(12px,2vw,26px)}
+#shell #profile .profilecard .mini-avatar{border-radius:10px;background-color:#252a41}
+#shell #profile .cloud-card{background:#182337;border-color:#8d9ac65c}
+#shell #profile .statgrid>div{border-left:3px solid #a990e2}
+#shell #profile .statgrid>div:nth-child(2){border-left-color:#e9a7cf}
+#shell #profile .statgrid>div:nth-child(3){border-left-color:#e8c181}
+#shell #profile .history-list>*{background:#182337;border:1px solid #889bc13b}
+#settings,#rankDialog,#accountDialog,#updates,#event01Dialog,#credits,#friendsDialog{color:#f2edf7;background:linear-gradient(145deg,#202a42,#151d2e);border:1px solid #a7a0d07d;border-radius:12px;max-width:calc(100vw - 20px);box-sizing:border-box}
+#settings .dialoghead,#rankDialog .dialoghead,#accountDialog .dialoghead,#updates .dialoghead{border-bottom:1px solid #9c9fc34d;padding-bottom:12px}
+#settings .settings-tabs{display:flex;flex-wrap:wrap;gap:6px}
+#settings .settings-tabs button{min-height:44px;flex:1}
+#settings fieldset{border:1px solid #8e9bc45c;border-radius:8px;padding:10px}
+#settings input[type=range]{accent-color:#e9add7}
+#settings .check{min-height:42px}
+#settings :is(select,button),#rankDialog :is(select,button),#accountDialog :is(input,button){min-height:44px}
+#rankDialog{width:min(720px,calc(100vw - 20px))}
+#rankDialog .rank-filters{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px}
+#rankDialog .rank-filters select{width:100%;min-width:0}
+#rankRows{display:grid;gap:5px;margin:12px 0}
+#rankRows .rank-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px;background:#242e45;border:1px solid #9b9fc33d;border-radius:7px;padding:8px 12px}
+#rankRows .rank-row:nth-child(1){border-left:3px solid #efc778}
+#rankRows .rank-row:nth-child(2){border-left:3px solid #c6d4ed}
+#rankRows .rank-row:nth-child(3){border-left:3px solid #d5a17b}
+#rankRows .rank-row[data-mine=yes]{background:#483758;border-color:#e7a8d6}
+#rankRows .rank-name{overflow-wrap:anywhere;min-width:0}
+#rankRows .rank-position,#rankRows .rank-accuracy{font-variant-numeric:tabular-nums;font-weight:750}
+#rankRows .rank-accuracy{color:#edc8e8}
+#game .scorebox{background:linear-gradient(135deg,#222c43ed,#151a2ce8);border-color:#a7a4d069;border-radius:9px}
+#game .scorebox.player{border-top:2px solid #f0a8d1}
+#game .scorebox.bot{border-top:2px solid #9fc9f2}
+#game .scorebox strong{font-variant-numeric:tabular-nums;letter-spacing:.035em}
+#game .matchmid{color:#f4e4f5}
+#game .rhythm{background:linear-gradient(120deg,#22283eea,#151a2ce8);border-color:#bba6dc80;box-shadow:0 6px 16px #080b1450}
+#game .rhythm-head .mini{letter-spacing:.1em;color:#c7b9de}
+#game .song-intro h1{white-space:normal;overflow-wrap:anywhere;font-size:clamp(28px,6vw,90px);letter-spacing:-.035em}
+#game .song-intro{width:min(92%,1000px);white-space:normal}
+#game #pauseOverlay .modal{border:1px solid #b1a1d17a;border-radius:12px;background:linear-gradient(140deg,#283049,#151c30)}
+#game #resultOverlay .resultmodal{background:radial-gradient(ellipse at 48% 16%,#71528b55,transparent 60%),#121b2c}
+#game #resultOverlay .cin-heading{border-bottom:1px solid #a9a4cb55;padding-bottom:6px}
+#game #resultOverlay .cin-team{border:1px solid #a6a2c84d}
+#game #resultOverlay .cin-player strong,#game #resultOverlay .resultcompare strong{font-variant-numeric:tabular-nums}
+#game #resultOverlay .cin-stars,#game #resultOverlay .resultstars{color:#f1cf85}
+#game[data-mobile-layout=yes][data-mode=solo] #resultOverlay #teamReview .cin-rows.solo .cin-art{height:clamp(160px,30dvh,270px)!important;min-height:160px!important;flex-shrink:0}
+@media(min-width:1000px) and (orientation:landscape){
+html[data-device=pc] #shell #play .track{display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)!important}
+html[data-device=pc] #shell #shop .shop-shell{grid-template-columns:minmax(210px,.8fr) minmax(0,1.7fr)!important}
+html[data-device=pc] #shell #inventory .closet-shell{grid-template-columns:minmax(130px,.7fr) minmax(210px,1.25fr) minmax(240px,1.4fr)!important}
+html[data-device=pc] #shell #profile .profilecard .mini-avatar{width:clamp(100px,14vw,220px);height:clamp(100px,14vw,220px)}
+}
+@media(max-width:700px) and (orientation:portrait){
+html[data-device=mobile] #shell .sectionhead{padding:8px 0 9px!important}
+html[data-device=mobile] #shell .sectionhead h1{font-size:clamp(22px,6vw,32px)}
+html[data-device=mobile] #shell #play .track-picker button{flex-basis:100px;min-height:44px}
+html[data-device=mobile] #shell #play .trackinfo{padding:8px!important}
+html[data-device=mobile] #shell #shop .shop-grid,html[data-device=mobile] #shell #inventory .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html[data-device=mobile] #shell #shop .shop-balance-card{padding:9px}
+html[data-device=mobile] #shell #inventory .closet-shell{display:flex!important;flex-direction:column!important}
+html[data-device=mobile] #shell #inventory .closet-shell>.center-stage{order:-1;min-height:250px!important}
+html[data-device=mobile] #shell #inventory .closet-left .filter-tabs.vertical{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+html[data-device=mobile] #shell #gacha .summon-showcase{min-height:0!important}
+html[data-device=mobile] #shell #gacha .summon-tabs button{min-height:44px}
+html[data-device=mobile] #shell #profile .profilecard{padding:9px;gap:8px}
+#game[data-mobile-layout=yes] .scorebox,#game[data-mobile-layout=yes] .rhythm{box-shadow:none}
+#rankDialog .rank-filters{grid-template-columns:minmax(0,1fr)}
+#rankRows .rank-row{grid-template-columns:30px minmax(0,1fr) auto;gap:6px;padding:8px}
+}
+@media(orientation:landscape) and (max-height:500px){#game[data-mobile-layout=yes][data-mode=solo] #resultOverlay #teamReview .cin-rows.solo .cin-art{height:clamp(140px,39dvh,190px)!important;min-height:140px!important}}
+
+#shell .rpb-catalog-search{display:grid;gap:5px;margin:8px 0;color:#cbd0e4;font-size:12px;font-weight:650}
+#shell .rpb-catalog-search input{width:100%;min-width:0;min-height:42px;padding:9px 12px;color:#f5edf9;background:#131c30;border:1px solid #949bc45c;border-radius:7px;font:inherit}
+#shell .rpb-catalog-search input:focus{outline:2px solid #e5a9d6;outline-offset:1px}
+#shell .rpb-empty{border:1px dashed #9298bf55;border-radius:8px;padding:18px;color:#c5c9de;text-align:center}
+#shell .rpb-empty[hidden]{display:none!important}
+#rankDialog .rpb-rank-heading{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;padding:8px 12px;color:#aebbd9;font-size:10px;font-weight:750;letter-spacing:.08em}
+#rankDialog #rpbRankRefresh{min-height:42px;width:100%}
+.rpb-resonance .rpb-resonance-title h2{letter-spacing:-.035em;text-transform:uppercase}
+.rpb-resonance .rpb-resonance-bottom{border-top:1px solid #b6a6cf55;padding-top:14px}
+html[data-rpb-menu-fx=off] .rpb-resonance .rpb-resonance-crystal{opacity:1!important;animation:rpbLiteCrystal var(--summon-duration) ease-out both!important}
+html[data-rpb-menu-fx=off] .rpb-resonance .rpb-reveal-rarity{opacity:1!important;animation:rpbLiteRarity var(--summon-duration) both!important}
+html[data-rpb-menu-fx=off] .rpb-resonance .rpb-resonance-timeline i{animation:rpb-timeline var(--summon-duration) linear both!important}
+html[data-rpb-menu-fx=off] .rpb-resonance :is(.rpb-orbit,.rpb-wave,.rpb-portal,.rpb-resonance-flare){display:none}
+html[data-rpb-menu-fx=off] body>.gacha-reveal .gacha-item{animation:none!important;filter:none!important;box-shadow:none!important}
+@keyframes rpbLiteCrystal{0%{opacity:0;transform:scale(.85)}25%,100%{opacity:1;transform:scale(1)}}
+@keyframes rpbLiteRarity{0%,65%{opacity:0}85%,100%{opacity:1}}
+@media(max-width:700px) and (orientation:portrait){#rankDialog .rpb-rank-heading{grid-template-columns:30px minmax(0,1fr) auto;gap:6px;padding:8px}}
+@media(prefers-reduced-motion:reduce){html[data-rpb-menu-fx=off] .rpb-resonance :is(.rpb-resonance-crystal,.rpb-reveal-rarity,.rpb-resonance-timeline i){animation:none!important;opacity:1!important}}

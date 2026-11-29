@@ -61,14 +61,21 @@ with sync_playwright() as p:
         page.locator("#registerBack").click()
         expect(page.locator("#login")).to_be_visible()
         def geometry():
-            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),(w,h,"horizontal overflow")
-            for selector in ["#setupPanel","#roomPanel","#loginSubmit","#roomCode","#copyRoomCode","#roster .team","#roster .slot","#match","#create","#join"]:
-                for el in page.locator(selector).all():
-                    if not el.is_visible():continue
-                    b=el.bounding_box()
-                    assert b and b["x"]>=-1 and b["x"]+b["width"]<=w+1,(w,h,selector,b)
-            if page.locator("#roomPanel").is_visible():
-                a=page.locator("#setupPanel").bounding_box();b=page.locator("#roomPanel").bounding_box()
+            # Measure each visible element in one DOM snapshot. Separate visibility and
+            # bounding-box RPCs can race live roster updates, even on a correct layout.
+            report=page.evaluate("""() => {
+                const rect=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height}};
+                const visible=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
+                const selectors=["#setupPanel","#roomPanel","#loginSubmit","#roomCode","#copyRoomCode","#roster .team","#roster .slot","#match","#create","#join"];
+                return {width:document.documentElement.scrollWidth,inner:innerWidth,
+                    boxes:selectors.flatMap(s=>Array.from(document.querySelectorAll(s)).filter(visible).map(e=>({selector:s,...rect(e)}))),
+                    panels:["#setupPanel","#roomPanel"].map(s=>document.querySelector(s)).filter(visible).map(rect)};
+            }""")
+            assert report["width"]<=report["inner"]+1,(w,h,"horizontal overflow")
+            for b in report["boxes"]:
+                assert b["width"]>0 and b["height"]>0 and b["x"]>=-1 and b["x"]+b["width"]<=w+1,(w,h,b)
+            if len(report["panels"])==2:
+                a,b=report["panels"]
                 assert a["x"]+a["width"]<=b["x"]+1 or a["y"]+a["height"]<=b["y"]+1,(w,h,a,b)
         geometry()
         page.locator("#email").fill("fixture@example.invalid")
@@ -80,12 +87,37 @@ with sync_playwright() as p:
         expect(page.locator("#authDialog")).to_be_hidden()
         expect(page.locator("#signOut")).to_be_visible()
         geometry()
+        # Public and private controls are deliberately mutually exclusive.
+        expect(page.locator("#arenaModes [data-mode=public]")).to_have_attribute("aria-pressed","true")
+        expect(page.locator("#code")).to_be_hidden()
+        expect(page.locator("#match")).to_be_visible()
+        page.locator("#arenaModes [data-mode=private]").click()
+        expect(page.locator("#arenaModes [data-mode=private]")).to_have_attribute("aria-pressed","true")
+        expect(page.locator("#match")).to_be_hidden()
+        expect(page.locator("#code")).to_be_visible()
+        expect(page.locator("#create")).to_be_visible()
+        geometry()
+        if w==393:
+            page.evaluate("(code)=>sessionStorage.setItem('rpb-alpha035-dev.spark.fixture-user',JSON.stringify({id:code,slot:0,hash:'4b09400d',start:0,trace:'',expires:Date.now()+600000}))",CODE)
+            page.reload(wait_until="domcontentloaded")
+            expect(page.locator("#status")).to_have_text("Listo para jugar")
+            expect(page.locator("#arenaModes [data-mode=private]")).to_have_attribute("aria-pressed","true")
+            expect(page.locator("#code")).to_be_visible()
+            expect(page.locator("#code")).to_have_value(CODE)
+            expect(page.locator("#notice")).to_contain_text("recuperar tu sala anterior")
+            print("PASS saved room recovery opens private join controls",flush=True)
         page.locator("#code").fill(CODE)
         page.locator("#join").click()
         expect(page.locator("#roster .slot")).to_have_count(10)
         expect(page.locator("#net")).to_have_text("Conectado")
         expect(page.locator("#roomSetup")).to_be_hidden()
         expect(page.locator("#copyRoomCode")).to_be_visible()
+        expect(page.locator("#roster .slot:visible")).to_have_count(10)
+        # Name fetches and the 200ms render loop must preserve all existing slots.
+        page.evaluate("window.__rpbSlots=Array.from(document.querySelectorAll('#roster .slot'))")
+        page.wait_for_timeout(450)
+        assert page.evaluate("window.__rpbSlots.length===10 && window.__rpbSlots.every((e,i)=>e.isConnected&&e===document.querySelectorAll('#roster .slot')[i])"),(w,h,"roster nodes replaced during updates")
+        expect(page.locator("#roster .slot:visible")).to_have_count(10)
         geometry()
         assert not any(t in page.locator("main").inner_text().lower() for t in ["escrituras","evaluación local","cuenta de prueba","experimental"]),(w,h,page.locator("main").inner_text())
         assert not errors,errors

@@ -22,6 +22,7 @@
   $("accountCreateProfile").hidden=!signed||phase!=="missing";
   $("accountRefresh").disabled=busy||pending>0;$("accountCreateProfile").disabled=busy;
   for(const id of ["accountLogin","accountRegister","accountReset","accountLogout"])$(id).disabled=busy||!transport||pending>0;
+  $("friendsOpen").disabled=false;$("friendCount").hidden=true;
   $("nameInput").disabled=signed;$("saveProfile").disabled=signed;
   if(signed)$("renameCost").textContent="Nombre de tu cuenta · cambio de nombre pendiente";
  }
@@ -61,11 +62,13 @@
   }).catch(e=>{conflict=true;msg("No se guardó el progreso: "+e.message);}).finally(()=>{pending--;render();});
   return true;
  }
- window.RPBAccountProfile={save,guard(){if(!transport?.uid||loadedUid===transport.uid&&phase==="ready"&&!conflict)return true;screen("menu");msg("Recupera o recarga el perfil de tu cuenta antes de modificar el progreso.");if(!dialog.open)dialog.showModal();return false;},get signed(){return !!transport?.uid;},get loaded(){return !!loadedUid;},get writable(){return !!loadedUid&&!conflict&&phase==="ready";}};
+ async function rankList(song,diff,hash){if(!transport?.uid)throw Error("Inicia sesión con RPmods ID para consultar el Top 10.");return transport.rankList(song,diff,hash);}
+ async function rankSubmit(song,diff,hash,accuracy,notes){const uid=loadedUid;if(!uid||uid!==transport?.uid)return false;await saveChain;if(uid!==loadedUid||uid!==transport.uid||conflict||!sameSession(uid))throw Error("El récord no se guardó: revisa la sincronización de tu cuenta.");const saved=await transport.rankSubmit(song,diff,hash,accuracy,notes);try{const p=game().profile();if(uid===transport.uid)await transport.request(uid,"PUT",{name:p.name,char:p.char},"publicProfiles");}catch(e){console.warn("Directorio Top 10:",e.message);}return saved;}
+ window.RPBAccountProfile={rankList,rankSubmit,save,guard(){if(!transport?.uid||loadedUid===transport.uid&&phase==="ready"&&!conflict)return true;screen("menu");msg("Recupera o recarga el perfil de tu cuenta antes de modificar el progreso.");if(!dialog.open)dialog.showModal();return false;},get signed(){return !!transport?.uid;},get loaded(){return !!loadedUid;},get writable(){return !!loadedUid&&!conflict&&phase==="ready";}};
  async function init(){
   const previous=window.CB_FIREBASE;
   try{await load("firebase-config.js");window.RPB_ACCOUNT_FIREBASE=Object.freeze({...window.CB_FIREBASE});}finally{window.CB_FIREBASE=previous;}
-  await load("dev/alpha035/spark-environment.js?v=3");await load("dev/alpha035/spark-transport.js?v=13");
+  await load("dev/alpha035/spark-environment.js?v=3");await load("dev/alpha035/spark-transport.js?v=15");
   transport=window.RPBSparkTransport.create();await transport.restore();await hydrate();
  }
  async function act(fn){if(busy||!transport)return;busy=true;render();try{await fn();}catch(e){msg(e.message);}finally{busy=false;render();if(syncPending){syncPending=false;queueMicrotask(sync);}}}
@@ -75,6 +78,7 @@
   await act(async()=>{await transport.syncSession();if(!transport.uid||loadedUid!==transport.uid){await hydrate();}else if(!conflict){const r=await transport.readProfile();if(r.value?.profile&&!same(r.value.profile,baseline))await hydrate();}});
  }
  function bind(){
+  $("friendsOpen").onclick=()=>{if(!transport?.uid){$("accountOpen").click();return;}document.querySelector('.sidebar [data-page="versus"]')?.click();const link=$("rpbOnlineMain"),original=link.getAttribute("href"),url=new URL(link.href);url.searchParams.set("social","1");link.href=url.href;try{link.click();}finally{link.setAttribute("href",original);}};
   $("accountOpen").onclick=()=>{screen("menu");if(!dialog.open)dialog.showModal();};
   document.querySelectorAll("#accountDialog [data-auth-view]").forEach(b=>b.onclick=()=>{if(!busy)screen(b.dataset.authView);});
   $("accountLogin").onclick=()=>act(async()=>{if(!game().canSwitch())throw Error("Termina la partida antes de iniciar sesión.");try{await transport.signIn($("accountMail").value.trim(),$("accountPass").value);await hydrate();if(phase==="ready")msg("¡Bienvenido de nuevo, "+game().profile().name+"!");}finally{$("accountPass").value="";}});

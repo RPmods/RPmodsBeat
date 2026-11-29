@@ -2,6 +2,7 @@
 (()=>{"use strict";
 const environment=window.RPBSparkEnvironment?.resolve(location,window.RPB_SPARK_STAGING,window.CB_FIREBASE)||window.RPBSparkEnvironment?.resolveAccount(location,window.RPB_ACCOUNT_FIREBASE);
 const TS={".sv":"timestamp"};
+function rankPath(song,diff,hash){if(!/^[a-z0-9-]{1,60}$/.test(song)||!["easy","normal","hard"].includes(diff)||!/^[a-f0-9]{1,8}$/.test(hash))throw Error("Clasificación inválida");return [song,diff,hash].join("/");}
 function create(){
  if(!environment)throw Error("Entorno de pruebas no autorizado");
  let token=null,uid=null,stream=null,code=null,data=null,offset=0,base=performance.now(),wall=Date.now(),clockReady=false,refreshToken=null,expiresAt=0,refreshing=null,authEpoch=0,accessState='signed-out',email="";
@@ -31,7 +32,7 @@ function create(){
  }
  function now(){return wall+performance.now()-base+offset;}
  function calibrate(at,t0,t1){if(!Number.isFinite(at))return;const estimate=at-(wall+(t0+t1)/2-base);offset=clockReady?offset+Math.max(-75,Math.min(75,estimate-offset)):estimate;clockReady=true;}
- function url(path,root="rpbSparkV1"){if(!token)throw Error("Sesión requerida");return environment.database+"/"+root+"/"+path+".json?"+(environment.namespace?"ns="+encodeURIComponent(environment.namespace)+"&":"")+"auth="+encodeURIComponent(token);}
+ function url(path,root="rpbSparkV1"){if(!token)throw Error("Sesión requerida");return environment.database+"/"+[root,path].filter(Boolean).join("/")+".json?"+(environment.namespace?"ns="+encodeURIComponent(environment.namespace)+"&":"")+"auth="+encodeURIComponent(token);}
  async function refreshAuth(){
   if(environment.kind==="emulator"||Date.now()+120000<expiresAt)return;
   if(!refreshToken)throw Error("Vuelve a iniciar sesión");
@@ -46,7 +47,8 @@ function create(){
  }
  async function request(path,method="GET",value,root="rpbSparkV1",options={}){
   await refreshAuth();
-  const t0=performance.now(),res=await fetch(url(path,root),{method,headers:{...(method==="GET"?{}:{"Content-Type":"application/json"}),...(options.versioned?{"X-Firebase-ETag":"true"}:{}),...(options.etag?{"If-Match":options.etag}:{})},...(method==="GET"?{}:{body:JSON.stringify(value)}),signal:AbortSignal.timeout(10000)});
+  const endpoint=new URL(url(path,root));for(const [key,value] of Object.entries(options.query||{}))endpoint.searchParams.set(key,String(value));
+  const t0=performance.now(),res=await fetch(endpoint.toString(),{method,headers:{...(method==="GET"?{}:{"Content-Type":"application/json"}),...(options.versioned?{"X-Firebase-ETag":"true"}:{}),...(options.etag?{"If-Match":options.etag}:{})},...(method==="GET"?{}:{body:JSON.stringify(value)}),signal:AbortSignal.timeout(10000)});
   const payload=await res.json();if(!res.ok){const e=Error("Firebase rechazó la operación ("+res.status+")");e.status=res.status;throw e;}
   if(method!=="GET"){writes++;if(payload&&typeof payload==="object")calibrate(payload.at??payload.createdAt,t0,performance.now());}
   if(options.versioned){const etag=res.headers.get("etag");if(!etag)throw Error("No se pudo confirmar la versión de la sala.");return {value:payload,etag};}
@@ -69,6 +71,32 @@ function create(){
  subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},
  async readProfile(){if(!uid)throw Error("Sesión requerida");return request(uid,"GET",undefined,"users",{versioned:true});},
  async writeProfile(record,etag){if(!uid||!etag)throw Error("Sesión requerida");return request(uid,"PUT",record,"users",{etag});},
+ async rankList(song,diff,hash){
+  if(!uid)throw Error("Inicia sesión para consultar el Top 10.");const account=uid,path=rankPath(song,diff,hash);
+  const raw=await request(path,"GET",undefined,"leaderboards",{query:{orderBy:JSON.stringify("accuracy"),limitToLast:10}});
+  const rows=Object.entries(raw||{}).filter(([id,v])=>/^[-_a-zA-Z0-9]{1,128}$/.test(id)&&Number.isInteger(v?.accuracy)&&v.accuracy>=0&&v.accuracy<=10000).map(([id,v])=>({uid:id,accuracy:v.accuracy,notes:v.notes}));
+  rows.sort((a,b)=>b.accuracy-a.accuracy||a.uid.localeCompare(b.uid));
+  const result=await Promise.all(rows.slice(0,10).map(async r=>({...r,name:(await request(r.uid,"GET",undefined,"publicProfiles").catch(()=>null))?.name||"Jugador",mine:r.uid===account})));
+  if(uid!==account)throw Error("La sesión cambió.");return result;
+ },
+ async rankSubmit(song,diff,hash,accuracy,notes){
+  if(!uid)throw Error("Inicia sesión primero.");if(!Number.isInteger(accuracy)||accuracy<0||accuracy>10000||!Number.isInteger(notes)||notes<1||notes>20000)throw Error("Récord inválido");
+  const account=uid,path=rankPath(song,diff,hash)+"/"+uid;
+  for(let attempt=0;attempt<3;attempt++){
+   const previous=await request(path,"GET",undefined,"leaderboards",{versioned:true});
+   if(uid!==account)throw Error("La sesión cambió.");
+   if(previous.value?.accuracy>=accuracy)return false;
+   try{await request(path,"PUT",{accuracy,notes,updatedAt:TS},"leaderboards",{etag:previous.etag});return true;}
+   catch(e){if(e.status!==412)throw e;}
+  }throw Error("El récord cambió en otro dispositivo. Inténtalo nuevamente.");
+ },
+ async socialDirectory(){if(!uid)throw Error("Sesión requerida");const p=(await request(uid,"GET",undefined,"users"))?.profile;if(!p||typeof p.name!=="string"||p.name.length<1||p.name.length>24||!["ruby","neko","guizz","meli","zomby"].includes(p.char))throw Error("Completa tu perfil de RPmods ID antes de agregar amigos.");await request(uid,"PUT",{name:p.name,char:p.char},"publicProfiles");return request(uid,"GET",undefined,"friendLinks");},
+ async socialLinks(){if(!uid)throw Error("Sesión requerida");return request(uid,"GET",undefined,"friendLinks");},
+ async socialFriend(other,action){if(!uid||typeof other!=="string"||!/^[-_a-zA-Z0-9]{1,128}$/.test(other)||other===uid)throw Error("ID de jugador inválido");const a="friendLinks/"+uid+"/"+other,b="friendLinks/"+other+"/"+uid;const stamp={".sv":"timestamp"};let patch;
+ if(action==="add")patch={[a]:{status:"pending-out",createdAt:stamp},[b]:{status:"pending-in",createdAt:stamp}};
+ else if(action==="accept")patch={[a]:{status:"accepted",createdAt:stamp},[b]:{status:"accepted",createdAt:stamp}};
+ else if(action==="remove")patch={[a]:null,[b]:null};else throw Error("Acción inválida");
+ return request("","PATCH",patch,"");},
  async publicProfile(id){if(typeof id!=="string"||!/^[-_a-zA-Z0-9]{1,128}$/.test(id))return null;return request(id,"GET",undefined,"publicProfiles");},
  async signIn(email,password){
   const p=await authCall("signInWithPassword",{email,password,returnSecureToken:true});adopt(p,email);
