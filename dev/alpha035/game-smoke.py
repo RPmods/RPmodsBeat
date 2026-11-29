@@ -24,7 +24,7 @@ with sync_playwright() as p:
                 route.abort()
         page.route("**/*",route_request)
         ctx.add_init_script("""if(location.origin.startsWith('http://')){for(const k of ['cherrybeat04.profile','cherrybeat03.profile','cherrybeat02.profile','cherrybeat.profile','cherrybeat04.settings']){if(localStorage.getItem(k)===null)localStorage.setItem(k,JSON.stringify({releaseProbe:k,matches:42}));}}""")
-        page.goto(BASE+"/alpha035.html",wait_until="domcontentloaded")
+        page.goto(BASE+"/",wait_until="domcontentloaded")
         page.wait_for_function("!!window.CBGame && !!window.RPBProgress && !!window.RPBGacha")
         assert page.evaluate("window.RPB_DEV_MODE && !CBOnline.configured && !CBOnline.active")
         expect(page.locator("#rpbOnlineDemoEntry")).to_be_hidden()
@@ -35,6 +35,14 @@ with sync_playwright() as p:
         page.locator('[data-device-choice="'+device+'"]').click()
         expect(page.locator("#boot")).to_have_class(__import__("re").compile("hidden"),timeout=65000)
         expect(page.locator("#home")).to_be_visible()
+        expect(page.locator("#home a[href=\'alpha0343.html\']")).to_be_visible()
+        assert page.title()=="RPmods Beat — Alpha 0.35"
+        expect(page.locator("#rpbCrystalBalance")).to_have_text("0")
+        expect(page.locator("#rpbShardBalance")).to_have_text("0")
+        expect(page.locator("#rpbLobbyLevel")).to_have_text("Nivel 1")
+        left=page.locator("#home .lobby-left").bounding_box();stage=page.locator("#home .lobby-stage").bounding_box();right=page.locator("#home .lobby-right").bounding_box()
+        if device=="pc": assert left["x"]+left["width"]<=stage["x"]+1 and stage["x"]+stage["width"]<=right["x"]+1,(left,stage,right)
+        else: assert left["y"]+left["height"]<=stage["y"]+1 and stage["y"]+stage["height"]<=right["y"]+1,(left,stage,right)
         def click_page(name):
             if page.locator(".rpb-mobile-nav").is_visible():
                 links=page.locator('.rpb-mobile-nav [data-page="'+name+'"]')
@@ -81,12 +89,32 @@ with sync_playwright() as p:
         page.locator("#buyTicket").click()
         assert page.evaluate("CBGame.profile().tickets")==1
         page.locator("#spinGacha").click()
+        expect(page.locator("dialog.rpb-resonance")).to_be_visible()
+        expect(page.locator("#rpbGachaSkip")).to_be_visible()
         page.locator("#rpbGachaSkip").click()
+        expect(page.locator("dialog.rpb-resonance")).to_have_count(0)
+        expect(page.locator("#rpbPityMeter")).to_be_visible()
         assert page.evaluate("CBGame.profile().tickets")==0
         assert page.evaluate("CBGame.profile().gachaHistory.length")==1
         page.locator("#gachaReveal .pull-grid .gacha-item").first.wait_for()
-        page.locator("#gachaReveal").evaluate("(e)=>e.classList.add('hidden')")
-        for name in ["shop","inventory","profile","versus","play","home"]: click_page(name)
+        page.locator("#gachaReveal .close-rewards").click()
+        if width in [393,1366]:
+            for _ in range(10): page.locator("#buyTicket").click()
+            assert page.evaluate("CBGame.profile().tickets")==10
+            page.locator("#spinTen").click()
+            expect(page.locator("dialog.rpb-resonance")).to_be_visible()
+            if device=="mobile": page.keyboard.press("Escape")
+            expect(page.locator("dialog.rpb-resonance")).to_have_count(0,timeout=10000)
+            expect(page.locator("#gachaReveal .pull-grid .gacha-item")).to_have_count(10)
+            assert page.evaluate("CBGame.profile().tickets")==0
+            assert page.evaluate("CBGame.profile().gachaHistory.length")==11
+            page.locator("#gachaReveal .close-rewards").click()
+            print("PASS real 10-pull reveal and single debit",device,flush=True)
+        click_page("shop")
+        preview=page.locator("#shopGrid .item-art[role=button]").first
+        preview.click()
+        expect(page.locator("#shopFocusName")).to_have_text(preview.get_attribute("aria-label").replace("Vista previa de ",""))
+        for name in ["inventory","profile","versus","play","home"]: click_page(name)
         click_page("versus")
         for size in range(1,6):
             page.locator(f'#teamModes [data-team="{size}"]').click()
@@ -114,13 +142,15 @@ with sync_playwright() as p:
         else: page.locator("#settingsBtn").click()
         page.locator("#rpbSettingsAccount").click()
         expect(page.locator("#accountDialog")).to_be_visible()
-        page.locator('[data-auth-view="register"]').first.click()
-        expect(page.locator("#accountRegisterView")).to_be_visible()
+        expect(page.locator("#accountGuest a[href=\'alpha0343.html\']")).to_have_count(1)
+        expect(page.locator("#accountLogin")).to_be_disabled()
+        expect(page.locator("#accountRegister")).to_be_disabled()
+        expect(page.locator("#rpbLegacyAccount")).to_be_visible()
+        expect(page.locator("#rpbLegacyAccount a")).to_have_attribute("href","alpha0343.html")
+        expect(page.locator("#accountMenu")).to_be_hidden()
         expect(page.locator("#accountLoginView")).to_be_hidden()
-        page.locator('#accountRegisterView [data-auth-view="menu"]').click()
-        page.locator('[data-auth-view="login"]').first.click()
-        page.locator('#accountLoginView [data-auth-view="recover"]').click()
-        expect(page.locator("#accountRecoverView")).to_be_visible()
+        expect(page.locator("#accountRegisterView")).to_be_hidden()
+        expect(page.locator("#accountRecoverView")).to_be_hidden()
         page.locator("#accountClose").click()
         if width in [393,1366]:
             if device=="mobile":
@@ -128,6 +158,10 @@ with sync_playwright() as p:
                 page.locator('#rpbMobileMenu [data-rpb-open="settingsBtn"]').click()
             else: page.locator("#settingsBtn").click()
             expect(page.locator("#videoQuality")).to_have_value("lite" if device=="mobile" else "hd")
+            prefix="mobile" if device=="mobile" else "pc"
+            other_prefix="pc" if device=="mobile" else "mobile"
+            page.locator("#"+prefix+"PixiNotes").check()
+            page.locator("#"+prefix+"PixiCharacters").check()
             page.locator("#videoEnabled").check()
             quality="hd" if device=="mobile" else "lite"
             page.locator("#videoQuality").select_option(quality)
@@ -137,10 +171,17 @@ with sync_playwright() as p:
                 page.locator('#rpbMobileMenu [data-rpb-open="settingsBtn"]').click()
             else: page.locator("#settingsBtn").click()
             expect(page.locator("#videoQuality")).to_have_value(quality)
+            expect(page.locator("#"+prefix+"PixiNotes")).to_be_checked()
+            expect(page.locator("#"+prefix+"PixiCharacters")).to_be_checked()
+            assert page.evaluate("RPBRenderPreferences.enabled('notes') && RPBRenderPreferences.enabled('characters')")
+            page.locator("#"+prefix+"PixiNotes").uncheck()
+            page.locator("#"+prefix+"PixiCharacters").uncheck()
             assert page.evaluate("JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')).videoQuality")==quality
             # Switching the device selector must restore each profile's own preference.
             other="pc" if device=="mobile" else "mobile"
             page.locator("#deviceProfile").select_option(other)
+            expect(page.locator("#"+other_prefix+"PixiNotes")).not_to_be_checked()
+            expect(page.locator("#"+other_prefix+"PixiCharacters")).not_to_be_checked()
             expect(page.locator("#videoQuality")).to_have_value("hd" if other=="pc" else "lite")
             page.locator("#videoQuality").select_option("lite" if other=="pc" else "hd")
             page.locator("#deviceProfile").select_option(device)

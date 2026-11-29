@@ -1,0 +1,47 @@
+/* Collection and music selection: responsive, preserves original controls and assets. */
+#shell :is(#shop,#inventory,#play,#versus) .sectionhead{border-bottom:1px solid #a78bda33;padding-bottom:9px}
+#shell #shop .shop-hero{background:radial-gradient(ellipse at 55% 65%,#725d984f,transparent 66%),linear-gradient(140deg,#252d47,#151c30);border:1px solid #a78bda66;border-radius:15px;overflow:hidden}
+#shell #shop .shop-hero h2{color:#e8c3e7;font-weight:750;letter-spacing:-.035em}
+#shell #shop .shop-preview-wrap{border-radius:10px;background:radial-gradient(ellipse at center,#9c7bb538,transparent 70%)}
+#shell #shop .shop-preview-badge{background:#151b30d9;border:1px solid #a78bda66;color:#efcf97}
+#shell :is(#shop,#inventory) .shop-item{border:1px solid #a78bda44;border-radius:11px;background:linear-gradient(150deg,#29314b,#171e32);overflow:hidden}
+#shell :is(#shop,#inventory) .shop-item .item-art{border-radius:8px;background:radial-gradient(ellipse at 50% 50%,#7582ad33,transparent 70%),#1b2238}
+#shell #shop .shop-item .item-art[role=button]{cursor:pointer}
+#shell #shop .shop-item .item-art[role=button]:focus-visible{outline:2px solid #e98ab7;outline-offset:2px}
+#shell #shop .shop-item:hover,#shell #inventory .shop-item:focus-within{border-color:#d7b1e5}
+#shell :is(#shop,#inventory) .item-kind{background:#151a2cd9;color:#e4d3f3;border:1px solid #a78bda55}
+#shell :is(#shop,#inventory) .filter-tabs button{border:1px solid #a78bda33;background:#20283e;color:#d1d4e8;border-radius:7px}
+#shell :is(#shop,#inventory) .filter-tabs button.selected{background:#58466c;border-color:#e98ab7;color:#f9e1f1}
+#shell #inventory .center-stage{background:radial-gradient(ellipse at center,#8c6ca344,transparent 65%),linear-gradient(145deg,#272e48,#151b2e);border:1px solid #a78bda66;border-radius:16px;isolation:isolate}
+#shell #inventory .closet-character{border-color:#a78bda55;background:#252d45}
+#shell #inventory .closet-character.selected{border-color:#e98ab7;background:#533e64}
+#shell #inventory .wardrobe-bottom{background:#1a2036ba;border-radius:9px}
+#shell #play .track{background:linear-gradient(135deg,#2b314c,#151a2d);border:1px solid #a78bda66;border-radius:15px;overflow:hidden}
+#shell #play .trackimage{border-radius:12px;overflow:hidden}
+#shell :is(#play,#versus) .track-picker button{border-color:#a78bda55;border-radius:9px}
+#shell :is(#play,#versus) .track-picker button.selected{border-color:#e98ab7;background:#504061}
+#shell :is(#play,#versus) :is(.choices,.mode-grid) button.selected{background:linear-gradient(125deg,#705185,#36354f);border-color:#e98ab7;color:#fff}
+#shell #versus .arena-preview{background:radial-gradient(ellipse at 20% 45%,#9c56864a,transparent 48%),radial-gradient(ellipse at 80% 45%,#4e77a54a,transparent 48%),#171d31;border-radius:15px;border-color:#a78bda55}
+#shell #versus .arena-heading>b:first-child{color:#efabd0}#shell #versus .arena-heading>b:last-child{color:#a9cdf6}
+@media(min-width:1000px) and (orientation:landscape){
+html[data-device=pc] #shell #shop .shop-shell{grid-template-columns:minmax(210px,.8fr) minmax(0,1.7fr)!important;gap:12px}
+html[data-device=pc] #shell #shop .shop-preview-wrap{height:clamp(170px,28dvh,320px)!important}
+html[data-device=pc] #shell #inventory .closet-shell{grid-template-columns:minmax(130px,.65fr) minmax(220px,1.25fr) minmax(240px,1.3fr)!important;gap:10px}
+}
+@media(max-width:700px) and (orientation:portrait){
+html[data-device=mobile] #shell #shop .shop-hero{display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)!important;padding:9px!important;gap:5px}
+html[data-device=mobile] #shell #shop .shop-preview-wrap{height:145px!important}
+html[data-device=mobile] #shell #shop .shop-hero h2{font-size:20px;line-height:1}
+html[data-device=mobile] #shell #shop #shopFocusName{overflow-wrap:anywhere}
+html[data-device=mobile] #shell #inventory .closet-shell>.center-stage{height:clamp(290px,46dvh,380px)!important;min-height:290px!important}
+html[data-device=mobile] #shell #inventory .closet-left .filter-tabs.vertical{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+html[data-device=mobile] #shell #inventory .closet-cast{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px}
+html[data-device=mobile] #shell #inventory .closet-character{min-width:0;padding:3px!important;overflow:hidden}
+html[data-device=mobile] #shell #inventory .closet-character b{font-size:9px;white-space:normal;overflow-wrap:anywhere}
+html[data-device=mobile] #shell #inventory .closet-character small{font-size:7px}
+html[data-device=mobile] #shell #play .track{display:flex!important;flex-direction:column!important;gap:9px;padding:9px!important}
+html[data-device=mobile] #shell #play .trackimage{width:100%!important;min-height:0!important;height:clamp(125px,24dvh,210px)!important}
+html[data-device=mobile] #shell #play .trackimage img{width:100%;height:100%;object-fit:cover}
+html[data-device=mobile] #shell #play .trackinfo{min-width:0;width:100%;padding:5px!important}
+}
+@media(prefers-reduced-motion:no-preference){#shell :is(#shop,#inventory) .shop-item .item-art{transition:border-color .18s,background-color .18s}#shell :is(#shop,#inventory) .shop-item:hover .item-art{background-color:#313751}}

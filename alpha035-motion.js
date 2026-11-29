@@ -68,7 +68,7 @@ window.CherryMotion=(()=>{
  // Dev 7: opt-in Pixi mesh bridge. Preserve canonical UVs, textures and existing compositing.
  const pixiMesh=(()=>{
   let state='legacy',app=null,mesh=null,cache=new Map(),draws=0;
-  function wanted(){return typeof location!=='undefined'&&new URLSearchParams(location.search).get('rpb-pixi-characters')==='1'}
+  function wanted(){return typeof window!=='undefined'&&window.RPBRenderPreferences?window.RPBRenderPreferences.enabled('characters'):typeof location!=='undefined'&&new URLSearchParams(location.search).get('rpb-pixi-characters')==='1'}
   function fail(e){state='fallback';console.warn('RPB character Pixi fallback',e?.message||e);return false}
   function library(){
    if(window.PIXI)return Promise.resolve(window.PIXI);
@@ -98,6 +98,7 @@ window.CherryMotion=(()=>{
    }catch(e){fail(e)}})();
   }
   function draw(ctx,im,v){
+   if(!wanted())return false;
    if(state==='legacy')warm();
    if(state!=='ready')return false;
    try{
@@ -112,7 +113,7 @@ window.CherryMotion=(()=>{
     ctx.drawImage(app.canvas,0,0,480,480);draws++;return true;
    }catch(e){return fail(e)}
   }
-  return {draw,status:()=>({state,draws}),canvas:()=>app?.canvas||null};
+  return {draw,status:()=>({state:wanted()?state:'legacy',draws}),canvas:()=>app?.canvas||null};
  })();
  let gpu=null;function initGL(){try{let cv=canvas(768),gl=cv.getContext('webgl',{alpha:true,premultipliedAlpha:false,antialias:true,preserveDrawingBuffer:true});if(!gl)return null;const shader=(type,src)=>{let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s};let prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,'attribute vec2 p;attribute vec2 uv;varying vec2 v;void main(){v=uv;gl_Position=vec4(p.x/240.0-1.0,1.0-p.y/240.0,0,1);}'));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,'precision mediump float;varying vec2 v;uniform sampler2D tex;void main(){gl_FragColor=texture2D(tex,v);}'));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);let pos=gl.createBuffer(),ub=gl.createBuffer(),ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ub);gl.bufferData(gl.ARRAY_BUFFER,uv,gl.STATIC_DRAW);let u=gl.getAttribLocation(prog,'uv');gl.enableVertexAttribArray(u);gl.vertexAttribPointer(u,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,pos);let p=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);gl.viewport(0,0,768,768);gl.clearColor(0,0,0,0);return {cv,gl,pos,cache:new Map()}}catch(e){return null}}
  function drawGPU(ctx,im,v){if(gpu===null)gpu=initGL()||false;if(!gpu)return false;try{let {cv,gl,pos,cache}=gpu;if(gl.isContextLost())return false;let tex=cache.get(im);if(!tex){tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);cache.set(im,tex);if(cache.size>16){let [k,t]=cache.entries().next().value;gl.deleteTexture(t);cache.delete(k)}}gl.bindTexture(gl.TEXTURE_2D,tex);gl.bindBuffer(gl.ARRAY_BUFFER,pos);gl.bufferData(gl.ARRAY_BUFFER,v,gl.DYNAMIC_DRAW);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);ctx.drawImage(cv,0,0,480,480);return true}catch(e){gpu=false;return false}}
