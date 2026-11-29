@@ -37,3 +37,12 @@ console.log("PASS local checkpoint recovery preserves published grades and rejec
  assert.equal(Env.resolve(new URL("http://alpha.example.org/?rpb-staging=1"),config),null);
 }
 console.log("PASS Spark staging opt-in, production rejection and correct emulator namespace");
+
+{
+ const Env=require("./spark-environment.js"),cfg={projectId:"rpmodsbeat",databaseURL:"https://rpmodsbeat-default-rtdb.firebaseio.com",apiKey:"public-test-key"},url="https://rpmods.github.io/RPmodsBeat/dev/alpha035/spark-lab.html?rpb-online=1";
+ assert.equal(Env.resolve(new URL(url),null,cfg).kind,"production");
+ for(const invalid of [null,{...cfg,projectId:"other"},{...cfg,databaseURL:"https://evil.example"}])assert.equal(Env.resolve(new URL(url),null,invalid),null);
+ for(const invalid of [url.replace("https:","http:"),url.replace("rpmods.github.io","other.github.io"),url.replace("/RPmodsBeat/","/other/"),url+"&rpb-staging=1",url+"&rpb-emulator=1",url.replace("?rpb-online=1","")])assert.equal(Env.resolve(new URL(invalid),null,cfg),null);
+ assert.equal(Env.resolve(new URL(url),cfg),null);
+ console.log("PASS explicit production route, fixed project, origin and path, no staging fallback");
+}
