@@ -64,3 +64,7 @@ La portada recupera la paleta Midnight/Starlight/Cherry/Violet/Nova/Gold, escena
 Selector lateral PC y superior móvil, arte existente, medidor real de pity y coste BCR. Cinemática local con cristal, ondas, anillos y portal, color y duración por rareza obtenida. Omitir/Escape y movimiento reducido. Recompensas registradas antes de animar. Revelado x10 en cinco columnas PC y dos móvil para legibilidad. Audio de invocación y cinemáticas especiales de artistas pendientes. No modifica economía ni Firebase.
 
 La cinemática incorpora un motivo sonoro original sintetizado por Web Audio, condicionado por volumen/efectos y cancelado al omitir; no contiene música extraída de otros juegos. Tienda, vestidor y selección musical reciben una primera adaptación visual coordinada para escritorio y vertical móvil. Vista previa táctil/teclado de cosméticos antes de compra. No se alteran costes ni recompensas; las pruebas amplían a x10, cierre natural y Escape.
+
+
+## Pulido de experiencia pública
+La interfaz de Alpha 0.35 deja de enlazar a 0.34.3. Los archivos y datos históricos permanecen intactos para recuperación técnica; esto no migra cuentas ni habilita RPmods ID. Perfil ofrece respaldo JSON para el progreso local. Se reduce la presentación a 5,2 s, se conserva la opción de omitir y se respeta movimiento reducido. Se actualiza el historial de versión y la presentación de perfil, menús, colección y resultados sin modificar puntuación, economía ni reglas de Firebase. La validación completa requiere que los checks del PR terminen correctamente.
