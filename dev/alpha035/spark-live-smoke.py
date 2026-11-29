@@ -69,10 +69,20 @@ with sync_playwright() as p:
                 break
             except AssertionError:
                 if attempt==3:raise
-        page.unroute("**/rpbSparkV1/**",reject_score)
         assert frame.locator("#music").evaluate("a=>!a.paused")
         page.locator("#closeFrame").click()
         expect(page.locator("#scores")).to_contain_text(re.compile(r"Tus aciertos [1-9][0-9]*"))
+        before=int(re.search(r"Tus aciertos (\d+)",page.locator("#scores").inner_text()).group(1))
+        page.reload()
+        page.locator("#email").fill("arena-"+("pc" if i==0 else "mobile")+"@example.invalid")
+        page.locator("#password").fill("TestOnly-12345")
+        page.locator("#login button").click()
+        expect(page.locator("#code")).to_have_value(code,timeout=15000)
+        page.locator("#join").click()
+        expect(page.locator("#scores")).to_contain_text("Tus aciertos "+str(before),timeout=20000)
+        page.unroute("**/rpbSparkV1/**",reject_score)
+        expect(page.locator("#net")).to_contain_text("Conectado")
+        print("PASS Spark checkpoint recovered after reload with score writes unavailable",i,flush=True)
     for page in pages:
         expect(page.locator("#net")).to_contain_text("Conectado")
         expect(page.locator("#scores")).not_to_have_text("Cherry 0 · Nova 0 · Tus aciertos 0")
