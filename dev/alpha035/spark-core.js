@@ -47,5 +47,14 @@ function checkPlausible(trace,route,elapsedMs){
  if(!validTrace(trace,route)||!Number.isFinite(elapsedMs))return false;
  return [...trace].every((c,i)=>c==="-"||1000*(route[i].t+(route[i].hold||0))<=elapsedMs+300);
 }
-return {createLedger,validTrace,extendsTrace,recoverTrace,summarize,buildRoom,calculate,checkPlausible,MAX_NOTES};
+// Bots occupy only vacant seats in a locked public casual room; no fake auth users or score writes.
+function filledSlots(slots,size,elapsedMs,locked=false){
+ const empty=Array.from({length:size*2},(_,i)=>i).filter(i=>!slots?.[i]);
+ return empty.slice(0,locked?empty.length:Math.max(0,Math.floor(elapsedMs/3500)));
+}
+function botTrace(route,seed,slot,elapsedMs){
+ let state=2166136261;for(const c of seed+":"+slot){state=Math.imul(state^c.charCodeAt(0),16777619)>>>0;}
+ let out="";for(const n of route){if((n.t+(n.hold||0))*1000>elapsedMs)break;state=(Math.imul(state,1664525)+1013904223)>>>0;const p=state/4294967296;out+=p<.58?"p":p<.83?"g":p<.94?"o":"m";}return out;
+}
+return {createLedger,validTrace,extendsTrace,recoverTrace,summarize,buildRoom,calculate,checkPlausible,filledSlots,botTrace,MAX_NOTES};
 });
