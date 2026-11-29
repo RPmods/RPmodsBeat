@@ -36,11 +36,11 @@ function create(){
   if(environment.kind==="emulator"||Date.now()+120000<expiresAt)return;
   if(!refreshToken)throw Error("Vuelve a iniciar sesión");
   if(refreshing)return refreshing;
-  const epoch=authEpoch;
+  const epoch=authEpoch,previousRefresh=refreshToken;
   refreshing=(async()=>{const key=new URL(environment.auth).searchParams.get("key");
    const response=await fetch("https://securetoken.googleapis.com/v1/token?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"refresh_token",refresh_token:refreshToken}),signal:AbortSignal.timeout(10000)});
    const p=await response.json();if(!response.ok||!p.id_token||p.user_id!==uid||epoch!==authEpoch){const e=Error("No se pudo renovar la sesión.");e.status=response.status;throw e;}
-   token=p.id_token;refreshToken=p.refresh_token||refreshToken;expiresAt=Date.now()+Number(p.expires_in||3600)*1000;persist();
+   if(environment.kind==="production"){let current;try{current=JSON.parse(localStorage.getItem(sessionKey)||sessionStorage.getItem(sessionKey)||"null");}catch{}if(!current||current.uid!==uid){const e=Error("La sesión se cerró en otra pestaña.");e.status=401;throw e;}if(current.refreshToken&&current.refreshToken!==previousRefresh){refreshToken=current.refreshToken;}else refreshToken=p.refresh_token||refreshToken;}else refreshToken=p.refresh_token||refreshToken;token=p.id_token;expiresAt=Date.now()+Number(p.expires_in||3600)*1000;persist();
    if(code)watch(code,true);
   })();try{await refreshing;}finally{refreshing=null;}
  }
