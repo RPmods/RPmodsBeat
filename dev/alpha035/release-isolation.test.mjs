@@ -37,6 +37,8 @@ cinematicGame=cinematicGame.replace(collectionAnchor,"// Additional combinations
 const oldEpic="epic:['set-ocean','set-plum','zomby-starmap','zomby-void']";
 assert.equal(cinematicGame.split(oldEpic).length,2);
 cinematicGame=cinematicGame.replace(oldEpic,"epic:['set-ocean','set-plum','zomby-starmap','zomby-void','set-aurora','set-cherry','set-nightwave','set-jade']");
+// Exact shared-account ranking changes; all gameplay timing and grading remain pinned.
+for(const [from,to] of [["&&skill.autoCount===0&&CBOnline.active){const precision=","&&skill.autoCount===0&&(CBOnline.active||window.RPBAccountProfile?.loaded)){const precision="],["CBOnline.rankSubmit(songId,diff,chartHash(chart),precision,notes.length)","(window.RPBAccountProfile?.loaded?window.RPBAccountProfile:CBOnline).rankSubmit(songId,diff,chartHash(chart),precision,notes.length)"],["await CBOnline.rankList(id,d,chartHash(songs[id].chart))","await (window.RPBAccountProfile||CBOnline).rankList(id,d,chartHash(songs[id].chart))"],["row.className='rank-row';for(const [cls,v]","row.className='rank-row';if(r.mine)row.dataset.mine='yes';for(const [cls,v]"],["$('rankClose').onclick=()=>{$('rankDialog').close();rankRequest++};","$('rankClose').onclick=()=>{$('rankDialog').close();rankRequest++};$('rankDialog').addEventListener('close',()=>{rankRequest++});"]]){assert.equal(cinematicGame.split(from).length,2);cinematicGame=cinematicGame.replace(from,to);}
 assert.equal(read("alpha035-game.js"),cinematicGame);
 const ui=read("dev/alpha035/resonance-interface.css"),startup=read("dev/alpha035/studio-intro.js");
 assert.ok(ui.includes("--intro-duration:8s")&&startup.includes("?2200:8000"),"Intro animation and completion must agree");
