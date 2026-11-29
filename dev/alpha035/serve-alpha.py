@@ -75,13 +75,13 @@ def main():
     host="0.0.0.0" if a.lan else "127.0.0.1"
     with http.server.ThreadingHTTPServer((host,a.port),Handler) as server:
         port=server.server_port
-        url=f"http://127.0.0.1:{port}/"+("dev/alpha035/spark-lab.html?rpb-emulator=1" if a.spark else "index.html")
+        url=f"http://127.0.0.1:{port}/"+("dev/alpha035/spark-lab.html?rpb-emulator=1" if a.spark else "alpha035.html")
         print("RPmods Beat Alpha 0.35 - prueba local",flush=True)
         print("PC:",url,flush=True)
         if a.lan:
             print("Telefono: misma red Wi-Fi privada; solo gameplay local. Usa la IPv4 de tu PC.",flush=True)
             for addr in sorted(set(socket.gethostbyname_ex(socket.gethostname())[2])):
-                if not addr.startswith("127."):print(f"http://{addr}:{port}/index.html",flush=True)
+                if not addr.startswith("127."):print(f"http://{addr}:{port}/alpha035.html",flush=True)
             print("No abras el puerto al Internet. Cierra el servidor al terminar.",flush=True)
         if not a.no_browser:threading.Thread(target=webbrowser.open,args=(url,),daemon=True).start()
         print("Ctrl+C para detener.",flush=True)
