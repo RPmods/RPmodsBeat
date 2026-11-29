@@ -1,7 +1,7 @@
 /* Emulator-only Spark transport: direct RTDB REST streaming, no callable functions. */
 (()=>{"use strict";
 const local=location.protocol==="http:"&&["localhost","127.0.0.1"].includes(location.hostname)&&new URLSearchParams(location.search).get("rpb-emulator")==="1";
-const TS={".sv":"timestamp"},ns="demo-rpb-alpha035";
+const TS={".sv":"timestamp"},ns="demo-rpb-alpha035-default-rtdb";
 function endpoint(port,path){return "http://"+location.hostname+":"+port+path;}
 function create(){
  if(!local)throw Error("Solo emulador local");
