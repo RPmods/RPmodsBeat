@@ -45,14 +45,15 @@
  }
  // No guest profile is written to Firebase. Each update requires the last observed cloud profile
  // and an ETag, preserves other account fields, and stops on concurrent changes.
+ function sameSession(uid){try{return JSON.parse(localStorage.getItem(key)||sessionStorage.getItem(key)||"null")?.uid===uid;}catch{return false;}}
  function save(value){
   if(!transport?.uid)return phase==="starting";
   if(!loadedUid||loadedUid!==transport.uid||phase!=="ready"||conflict){msg("Progreso de cuenta no disponible para guardar. Recarga tu perfil.");return true;}
   const uid=loadedUid,draft=copy(value);pending++;render();
   saveChain=saveChain.then(async()=>{
-   if(conflict||uid!==transport.uid||uid!==loadedUid)return;
+   if(conflict||uid!==transport.uid||uid!==loadedUid||!sameSession(uid))return;
    if(!valid(draft))throw Error("El progreso no tiene un formato válido.");
-   const r=await transport.readProfile();if(uid!==transport.uid||uid!==loadedUid)return;
+   const r=await transport.readProfile();if(uid!==transport.uid||uid!==loadedUid||!sameSession(uid))return;
    if(!r.value?.profile||!same(r.value.profile,baseline))throw Error("Tu progreso cambió en otro dispositivo. Recarga la cuenta antes de continuar.");
    if(same(draft,baseline))return;
    await transport.writeProfile({...r.value,profile:draft,updatedAt:{".sv":"timestamp"}},r.etag);
@@ -60,7 +61,7 @@
   }).catch(e=>{conflict=true;msg("No se guardó el progreso: "+e.message);}).finally(()=>{pending--;render();});
   return true;
  }
- window.RPBAccountProfile={save,get signed(){return !!transport?.uid;},get loaded(){return !!loadedUid;},get writable(){return !!loadedUid&&!conflict&&phase==="ready";}};
+ window.RPBAccountProfile={save,guard(){if(!transport?.uid||loadedUid===transport.uid&&phase==="ready"&&!conflict)return true;screen("menu");msg("Recupera o recarga el perfil de tu cuenta antes de modificar el progreso.");if(!dialog.open)dialog.showModal();return false;},get signed(){return !!transport?.uid;},get loaded(){return !!loadedUid;},get writable(){return !!loadedUid&&!conflict&&phase==="ready";}};
  async function init(){
   const previous=window.CB_FIREBASE;
   try{await load("firebase-config.js");window.RPB_ACCOUNT_FIREBASE=Object.freeze({...window.CB_FIREBASE});}finally{window.CB_FIREBASE=previous;}
