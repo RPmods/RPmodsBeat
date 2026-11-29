@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id),environment=window.RPBSparkEnvironment?.resolve(location,window.RPB_SPARK_STAGING,window.CB_FIREBASE),allowed=!!environment;
 $("blocked").hidden=allowed;$("workspace").hidden=!allowed;if(!allowed)return;
 window.RPB_SPARK_ENVIRONMENT=environment.kind;
-if(environment.kind==="production"){document.title="RPmods Beat · Versus";$("onlineHeading").textContent="Versus Arena";$("onlineAccountHeading").textContent="RPmods ID";$("onlineDescription").textContent="Elige tu canción, reúne a tu equipo y compite de 1v1 a 5v5. Partidas casuales sin clasificación ni recompensas.";$("onlineEdition").textContent="TEMPORADA 0 · RESONANCE";}
+if(environment.kind==="production"){document.title="RPmods Beat · Versus";$("onlineHeading").textContent="Versus Arena";$("onlineAccountHeading").textContent="Elige tu partida";$("onlineDescription").textContent="Elige tu canción, reúne a tu equipo y compite de 1v1 a 5v5. Partidas casuales sin clasificación ni recompensas.";$("onlineEdition").textContent="TEMPORADA 0 · RESONANCE";}
 const transport=RPBSparkTransport.create(),Core=RPBSparkCore,Team=CBTeam33;
 const catalog={aiscream:{title:"AI♡SCREAM！",hash:"4b09400d",durationMs:261991},nakano:{title:"Because It Was You",hash:"7ff4e961",durationMs:275342}};
 let session=null,room=null,model=null,ledger=null,computed=null,dirty=true,accepted={},sequence=0,finalAck=false,writeBusy=false,lastWrite=-Infinity,busy=false,prepared=false,running=false,epoch=0;
@@ -46,12 +46,28 @@ function consume(data){
 transport.subscribe((data)=>consume(data));
 async function act(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){notice(e.message);}finally{busy=false;render();}}
 function assign(s){clear();session=s;consume(transport.data);}
-$("login").onsubmit=e=>{e.preventDefault();act(async()=>{try{await transport.signIn($("email").value,$("password").value);}finally{$("password").value="";}const checkpoint=saved();if(checkpoint?.id&&checkpoint.expires>transport.now()){$("code").value=checkpoint.id;notice("Puedes recuperar tu sala anterior con el código guardado.");}else{forget();notice("");}});};
+const authDialog=$("authDialog");
+function authView(view){for(const [id,v] of [["authWarning","warning"],["login","login"],["register","register"],["recover","recover"]])$(id).hidden=view!==v; text("authTitle",view==="register"?"Crear RPmods ID":view==="recover"?"Recuperar contraseña":"RPmods ID");text("authStatus","");if(!authDialog.open)authDialog.showModal();}
+function closeAuth(){if(busy)return;for(const id of ["password","registerPassword","registerConfirm"])$(id).value="";if(authDialog.open)authDialog.close();}
+$("authClose").onclick=$("warningCancel").onclick=closeAuth;
+authDialog.addEventListener("cancel",e=>{e.preventDefault();closeAuth();});
+for(const id of ["openLogin","warningLogin","registerBack","recoverBack"])$(id).onclick=()=>authView("login");
+for(const id of ["openRegister","warningRegister","loginRegister"])$(id).onclick=()=>authView("register");
+$("loginRecover").onclick=()=>{$("recoverEmail").value=$("email").value;authView("recover");};
+async function authAction(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){text("authStatus",e.message);}finally{busy=false;render();}}
+function finishAuth(){if(authDialog.open)authDialog.close();const checkpoint=saved();if(checkpoint?.id&&checkpoint.expires>transport.now()){$("code").value=checkpoint.id;notice("Puedes recuperar tu sala anterior con el código guardado.");}else{forget();notice("");}}
+$("login").onsubmit=e=>{e.preventDefault();authAction(async()=>{try{await transport.signIn($("email").value.trim(),$("password").value);finishAuth();}finally{$("password").value="";}});};
+$("register").onsubmit=e=>{e.preventDefault();authAction(async()=>{try{if($("registerPassword").value!==$("registerConfirm").value)throw Error("Las contraseñas no coinciden.");const result=await transport.register($("registerEmail").value.trim(),$("registerPassword").value);finishAuth();notice(result.sent?"Cuenta creada. Revisa tu correo para verificarla.":"Cuenta creada. Solicita el correo de verificación desde el aviso.");}finally{$("registerPassword").value=$("registerConfirm").value="";}});};
+$("recover").onsubmit=e=>{e.preventDefault();authAction(async()=>{await transport.resetPassword($("recoverEmail").value.trim());text("authStatus","Si existe una cuenta, recibirás un enlace para restablecer la contraseña.");});};
+$("verifySend").onclick=()=>act(async()=>{await transport.resendVerification();notice("Correo de verificación enviado. Revisa también la carpeta de spam.");});
+$("verifyCheck").onclick=()=>act(async()=>{await transport.verifyAgain();notice("");});
+function requireAccess(fn){if(!transport.uid){authView("warning");return;}if(transport.accessState!=="ready"){notice("Completa la comprobación de tu cuenta antes de jugar.");$("accessNotice").scrollIntoView({block:"nearest"});return;}return act(fn);}
+if(environment.kind!=="production")authView("login");else{const initialAuth=new URLSearchParams(location.search).get("auth");if(["login","register"].includes(initialAuth))authView(initialAuth);}
 $("signOut").onclick=()=>act(async()=>{if(session)await transport.leave(session.slot);forget();clear();transport.signOut();});
 function selectedConfig(){const song=$("songChoice").value,e=catalog[song];return {song,hash:e.hash,durationMs:e.durationMs,revision:Team.revision,size:Number($("size").value),difficulty:$("difficulty").value};}
-$("create").onclick=()=>act(async()=>assign(await transport.create(selectedConfig())));
-$("match").onclick=()=>act(async()=>{notice("Buscando una sala compatible…");assign(await transport.match(selectedConfig()));notice("Sala de búsqueda encontrada. Prepara los recursos y confirma cuando estés listo.");});
-$("join").onclick=()=>act(async()=>assign(await transport.join($("code").value.trim().toUpperCase())));
+$("create").onclick=()=>requireAccess(async()=>assign(await transport.create(selectedConfig())));
+$("match").onclick=()=>requireAccess(async()=>{notice("Buscando una sala compatible…");assign(await transport.match(selectedConfig()));notice("Sala de búsqueda encontrada. Prepara los recursos y confirma cuando estés listo.");});
+$("join").onclick=()=>requireAccess(async()=>assign(await transport.join($("code").value.trim().toUpperCase())));
 $("leave").onclick=()=>act(async()=>{if(session)await transport.leave(session.slot);forget();clear();notice("Saliste de la sala.");});
 $("ready").onclick=()=>act(()=>transport.ready(session.slot));
 $("start").onclick=()=>act(()=>transport.start());
@@ -81,10 +97,14 @@ $("copyRoomCode").onclick=async()=>{if(!session)return;try{await navigator.clipb
 let lastRoster="";
 function render(){
  const signed=!!transport.uid,m=room?.meta,start=room?.start?room.start+7000:0,end=start+(m?.durationMs||0),now=transport.now(),finished=!!start&&now>=end;
- $("workspace").dataset.signed=signed?"yes":"no";$("login").hidden=signed;$("loginHint").hidden=signed;$("account").hidden=!signed;$("roomPanel").hidden=!signed;$("roomSetup").hidden=!!session;$("loginSubmit").disabled=busy;
+ $("workspace").dataset.signed=signed?"yes":"no";$("roomPanel").hidden=false;$("roomSetup").hidden=!!session;
+ const access=transport.accessState,ready=access==="ready";text("accountState",!signed?"Invitado":ready?"RPmods ID conectado":"Sesión iniciada");$("openLogin").hidden=$("openRegister").hidden=signed;$("signOut").hidden=!signed;$("accessNotice").hidden=!signed||ready;
+ $("verifySend").hidden=access!=="verification";$("verifyCheck").disabled=$("verifySend").disabled=busy;
+ const messages={verification:"Verifica tu correo electrónico antes de participar. Después pulsa Volver a comprobar.",rules:"Tu cuenta es válida y tu correo está verificado. El servidor aún no permite acceder al multijugador. El administrador debe revisar las reglas de Firebase.",connection:"No se pudo comprobar el acceso al servidor. Revisa tu conexión e inténtalo nuevamente.",checking:"Comprobando el acceso…"};text("accessText",messages[access]||"");
+ for(const id of ["loginSubmit","registerSubmit","recoverSubmit","authClose","openLogin","openRegister","warningLogin","warningRegister","warningCancel","loginRegister","loginRecover","registerBack","recoverBack"])$(id).disabled=busy;
  for(const id of ["create","match","join","size","songChoice","difficulty"])$(id).disabled=busy||!!session;
  $("signOut").disabled=busy;
- $("status").textContent=!signed?"Sin sesión":!session?"Listo para jugar":!room?"Conectando sala…":finished?"Partida finalizada":start?now<start?"Inicio en "+Math.ceil((start-now)/1000)+" s":"Partida en curso":"Preparación de sala";
+ $("status").textContent=!signed?"Elige una modalidad":!ready?"Acceso pendiente":!session?"Listo para jugar":!room?"Conectando sala…":finished?"Partida finalizada":start?now<start?"Inicio en "+Math.ceil((start-now)/1000)+" s":"Partida en curso":"Preparación de sala";
  text("roomCode",session?"Código: "+session.id:"");$("copyRoomCode").hidden=!session;
  const rosterKey=JSON.stringify([session?.slot,m?.size,room?.slots]);
  if(rosterKey!==lastRoster){lastRoster=rosterKey;$("roster").replaceChildren();if(m)for(let side=0;side<2;side++){const team=document.createElement("div");team.className="team";const heading=document.createElement("strong");heading.textContent=side?"TEAM NOVA":"TEAM CHERRY";team.append(heading);for(let i=0;i<m.size;i++){const slot=side*m.size+i,s=room.slots?.[slot],el=document.createElement("div");el.className="slot";el.dataset.ready=s?.ready?"yes":"no";const name=document.createElement("span"),state=document.createElement("span");name.textContent="P"+(i+1)+" · "+(slot===session.slot?"Tú":s?"Jugador":"Libre");state.textContent=s?.ready?"✓":s?"…":"—";el.append(name,state);team.append(el);}$("roster").append(team);}}

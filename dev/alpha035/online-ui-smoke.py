@@ -22,7 +22,7 @@ with sync_playwright() as p:
             url=urlparse(route.request.url)
             if url.hostname=="rpmods.github.io" and url.path=="/favicon.ico":
                 route.fulfill(status=204)
-            elif route.request.method=="OPTIONS" and url.hostname in ["identitytoolkit.googleapis.com","rpmodsbeat-default-rtdb.firebaseio.com"]:
+            elif route.request.method=="OPTIONS" and url.hostname in ["identitytoolkit.googleapis.com","securetoken.googleapis.com","rpmodsbeat-default-rtdb.firebaseio.com"]:
                 route.fulfill(status=204,headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET,POST,PUT,OPTIONS","Access-Control-Allow-Headers":"*"})
             elif url.hostname=="rpmods.github.io" and url.path.startswith("/RPmodsBeat/"):
                 path=(ROOT/url.path.removeprefix("/RPmodsBeat/")).resolve()
@@ -32,8 +32,12 @@ with sync_playwright() as p:
                         route.fulfill(content_type="application/javascript",body='window.CB_FIREBASE={projectId:"rpmodsbeat",databaseURL:"https://rpmodsbeat-default-rtdb.firebaseio.com",apiKey:"fixture-key"};')
                     else: route.fulfill(path=str(path),content_type=mime)
                 else: route.abort()
+            elif url.hostname=="identitytoolkit.googleapis.com" and url.path.endswith("accounts:lookup"):
+                route.fulfill(json={"users":[{"emailVerified":True}]},headers={"Access-Control-Allow-Origin":"*"})
             elif url.hostname=="identitytoolkit.googleapis.com":
                 route.fulfill(json={"idToken":"fixture-token","localId":"fixture-user","refreshToken":"fixture-refresh","expiresIn":"3600"},headers={"Access-Control-Allow-Origin":"*"})
+            elif url.hostname=="securetoken.googleapis.com":
+                route.fulfill(json={"id_token":"fixture-token","user_id":"fixture-user","refresh_token":"fixture-refresh","expires_in":"3600"},headers={"Access-Control-Allow-Origin":"*"})
             elif url.hostname=="rpmodsbeat-default-rtdb.firebaseio.com":
                 payload=ROOM if url.path=="/rpbSparkV1/"+CODE+".json" else None
                 route.fulfill(body=json.dumps(payload),content_type="application/json",headers={"Access-Control-Allow-Origin":"*"})
@@ -42,8 +46,14 @@ with sync_playwright() as p:
         page.route("**/*",route_request)
         page.goto(URL,wait_until="domcontentloaded")
         expect(page.locator("#onlineHeading")).to_have_text("Versus Arena")
+        expect(page.locator("#authDialog")).to_be_hidden()
+        expect(page.locator("#roomPanel")).to_be_visible()
+        page.locator("#match").click()
+        expect(page.locator("#authWarning")).to_be_visible()
+        page.locator("#warningRegister").click()
+        expect(page.locator("#register")).to_be_visible()
+        page.locator("#registerBack").click()
         expect(page.locator("#login")).to_be_visible()
-        expect(page.locator("#roomPanel")).to_be_hidden()
         def geometry():
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),(w,h,"horizontal overflow")
             for selector in ["#setupPanel","#roomPanel","#loginSubmit","#roomCode","#copyRoomCode","#roster .team","#roster .slot","#match","#create","#join"]:
