@@ -22,7 +22,7 @@
   $("accountCreateProfile").hidden=!signed||phase!=="missing";
   $("accountRefresh").disabled=busy||pending>0;$("accountCreateProfile").disabled=busy;
   for(const id of ["accountLogin","accountRegister","accountReset","accountLogout"])$(id).disabled=busy||!transport||pending>0;
-  $("friendsOpen").disabled=false;
+  $("friendsOpen").disabled=false;$("friendCount").hidden=true;
   $("nameInput").disabled=signed;$("saveProfile").disabled=signed;
   if(signed)$("renameCost").textContent="Nombre de tu cuenta · cambio de nombre pendiente";
  }
@@ -78,7 +78,7 @@
   await act(async()=>{await transport.syncSession();if(!transport.uid||loadedUid!==transport.uid){await hydrate();}else if(!conflict){const r=await transport.readProfile();if(r.value?.profile&&!same(r.value.profile,baseline))await hydrate();}});
  }
  function bind(){
-  $("friendsOpen").onclick=()=>{if(!transport?.uid){$("accountOpen").click();return;}document.querySelector('.sidebar [data-page="versus"]')?.click();$("rpbOnlineMain").click();};
+  $("friendsOpen").onclick=()=>{if(!transport?.uid){$("accountOpen").click();return;}document.querySelector('.sidebar [data-page="versus"]')?.click();const link=$("rpbOnlineMain"),original=link.getAttribute("href"),url=new URL(link.href);url.searchParams.set("social","1");link.href=url.href;try{link.click();}finally{link.setAttribute("href",original);}};
   $("accountOpen").onclick=()=>{screen("menu");if(!dialog.open)dialog.showModal();};
   document.querySelectorAll("#accountDialog [data-auth-view]").forEach(b=>b.onclick=()=>{if(!busy)screen(b.dataset.authView);});
   $("accountLogin").onclick=()=>act(async()=>{if(!game().canSwitch())throw Error("Termina la partida antes de iniciar sesión.");try{await transport.signIn($("accountMail").value.trim(),$("accountPass").value);await hydrate();if(phase==="ready")msg("¡Bienvenido de nuevo, "+game().profile().name+"!");}finally{$("accountPass").value="";}});
