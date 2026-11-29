@@ -64,7 +64,7 @@
  async function init(){
   const previous=window.CB_FIREBASE;
   try{await load("firebase-config.js");window.RPB_ACCOUNT_FIREBASE=Object.freeze({...window.CB_FIREBASE});}finally{window.CB_FIREBASE=previous;}
-  await load("dev/alpha035/spark-environment.js?v=3");await load("dev/alpha035/spark-transport.js?v=12");
+  await load("dev/alpha035/spark-environment.js?v=3");await load("dev/alpha035/spark-transport.js?v=13");
   transport=window.RPBSparkTransport.create();await transport.restore();await hydrate();
  }
  async function act(fn){if(busy||!transport)return;busy=true;render();try{await fn();}catch(e){msg(e.message);}finally{busy=false;render();if(syncPending){syncPending=false;queueMicrotask(sync);}}}
