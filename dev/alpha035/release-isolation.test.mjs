@@ -8,12 +8,18 @@ const at=(sha,path)=>execFileSync("git",["show",sha+":"+path],{cwd:root,encoding
 const legacyLink='<a class="secondary" href="alpha035.html" style="display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none">Volver a Alpha 0.35 (versión pública)</a>';
 for(const path of ["game.js","motion.js","online.js","team33.js","alpha-notice.js","firebase-config.js"]){
  assert.equal(read(path),at(stable,path),"Stable asset changed: "+path);
- if(!["firebase-config.js","online.js"].includes(path))assert.equal(read("alpha035-"+path),at(alpha,path),"Alpha asset differs from validated commit: "+path);
+ if(!["firebase-config.js","online.js","game.js","motion.js"].includes(path))assert.equal(read("alpha035-"+path),at(alpha,path),"Alpha asset differs from validated commit: "+path);
 }
 assert.equal(read("alpha0343.html").replace(legacyLink,""),at(stable,"index.html"));
 let online=at(alpha,"online.js");
 online=online.replace("$('accountOpen').textContent=logged?'Mi cuenta':'Iniciar sesión'","$('accountOpen').textContent=logged?'Mi cuenta':valid?'Iniciar sesión':'Cuenta y progreso'").replace("!valid?'Firebase sin configurar'","!valid?'Progreso local · cuentas anteriores en Alpha 0.34.3'").replace(":'Inicia sesión desde Perfil para buscar jugadores reales.'",":valid?'Inicia sesión desde Perfil para buscar jugadores reales.':'Casual Lite online aún no está habilitado; puedes jugar localmente.'").replace("$('accountLogin').disabled=$('accountRegister').disabled=authBusy;","$('accountLogin').disabled=$('accountRegister').disabled=authBusy||!valid;$('accountReset').disabled=authBusy||!valid;");
+online=online.replace("function authView(view){for(","function authView(view){if(!valid)view='offline';$('rpbLegacyAccount').hidden=valid;for(").replace("if(!authBusy)authView(b.dataset.authView)","if(valid&&!authBusy)authView(b.dataset.authView)");
 assert.equal(read("alpha035-online.js"),online);
+const originalGame=at(alpha,"game.js").replace("document.documentElement.dataset.device=settings.deviceProfile;","document.documentElement.dataset.device=settings.deviceProfile;\n Object.assign(settings,RPBRenderPreferences.normalize(settings));RPBRenderPreferences.apply(settings,settings.deviceProfile);for(const key of RPBRenderPreferences.keys)$(key).checked=settings[key];").replace("videoQualityByDevice:{...draftVideoQuality},mobileLane:","videoQualityByDevice:{...draftVideoQuality},...Object.fromEntries(RPBRenderPreferences.keys.map(k=>[k,$(k).checked])),mobileLane:");
+assert.equal(read("alpha035-game.js"),originalGame);
+const originalMotion=at(alpha,"motion.js").replace("function wanted(){return typeof location!=='undefined'&&new URLSearchParams(location.search).get('rpb-pixi-characters')==='1'}","function wanted(){return typeof window!=='undefined'&&window.RPBRenderPreferences?window.RPBRenderPreferences.enabled('characters'):typeof location!=='undefined'&&new URLSearchParams(location.search).get('rpb-pixi-characters')==='1'}").replace("function draw(ctx,im,v){\n   if(state==='legacy')warm();","function draw(ctx,im,v){\n   if(!wanted())return false;\n   if(state==='legacy')warm();").replace("status:()=>({state,draws})","status:()=>({state:wanted()?state:'legacy',draws})");
+assert.equal(read("alpha035-motion.js"),originalMotion);
+assert.ok(read("index.html").includes('id="rpbLegacyAccount"'));
 assert.equal(read("index.html"),read("alpha035.html"),"Default page and Alpha entry differ");
 assert.ok(read("index.html").includes("<title>RPmods Beat — Alpha 0.35</title>"));
 assert.ok(read("index.html").includes('href="alpha0343.html"'));

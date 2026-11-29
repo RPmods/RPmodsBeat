@@ -6,7 +6,7 @@ function project(n,t,hit,speed,vertical,width,height,size,held,order=dirs){
  return vertical?{x:(order.indexOf(n.d)+.5)*width/4,y:2*hit-x,tailX:(order.indexOf(n.d)+.5)*width/4,tailY:2*hit-end,tailW:size*.45,tailH:Math.max(0,end-x)}:{x,y:height/2,tailX:x,tailY:height/2,tailW:Math.max(0,end-x),tailH:size*.28};
 }
 let app=null,loading=null,layer=null,tailLayer=null,noteLayer=null,cache=new Map(),active=new Map(),free=[],failed=false,lastW=0,lastH=0;
-let requested;function enabled(){return requested??=(new URLSearchParams(location.search).get("rpb-pixi")==="1")}
+function enabled(){return root.RPBRenderPreferences?root.RPBRenderPreferences.enabled("notes"):new URLSearchParams(location.search).get("rpb-pixi")==="1"}
 function script(){if(root.PIXI)return Promise.resolve(root.PIXI);if(root.RPBPixiBundle)return root.RPBPixiBundle;return root.RPBPixiBundle=new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/pixi.js@8.19.0/dist/pixi.min.js";const timer=setTimeout(()=>{s.remove();reject(Error("PixiJS timeout"))},8000);s.onload=()=>{clearTimeout(timer);root.PIXI?resolve(root.PIXI):reject(Error("PixiJS missing"))};s.onerror=()=>{clearTimeout(timer);s.remove();reject(Error("PixiJS unavailable"))};document.head.append(s)})}
 function fallback(e){failed=true;layer?.classList.remove("rpb-pixi-active");if(app?.canvas)app.canvas.hidden=true;console.warn("RPB Pixi fallback",e?.message||e);return false}
 function warm(target){
@@ -21,7 +21,7 @@ function acquire(id){let entry=active.get(id);if(entry)return entry;entry=free.p
 function release(id,entry){entry.note.visible=entry.tail.visible=false;active.delete(id);free.push(entry)}
 function reset(){for(const [id,entry] of active)release(id,entry);layer?.classList.remove("rpb-pixi-active");if(app?.canvas)app.canvas.hidden=true}
 function draw(notes,from,to,t,hit,speed,vertical,size,hold,order,keyLabel){
- if(!app||failed||!layer||!enabled())return false;
+ if(!enabled()){if(layer?.classList.contains('rpb-pixi-active'))reset();return false}if(!app||failed||!layer)return false;
  try{if(!app.canvas.isConnected)layer.append(app.canvas);const width=layer.clientWidth,height=layer.clientHeight;if(!width||!height){layer.classList.remove("rpb-pixi-active");app.canvas.hidden=true;return false;}
  if(width!==lastW||height!==lastH){app.renderer.resize(width,height);lastW=width;lastH=height}
  const visible=new Set();
@@ -31,6 +31,6 @@ function draw(notes,from,to,t,hit,speed,vertical,size,hold,order,keyLabel){
  app.canvas.hidden=false;app.render();layer.classList.add("rpb-pixi-active");return true
  }catch(e){return fallback(e)}
 }
-const api={project,warm,draw,reset,status:()=>failed?"fallback":app?"pixi-webgl":loading?"loading":"dom"};
+const api={project,warm,draw,reset,status:()=>!enabled()?"dom":failed?"fallback":app?"pixi-webgl":loading?"loading":"dom"};
 if(typeof module!=="undefined")module.exports=api;else root.RPBPixiNotes=api;
 })(typeof window!=="undefined"?window:globalThis);

@@ -119,13 +119,12 @@ with sync_playwright() as p:
         expect(page.locator("#accountGuest a[href=\'alpha0343.html\']")).to_be_visible()
         expect(page.locator("#accountLogin")).to_be_disabled()
         expect(page.locator("#accountRegister")).to_be_disabled()
-        page.locator('[data-auth-view="register"]').first.click()
-        expect(page.locator("#accountRegisterView")).to_be_visible()
+        expect(page.locator("#rpbLegacyAccount")).to_be_visible()
+        expect(page.locator("#rpbLegacyAccount a")).to_have_attribute("href","alpha0343.html")
+        expect(page.locator("#accountMenu")).to_be_hidden()
         expect(page.locator("#accountLoginView")).to_be_hidden()
-        page.locator('#accountRegisterView [data-auth-view="menu"]').click()
-        page.locator('[data-auth-view="login"]').first.click()
-        page.locator('#accountLoginView [data-auth-view="recover"]').click()
-        expect(page.locator("#accountRecoverView")).to_be_visible()
+        expect(page.locator("#accountRegisterView")).to_be_hidden()
+        expect(page.locator("#accountRecoverView")).to_be_hidden()
         page.locator("#accountClose").click()
         if width in [393,1366]:
             if device=="mobile":
@@ -133,6 +132,10 @@ with sync_playwright() as p:
                 page.locator('#rpbMobileMenu [data-rpb-open="settingsBtn"]').click()
             else: page.locator("#settingsBtn").click()
             expect(page.locator("#videoQuality")).to_have_value("lite" if device=="mobile" else "hd")
+            prefix="mobile" if device=="mobile" else "pc"
+            other_prefix="pc" if device=="mobile" else "mobile"
+            page.locator("#"+prefix+"PixiNotes").check()
+            page.locator("#"+prefix+"PixiCharacters").check()
             page.locator("#videoEnabled").check()
             quality="hd" if device=="mobile" else "lite"
             page.locator("#videoQuality").select_option(quality)
@@ -142,10 +145,17 @@ with sync_playwright() as p:
                 page.locator('#rpbMobileMenu [data-rpb-open="settingsBtn"]').click()
             else: page.locator("#settingsBtn").click()
             expect(page.locator("#videoQuality")).to_have_value(quality)
+            expect(page.locator("#"+prefix+"PixiNotes")).to_be_checked()
+            expect(page.locator("#"+prefix+"PixiCharacters")).to_be_checked()
+            assert page.evaluate("RPBRenderPreferences.enabled('notes') && RPBRenderPreferences.enabled('characters')")
+            page.locator("#"+prefix+"PixiNotes").uncheck()
+            page.locator("#"+prefix+"PixiCharacters").uncheck()
             assert page.evaluate("JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')).videoQuality")==quality
             # Switching the device selector must restore each profile's own preference.
             other="pc" if device=="mobile" else "mobile"
             page.locator("#deviceProfile").select_option(other)
+            expect(page.locator("#"+other_prefix+"PixiNotes")).not_to_be_checked()
+            expect(page.locator("#"+other_prefix+"PixiCharacters")).not_to_be_checked()
             expect(page.locator("#videoQuality")).to_have_value("hd" if other=="pc" else "lite")
             page.locator("#videoQuality").select_option("lite" if other=="pc" else "hd")
             page.locator("#deviceProfile").select_option(device)
