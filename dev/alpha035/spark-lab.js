@@ -58,7 +58,7 @@ $("closeFrame").onclick=()=>{closeFrame();render();};
 $("prepare").onclick=()=>act(async()=>{
  const current=session,stamp=++epoch;overlay.hidden=false;$("workspace").inert=true;notice("Preparando recursos originales…");
  try{
- const api=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>finish(Error("Tiempo de carga agotado")),90000);function finish(err){clearTimeout(timeout);frame.removeEventListener("load",loaded);err?reject(err):resolve(frame.contentWindow.CBGame);}function loaded(){if(epoch!==stamp||!frame.contentWindow?.CBGame?.demoPrepare)finish(Error("Motor no disponible"));else finish();}frame.addEventListener("load",loaded);frame.src="../../index.html?rpb-gameplay-frame=1";});
+ const api=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>finish(Error("Tiempo de carga agotado")),90000);function finish(err){clearTimeout(timeout);frame.removeEventListener("load",loaded);err?reject(err):resolve(frame.contentWindow.CBGame);}function loaded(){if(epoch!==stamp||!frame.contentWindow?.CBGame?.demoPrepare)finish(Error("Motor no disponible"));else finish();}frame.addEventListener("load",loaded);frame.src="../../alpha035.html?rpb-gameplay-frame=1";});
  if(session!==current||stamp!==epoch)return;
  const ok=await api.demoPrepare(view(),{localFirst:true,now:transport.now,submit:()=>null,record:(i,g)=>{if(session===current&&ledger.record(i,g))dirty=true;},snapshot:()=>session===current?scores():null,exit:()=>{if(session===current){closeFrame();render();flush();}}},matchMedia("(max-width:700px),(pointer:coarse)").matches?"mobile":"pc");
  if(!ok||session!==current||stamp!==epoch)throw Error("No se pudo preparar el gameplay");
