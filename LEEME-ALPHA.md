@@ -37,3 +37,13 @@ No es una versión final ni está desplegada en GitHub Pages. Sigue pendiente ve
 ## Informar errores
 
 Indica el dispositivo/navegador, resolución, canción, dificultad, modo, pasos para reproducir, captura y si se usaba Lite o HD. Consulta las pruebas del PR 15: https://github.com/RPmods/RPmodsBeat/pull/15/checks.
+
+
+## Preparación de una prueba remota Spark (desactivada por defecto)
+La prueba de seguridad del commit 7cf3f86 detectó lectura sin autenticación en el namespace incorrecto del emulador. Los clientes y pruebas Spark se han corregido para utilizar demo-rpb-alpha035-default-rtdb, que es donde se cargan las reglas. No se ha relajado ninguna regla. Las nuevas pruebas deben confirmar el arreglo.
+
+Para probar por Internet, el propietario debe crear un proyecto Firebase Spark **separado** con ID de la forma rpb-alpha035-test-abc123 (sufijo de 3–12 letras minúsculas o números), habilitar Authentication por correo y contraseña y crear Realtime Database en modo bloqueado. No reutilizar el proyecto rpmodsbeat. Registrar una aplicación web y cuentas de prueba con correos verificados. En el proyecto de pruebas exclusivamente, revisar y publicar las reglas de dev/alpha035/backend/database.emulator.rules.json después de que las pruebas CI pasen.
+
+La configuración pública de la aplicación web (projectId, apiKey y databaseURL), junto al origen HTTPS exacto del sitio de pruebas (allowedOrigin), se declara en dev/alpha035/spark-staging-config.js. Actualmente es null: no existe una conexión remota habilitada. No incluir contraseñas, claves privadas ni credenciales de administración. Servir esta rama en un sitio HTTPS separado, abrir dev/alpha035/spark-lab.html?rpb-staging=1 y repetir la prueba 1v1 y 5v5. El transporte valida el nombre del proyecto, origen y dominio de base de datos; los tokens se mantienen en memoria. La renovación de tokens remota requiere prueba real.
+
+La Alpha mantiene el espacio local rpb-alpha035-dev separado de cherrybeat04 y los perfiles antiguos; no migra ni sincroniza cuentas públicas. Se agregó una regresión que comprueba que las claves anteriores permanecen intactas. La publicación sobre main no es segura hasta decidir y verificar una migración de progreso, y hasta completar las pruebas del proyecto remoto. El backend anterior por pulsación queda conservado para diagnóstico manual, y las pruebas de economía y seguridad siguen siendo obligatorias.
