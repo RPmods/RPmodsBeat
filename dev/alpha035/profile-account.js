@@ -2,7 +2,7 @@
 (()=>{"use strict";
  if(location.origin!=="https://rpmods.github.io"||!/^\/RPmodsBeat\/(?:index\.html|alpha035\.html)?$/.test(location.pathname)||new URLSearchParams(location.search).has("rpb-gameplay-frame"))return;
  const $=id=>document.getElementById(id),key="rpb.resonance.auth.session.v1";
- let transport=null,busy=false,view="menu";
+ let transport=null,busy=false,view="menu",syncPending=false;
  const dialog=$("accountDialog"),status=$("accountStatus");
  function msg(s){status.textContent=s;}
  function screen(v){view=v;render();msg("");}
@@ -24,8 +24,8 @@
   await load("dev/alpha035/spark-environment.js?v=3");await load("dev/alpha035/spark-transport.js?v=11");
   transport=window.RPBSparkTransport.create();await transport.restore();
  }
- async function act(fn){if(busy||!transport)return;busy=true;render();try{await fn();}catch(e){msg(e.message);}finally{busy=false;render();}}
- async function sync(){if(!transport||busy)return;await act(()=>transport.syncSession());}
+ async function act(fn){if(busy||!transport)return;busy=true;render();try{await fn();}catch(e){msg(e.message);}finally{busy=false;render();if(syncPending){syncPending=false;queueMicrotask(sync);}}}
+ async function sync(){if(!transport)return;if(busy){syncPending=true;return;}await act(()=>transport.syncSession());}
  function bind(){
   $("accountOpen").onclick=()=>{screen("menu");if(!dialog.open)dialog.showModal();};
   document.querySelectorAll("#accountDialog [data-auth-view]").forEach(b=>b.onclick=()=>{if(!busy)screen(b.dataset.authView);});
