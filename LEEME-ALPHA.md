@@ -62,3 +62,5 @@ La portada recupera la paleta Midnight/Starlight/Cherry/Violet/Nova/Gold, escena
 
 ## RPB Resonance Summon
 Selector lateral PC y superior móvil, arte existente, medidor real de pity y coste BCR. Cinemática local con cristal, ondas, anillos y portal, color y duración por rareza obtenida. Omitir/Escape y movimiento reducido. Recompensas registradas antes de animar. Revelado x10 en cinco columnas PC y dos móvil para legibilidad. Audio de invocación y cinemáticas especiales de artistas pendientes. No modifica economía ni Firebase.
+
+La cinemática incorpora un motivo sonoro original sintetizado por Web Audio, condicionado por volumen/efectos y cancelado al omitir; no contiene música extraída de otros juegos. Tienda, vestidor y selección musical reciben una primera adaptación visual coordinada para escritorio y vertical móvil. Vista previa táctil/teclado de cosméticos antes de compra. No se alteran costes ni recompensas; las pruebas amplían a x10, cierre natural y Escape.

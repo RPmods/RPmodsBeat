@@ -98,7 +98,23 @@ with sync_playwright() as p:
         assert page.evaluate("CBGame.profile().gachaHistory.length")==1
         page.locator("#gachaReveal .pull-grid .gacha-item").first.wait_for()
         page.locator("#gachaReveal .close-rewards").click()
-        for name in ["shop","inventory","profile","versus","play","home"]: click_page(name)
+        if width in [393,1366]:
+            for _ in range(10): page.locator("#buyTicket").click()
+            assert page.evaluate("CBGame.profile().tickets")==10
+            page.locator("#spinTen").click()
+            expect(page.locator("dialog.rpb-resonance")).to_be_visible()
+            if device=="mobile": page.keyboard.press("Escape")
+            expect(page.locator("dialog.rpb-resonance")).to_have_count(0,timeout=10000)
+            expect(page.locator("#gachaReveal .pull-grid .gacha-item")).to_have_count(10)
+            assert page.evaluate("CBGame.profile().tickets")==0
+            assert page.evaluate("CBGame.profile().gachaHistory.length")==11
+            page.locator("#gachaReveal .close-rewards").click()
+            print("PASS real 10-pull reveal and single debit",device,flush=True)
+        click_page("shop")
+        preview=page.locator("#shopGrid .item-art[role=button]").first
+        preview.click()
+        expect(page.locator("#shopFocusName")).to_have_text(preview.get_attribute("aria-label").replace("Vista previa de ",""))
+        for name in ["inventory","profile","versus","play","home"]: click_page(name)
         click_page("versus")
         for size in range(1,6):
             page.locator(f'#teamModes [data-team="{size}"]').click()
