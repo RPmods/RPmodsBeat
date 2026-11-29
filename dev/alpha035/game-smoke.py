@@ -76,18 +76,41 @@ with sync_playwright() as p:
             boxes=page.evaluate("""() => {
                 const n=document.querySelector('.rpb-mobile-nav'),r=n.getBoundingClientRect();
                 return {bottom:r.bottom,width:r.width,viewport:innerWidth,height:innerHeight,scroll:n.scrollWidth,client:n.clientWidth,
-                  tabs:Array.from(n.querySelectorAll('button')).map(e=>{const b=e.getBoundingClientRect();return {id:e.dataset.page,x:b.x,right:b.right,width:b.width,height:b.height,y:b.y,bottom:b.bottom}})};
+                  tabs:Array.from(n.querySelectorAll('button')).map(e=>{const b=e.getBoundingClientRect();return {id:e.dataset.page||"more",x:b.x,right:b.right,width:b.width,height:b.height,y:b.y,bottom:b.bottom}})};
             }""")
             assert abs(boxes["bottom"]-boxes["height"])<=1,boxes
             assert abs(boxes["width"]-boxes["viewport"])<=1,boxes
             assert boxes["scroll"]<=boxes["client"]+1,boxes
-            assert [b["id"] for b in boxes["tabs"]]==["shop","gacha","home","play","versus","inventory"],boxes
+            assert [b["id"] for b in boxes["tabs"]]==["home","play","versus","gacha","more"],boxes
             assert all(b["x"]>=0 and b["right"]<=boxes["viewport"]+1 and b["width"]>=44 and b["height"]>=44 and b["bottom"]<=boxes["height"]+1 for b in boxes["tabs"]),boxes
             expect(page.locator("#rpbMobileMore")).to_be_visible()
         if device=="mobile":
             expect(page.locator(".rpb-mobile-nav")).to_be_visible()
             assert_dock()
             expect(page.locator(".sidebar")).to_be_hidden()
+            # Secondary menu: all destinations visible, no horizontal overflow, active route.
+            page.locator("#rpbMobileMore").click()
+            sheet=page.locator("#rpbMobileMenu")
+            expect(sheet).to_be_visible()
+            expect(page.locator("#rpbMobileMore")).to_have_attribute("aria-expanded","true")
+            expect(sheet.locator(".rpb-mobile-menu-grid button")).to_have_count(7)
+            expect(sheet.locator(".rpb-mobile-menu-grid button[data-page=shop]")).to_be_visible()
+            expect(sheet.locator(".rpb-mobile-menu-grid button[data-page=inventory]")).to_be_visible()
+            expect(sheet.locator(".rpb-mobile-menu-grid button[data-page=profile]")).to_be_visible()
+            assert page.evaluate("""() => {const s=document.querySelector('#rpbMobileMenu');return s.scrollWidth<=s.clientWidth+1}""")
+            sheet.locator('[data-page=shop]').click()
+            expect(sheet).to_be_hidden()
+            expect(page.locator("#shop")).to_have_class(__import__("re").compile("active"))
+            expect(page.locator("#rpbMobileMore")).to_have_class(__import__("re").compile("active"))
+            page.locator("#rpbMobileMore").click()
+            expect(sheet.locator('[data-page=shop]')).to_have_attribute("aria-current","page")
+            page.wait_for_timeout(300)
+            page.mouse.click(4,4)
+            expect(sheet).to_be_hidden()
+            expect(page.locator("#rpbMobileMore")).to_have_attribute("aria-expanded","false")
+            click_page("home")
+            expect(page.locator('.rpb-mobile-nav [data-page=home]')).to_have_attribute("aria-current","page")
+            expect(page.locator("#rpbMobileMore")).not_to_have_class(__import__("re").compile("active"))
             # Main action must be accessible even if smallest viewport needs slight scroll.
             play=page.locator("#home .lobby-play")
             play.scroll_into_view_if_needed()
@@ -114,7 +137,16 @@ with sync_playwright() as p:
             expect(page.locator(".sidebar")).to_be_hidden()
             assert_dock()
             page.evaluate("document.documentElement.dataset.device='mobile'")
-            print("PASS six fixed navigation tabs, rotation and independent device setting",width,height,flush=True)
+            for compact_width,compact_height in [(320,568),(768,1024),(844,390)]:
+                page.set_viewport_size({"width":compact_width,"height":compact_height})
+                assert_dock()
+                expect(page.locator(".sidebar")).to_be_hidden()
+                page.locator("#rpbMobileMore").click()
+                expect(page.locator("#rpbMobileMenu")).to_be_visible()
+                page.locator('#rpbMobileMenu [data-close="rpbMobileMenu"]').click()
+                expect(page.locator("#rpbMobileMenu")).to_be_hidden()
+            page.set_viewport_size({"width":width,"height":height})
+            print("PASS five fixed tabs, secondary sheet, compact screens and rotation",width,height,flush=True)
         page.locator("#rpbMissionsOpen").click()
         expect(page.locator("#rpbMissionsDialog")).to_be_visible()
         page.locator('[data-rpb-period="season"]').click()
