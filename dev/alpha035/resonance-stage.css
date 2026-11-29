@@ -163,15 +163,15 @@ html[data-device=mobile] body[data-rpb-layout=stage] #shell :is(#shop,#inventory
 html body[data-rpb-layout=stage] #shell:not(.hidden){display:flex!important;flex-direction:column!important;min-height:0!important;height:100dvh!important;overflow:hidden!important;gap:0!important}
 html body[data-rpb-layout=stage] #shell .sidebar{display:none!important}
 html body[data-rpb-layout=stage] #shell .main{flex:1 1 auto!important;min-height:0!important;height:auto!important;width:100%!important;max-width:none!important;overflow-y:auto!important;overflow-x:hidden!important;padding:8px 10px calc(78px + env(safe-area-inset-bottom))!important;scrollbar-gutter:auto!important}
-html body[data-rpb-layout=stage] #shell .main>.top{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:5px!important;align-items:center;min-height:0!important}
+html body[data-rpb-layout=stage] #shell .main>.top{display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:4px!important;align-items:center;min-height:0!important}
 html body[data-rpb-layout=stage] #shell .main>.top>div:not(.top-right){grid-row:1;grid-column:1;min-width:0}
 html body[data-rpb-layout=stage] #shell .main>.top>.top-right{grid-row:2;grid-column:1/-1;display:flex!important;flex-wrap:wrap!important;justify-content:space-between;gap:4px!important;max-width:100%;min-width:0}
 html body[data-rpb-layout=stage] #shell .main>.top .wallet{flex:1 1 48px;min-width:0!important;max-width:100%;padding:4px!important}
 html body[data-rpb-layout=stage] #shell .main>.top .wallet img{width:18px;height:18px}
 html body[data-rpb-layout=stage] #shell .main>.top .account{flex:1 1 65px;min-width:0!important;max-width:125px}
-html body[data-rpb-layout=stage] #shell #rpbMobileMore{grid-row:1;grid-column:2;display:flex!important;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:70px;padding:5px 8px;background:#17283c;border:1px solid #46627a;border-radius:5px;color:#d8edf7;font-size:12px}
+html body[data-rpb-layout=stage] #shell .rpb-mobile-nav #rpbMobileMore{display:flex!important}
 #rpbMobileMore svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-html body[data-rpb-layout=stage] #shell .rpb-mobile-nav{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;position:fixed!important;bottom:0!important;left:0!important;right:0!important;top:auto!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;z-index:35;background:#0b1829!important;border-top:1px solid #42617a;padding:4px 4px calc(5px + env(safe-area-inset-bottom))!important;gap:2px!important;overflow:visible!important}
+html body[data-rpb-layout=stage] #shell .rpb-mobile-nav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;position:fixed!important;bottom:0!important;left:0!important;right:0!important;top:auto!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;z-index:35;background:#0b1829!important;border-top:1px solid #42617a;padding:4px 4px calc(5px + env(safe-area-inset-bottom))!important;gap:2px!important;overflow:visible!important}
 html body[data-rpb-layout=stage] #shell .rpb-mobile-nav .nav{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;min-width:0!important;width:100%!important;min-height:56px!important;padding:4px 0!important;border:1px solid transparent!important;border-radius:5px!important;background:transparent!important;color:#a9c2d5!important;font-size:clamp(9px,2.6vw,12px)!important;line-height:1.15!important;white-space:normal!important;overflow:visible!important;text-align:center}
 html body[data-rpb-layout=stage] #shell .rpb-mobile-nav .nav svg{width:24px!important;height:24px!important;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 html body[data-rpb-layout=stage] #shell .rpb-mobile-nav .nav.active{color:#d4fcff!important;background:#244154!important;border-color:#8be5ef!important;box-shadow:inset 0 3px #8be5ef!important}
@@ -187,7 +187,40 @@ html body[data-rpb-layout=stage] #shell .track-picker .track-option span{white-s
 html body[data-rpb-layout=stage] #shell .main{padding-bottom:calc(58px + env(safe-area-inset-bottom))!important}
 html body[data-rpb-layout=stage] #shell .rpb-mobile-nav .nav{min-height:44px!important;flex-direction:row!important;gap:6px!important}
 html body[data-rpb-layout=stage] #shell .rpb-mobile-nav .nav svg{width:21px!important;height:21px!important}
-html body[data-rpb-layout=stage] #shell .main>.top{grid-template-columns:minmax(80px,1fr) minmax(0,2fr) auto;grid-template-rows:auto}
+html body[data-rpb-layout=stage] #shell .main>.top{grid-template-columns:minmax(80px,1fr) minmax(0,2fr);grid-template-rows:auto}
 html body[data-rpb-layout=stage] #shell .main>.top>.top-right{grid-column:2;grid-row:1}
-html body[data-rpb-layout=stage] #shell #rpbMobileMore{grid-column:3}
+
 }
+
+/* Secondary destinations: native modal bottom sheet, with no lateral navigation. */
+#rpbMobileMenu{position:fixed!important;inset:auto 0 0!important;margin:0 auto!important;width:min(100%,620px)!important;max-width:100%!important;max-height:min(85dvh,640px)!important;height:auto!important;box-sizing:border-box!important;padding:10px 14px calc(18px + env(safe-area-inset-bottom))!important;overflow:auto!important;overscroll-behavior:contain;border:1px solid #45637b!important;border-bottom:0!important;border-radius:22px 22px 0 0!important;background:#101e31!important;color:#eef7ff!important;box-shadow:0 -10px 30px #0008!important}
+#rpbMobileMenu[open]{animation:rpbSheetIn .24s cubic-bezier(.2,.7,.3,1) both}
+#rpbMobileMenu::backdrop{background:#050a16b8;animation:rpbSheetBackdrop .2s ease both}
+#rpbMobileMenu .rpb-sheet-handle{width:38px;height:4px;border-radius:3px;background:#7892aa;margin:0 auto 10px}
+#rpbMobileMenu .dialoghead{display:flex!important;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid #34475e}
+#rpbMobileMenu .dialoghead h2{font-size:22px;margin:2px 0;color:#eef7ff}
+#rpbMobileMenu .dialoghead button{min-width:44px;min-height:44px}
+#rpbMobileMenu .rpb-mobile-menu-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#rpbMobileMenu .rpb-mobile-menu-grid button{min-width:0;min-height:68px;display:flex!important;align-items:center;gap:10px;padding:10px 8px;text-align:left;justify-content:flex-start;white-space:normal;background:#192e43;border:1px solid #42617a;border-radius:10px;color:#e9f5ff}
+#rpbMobileMenu .rpb-mobile-menu-grid button[aria-current=page]{border-color:#8be5ef;background:#21495b}
+#rpbMobileMenu .rpb-mobile-menu-grid svg{width:24px;height:24px;flex:0 0 24px;stroke:#8be5ef;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#rpbMobileMenu .rpb-mobile-menu-grid button span{min-width:0;display:grid;gap:4px}
+#rpbMobileMenu .rpb-mobile-menu-grid strong{font-size:13px;overflow-wrap:anywhere}
+#rpbMobileMenu .rpb-mobile-menu-grid small{font-size:10px;line-height:1.25;color:#b3c8da;overflow-wrap:anywhere}
+#rpbMobileMenu button:focus-visible{outline:2px solid #ffdc9a;outline-offset:1px}
+@keyframes rpbSheetIn{from{transform:translateY(100%);opacity:.6}to{transform:translateY(0);opacity:1}}
+@keyframes rpbSheetBackdrop{from{opacity:0}to{opacity:1}}
+@media(max-width:999px),(max-width:1200px) and (pointer:coarse) and (orientation:landscape){
+html body[data-rpb-layout=stage] #shell .rpb-mobile-nav .nav{font-size:clamp(10px,3vw,13px)!important;min-height:58px!important}
+html body[data-rpb-layout=stage] #shell .rpb-mobile-nav .nav svg{width:26px!important;height:26px!important}
+html body[data-rpb-layout=stage] #shell .rpb-mobile-nav .nav[data-page=play]:not(.active){background:#352d49!important;color:#ffb6db!important;border-color:#765277!important}
+html body[data-rpb-layout=stage] #shell .rpb-mobile-nav #rpbMobileMore.active,html body[data-rpb-layout=stage] #shell .rpb-mobile-nav #rpbMobileMore[aria-expanded=true]{background:#244154!important;color:#d4fcff!important;border-color:#8be5ef!important;box-shadow:inset 0 3px #8be5ef!important}
+}
+@media(max-width:1200px) and (max-height:520px) and (orientation:landscape){
+html body[data-rpb-layout=stage] #shell .rpb-mobile-nav .nav{min-height:44px!important;font-size:12px!important}
+html body[data-rpb-layout=stage] #shell .rpb-mobile-nav .nav svg{width:21px!important;height:21px!important}
+#rpbMobileMenu{max-height:88dvh!important}
+#rpbMobileMenu .rpb-mobile-menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#rpbMobileMenu .rpb-mobile-menu-grid button{min-height:58px}
+}
+@media(prefers-reduced-motion:reduce){#rpbMobileMenu[open],#rpbMobileMenu::backdrop{animation:none!important}}
