@@ -9,10 +9,10 @@ function create(){
  const listeners=new Set();let online=false,writes=0;
  function now(){return wall+performance.now()-base+offset;}
  function calibrate(at,t0,t1){if(!Number.isFinite(at))return;const estimate=at-(wall+(t0+t1)/2-base);offset=clockReady?offset+Math.max(-75,Math.min(75,estimate-offset)):estimate;clockReady=true;}
- function url(path){if(!token)throw Error("Sesión requerida");return endpoint(9000,"/rpbSparkV1/"+path+".json?ns="+ns+"&auth="+encodeURIComponent(token));}
- async function request(path,method="GET",value){
-  const t0=performance.now(),res=await fetch(url(path),{method,headers:method==="GET"?{}:{"Content-Type":"application/json"},...(method==="GET"?{}:{body:JSON.stringify(value)}),signal:AbortSignal.timeout(10000)});
-  const payload=await res.json();if(!res.ok)throw Error("Firebase rechazó la operación ("+res.status+")");
+ function url(path,root="rpbSparkV1"){if(!token)throw Error("Sesión requerida");return endpoint(9000,"/"+root+"/"+path+".json?ns="+ns+"&auth="+encodeURIComponent(token));}
+ async function request(path,method="GET",value,root="rpbSparkV1"){
+  const t0=performance.now(),res=await fetch(url(path,root),{method,headers:method==="GET"?{}:{"Content-Type":"application/json"},...(method==="GET"?{}:{body:JSON.stringify(value)}),signal:AbortSignal.timeout(10000)});
+  const payload=await res.json();if(!res.ok){const e=Error("Firebase rechazó la operación ("+res.status+")");e.status=res.status;throw e;}
   if(method!=="GET"){writes++;if(payload&&typeof payload==="object")calibrate(payload.at??payload.createdAt,t0,performance.now());}
   return payload;
  }
@@ -27,11 +27,36 @@ function create(){
   current.onerror=()=>{if(stream===current){online=false;emit();}};
  }
  function stop(){stream?.close();stream=null;code=null;data=null;online=false;}
+ async function provision(meta){const bytes=crypto.getRandomValues(new Uint8Array(6)),id=Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();await request(id+"/meta","PUT",{...meta,host:uid,createdAt:TS});try{await request(id+"/slots/0","PUT",{uid,ready:false,at:TS});}catch(e){try{await request(id,"DELETE",null);}catch{}throw e;}return id;}
+ async function join(id){if(!/^[A-F0-9]{12}$/.test(id))throw Error("Código inválido");const room=await request(id);if(!room?.meta)throw Error("Sala inexistente");const own=Object.entries(room.slots||{}).find(([,s])=>s?.uid===uid);if(own){watch(id);return {id,slot:Number(own[0])};}if(room.start)throw Error("La partida ya comenzó");for(let i=1;i<room.meta.size*2;i++){if(room.slots?.[i])continue;try{await request(id+"/slots/"+i,"PUT",{uid,ready:false,at:TS});watch(id);return {id,slot:i};}catch(e){if(e.status&&![401,403].includes(e.status))throw e;}}const updated=await request(id);const claimed=Object.entries(updated?.slots||{}).find(([,s])=>s?.uid===uid);if(claimed){watch(id);return {id,slot:Number(claimed[0])};}throw Error("Sala llena o acceso no autorizado");}
  return {get uid(){return uid;},get connected(){return online;},get writes(){return writes;},get data(){return data;},now,request,watch,stop,
  subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},
  async signIn(email,password){const res=await fetch(endpoint(9099,"/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password,returnSecureToken:true}),signal:AbortSignal.timeout(10000)}),p=await res.json();if(!res.ok||!p.idToken||!p.localId)throw Error("No se pudo iniciar sesión");token=p.idToken;uid=p.localId;},
- async create(meta){const bytes=crypto.getRandomValues(new Uint8Array(6)),id=Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();await request(id+"/meta","PUT",{...meta,host:uid,createdAt:TS});await request(id+"/slots/0","PUT",{uid,ready:false,at:TS});watch(id);return {id,slot:0};},
- async join(id){if(!/^[A-F0-9]{12}$/.test(id))throw Error("Código inválido");const room=await request(id);if(!room?.meta)throw Error("Sala inexistente");const own=Object.entries(room.slots||{}).find(([,s])=>s?.uid===uid);if(own){watch(id);return {id,slot:Number(own[0])};}if(room.start)throw Error("La partida ya comenzó");for(let i=1;i<room.meta.size*2;i++){if(room.slots?.[i])continue;try{await request(id+"/slots/"+i,"PUT",{uid,ready:false,at:TS});watch(id);return {id,slot:i};}catch{}}throw Error("Sala llena o acceso no autorizado");},
+ async create(meta){const id=await provision(meta);watch(id);return {id,slot:0};},
+ async join(id){return join(id);},
+ async match(meta){
+  const bucket=meta.size+"_"+meta.song+"_"+meta.difficulty,root="rpbSparkQueueV1";
+  if(!/^[1-5]_(aiscream|nakano)_(easy|normal|hard)$/.test(bucket))throw Error("Formato inválido");
+  for(let attempt=0;attempt<4;attempt++){
+   const existing=await request(bucket,"GET",undefined,root);
+   if(typeof existing==="string"&&/^[A-F0-9]{12}$/.test(existing)){
+    const r=await request(existing);
+    if(r?.meta&&!r.start&&r.meta.createdAt+120000>now()&&Object.values(r.slots||{}).filter(Boolean).length<r.meta.size*2){
+     try{return await join(existing);}catch(e){if(e.status&&![401,403].includes(e.status))throw e;}
+    }
+   }
+   const id=await provision(meta);
+   try{await request(bucket,"PUT",id,root);watch(id);return {id,slot:0};}
+   catch(e){
+    // An uncertain response may have committed; check the pointer before deleting our room.
+    const winner=await request(bucket,"GET",undefined,root);
+    if(winner===id){watch(id);return {id,slot:0};}
+    await request(id,"DELETE",null);
+    if(e.status&&![401,403].includes(e.status))throw e;
+   }
+  }
+  throw Error("La búsqueda cambió mientras entrabas. Vuelve a intentarlo.");
+ },
  async ready(slot){return request(code+"/slots/"+slot,"PUT",{uid,ready:true,at:TS});},
  async start(){return request(code+"/start","PUT",TS);},
  async send(slot,snapshot){return request(code+"/scores/"+slot,"PUT",{...snapshot,at:TS});},
