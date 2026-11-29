@@ -11,6 +11,14 @@ function createLedger(route,initial=""){
 }
 function validTrace(trace,route){return typeof trace==="string"&&trace.length<=route.length&&trace.length<=MAX_NOTES&&/^[-pgom]*$/.test(trace);}
 function extendsTrace(previous,next){if(typeof previous!=="string"||typeof next!=="string"||next.length<previous.length)return false;return [...previous].every((c,i)=>c==="-"||c===next[i]);}
+// Server-observed grades win conflicts; local-only grades are recovered without rewriting them.
+function recoverTrace(remote,local,route,elapsedMs){
+ if(!validTrace(remote,route))throw Error("Registro remoto inválido");
+ if(!checkPlausible(local,route,elapsedMs))return remote;
+ const out=Array.from(remote.padEnd(Math.max(remote.length,local.length),"-"));
+ for(let i=0;i<local.length;i++)if(out[i]==="-"&&local[i]!=="-")out[i]=local[i];
+ return out.join("").replace(/-+$/,"");
+}
 function summarize(trace,route){
  if(!validTrace(trace,route))throw Error("Registro incompatible");
  let hits=0,judged=0,value=0,lastAction=null;const events=[];
@@ -39,5 +47,5 @@ function checkPlausible(trace,route,elapsedMs){
  if(!validTrace(trace,route)||!Number.isFinite(elapsedMs))return false;
  return [...trace].every((c,i)=>c==="-"||1000*(route[i].t+(route[i].hold||0))<=elapsedMs+300);
 }
-return {createLedger,validTrace,extendsTrace,summarize,buildRoom,calculate,checkPlausible,MAX_NOTES};
+return {createLedger,validTrace,extendsTrace,recoverTrace,summarize,buildRoom,calculate,checkPlausible,MAX_NOTES};
 });
