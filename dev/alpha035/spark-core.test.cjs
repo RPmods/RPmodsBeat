@@ -16,3 +16,9 @@ const route=[{t:1,d:"left"},{t:2,d:"right"},{t:3,d:"up"}],l=Core.createLedger(ro
 assert.ok(l.record(0,"perfect"));const sent=l.snapshot();assert.ok(l.record(2,"miss"));l.ack(sent);assert.ok(l.dirty);assert.equal(l.snapshot(),"p-m");assert.ok(Core.extendsTrace(sent,l.snapshot()));assert.ok(Core.extendsTrace("p-m","pgm"));assert.equal(Core.extendsTrace("p-m","ggm"),false);assert.equal(Core.validTrace("123",route),false);assert.equal(Core.validTrace("pppp",route),false);
 assert.equal(Core.checkPlausible("p-m",route,2000),false);assert.equal(Core.checkPlausible("p-m",route,3000),true);
 console.log("PASS Spark local ledger, retry acknowledgement, route parity and canonical scoring: "+cases+" cases");
+
+assert.equal(Core.recoverTrace("p-m","ggp",route,3000),"pgm");
+assert.equal(Core.recoverTrace("p","p-p",route,1000),"p");
+assert.equal(Core.recoverTrace("p","p-p",route,3000),"p-p");
+assert.equal(Core.recoverTrace("p","invalid",route,3000),"p");
+console.log("PASS local checkpoint recovery preserves published grades and rejects future notes");
