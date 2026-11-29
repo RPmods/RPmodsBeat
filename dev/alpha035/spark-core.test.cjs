@@ -1,4 +1,4 @@
-const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),Core=require("./spark-core.js"),Team=require("../../team33.js");
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),Core=require("./spark-core.js"),Team=require("../../alpha035-team33.js");
 const levels=JSON.parse(fs.readFileSync(path.join(__dirname,"../../levels.js"),"utf8").replace(/^window\.CHERRY_LEVELS\s*=\s*/,"").replace(/;\s*$/,""));
 let cases=0;
 for(const level of levels.filter(l=>["aiscream","nakano"].includes(l.id)))for(const difficulty of ["easy","normal","hard"])for(let size=1;size<=5;size++){
