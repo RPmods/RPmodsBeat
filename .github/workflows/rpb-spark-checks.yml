@@ -44,4 +44,4 @@ jobs:
         run: |
           python -m http.server 8000 --bind 127.0.0.1 --directory ../../.. >/tmp/rpb-spark-http.log 2>&1 &
           for i in $(seq 1 20); do curl --fail --silent http://127.0.0.1:8000/dev/alpha035/spark-lab.html >/dev/null && break; sleep 1; done
-          npx --yes firebase-tools@14.12.0 emulators:exec --project demo-rpb-alpha035 --config firebase.emulator.json --only auth,database "node arena-fixtures.cjs && python ../spark-live-smoke.py && python ../spark-team-live-smoke.py"
+          npx --yes firebase-tools@14.12.0 emulators:exec --project demo-rpb-alpha035 --config firebase.emulator.json --only auth,database "node arena-fixtures.cjs && python ../spark-match-live-smoke.py && python ../spark-live-smoke.py && python ../spark-team-live-smoke.py"
