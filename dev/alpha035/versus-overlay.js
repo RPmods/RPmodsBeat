@@ -16,7 +16,7 @@
   if(dialog.open)dialog.close();frame.removeAttribute("src");
   if(resume)window.CBLobby?.play?.();
   if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});
-  previousFocus=null;
+  previousFocus=null;window.dispatchEvent(new Event("rpb-versus-return"));
  }
  document.addEventListener("click",event=>{
   if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
