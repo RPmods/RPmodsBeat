@@ -59,3 +59,6 @@ Alpha 0.35 ofrece dos controles gráficos experimentales separados para cada per
 
 ## Identidad visual RPB
 La portada recupera la paleta Midnight/Starlight/Cherry/Violet/Nova/Gold, escenario central, navegación lateral PC y barra inferior móvil, saldos BC/BCR/ES con iconos originales, progreso de temporada y acciones principales. Se preservan las rutas, personajes, canciones, lógica de puntuación, HUD y enlaces de cuentas anteriores. No es aún un rediseño completo del HUD ni de todos los recursos gráficos. Las pruebas de navegador verifican la separación de columnas/filas y los saldos.
+
+## RPB Resonance Summon
+Selector lateral PC y superior móvil, arte existente, medidor real de pity y coste BCR. Cinemática local con cristal, ondas, anillos y portal, color y duración por rareza obtenida. Omitir/Escape y movimiento reducido. Recompensas registradas antes de animar. Revelado x10 en cinco columnas PC y dos móvil para legibilidad. Audio de invocación y cinemáticas especiales de artistas pendientes. No modifica economía ni Firebase.

@@ -89,11 +89,15 @@ with sync_playwright() as p:
         page.locator("#buyTicket").click()
         assert page.evaluate("CBGame.profile().tickets")==1
         page.locator("#spinGacha").click()
+        expect(page.locator("dialog.rpb-resonance")).to_be_visible()
+        expect(page.locator("#rpbGachaSkip")).to_be_visible()
         page.locator("#rpbGachaSkip").click()
+        expect(page.locator("dialog.rpb-resonance")).to_have_count(0)
+        expect(page.locator("#rpbPityMeter")).to_be_visible()
         assert page.evaluate("CBGame.profile().tickets")==0
         assert page.evaluate("CBGame.profile().gachaHistory.length")==1
         page.locator("#gachaReveal .pull-grid .gacha-item").first.wait_for()
-        page.locator("#gachaReveal").evaluate("(e)=>e.classList.add('hidden')")
+        page.locator("#gachaReveal .close-rewards").click()
         for name in ["shop","inventory","profile","versus","play","home"]: click_page(name)
         click_page("versus")
         for size in range(1,6):
