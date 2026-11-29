@@ -55,3 +55,17 @@ console.log("PASS Spark staging opt-in, production rejection and correct emulato
  assert.equal(Env.resolveAccount(new URL("https://rpmods.github.io/RPmodsBeat/index.html"),{...cfg,databaseURL:"https://other.example"}),null);
  console.log("PASS account transport is restricted to official public entry points");
 }
+
+{
+ const slots={0:{uid:"a",ready:false},5:{uid:"b",ready:false}};
+ assert.deepEqual(Core.filledSlots(slots,5,3499),[]);
+ assert.deepEqual(Core.filledSlots(slots,5,3500),[1]);
+ assert.equal(Core.filledSlots(slots,5,27999).length,7);
+ assert.deepEqual(Core.filledSlots(slots,5,28000),[1,2,3,4,6,7,8,9]);
+ assert.deepEqual(Core.filledSlots({...slots,1:{uid:"c"}},5,28000),[2,3,4,6,7,8,9]);
+ assert.equal(Core.filledSlots(slots,5,0,true).length,8);
+ const notes=Array.from({length:24},(_,i)=>({t:i+1,d:"left"}));
+ const a=Core.botTrace(notes,"ROOMTEST",2,7000),b=Core.botTrace(notes,"ROOMTEST",2,24000);
+ assert.equal(a.length,7);assert.equal(b.length,24);assert.ok(Core.extendsTrace(a,b));assert.equal(b,Core.botTrace(notes,"ROOMTEST",2,24000));assert.ok(Core.checkPlausible(b,notes,24000));assert.notEqual(b,Core.botTrace(notes,"ROOMTEST",3,24000));
+ console.log("PASS mixed public roster prioritizes humans; deterministic virtual score traces");
+}
