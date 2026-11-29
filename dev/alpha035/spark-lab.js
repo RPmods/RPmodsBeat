@@ -7,7 +7,8 @@ const catalog={aiscream:{title:"AI♡SCREAM！",hash:"4b09400d",durationMs:26199
 let session=null,room=null,model=null,ledger=null,computed=null,dirty=true,accepted={},sequence=0,finalAck=false,writeBusy=false,lastWrite=-Infinity,busy=false,prepared=false,running=false,epoch=0;
 const frame=$("frame"),overlay=$("frameOverlay");
 const storageKey=()=>transport.uid?"rpb-alpha035-dev.spark."+transport.uid:null;
-let savedTrace=null;
+let savedTrace=null,lastComputed=-Infinity;
+function text(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 function saved(){try{const k=storageKey();return k?JSON.parse(sessionStorage.getItem(k)||"null"):null;}catch{return null;}}
 function save(){if(!session||!room||!ledger)return;const trace=ledger.snapshot();const next=JSON.stringify({id:session.id,slot:session.slot,hash:room.meta.hash,start:room.start||0,trace,expires:room.meta.createdAt+1800000});if(next===savedTrace)return;try{sessionStorage.setItem(storageKey(),next);savedTrace=next;}catch{}}
 function forget(){try{const k=storageKey();if(k)sessionStorage.removeItem(k);}catch{}savedTrace=null;}
@@ -15,10 +16,10 @@ window.addEventListener("pagehide",save);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save();});
 function notice(s){$("notice").textContent=s;}
 function config(){const m=room?.meta;return m?{song:m.song,title:catalog[m.song]?.title,duration:m.durationMs/1000,hash:m.hash,revision:m.revision,difficulty:m.difficulty,size:m.size}:null;}
-function view(){const c=config();if(!c||!session)return null;return {id:session.id,size:c.size,slot:session.slot%c.size,team:session.slot<c.size?"cherry":"nova",status:room.start?"scheduled":"loading",startAt:room.start?room.start+7000:null,config:c,ownReceipts:[...ledger.snapshot()].flatMap((g,i)=>g==="-"?[]:[i]),...scores()};}
-function scores(){
+function view(){const c=config();if(!c||!session)return null;return {id:session.id,size:c.size,slot:session.slot%c.size,team:session.slot<c.size?"cherry":"nova",status:room.start?"scheduled":"loading",startAt:room.start?room.start+7000:null,config:c,ownReceipts:[...ledger.snapshot()].flatMap((g,i)=>g==="-"?[]:[i]),...scores(true)};}
+function scores(force=false){
  if(!model||!ledger)return {};
- if(dirty||!computed){const traces=Object.fromEntries(Object.entries(accepted).map(([k,v])=>[k,v.trace]));traces[session.slot]=ledger.snapshot();computed=Core.calculate(model,traces,(room.start||0)+7000);dirty=false;}
+ if(!computed||dirty&&(force||performance.now()-lastComputed>=100)){lastComputed=performance.now();const traces=Object.fromEntries(Object.entries(accepted).map(([k,v])=>[k,v.trace]));traces[session.slot]=ledger.snapshot();computed=Core.calculate(model,traces,(room.start||0)+7000);dirty=false;}
  return {...computed,performance:computed.teamPerformance[session.slot<model.size?"cherry":"nova"][session.slot%model.size]};
 }
 function closeFrame(){epoch++;try{frame.contentWindow?.CBGame?.demoAbort()}catch{}overlay.hidden=true;frame.removeAttribute("src");$("workspace").inert=false;prepared=running=false;}
@@ -26,17 +27,17 @@ function clear(){closeFrame();session=room=model=ledger=computed=null;accepted={
 function consume(data){
  if(!session)return;if(!data?.meta){if(room){forget();clear();transport.stop();notice("La sala se cerró.");}return;}
  const m=data.meta,entry=catalog[m.song],level=CHERRY_LEVELS.find(l=>l.id===m.song);
- if(!entry||!level||m.hash!==entry.hash||m.durationMs!==entry.durationMs||m.revision!==Team.revision||data.slots?.[session.slot]?.uid!==transport.uid)return;
+ if(!entry||!level||m.hash!==entry.hash||m.durationMs!==entry.durationMs||m.revision!==Team.revision||data.slots?.[session.slot]?.uid!==transport.uid){forget();clear();transport.stop();notice('Sala incompatible o puesto no disponible.');return;}
  room=data;
  if(!model){model=Core.buildRoom(level.chart,config(),session.id,Team);const old=data.scores?.[session.slot];const initial=old&&Core.validTrace(old.trace,model.routes[session.slot%m.size])?old.trace:"";const route=model.routes[session.slot%m.size],checkpoint=saved();
- const match=checkpoint&&checkpoint.id===session.id&&checkpoint.slot===session.slot&&checkpoint.hash===m.hash&&checkpoint.start===data.start&&checkpoint.expires>transport.now();
+ const match=checkpoint&&checkpoint.id===session.id&&checkpoint.slot===session.slot&&checkpoint.hash===m.hash&&checkpoint.start===(data.start||0)&&checkpoint.expires>transport.now();
  const merged=match&&!old?.final?Core.recoverTrace(initial,checkpoint.trace,route,transport.now()-data.start-7000):initial;
  ledger=Core.createLedger(route,initial);for(let i=0;i<merged.length;i++)if(merged[i]!=="-"&&(initial[i]===undefined||initial[i]==="-"))ledger.record(i,({p:"perfect",g:"great",o:"good",m:"miss"})[merged[i]]);
  sequence=old?.seq||0;finalAck=old?.final===true;if(match&&merged!==initial)notice("Notas pendientes recuperadas.");}
  for(const [slot,s] of Object.entries(data.scores||{})){
   const i=Number(slot),previous=accepted[slot];if(!s||!Number.isInteger(i)||i<0||i>=m.size*2||!data.start||!Number.isFinite(s.at)||!Core.checkPlausible(s.trace,model.routes[i%m.size],s.at-data.start-7000)||previous&&(s.seq<previous.seq||!Core.extendsTrace(previous.trace,s.trace)))continue;
   if(!previous||s.seq>previous.seq){accepted[slot]=s;dirty=true;}
-  if(i===session.slot){sequence=Math.max(sequence,s.seq);finalAck=finalAck||s.final===true;ledger.ack(s.trace);}
+  if(i===session.slot){sequence=Math.max(sequence,s.seq);finalAck=finalAck||s.final===true;const local=ledger.snapshot();if(!Core.extendsTrace(s.trace,local)||finalAck&&local!==s.trace){const merged=finalAck?s.trace:Core.recoverTrace(s.trace,local,ledger.route,transport.now()-data.start-7000);ledger=Core.createLedger(ledger.route,s.trace);for(let j=0;j<merged.length;j++)if(merged[j]!== '-'&&(s.trace[j]===undefined||s.trace[j]==='-'))ledger.record(j,({p:'perfect',g:'great',o:'good',m:'miss'})[merged[j]]);dirty=true;}ledger.ack(s.trace);}
  }
  save();render();
 }
@@ -86,7 +87,7 @@ function render(){
  $("prepare").hidden=!m||prepared||running||finished;$("ready").hidden=!m||!!start||!!room?.slots?.[session?.slot]?.ready;
  $("start").hidden=!m||!!start||m.host!==transport.uid;$("launch").hidden=!m||!start||!prepared||running||finished;$("leave").hidden=!session;
  $("prepare").disabled=busy;$("ready").disabled=busy||!prepared||!transport.connected;$("start").disabled=busy||!all||!transport.connected;$("launch").disabled=busy;$("leave").disabled=busy;
- const s=scores();$("scores").textContent=s.teamScores?"Cherry "+s.teamScores.cherry.total+" · Nova "+s.teamScores.nova.total+" · Tus aciertos "+s.performance.hits:"";
+ const s=scores();text("scores",s.teamScores?"Cherry "+s.teamScores.cherry.total+" · Nova "+s.teamScores.nova.total+" · Tus aciertos "+s.performance.hits:"");
  $("net").textContent=session?(transport.connected?"Conectado":"Reconectando")+" · "+transport.writes+" escrituras · envíos cada 2 s si hay cambios":"";
  $("result").hidden=!finished;if(finished){const count=Object.values(accepted).filter(x=>x.final).length,total=m.size*2;$("result").textContent=(count===total?"Resultado final casual":"Resultado provisional")+" · "+count+"/"+total+" registros finales · "+(s.teamScores.cherry.total===s.teamScores.nova.total?"Empate":s.teamScores.cherry.total>s.teamScores.nova.total?"Cherry gana":"Nova gana")+" · Sin recompensas ni MMR.";}
 }
