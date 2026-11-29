@@ -7,7 +7,7 @@
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const fade=reduced?0:650;
  function complete(){if(closed)return;closed=true;timers.forEach(clearTimeout);intro.hidden=true;root.dataset.rpbStartup='notice';notice.inert=previous;delete notice.dataset.introPending;document.dispatchEvent(new Event('rpb-intro-finished'));if(document.activeElement===skip)document.getElementById('alphaNoticeContinue')?.focus({preventScroll:true});}
- function finish(){if(leaving||closed)return;leaving=true;timers.forEach(clearTimeout);intro.dataset.scene='out';later(complete,fade);}
+ function finish(){if(leaving||closed)return;leaving=true;timers.forEach(clearTimeout);intro.dataset.leaving='yes';later(complete,fade);}
  notice.dataset.introPending='1';notice.inert=true;root.dataset.rpbStartup='studios';intro.dataset.scene='projects';intro.hidden=false;
  skip.addEventListener('click',finish);intro.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();finish()}});
  // Each title has a readable hold, a fade-out and a black interval; no crossfade of titles.
