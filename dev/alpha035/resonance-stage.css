@@ -1,0 +1,157 @@
+/* RESONANCE STAGE — composition layer, loaded last. Existing inputs, notes and game clocks remain intact. */
+:root{--stage-bg:#090f1d;--stage-surface:#142338;--stage-line:#34475e;--stage-pink:#ff9fcc;--stage-cyan:#8be5ef;--stage-gold:#ffdc9a}
+html[data-rpb-startup=studios] #alphaNotice{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+#rpbStudioIntro{background:#090f1d!important;transition:opacity .65s ease;opacity:1}
+#rpbStudioIntro[data-leaving=yes]{opacity:0}
+#rpbStudioIntro[data-scene] .rpb-intro-scene{animation:none!important;opacity:0!important;transform:translateY(9px) scale(.98)!important;transition:opacity .65s ease,transform .65s ease!important}
+#rpbStudioIntro[data-scene=projects] .rpb-intro-projects,#rpbStudioIntro[data-scene=games] .rpb-intro-games{opacity:1!important;transform:none!important}
+html[data-rpb-startup=studios] #boot,html[data-rpb-startup=notice] #boot{visibility:hidden!important}
+html[data-rpb-startup=studios] #shell,html[data-rpb-startup=notice] #shell{visibility:hidden!important}
+html[data-rpb-startup=studios],html[data-rpb-startup=notice]{background:#090f1d}
+#rpbStudioIntro[data-scene] .rpb-intro-progress i{animation:rpbIntroProgress 9.05s linear both!important}
+#rpbStudioIntro .rpb-intro-title strong{font-weight:850;letter-spacing:-.055em}
+#rpbStudioIntro .rpb-intro-title small{color:var(--stage-cyan);letter-spacing:.3em}
+#alphaNotice.is-managed{background:#090f1d!important;opacity:1;visibility:visible;transition:opacity .6s ease,visibility 0s linear!important}
+#alphaNotice.is-managed.is-leaving{opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s linear .6s!important}
+html[data-rpb-startup=notice] #alphaNotice:not(.is-leaving){animation:stageNoticeIn .7s ease both}
+#alphaNotice .alpha-notice-inner{border-top:2px solid var(--stage-cyan);padding:clamp(20px,4vw,42px) 12px;gap:14px}
+@keyframes stageNoticeIn{from{opacity:0}to{opacity:1}}
+#boot{background-color:#090f1d!important}
+#boot:not(.hidden) .boot-content{max-width:min(92vw,800px)!important;width:min(92vw,800px)!important}
+#boot #bootStart{min-width:min(320px,82vw);min-height:56px!important;font-size:18px;letter-spacing:.09em}
+#boot .device-options button{min-height:104px!important}
+#boot:has(#bootLoad:not(.hidden)) .boot-content{position:static!important;max-width:none!important;width:100%!important}
+#boot:has(#bootLoad:not(.hidden)) #bootLoad{position:fixed!important;left:12px!important;right:12px!important;bottom:max(28px,calc(env(safe-area-inset-bottom) + 16px))!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}
+#boot #bootProgress{grid-column:1/-1;height:10px!important;width:100%!important;margin:0!important;border-radius:2px!important}
+#boot #bootStatus{grid-column:1;grid-row:2;text-align:left!important}
+#boot #rpbBootPercent{grid-column:2;grid-row:2;color:var(--stage-cyan);font-weight:800;font-variant-numeric:tabular-nums}
+#boot:has(#bootLoad:not(.hidden)) #bootStart{display:none!important}
+#boot.boot-done{opacity:0;transition:opacity .45s ease}
+body[data-rpb-layout=stage] #shell{background:radial-gradient(ellipse at 75% 0%,#19334a 0,transparent 48%),#090f1d!important}
+body[data-rpb-layout=stage] #shell .sidebar{background:#0e192b!important;border-color:#294256!important}
+body[data-rpb-layout=stage] #shell .sidebar .nav{border-radius:3px!important;border-left:3px solid transparent;color:#c3d4e6}
+body[data-rpb-layout=stage] #shell .sidebar .nav.active{background:#244154!important;border-left-color:var(--stage-cyan);color:#fff!important;box-shadow:none}
+body[data-rpb-layout=stage] #shell .top{border-bottom:1px solid #34475e;padding-bottom:9px}
+body[data-rpb-layout=stage] #shell .top .wallet,body[data-rpb-layout=stage] #shell .top .account{background:#101d2e;border-color:#34475e;border-radius:4px}
+body[data-rpb-layout=stage] #shell .sectionhead{border-bottom:1px solid #34475e;padding-bottom:14px!important}
+body[data-rpb-layout=stage] #shell .sectionhead h1{font-weight:900;letter-spacing:-.055em}
+body[data-rpb-layout=stage] #shell .sectionhead .eyebrow{color:var(--stage-cyan);letter-spacing:.15em}
+body[data-rpb-layout=stage] #shell .primary{background:linear-gradient(110deg,#8be5ef,#b9edee)!important;color:#0c2633!important;border-color:#b9f2f5!important;border-radius:4px!important;font-weight:850}
+body[data-rpb-layout=stage] #shell .secondary{border-radius:4px!important;background:#182c40;border-color:#46627a}
+body[data-rpb-layout=stage] #shell #home .live-lobby{background:linear-gradient(90deg,#0b1425d9,#11213938,#0b1425c9),url('../../assets/ui/scene-observatory.webp') center/cover!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+body[data-rpb-layout=stage] #shell #home .lobby-stage{background:radial-gradient(ellipse at 50% 65%,#529bb343,transparent 65%)!important;border:0!important;border-radius:0!important}
+body[data-rpb-layout=stage] #shell #home .lobby-stage:before{content:"";position:absolute;inset:5% 8% 13%;border:1px solid #83d7ea44;clip-path:polygon(0 0,100% 0,100% 100%,0 100%);pointer-events:none;z-index:-1}
+body[data-rpb-layout=stage] #shell #home .lobby-left h1 em{color:var(--stage-cyan)!important}
+body[data-rpb-layout=stage] #shell #home .lobby-kicker{color:#ffdc9a}
+body[data-rpb-layout=stage] #shell #home .lobby-play{background:linear-gradient(110deg,#ff9fcc,#f9c6df)!important;color:#291a31!important;border-radius:4px!important;border:0!important}
+body[data-rpb-layout=stage] #shell #home .lobby-event{background:linear-gradient(115deg,#26334e,#583852)!important;border:1px solid #ae7f9c!important;border-left:4px solid #ff9fcc!important;border-radius:4px}
+body[data-rpb-layout=stage] #shell #home .lobby-artist.selected{background:#1b4757!important;border-color:var(--stage-cyan)!important}
+body[data-rpb-layout=stage] #shell #home .lobby-link,body[data-rpb-layout=stage] #shell #home .event01-teaser{border-radius:4px}
+body[data-rpb-layout=stage] #shell #play .track{border-radius:4px!important;background:#101f33!important;border:1px solid #3c566d!important}
+body[data-rpb-layout=stage] #shell #play .trackimage{border-radius:0!important}
+body[data-rpb-layout=stage] #shell #play .track-picker .track-option{border-radius:4px!important}
+body[data-rpb-layout=stage] #shell #play .track-picker .track-option.selected{background:#244154!important;border-color:var(--stage-cyan)!important}
+body[data-rpb-layout=stage] #shell #play #difficulty button.selected{background:#304c60!important;box-shadow:inset 0 0 0 1px #8be5ef}
+body[data-rpb-layout=stage] #shell #versus .rpb-online-hero{border-radius:4px!important;background:linear-gradient(110deg,#432843,#121e31 50%,#153f58)!important}
+body[data-rpb-layout=stage] #shell #versus .rpb-online-emblem strong{color:#ffdc9a}
+body[data-rpb-layout=stage] #shell #rpbTraining{border:1px solid #34475e;border-radius:4px;background:#132238}
+body[data-rpb-layout=stage] #shell #shop .shop-hero{background:linear-gradient(135deg,#142338,#35546c)!important;border-radius:4px!important}
+body[data-rpb-layout=stage] #shell :is(#shop,#inventory) .shop-item{border-radius:4px!important;background:#142338!important;border-color:#34475e}
+body[data-rpb-layout=stage] #shell :is(#shop,#inventory) .shop-item .item-art{background:radial-gradient(ellipse,#315366,#142338 75%)!important;border-radius:0}
+body[data-rpb-layout=stage] #shell :is(#shop,#inventory) .filter-tabs button.selected{background:#244b5c!important;color:#d6fbff!important;border-color:var(--stage-cyan)!important;box-shadow:none}
+body[data-rpb-layout=stage] #shell #inventory .center-stage{background:radial-gradient(ellipse at 50% 65%,#347f9a44,transparent 65%),url('../../assets/ui/scene-observatory.webp') center/cover!important;border-radius:4px!important}
+body[data-rpb-layout=stage] #shell #inventory .closet-panel,body[data-rpb-layout=stage] #shell #profile .cloud-card,body[data-rpb-layout=stage] #shell #profile .profilecard{background:#142338!important;border-color:#34475e;border-radius:4px!important}
+body[data-rpb-layout=stage] #shell #gacha .summon-showcase{border-radius:4px!important;background:radial-gradient(ellipse at 70% 45%,#75527e77,transparent 67%),linear-gradient(110deg,#111b30,#263d56),url('../../assets/ui/scene-observatory.webp') center/cover!important;border-color:#a77baf!important;height:auto!important}
+body[data-rpb-layout=stage] #shell #gacha .summon-copy h2{color:#fff0fd!important}
+body[data-rpb-layout=stage] #shell #gacha #spinTen{background:linear-gradient(110deg,#ffdc9a,#ff9fcc)!important;color:#2b2132!important}
+body[data-rpb-layout=stage] #shell #gacha .gacha-right>div{background:#142338;border-color:#34475e;border-radius:4px!important}
+body[data-rpb-layout=stage] #shell #profile .statgrid>div{background:#142338!important;border-radius:4px!important}
+body[data-rpb-layout=stage] :is(#settings,#rankDialog,#accountDialog,#updates,#event01Dialog,#credits,#friendsDialog){background:#101e31;border-color:#45637b;border-radius:5px}
+body[data-rpb-layout=stage] #game .scorebox{background:#122338ed!important;border-color:#486680}
+body[data-rpb-layout=stage] #game .rhythm{background:#0c1a2cee!important;border-color:#6f8aa8;box-shadow:none}
+body[data-rpb-layout=stage] #game #resultOverlay .resultmodal{background:radial-gradient(ellipse at 50% 10%,#24495c,transparent 55%),#0c1729!important}
+@media(min-width:1000px) and (orientation:landscape){
+html[data-device=pc] body[data-rpb-layout=stage] #shell #home .live-lobby{grid-template-columns:minmax(175px,.85fr) minmax(250px,2.2fr) minmax(150px,.75fr)!important;min-height:clamp(480px,74dvh,850px)!important;gap:18px!important;padding:clamp(14px,2vw,32px)!important}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #home .lobby-stage{min-height:clamp(320px,49dvh,560px)!important}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #home .lobby-left{align-content:center}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #home .lobby-bottom{grid-template-columns:minmax(130px,1fr) minmax(80px,.55fr) minmax(130px,.9fr) minmax(210px,1.6fr)!important}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #home .lobby-bottom .lobby-play{min-height:76px!important}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #play .track{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)!important}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #gacha .summon-showcase{min-height:clamp(260px,43dvh,470px)!important}
+}
+@media(max-width:700px) and (orientation:portrait){
+html[data-device=mobile] body[data-rpb-layout=stage] #shell .main{padding:6px 10px calc(80px + env(safe-area-inset-bottom))!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell .rpb-mobile-nav{background:#0b1829!important;border-top:1px solid #3b586c;gap:2px!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell .rpb-mobile-nav .nav.active{background:#1b3b4e!important;border-color:var(--stage-cyan)!important;color:#b8f3f4}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #home .live-lobby{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto auto!important;gap:9px!important;padding:0!important;background:none!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #home .lobby-stage{grid-column:1/-1!important;grid-row:1!important;min-height:180px!important;height:clamp(200px,42dvh,400px)!important;background:linear-gradient(0deg,#0c182de6,transparent 50%),url('../../assets/ui/scene-observatory.webp') center/cover!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #home .lobby-bottom{grid-column:1/-1!important;grid-row:2!important;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)!important;padding:0!important;gap:8px!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #home .lobby-bottom .lobby-play{grid-column:2!important;grid-row:1!important;min-height:64px!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #home .lobby-bottom [data-page=play]{grid-column:1!important;grid-row:1!important;min-height:64px!important;background:#1c4356!important;color:#e0fcff}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #home .lobby-right{grid-column:1/-1!important;grid-row:3!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #home .lobby-left{grid-column:1/-1!important;grid-row:4!important;padding:8px 0!important;gap:8px!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #home .lobby-left h1{font-size:clamp(24px,7vw,38px)!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #home .lobby-artist{min-height:60px!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #home .lobby-thumb{width:36px!important;height:36px!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #home .lobby-name strong{font-size:19px!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #play .track-picker .track-option{flex:0 0 min(68vw,230px)!important;max-width:none!important;min-height:60px!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #play .trackimage{min-height:0!important;height:clamp(145px,28dvh,250px)!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #play .trackinfo{padding:14px!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #gacha .summon-showcase{min-height:clamp(315px,53dvh,460px)!important;grid-template-rows:auto minmax(160px,1fr) auto!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #gacha .summon-art{min-height:160px!important;height:clamp(160px,28dvh,255px)!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #inventory .closet-shell>.center-stage{height:clamp(270px,41dvh,390px)!important;min-height:270px!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #shop .shop-hero{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)!important;min-height:155px!important}
+}
+@media(prefers-reduced-motion:reduce){#rpbStudioIntro[data-scene],#rpbStudioIntro[data-scene] .rpb-intro-scene,#alphaNotice.is-managed,#alphaNotice.is-managed.is-leaving{transition:none!important}html[data-rpb-startup=notice] #alphaNotice:not(.is-leaving){animation:none!important}#rpbStudioIntro[data-scene] .rpb-intro-progress i{animation:none!important}}
+
+/* Screen-specific composition, rather than uniform reskins. */
+body[data-rpb-layout=stage] #shell #play .track-picker .track-option img{border-radius:2px;object-fit:cover}
+body[data-rpb-layout=stage] #shell #gacha .summon-showcase[data-banner=zomby]{background:radial-gradient(ellipse at 75% 48%,#52c6d366,transparent 62%),linear-gradient(105deg,#111a2cdd,#24435255),url('../../assets/ui/scene-observatory.webp') center/cover!important}
+body[data-rpb-layout=stage] #shell #gacha .summon-showcase[data-banner=all]{background:radial-gradient(ellipse at 75% 48%,#789be166,transparent 62%),linear-gradient(105deg,#141b31ee,#34467455),url('../../assets/ui/scene-observatory.webp') center/cover!important}
+body[data-rpb-layout=stage] #shell #gacha .summon-tabs button.selected{background:#34475e!important;border-left-color:#ff9fcc!important}
+body[data-rpb-layout=stage] #shell #gacha #rpbPityPanel{background:#13283a;border:1px solid #41637a;border-radius:4px;padding:10px}
+body[data-rpb-layout=stage] #shell #gacha #rpbPityMeter{accent-color:#8be5ef}
+body[data-rpb-layout=stage] #shell #inventory .closet-character.selected{background:#244154!important;border-color:var(--stage-cyan)!important}
+body[data-rpb-layout=stage] #shell #profile .history-list>*{border-radius:4px;background:#101e31}
+body[data-rpb-layout=stage] #shell #profile .statgrid strong{color:#8be5ef}
+body[data-rpb-layout=stage] #settings .settings-tabs button.selected{background:#244154!important;border-color:#8be5ef!important}
+body[data-rpb-layout=stage] #settings #audioSettings>label:not(.check){background:#16273a;padding:9px 12px;border:1px solid #33495f;border-radius:4px}
+body[data-rpb-layout=stage] #settings input[type=range]{accent-color:#8be5ef}
+body[data-rpb-layout=stage] #rankRows .rank-row[data-mine=yes]{background:#1c4356;border-color:#8be5ef}
+body[data-rpb-layout=stage] #game .scorebox.enemy{border-top:2px solid #9cccf8}
+@media(min-width:1000px) and (orientation:landscape){
+html[data-device=pc] body[data-rpb-layout=stage] #shell #play.active{display:grid!important;grid-template-columns:minmax(160px,.68fr) minmax(0,2fr);grid-template-rows:auto auto;align-content:start;align-items:start;gap:12px!important;overflow:auto!important}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #play>.sectionhead{grid-column:1/-1}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #play #soloTracks{display:flex!important;flex-direction:column!important;align-items:stretch;max-height:64dvh!important;overflow-y:auto!important;overflow-x:hidden!important;scroll-snap-type:y proximity;padding:0!important}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #play #soloTracks .track-option{width:100%!important;max-width:none!important;flex:0 0 auto!important;min-height:72px!important;white-space:normal}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #play #soloTracks .track-option img{width:56px;height:56px}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #play>.track{grid-column:2;grid-row:2;grid-template-columns:minmax(0,1fr)!important;align-items:start;min-height:0!important;max-height:none!important;height:auto!important}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #play .trackimage{height:clamp(155px,30dvh,300px)!important;min-height:0!important;max-height:none!important}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #play .trackinfo{padding:clamp(12px,2vw,24px)!important}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #profile.active{display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto;align-content:start;gap:10px!important;overflow:auto!important}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #profile>.sectionhead:first-child{grid-column:1/-1;grid-row:1}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #profile>.profilecard{grid-column:1;grid-row:2;align-self:stretch}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #profile>.cloud-card:not(.backup-panel){grid-column:2;grid-row:2;display:grid!important;align-content:center;gap:12px}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #profile>.cloud-card .social-buttons{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #profile>.sectionhead:nth-child(4){grid-column:1;grid-row:3}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #profile>.statgrid{grid-column:1;grid-row:4}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #profile>.backup-panel{grid-column:2;grid-row:3/5}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #profile>.sectionhead:nth-child(7){grid-column:1/-1;grid-row:5}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #profile>.history-list{grid-column:1/-1;grid-row:6}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #shop .shop-shell{grid-template-columns:minmax(240px,.95fr) minmax(0,1.5fr)!important}
+html[data-device=pc] body[data-rpb-layout=stage] #shell #inventory .closet-shell{grid-template-columns:minmax(115px,.6fr) minmax(220px,1.6fr) minmax(220px,1.15fr)!important}
+}
+@media(max-width:700px) and (orientation:portrait){
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #gacha .gacha-left{display:flex!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #gacha .summon-showcase{order:0}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #gacha .gacha-actions{order:1}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #gacha #rpbPityPanel,html[data-device=mobile] body[data-rpb-layout=stage] #shell #gacha #rpbGachaPity{order:2}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #gacha #gachaMachine{order:3}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #gacha #gachaStatus{order:4}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #profile .profilecard{grid-template-columns:minmax(76px,100px) minmax(0,1fr)!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #profile .social-buttons{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #profile .social-buttons button{min-width:0;min-height:48px}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #profile .statgrid>div{min-height:64px}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #shop #shopGrid .shop-item,html[data-device=mobile] body[data-rpb-layout=stage] #shell #inventory #inventoryGrid .shop-item{height:auto!important;min-height:210px!important;grid-template-rows:minmax(90px,1fr) auto auto auto!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell :is(#shop,#inventory) .shop-item button{min-height:44px!important;height:auto!important}
+}
