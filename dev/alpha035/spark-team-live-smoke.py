@@ -84,7 +84,7 @@ with sync_playwright() as p:
                 assert box
                 page.touchscreen.tap(box["x"]+box["width"]/2,box["y"]+box["height"]/2)
             try:
-                expect(frame.locator("#pAcc")).to_have_text(re.compile(r"Local: [1-9][0-9]*/"),timeout=3000)
+                expect(frame.locator("#pAcc")).to_have_text(re.compile(r"Aciertos: [1-9][0-9]*/"),timeout=3000)
                 break
             except AssertionError:
                 if attempt==7:raise
