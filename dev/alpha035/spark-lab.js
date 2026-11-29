@@ -38,6 +38,7 @@ function offerFallback(config,current){
   if(count!==1||room.meta.host!==transport.uid){cpuCount=0;searchTimer=setTimeout(tick,3500);return;}
   cpuCount=Math.min(cpuCount+1,config.size*2-1);render();
   if(cpuCount<config.size*2-1){searchTimer=setTimeout(tick,3500);return;}
+  await new Promise(resolve=>setTimeout(resolve,650));if(session!==current||!publicMatch||busy||messageResolve||!transport.connected)return;
   // Conditional delete guarantees a human who arrived during the search is never discarded.
   const cpu={song:config.song,difficulty:config.difficulty,size:config.size,seed:cpuSeed};
   let moved=false;
@@ -139,14 +140,14 @@ function render(){
  for(const id of ["create","match","join","size","songChoice","difficulty"])$(id).disabled=busy||!!session;
  $("signOut").disabled=busy;
  $("status").textContent=!signed?"Elige una modalidad":!ready?"Acceso pendiente":!session?"Listo para jugar":!room?"Conectando sala…":finished?"Partida finalizada":start?now<start?"Inicio en "+Math.ceil((start-now)/1000)+" s":"Partida en curso":room?.prepareAt?"Preparando escenario":publicMatch?"Buscando jugadores":"Esperando jugadores";
- text("roomCode",session?"Código: "+session.id:"");$("copyRoomCode").hidden=!session||publicMatch;
+ text("roomCode",session&&!publicMatch?"Código: "+session.id:"");$("copyRoomCode").hidden=!session||publicMatch;
  const preview=publicMatch&&m&&!room.prepareAt&&!room.start&&Object.values(room.slots||{}).filter(Boolean).length===1?cpuCount:0;const cpuNames=preview?CB31.roster(cpuSeed):[];
  $("searchWait").hidden=!publicMatch||!searchStarted||!!room?.prepareAt||!!room?.start;const elapsed=Math.floor((performance.now()-searchStarted)/1000);text("searchTime",String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0"));if(m)$("searchProgress").value=(Object.values(room.slots||{}).filter(Boolean).length+preview)/(m.size*2)*100;
  const rosterKey=JSON.stringify([session?.slot,m?.size,room?.slots,preview]);
  if(rosterKey!==lastRoster){lastRoster=rosterKey;$("roster").replaceChildren();if(m)for(let side=0;side<2;side++){const team=document.createElement("div");team.className="team";const heading=document.createElement("strong");heading.textContent=side?"TEAM NOVA":"TEAM CHERRY";team.append(heading);for(let i=0;i<m.size;i++){const slot=side*m.size+i,s=room.slots?.[slot],el=document.createElement("div");el.className="slot";el.dataset.ready=s?.ready?"yes":"no";el.dataset.occupied=s?"yes":"no";const name=document.createElement("span"),state=document.createElement("span");const bot=!s&&slot>0&&slot<=preview;el.dataset.cpu=bot?"yes":"no";name.textContent=slot===session.slot?"Tú":s?"Jugador "+(i+1):bot?cpuNames[side?5+i:i]+" · CPU":"Buscando…";state.textContent=s?.ready?"✓":s?"…":bot?"✓":"—";el.append(name,state);team.append(el);}$("roster").append(team);}}
  const all=!!m&&Array.from({length:m.size*2},(_,i)=>room.slots?.[i]?.ready===true).every(Boolean);
  const full=!!m&&Array.from({length:m.size*2},(_,i)=>!!room.slots?.[i]).every(Boolean);$("prepare").hidden=automatic?!autoFailed:!m||prepared||running||finished;$("ready").hidden=automatic||!m||!!start||!!room?.slots?.[session?.slot]?.ready;
- $("start").hidden=!m||!!start||m.host!==transport.uid||(automatic&&!!room?.prepareAt);$("launch").hidden=!m||!start||!prepared||running||finished||(automatic&&!autoLaunchFailed);$("leave").hidden=!session;
+ $("start").hidden=!m||!!start||m.host!==transport.uid||(automatic&&!!room?.prepareAt);$("launch").hidden=!m||!start||!prepared||running||finished||(automatic&&!autoLaunchFailed);$("leave").hidden=!session;text("leave",publicMatch&&!room?.prepareAt&&!room?.start?"Cancelar búsqueda":"Salir de sala");
  $("prepare").disabled=busy;$("ready").disabled=busy||!prepared||!transport.connected;$("start").disabled=busy||!(automatic?full:all)||!transport.connected;$("launch").disabled=busy;$("leave").disabled=busy;
  text("roomProgress",m?(Object.values(room.slots||{}).filter(Boolean).length+preview)+"/"+m.size*2+" jugadores"+(room.prepareAt||start?" · "+Object.values(room.slots||{}).filter(x=>x?.ready).length+"/"+m.size*2+" preparados":" · Esperando equipo"):"Elige una modalidad para comenzar");const s=scores();text("scores",s.teamScores&&(!production||start)?"Cherry "+s.teamScores.cherry.total+" · Nova "+s.teamScores.nova.total+" · Tus aciertos "+s.performance.hits:"");
  text("net",session?(transport.connected?"Conectado":"Reconectando…"):"");
