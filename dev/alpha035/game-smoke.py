@@ -1,0 +1,197 @@
+"""Chromium smoke test of the real experimental game (not just lab).
+No production Firebase requests; uses existing game assets on localhost.
+Run with a checkout served over HTTP. Does not prove hardware FPS or full-song scores.
+"""
+import sys
+from playwright.sync_api import sync_playwright, expect
+BASE=(sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:8000").rstrip("/")
+SIZES=[(360,640,"mobile"),(393,873,"mobile"),(1366,768,"pc"),(1920,1080,"pc")]
+with sync_playwright() as p:
+    browser=p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+    for width,height,device in SIZES:
+        ctx=browser.new_context(viewport={"width":width,"height":height},is_mobile=device=="mobile",has_touch=device=="mobile")
+        page=ctx.new_page()
+        page.set_default_timeout(15000)
+        errors=[]; external=[]; media_requests=[]
+        page.on("pageerror",lambda e: errors.append(str(e)))
+        def route_request(route):
+            url=route.request.url
+            if url.startswith(BASE+"/"):
+                if url.endswith(".mp4"): media_requests.append(url)
+                route.continue_()
+            else:
+                external.append(url)
+                route.abort()
+        page.route("**/*",route_request)
+        ctx.add_init_script("""if(location.origin.startsWith('http://')){for(const k of ['cherrybeat04.profile','cherrybeat03.profile','cherrybeat02.profile','cherrybeat.profile','cherrybeat04.settings']){if(localStorage.getItem(k)===null)localStorage.setItem(k,JSON.stringify({releaseProbe:k,matches:42}));}}""")
+        page.goto(BASE+"/alpha035.html",wait_until="domcontentloaded")
+        page.wait_for_function("!!window.CBGame && !!window.RPBProgress && !!window.RPBGacha")
+        assert page.evaluate("window.RPB_DEV_MODE && !CBOnline.configured && !CBOnline.active")
+        expect(page.locator("#rpbOnlineDemoEntry")).to_be_hidden()
+        expect(page.locator("#rpbStudioIntro")).to_be_visible()
+        page.locator("#rpbIntroSkip").click()
+        expect(page.locator("#alphaNotice")).to_be_visible()
+        page.locator("#alphaNoticeContinue").click()
+        page.locator('[data-device-choice="'+device+'"]').click()
+        expect(page.locator("#boot")).to_have_class(__import__("re").compile("hidden"),timeout=65000)
+        expect(page.locator("#home")).to_be_visible()
+        def click_page(name):
+            if page.locator(".rpb-mobile-nav").is_visible():
+                links=page.locator('.rpb-mobile-nav [data-page="'+name+'"]')
+                if links.count(): links.click()
+                else:
+                    page.locator("#rpbMobileMore").click()
+                    page.locator('#rpbMobileMenu [data-page="'+name+'"]').click()
+            else: page.locator('.sidebar [data-page="'+name+'"]').last.click()
+            expect(page.locator("#"+name)).to_have_class(__import__("re").compile("active"))
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),(width,height,name,"document overflow")
+        if device=="mobile":
+            expect(page.locator(".rpb-mobile-nav")).to_be_visible()
+            expect(page.locator(".sidebar")).to_be_hidden()
+            # Main action must be accessible even if smallest viewport needs slight scroll.
+            play=page.locator("#home .lobby-play")
+            play.scroll_into_view_if_needed()
+            expect(play).to_be_in_viewport()
+        else:
+            expect(page.locator(".rpb-mobile-nav")).to_be_hidden()
+        # Device defaults and rotation must not discard the selected profile.
+        expect(page.locator("#game")).to_have_attribute("data-lane","vertical" if device=="mobile" else "horizontal")
+        assert page.evaluate("JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')).videoQuality")==("lite" if device=="mobile" else "hd")
+        if device=="mobile" and width==393:
+            page.set_viewport_size({"width":height,"height":width})
+            expect(page.locator(".rpb-mobile-nav")).to_be_hidden()
+            expect(page.locator(".sidebar")).to_be_visible()
+            click_page("shop")
+            click_page("home")
+            expect(page.locator("#game")).to_have_attribute("data-lane","vertical")
+            page.set_viewport_size({"width":width,"height":height})
+            expect(page.locator(".rpb-mobile-nav")).to_be_visible()
+            expect(page.locator(".sidebar")).to_be_hidden()
+            print("PASS portrait/landscape navigation",width,height,flush=True)
+        page.locator("#rpbMissionsOpen").click()
+        expect(page.locator("#rpbMissionsDialog")).to_be_visible()
+        page.locator('[data-rpb-period="season"]').click()
+        assert page.locator("#rpbSeasonTrack .rpb-mission-card").count()==50
+        page.locator("#rpbClaimAll").click()
+        assert page.evaluate("CBGame.profile().coins")==650
+        page.locator("#rpbMissionClose").click()
+        click_page("gacha")
+        left=page.locator("#gacha .gacha-left").bounding_box();right=page.locator("#gacha .gacha-right").bounding_box()
+        if device=="mobile": assert left["y"]+left["height"] <= right["y"]+1,(left,right,"gacha overlap")
+        page.locator("#buyTicket").click()
+        assert page.evaluate("CBGame.profile().tickets")==1
+        page.locator("#spinGacha").click()
+        page.locator("#rpbGachaSkip").click()
+        assert page.evaluate("CBGame.profile().tickets")==0
+        assert page.evaluate("CBGame.profile().gachaHistory.length")==1
+        page.locator("#gachaReveal .pull-grid .gacha-item").first.wait_for()
+        page.locator("#gachaReveal").evaluate("(e)=>e.classList.add('hidden')")
+        for name in ["shop","inventory","profile","versus","play","home"]: click_page(name)
+        click_page("versus")
+        for size in range(1,6):
+            page.locator(f'#teamModes [data-team="{size}"]').click()
+            page.locator("#matchSearch").click()
+            expect(page.locator("#queue")).to_be_visible()
+            expect(page.locator("#queue .rpb-queue-team")).to_have_count(2)
+            expect(page.locator("#queue .rpb-queue-slot")).to_have_count(size*2)
+            expect(page.locator("#queueText")).to_contain_text("simulados")
+            if size==5 and device=="mobile":
+                page.set_viewport_size({"width":height,"height":width})
+                expect(page.locator("#cancelQueue")).to_be_visible()
+            if size%2:
+                page.locator("#cancelQueue").click()
+            else:
+                page.keyboard.press("Escape")
+            expect(page.locator("#queue")).to_be_hidden()
+            expect(page.locator("#songLoad")).to_be_hidden()
+            if size==5 and device=="mobile":
+                page.set_viewport_size({"width":width,"height":height})
+        print("PASS local team queue 1v1 to 5v5 and cancellation",device,width,height,flush=True)
+        click_page("home")
+        if device=="mobile":
+            page.locator("#rpbMobileMore").click()
+            page.locator('#rpbMobileMenu [data-rpb-open="settingsBtn"]').click()
+        else: page.locator("#settingsBtn").click()
+        page.locator("#rpbSettingsAccount").click()
+        expect(page.locator("#accountDialog")).to_be_visible()
+        page.locator('[data-auth-view="register"]').first.click()
+        expect(page.locator("#accountRegisterView")).to_be_visible()
+        expect(page.locator("#accountLoginView")).to_be_hidden()
+        page.locator('#accountRegisterView [data-auth-view="menu"]').click()
+        page.locator('[data-auth-view="login"]').first.click()
+        page.locator('#accountLoginView [data-auth-view="recover"]').click()
+        expect(page.locator("#accountRecoverView")).to_be_visible()
+        page.locator("#accountClose").click()
+        if width in [393,1366]:
+            if device=="mobile":
+                page.locator("#rpbMobileMore").click()
+                page.locator('#rpbMobileMenu [data-rpb-open="settingsBtn"]').click()
+            else: page.locator("#settingsBtn").click()
+            expect(page.locator("#videoQuality")).to_have_value("lite" if device=="mobile" else "hd")
+            page.locator("#videoEnabled").check()
+            quality="hd" if device=="mobile" else "lite"
+            page.locator("#videoQuality").select_option(quality)
+            page.locator("#saveSettings").click()
+            if device=="mobile":
+                page.locator("#rpbMobileMore").click()
+                page.locator('#rpbMobileMenu [data-rpb-open="settingsBtn"]').click()
+            else: page.locator("#settingsBtn").click()
+            expect(page.locator("#videoQuality")).to_have_value(quality)
+            assert page.evaluate("JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')).videoQuality")==quality
+            # Switching the device selector must restore each profile's own preference.
+            other="pc" if device=="mobile" else "mobile"
+            page.locator("#deviceProfile").select_option(other)
+            expect(page.locator("#videoQuality")).to_have_value("hd" if other=="pc" else "lite")
+            page.locator("#videoQuality").select_option("lite" if other=="pc" else "hd")
+            page.locator("#deviceProfile").select_option(device)
+            expect(page.locator("#videoQuality")).to_have_value(quality)
+            page.locator("#deviceProfile").select_option(other)
+            expect(page.locator("#videoQuality")).to_have_value("lite" if other=="pc" else "hd")
+            page.locator("#deviceProfile").select_option(device)
+            page.locator("#videoEnabled").uncheck()
+            expect(page.locator("#videoQuality")).to_be_disabled()
+            page.locator("#videoEnabled").check()
+            playback_quality="lite" if device=="mobile" else "hd"
+            page.locator("#videoQuality").select_option(playback_quality)
+            page.locator("#saveSettings").click()
+            print("PASS video preference persistence",device,flush=True)
+            click_page("play")
+            page.locator("#startNormal").click()
+            page.wait_for_function("!document.getElementById('game').classList.contains('hidden') || !document.getElementById('songReady').classList.contains('hidden') || document.getElementById('songLoadStatus').textContent.startsWith('No se pudo cargar')",timeout=65000)
+            if page.locator("#songReady").is_visible(): page.locator("#songReady").click()
+            assert not page.locator("#songLoadStatus").inner_text().startswith("No se pudo cargar"),page.locator("#songLoadStatus").inner_text()
+            expect(page.locator("#game")).to_be_visible()
+            page.wait_for_function("document.getElementById(\'music\').currentTime > 0.5",timeout=15000)
+            page.wait_for_function("document.getElementById('bg').readyState>=2 && !document.getElementById('bg').paused",timeout=20000)
+            expected_video="/background-lite.mp4" if device=="mobile" else "/background.mp4"
+            assert any(u.endswith(expected_video) for u in media_requests),media_requests
+            page.wait_for_function("Math.abs(document.getElementById('bg').currentTime-document.getElementById('music').currentTime)<0.5",timeout=12000)
+            if device=="mobile":
+                for button in ["#pauseBtn","#fullBtn"]:
+                    size=page.locator(button).bounding_box()
+                    assert size and size["width"]>=44 and size["height"]>=44,(button,size)
+            print("PASS real video playback and audio sync",device,playback_quality,flush=True)
+            page.locator("#pauseBtn").click()
+            expect(page.locator("#pauseOverlay")).to_be_visible()
+            if device=="mobile":
+                page.locator("#resumeBtn").click()
+                page.wait_for_function("!document.getElementById('music').paused")
+                before=page.evaluate("CBGame.profile().matches")
+                # Seek to the end to exercise results without a four-minute test.
+                # This is not a real full-song or accuracy test.
+                page.evaluate("const a=document.getElementById('music');a.currentTime=Math.max(0,a.duration-0.25)")
+                expect(page.locator("#resultOverlay")).to_be_visible(timeout=20000)
+                expect(page.locator("#resultHome")).to_be_visible(timeout=25000)
+                assert page.evaluate("CBGame.profile().matches")==before+1
+                page.locator("#resultHome").click()
+                print("PASS pause/resume and results transition",width,height,flush=True)
+            else:
+                page.locator("#quitBtn").click()
+            expect(page.locator("#home")).to_be_visible()
+            print("PASS audio and practice return",width,height,flush=True)
+        assert page.evaluate("['cherrybeat04.profile','cherrybeat03.profile','cherrybeat02.profile','cherrybeat.profile','cherrybeat04.settings'].every(k=>localStorage.getItem(k)===JSON.stringify({releaseProbe:k,matches:42}))")
+        assert not any("firebase" in u or "googleapis" in u for u in external),external
+        assert not errors,errors
+        print("PASS real game menus",width,height,device,flush=True)
+        ctx.close()
+    browser.close()

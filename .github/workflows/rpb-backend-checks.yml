@@ -1,0 +1,73 @@
+name: RPB isolated Firebase emulator checks
+on:
+  workflow_dispatch:
+    inputs:
+      legacy_gameplay:
+        description: 'Run retired per-note authoritative gameplay diagnostics (known timing issues)'
+        type: boolean
+        default: true
+  pull_request:
+    paths:
+      - 'dev/alpha035/backend/**'
+      - 'dev/alpha035/matchmaking-lab*'
+      - 'dev/alpha035/matchmaking-live-smoke.py'
+      - 'dev/alpha035/matchmaking-team-live-smoke.py'
+      - 'levels.js'
+      - 'team33.js'
+      - 'alpha035*'
+      - 'game.js'
+      - 'index.html'
+      - 'dev/alpha035/dev-guard.js'
+      - 'dev/alpha035/mobile-shell.css'
+      - '.github/workflows/rpb-backend-checks.yml'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: dev/alpha035/backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install isolated backend dependencies
+        run: npm install --no-audit --no-fund
+      - uses: actions/setup-python@v5
+        if: github.event_name == 'workflow_dispatch' && inputs.legacy_gameplay
+        with:
+          python-version: '3.12'
+      - name: Install Chromium for live arena integration
+        if: github.event_name == 'workflow_dispatch' && inputs.legacy_gameplay
+        run: |
+          python -m pip install playwright==1.65.2
+          python -m playwright install --with-deps chromium
+      - name: Run economy and authoritative domain integration
+        env:
+          FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099'
+          FIREBASE_DATABASE_EMULATOR_HOST: '127.0.0.1:9000'
+          GCLOUD_PROJECT: demo-rpb-alpha035
+        run: npx --yes firebase-tools@14.12.0 emulators:exec --project demo-rpb-alpha035 --config firebase.emulator.json --only auth,database,functions "node emulator.test.cjs"
+      - name: Optional legacy per-note gameplay diagnostics
+        if: github.event_name == 'workflow_dispatch' && inputs.legacy_gameplay
+        env:
+          FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099'
+          FIREBASE_DATABASE_EMULATOR_HOST: '127.0.0.1:9000'
+          GCLOUD_PROJECT: demo-rpb-alpha035
+        run: |
+          python -m http.server 8000 --bind 127.0.0.1 --directory ../../.. >/tmp/rpb-live-http.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl --fail --silent http://127.0.0.1:8000/dev/alpha035/matchmaking-lab.html >/dev/null && break; sleep 1; done
+          npx --yes firebase-tools@14.12.0 emulators:exec --project demo-rpb-alpha035 --config firebase.emulator.json --only auth,database,functions "node arena-fixtures.cjs && python ../matchmaking-live-smoke.py && python ../matchmaking-team-live-smoke.py"

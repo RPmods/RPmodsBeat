@@ -1,0 +1,39 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),Core=require("./spark-core.js"),Team=require("../../alpha035-team33.js");
+const levels=JSON.parse(fs.readFileSync(path.join(__dirname,"../../levels.js"),"utf8").replace(/^window\.CHERRY_LEVELS\s*=\s*/,"").replace(/;\s*$/,""));
+let cases=0;
+for(const level of levels.filter(l=>["aiscream","nakano"].includes(l.id)))for(const difficulty of ["easy","normal","hard"])for(let size=1;size<=5;size++){
+ const model=Core.buildRoom(level.chart,{difficulty,size},"ROOMTEST",Team),traces={};
+ for(let slot=0;slot<size;slot++){
+  const route=model.routes[slot];assert.deepEqual(route,Team.assignedRoute(level.chart.charts[difficulty],size,slot,level.chart.teamSections?.[difficulty]||[],"ROOMTEST"));
+  const ledger=Core.createLedger(route);for(let i=0;i<route.length;i++){assert.ok(ledger.record(i,"perfect"));assert.equal(ledger.record(i,"miss"),false);}
+  const trace=ledger.snapshot();assert.equal(trace.length,route.length);assert.ok(Core.checkPlausible(trace,route,level.chart.duration*1000));assert.equal(Core.checkPlausible(trace,route,0),false);
+  traces[slot]=trace;ledger.ack(trace);assert.equal(ledger.dirty,false);
+ }
+ const s=Core.calculate(model,traces,1000);assert.equal(s.teamScores.cherry.total,Team.baseMax+(model.plan?.sharedWeight>0?Team.bonusMax:0));assert.equal(s.teamScores.nova.total,0);
+ cases++;
+}
+const route=[{t:1,d:"left"},{t:2,d:"right"},{t:3,d:"up"}],l=Core.createLedger(route);
+assert.ok(l.record(0,"perfect"));const sent=l.snapshot();assert.ok(l.record(2,"miss"));l.ack(sent);assert.ok(l.dirty);assert.equal(l.snapshot(),"p-m");assert.ok(Core.extendsTrace(sent,l.snapshot()));assert.ok(Core.extendsTrace("p-m","pgm"));assert.equal(Core.extendsTrace("p-m","ggm"),false);assert.equal(Core.validTrace("123",route),false);assert.equal(Core.validTrace("pppp",route),false);
+assert.equal(Core.checkPlausible("p-m",route,2000),false);assert.equal(Core.checkPlausible("p-m",route,3000),true);
+console.log("PASS Spark local ledger, retry acknowledgement, route parity and canonical scoring: "+cases+" cases");
+
+assert.equal(Core.recoverTrace("p-m","ggp",route,3000),"pgm");
+assert.equal(Core.recoverTrace("p","p-p",route,1000),"p");
+assert.equal(Core.recoverTrace("p","p-p",route,3000),"p-p");
+assert.equal(Core.recoverTrace("p","invalid",route,3000),"p");
+console.log("PASS local checkpoint recovery preserves published grades and rejects future notes");
+
+{
+ const Env=require("./spark-environment.js");
+ const projectId="rpb-alpha035-test-abc123",allowedOrigin="https://alpha.example.org",config={projectId,allowedOrigin,apiKey:"test-public-key",databaseURL:"https://"+projectId+"-default-rtdb.firebaseio.com"};
+ const local=Env.resolve(new URL("http://127.0.0.1:8000/dev/alpha035/spark-lab.html?rpb-emulator=1"),null);
+ assert.equal(local.namespace,"demo-rpb-alpha035-default-rtdb");
+ assert.equal(Env.resolve(new URL("http://192.168.1.5:8000/?rpb-emulator=1"),config),null);
+ const url=new URL(allowedOrigin+"/dev/alpha035/spark-lab.html?rpb-staging=1");
+ assert.equal(Env.resolve(url,config).kind,"staging");
+ assert.equal(Env.resolve(url,{...config,databaseURL:"https://"+projectId+"-default-rtdb.europe-west1.firebasedatabase.app"}).kind,"staging");
+ for(const invalid of [null,{...config,projectId:"rpmodsbeat"},{...config,databaseURL:"https://rpmodsbeat-default-rtdb.firebaseio.com"},{...config,databaseURL:"https://example.org"},{...config,allowedOrigin:"https://other.example.org"}])assert.equal(Env.resolve(url,invalid),null);
+ assert.equal(Env.resolve(new URL(allowedOrigin+"/"),config),null);
+ assert.equal(Env.resolve(new URL("http://alpha.example.org/?rpb-staging=1"),config),null);
+}
+console.log("PASS Spark staging opt-in, production rejection and correct emulator namespace");

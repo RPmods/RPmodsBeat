@@ -1,0 +1,51 @@
+/* Pure local-first score ledger. No network, timers or Firebase dependency. */
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;else root.RPBSparkCore=api;})(typeof globalThis!=="undefined"?globalThis:this,()=>{
+"use strict";
+const GRADES={perfect:"p",great:"g",good:"o",miss:"m"},DECODE={p:"perfect",g:"great",o:"good",m:"miss"},WEIGHTS={perfect:1,great:.8,good:.5,miss:0};
+const MAX_NOTES=2048;
+function createLedger(route,initial=""){
+ if(!Array.isArray(route)||route.length>MAX_NOTES||!validTrace(initial,route))throw Error("Ruta o registro inválido");
+ const trace=Array.from(initial.padEnd(route.length,"-"));let dirty=false;
+ return {record(index,grade){if(!Number.isInteger(index)||index<0||index>=route.length||!Object.hasOwn(GRADES,grade)||trace[index]!=="-")return false;trace[index]=GRADES[grade];dirty=true;return true;},
+  snapshot(){return trace.join("").replace(/-+$/,"");},get dirty(){return dirty;},ack(snapshot){if(snapshot===this.snapshot())dirty=false;},route};
+}
+function validTrace(trace,route){return typeof trace==="string"&&trace.length<=route.length&&trace.length<=MAX_NOTES&&/^[-pgom]*$/.test(trace);}
+function extendsTrace(previous,next){if(typeof previous!=="string"||typeof next!=="string"||next.length<previous.length)return false;return [...previous].every((c,i)=>c==="-"||c===next[i]);}
+// Server-observed grades win conflicts; local-only grades are recovered without rewriting them.
+function recoverTrace(remote,local,route,elapsedMs){
+ if(!validTrace(remote,route))throw Error("Registro remoto inválido");
+ if(!checkPlausible(local,route,elapsedMs))return remote;
+ const out=Array.from(remote.padEnd(Math.max(remote.length,local.length),"-"));
+ for(let i=0;i<local.length;i++)if(out[i]==="-"&&local[i]!=="-")out[i]=local[i];
+ return out.join("").replace(/-+$/,"");
+}
+function summarize(trace,route){
+ if(!validTrace(trace,route))throw Error("Registro incompatible");
+ let hits=0,judged=0,value=0,lastAction=null;const events=[];
+ for(let i=0;i<trace.length;i++){const g=DECODE[trace[i]];if(!g)continue;const n=route[i];judged++;if(g!=="miss")hits++;value+=WEIGHTS[g];events.push({t:n.t,teamIndex:n.teamIndex,g});lastAction={note:i,direction:n.d,grade:g,t:n.t+(n.hold||0)};}
+ return {hits,judged,notes:route.length,points:Math.round(13000*value/Math.max(1,route.length)),lastAction,events};
+}
+function buildRoom(chart,config,id,Team){
+ const base=chart.charts[config.difficulty],size=config.size,sections=chart.teamSections?.[config.difficulty]||[];
+ if(!Array.isArray(base)||!Number.isInteger(size)||size<1||size>5)throw Error("Configuración inválida");
+ const plan=size>=3?Team.plan(base,size,sections,id):null;
+ const routes=size===1?[base]:size===2?Team.splitRoutes(base,2):plan.routes;
+ return {base,plan,routes,size,Team};
+}
+function calculate(room,traces,startAt){
+ const teamPerformance={cherry:[],nova:[]},members=[];
+ for(let side=0;side<2;side++)for(let idx=0;idx<room.size;idx++){
+  const trace=traces[side*room.size+idx]||"",route=room.routes[idx],{events,...summary}=summarize(trace,route);
+  if(summary.lastAction){summary.lastAction={...summary.lastAction,at:startAt+Math.round(summary.lastAction.t*1000)};}
+  members.push({side,idx,stats:{events}});teamPerformance[side?"nova":"cherry"].push(summary);
+ }
+ const scores=room.plan?room.Team.totals(room.plan,members,WEIGHTS):[0,1].map(side=>{const value=members.filter(m=>m.side===side).reduce((a,m)=>a+m.stats.events.reduce((n,e)=>n+WEIGHTS[e.g],0),0),base=Math.round(13000*value/Math.max(1,room.base.length));return {base,bonus:0,total:base};});
+ const teamScores={cherry:scores[0],nova:scores[1]};
+ return {teamPerformance,teamScores};
+}
+function checkPlausible(trace,route,elapsedMs){
+ if(!validTrace(trace,route)||!Number.isFinite(elapsedMs))return false;
+ return [...trace].every((c,i)=>c==="-"||1000*(route[i].t+(route[i].hold||0))<=elapsedMs+300);
+}
+return {createLedger,validTrace,extendsTrace,recoverTrace,summarize,buildRoom,calculate,checkPlausible,MAX_NOTES};
+});
