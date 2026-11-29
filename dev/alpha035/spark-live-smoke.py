@@ -14,7 +14,7 @@ with sync_playwright() as p:
         page.goto(URL)
         page.locator("#email").fill("arena-"+("pc" if i==0 else "mobile")+"@example.invalid")
         page.locator("#password").fill("TestOnly-12345")
-        page.locator("#login button").click()
+        page.locator("#loginSubmit").click()
         expect(page.locator("#create")).to_be_enabled(timeout=15000)
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
     a,b=pages
@@ -76,7 +76,7 @@ with sync_playwright() as p:
         page.reload()
         page.locator("#email").fill("arena-"+("pc" if i==0 else "mobile")+"@example.invalid")
         page.locator("#password").fill("TestOnly-12345")
-        page.locator("#login button").click()
+        page.locator("#loginSubmit").click()
         expect(page.locator("#code")).to_have_value(code,timeout=15000)
         page.locator("#join").click()
         expect(page.locator("#scores")).to_contain_text("Tus aciertos "+str(before),timeout=20000)
