@@ -49,5 +49,24 @@ function denied(r){assert.ok([401,403].includes(r.status),"Expected denial, got 
  assert.equal(allowed(await req(room,b.token)).slots[0].uid,a.uid);
  assert.deepEqual(allowed(await req("users/"+a.uid,a.token)),updated);
  denied(await req("rpbSecure/users/"+a.uid,a.token,"PUT",{wallet:{coins:999999}}));
+ // A mixed room has two real users and six virtual places. Bots never write authenticated slots.
+ const hybridCode=randomBytes(6).toString("hex").toUpperCase(),hybrid="rpbSparkV1/"+hybridCode,bucket="rpbSparkQueueV1/4_public_hard",ts={".sv":"timestamp"};
+ allowed(await req(hybrid+"/meta",a.token,"PUT",{...meta,size:4,difficulty:"hard",publicMatch:true}));
+ allowed(await req(hybrid+"/slots/0",a.token,"PUT",{uid:a.uid,ready:false,at:ts}));
+ allowed(await req(bucket,a.token,"PUT",hybridCode));
+ denied(await req("rpbSparkQueueV1/4_aiscream_hard",a.token,"PUT",hybridCode));
+ allowed(await req(hybrid+"/slots/4",b.token,"PUT",{uid:b.uid,ready:false,at:ts}));
+ denied(await req(hybrid+"/prepareAt",a.token,"PUT",ts));
+ await new Promise(resolve=>setTimeout(resolve,3600));
+ denied(await req(hybrid+"/prepareAt",b.token,"PUT",ts));
+ allowed(await req(hybrid+"/prepareAt",a.token,"PUT",ts));
+ denied(await req(hybrid+"/slots/1",u.token,"PUT",{uid:u.uid,ready:false,at:ts}));
+ allowed(await req(hybrid+"/slots/0",a.token,"PUT",{uid:a.uid,ready:true,at:ts}));
+ denied(await req(hybrid+"/start",a.token,"PUT",ts));
+ allowed(await req(hybrid+"/slots/4",b.token,"PUT",{uid:b.uid,ready:true,at:ts}));
+ allowed(await req(hybrid+"/start",a.token,"PUT",ts));
+ denied(await req(hybrid+"/scores/1",a.token,"PUT",{seq:1,trace:"p",at:ts,final:false}));
+ assert.deepEqual(allowed(await req("users/"+a.uid,a.token)),updated);
+ console.log("PASS mixed room: shared expert queue, lock new seats during load, readiness of real users, bot seats never write, account untouched");
  console.log("PASS merged rules: existing account, inventory, balance, redemption, public profile, private reads, authenticated Casual room, optional email verification, host-only preparation and slot ownership; legacy data unchanged by match");
 })().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)});
