@@ -24,6 +24,7 @@ jobs:
           node-version: '22'
       - name: Logic and integration regressions
         run: |
+          node dev/alpha035/spark-core.test.cjs
           node dev/alpha035/core.test.mjs
           node dev/alpha035/local-integration.test.mjs
           node dev/alpha035/spin-integration.test.mjs
