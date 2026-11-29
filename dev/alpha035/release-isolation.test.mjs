@@ -36,7 +36,7 @@ assert.ok(read("index.html").includes("<title>RPmods Beat — Alpha 0.35</title>
 assert.ok(!/href=["']alpha0343\.html/.test(read("index.html")),"Public UI must not link to the old build");
 assert.ok(read("index.html").includes('rpb-intro-progress'));
 assert.ok(read("index.html").includes('0.35 · Resonance'));
-assert.ok(read("index.html").includes('public-polish.css?v=3'));
+assert.ok(read("index.html").includes('public-polish.css?v=4'));
 assert.ok(read("index.html").includes("rpbPublicOnlineNotice"));
 assert.ok(!/src=["']firebase-config\.js/.test(read("index.html")));
 assert.ok(read("index.html").includes("dev/alpha035/spark-lab.html?rpb-online=1"));
