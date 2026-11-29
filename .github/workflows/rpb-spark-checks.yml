@@ -5,6 +5,7 @@ on:
       - 'dev/alpha035/spark-*'
       - 'dev/alpha035/serve-alpha.py'
       - 'dev/alpha035/backend/**'
+      - 'alpha035*'
       - 'game.js'
       - 'index.html'
       - 'levels.js'
