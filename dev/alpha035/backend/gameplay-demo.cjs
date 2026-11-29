@@ -1,7 +1,7 @@
 /* Demo input adjudication only. Server receipt time, no trusted client score/time.
  * Source files are available in the isolated repository emulator, not a deployable bundle.
  */
-const fs=require("node:fs"),path=require("node:path"),Team=require("../../../team33.js");
+const fs=require("node:fs"),path=require("node:path"),Team=require("../../../alpha035-team33.js");
 const {tracks,revision}=require("./catalog.cjs");
 const levels=JSON.parse(fs.readFileSync(path.join(__dirname,"../../../levels.js"),"utf8").replace(/^window\.CHERRY_LEVELS\s*=\s*/,"").replace(/;\s*$/,""));
 const windows={easy:[65,115,175],normal:[45,85,135],hard:[30,60,105]};
