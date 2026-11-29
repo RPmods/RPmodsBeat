@@ -21,6 +21,9 @@ with sync_playwright() as p:
         page.locator("#rpbIntroSkip").click()
         page.locator("#alphaNoticeContinue").click()
         page.locator('[data-device-choice="'+device+'"]').click()
+        expect(page.locator("#bootStart")).to_be_visible()
+        expect(page.locator("#bootLoad")).to_be_hidden()
+        page.locator("#bootStart").click()
         expect(page.locator("#boot")).to_have_class(__import__("re").compile("hidden"),timeout=65000)
         if device=="mobile":
             page.locator("#rpbMobileMore").click()
