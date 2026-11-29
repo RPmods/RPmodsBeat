@@ -1,7 +1,8 @@
 /* Local-first experimental casual rooms. No callable functions or per-note requests. */
 (()=>{"use strict";
-const $=id=>document.getElementById(id),allowed=location.protocol==="http:"&&["localhost","127.0.0.1"].includes(location.hostname)&&new URLSearchParams(location.search).get("rpb-emulator")==="1";
+const $=id=>document.getElementById(id),environment=window.RPBSparkEnvironment?.resolve(location,window.RPB_SPARK_STAGING),allowed=!!environment;
 $("blocked").hidden=allowed;$("workspace").hidden=!allowed;if(!allowed)return;
+window.RPB_SPARK_ENVIRONMENT=environment.kind;
 const transport=RPBSparkTransport.create(),Core=RPBSparkCore,Team=CBTeam33;
 const catalog={aiscream:{title:"AI♡SCREAM！",hash:"4b09400d",durationMs:261991},nakano:{title:"Because It Was You",hash:"7ff4e961",durationMs:275342}};
 let session=null,room=null,model=null,ledger=null,computed=null,dirty=true,accepted={},sequence=0,finalAck=false,writeBusy=false,lastWrite=-Infinity,busy=false,prepared=false,running=false,epoch=0;
