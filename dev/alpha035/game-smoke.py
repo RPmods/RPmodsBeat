@@ -72,8 +72,21 @@ with sync_playwright() as p:
             else: page.locator('.sidebar [data-page="'+name+'"]').last.click()
             expect(page.locator("#"+name)).to_have_class(__import__("re").compile("active"))
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),(width,height,name,"document overflow")
+        def assert_dock():
+            boxes=page.evaluate("""() => {
+                const n=document.querySelector('.rpb-mobile-nav'),r=n.getBoundingClientRect();
+                return {bottom:r.bottom,width:r.width,viewport:innerWidth,height:innerHeight,scroll:n.scrollWidth,client:n.clientWidth,
+                  tabs:Array.from(n.querySelectorAll('button')).map(e=>{const b=e.getBoundingClientRect();return {id:e.dataset.page,x:b.x,right:b.right,width:b.width,height:b.height,y:b.y,bottom:b.bottom}})};
+            }""")
+            assert abs(boxes["bottom"]-boxes["height"])<=1,boxes
+            assert abs(boxes["width"]-boxes["viewport"])<=1,boxes
+            assert boxes["scroll"]<=boxes["client"]+1,boxes
+            assert [b["id"] for b in boxes["tabs"]]==["shop","gacha","home","play","versus","inventory"],boxes
+            assert all(b["x"]>=0 and b["right"]<=boxes["viewport"]+1 and b["width"]>=44 and b["height"]>=44 and b["bottom"]<=boxes["height"]+1 for b in boxes["tabs"]),boxes
+            expect(page.locator("#rpbMobileMore")).to_be_visible()
         if device=="mobile":
             expect(page.locator(".rpb-mobile-nav")).to_be_visible()
+            assert_dock()
             expect(page.locator(".sidebar")).to_be_hidden()
             # Main action must be accessible even if smallest viewport needs slight scroll.
             play=page.locator("#home .lobby-play")
@@ -86,15 +99,22 @@ with sync_playwright() as p:
         assert page.evaluate("JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')).videoQuality")==("lite" if device=="mobile" else "hd")
         if device=="mobile" and width==393:
             page.set_viewport_size({"width":height,"height":width})
-            expect(page.locator(".rpb-mobile-nav")).to_be_hidden()
-            expect(page.locator(".sidebar")).to_be_visible()
+            expect(page.locator(".rpb-mobile-nav")).to_be_visible()
+            expect(page.locator(".sidebar")).to_be_hidden()
+            assert_dock()
             click_page("shop")
             click_page("home")
             expect(page.locator("#game")).to_have_attribute("data-lane","vertical")
             page.set_viewport_size({"width":width,"height":height})
             expect(page.locator(".rpb-mobile-nav")).to_be_visible()
             expect(page.locator(".sidebar")).to_be_hidden()
-            print("PASS portrait/landscape navigation",width,height,flush=True)
+            assert_dock()
+            # Even a saved PC gameplay preference must not restore the horizontal legacy menu.
+            page.evaluate("document.documentElement.dataset.device='pc'")
+            expect(page.locator(".sidebar")).to_be_hidden()
+            assert_dock()
+            page.evaluate("document.documentElement.dataset.device='mobile'")
+            print("PASS six fixed navigation tabs, rotation and independent device setting",width,height,flush=True)
         page.locator("#rpbMissionsOpen").click()
         expect(page.locator("#rpbMissionsDialog")).to_be_visible()
         page.locator('[data-rpb-period="season"]').click()
