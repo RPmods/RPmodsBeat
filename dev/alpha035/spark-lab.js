@@ -29,38 +29,24 @@ $("arenaMessageAccept").onclick=()=>dismissMessage(true);$("arenaMessageCancel")
 async function returnLobby(){if(busy)return;if(session&&!(await ask("Volver al lobby","Saldrás de la sala actual. Tu cuenta seguirá conectada.","Volver al lobby","Continuar aquí")))return;await act(async()=>{stopSearch();if(session)await transport.leave(session.slot);forget();clear();if(embedded)parent.postMessage({type:"rpb-versus-close"},location.origin);else{try{sessionStorage.setItem("rpb.resonance.return","1");}catch{}location.replace("../../index.html?resume=lobby");}});}
 $("onlineBack").onclick=e=>{e.preventDefault();returnLobby();};
 window.addEventListener("message",e=>{if(embedded&&e.origin===location.origin&&e.source===parent&&e.data?.type==="rpb-versus-request-close")returnLobby();});
-function offerFallback(config,current){
- stopSearch();searchStarted=performance.now();cpuSeed=current.id;
- async function tick(){
-  if(session!==current||!publicMatch||room?.start||room?.prepareAt)return;
-  const count=Object.values(room?.slots||{}).filter(Boolean).length;
-  if(!room||!transport.connected||busy||messageResolve){searchTimer=setTimeout(tick,3500);return;}
-  if(count!==1||room.meta.host!==transport.uid){cpuCount=0;searchTimer=setTimeout(tick,3500);return;}
-  cpuCount=Math.min(cpuCount+1,config.size*2-1);render();
-  if(cpuCount<config.size*2-1){searchTimer=setTimeout(tick,3500);return;}
-  await new Promise(resolve=>setTimeout(resolve,650));if(session!==current||!publicMatch)return;if(busy||messageResolve||!transport.connected){searchTimer=setTimeout(tick,3500);return;}
-  // Conditional delete guarantees a human who arrived during the search is never discarded.
-  const cpu={song:config.song,difficulty:config.difficulty,size:config.size,seed:cpuSeed};
-  let moved=false;
-  await act(async()=>{if(!await transport.abandonSolo(current.id)){cpuCount=0;return;}moved=true;forget();clear();if(embedded)parent.postMessage({type:"rpb-versus-cpu",config:cpu},location.origin);else{try{sessionStorage.setItem("rpb.resonance.return","1");sessionStorage.setItem("rpb.resonance.cpu",JSON.stringify(cpu));}catch{}location.replace("../../index.html?resume=lobby");}});
-  if(!moved&&session===current){cpuCount=0;searchTimer=setTimeout(tick,3500);}
- }
- searchTimer=setTimeout(tick,3500);
-}
+function offerFallback(config,current){stopSearch();searchStarted=performance.now();cpuSeed=current.id;}
+function bots(){return room?.meta?.publicMatch?Core.filledSlots(room.slots,room.meta.size,transport.now()-room.meta.createdAt,!!room.prepareAt||!!room.start):[];}
+const profileNames=new Map(),profilePending=new Set();
+function fetchNames(){for(const slot of Object.values(room?.slots||{})){const id=slot?.uid;if(!id||profileNames.has(id)||profilePending.has(id))continue;profilePending.add(id);(id===transport.uid?transport.readProfile().then(x=>x.value?.profile):transport.publicProfile(id)).then(p=>{if(p?.name)profileNames.set(id,String(p.name).slice(0,24));else profileNames.set(id,"");lastRoster="";}).catch(()=>{profileNames.set(id,"");}).finally(()=>profilePending.delete(id));}}
 function config(){const m=room?.meta;return m?{song:m.song,title:catalog[m.song]?.title,duration:m.durationMs/1000,hash:m.hash,revision:m.revision,difficulty:m.difficulty,size:m.size}:null;}
 function view(){const c=config();if(!c||!session)return null;return {id:session.id,size:c.size,slot:session.slot%c.size,team:session.slot<c.size?"cherry":"nova",status:room.start?"scheduled":"loading",startAt:room.start?room.start+7000:null,config:c,ownReceipts:[...ledger.snapshot()].flatMap((g,i)=>g==="-"?[]:[i]),...scores(true)};}
 function scores(force=false){
  if(!model||!ledger)return {};
- if(!computed||dirty&&(force||performance.now()-lastComputed>=100)){lastComputed=performance.now();const traces=Object.fromEntries(Object.entries(accepted).map(([k,v])=>[k,v.trace]));traces[session.slot]=ledger.snapshot();computed=Core.calculate(model,traces,(room.start||0)+7000);dirty=false;}
+ if(!computed||(dirty||room?.meta?.publicMatch&&room.start)&&(force||performance.now()-lastComputed>=100)){lastComputed=performance.now();const traces=Object.fromEntries(Object.entries(accepted).map(([k,v])=>[k,v.trace]));traces[session.slot]=ledger.snapshot();if(room.start)for(const slot of bots())traces[slot]=Core.botTrace(model.routes[slot%model.size],session.id,slot,Math.max(0,transport.now()-room.start-7000));computed=Core.calculate(model,traces,(room.start||0)+7000);dirty=false;}
  return {...computed,performance:computed.teamPerformance[session.slot<model.size?"cherry":"nova"][session.slot%model.size]};
 }
-function closeFrame(){epoch++;try{frame.contentWindow?.CBGame?.demoAbort()}catch{}overlay.hidden=true;frame.removeAttribute("src");$("workspace").inert=false;prepared=running=false;}
+function closeFrame(){if(embedded&&running)parent.postMessage({type:"rpb-versus-audio",playing:false},location.origin);epoch++;try{frame.contentWindow?.CBGame?.demoAbort()}catch{}overlay.hidden=true;frame.removeAttribute("src");$("workspace").inert=false;prepared=running=false;}
 function clear(){stopSearch();publicMatch=false;autoFailed=false;autoLaunchFailed=false;nextCoordinatorAttempt=0;closeFrame();session=room=model=ledger=computed=null;accepted={};sequence=0;finalAck=false;lastWrite=-Infinity;dirty=true;}
 function consume(data){
  if(!session)return;if(!data?.meta){if(room){forget();clear();transport.stop();notice("La sala se cerró.");}return;}
  const m=data.meta,entry=catalog[m.song],level=CHERRY_LEVELS.find(l=>l.id===m.song);
  if(!entry||!level||m.hash!==entry.hash||m.durationMs!==entry.durationMs||m.revision!==Team.revision||data.slots?.[session.slot]?.uid!==transport.uid){forget();clear();transport.stop();notice('Sala incompatible o puesto no disponible.');return;}
- room=data;
+ room=data;if(production){publicMatch=!!m.publicMatch||publicMatch;fetchNames();}
  if(!model){model=Core.buildRoom(level.chart,config(),session.id,Team);const old=data.scores?.[session.slot];const initial=old&&Core.validTrace(old.trace,model.routes[session.slot%m.size])?old.trace:"";const route=model.routes[session.slot%m.size],checkpoint=saved();
  const match=checkpoint&&checkpoint.id===session.id&&checkpoint.slot===session.slot&&checkpoint.hash===m.hash&&checkpoint.start===(data.start||0)&&checkpoint.expires>transport.now();
  const merged=match&&!old?.final?Core.recoverTrace(initial,checkpoint.trace,route,transport.now()-data.start-7000):initial;
@@ -98,7 +84,7 @@ function updateSongPreview(){const song=$("songChoice").value;const item=catalog
 $("songChoice").addEventListener("change",updateSongPreview);updateSongPreview();
 function selectedConfig(){const song=$("songChoice").value,e=catalog[song];return {song,hash:e.hash,durationMs:e.durationMs,revision:Team.revision,size:Number($("size").value),difficulty:$("difficulty").value};}
 $("create").onclick=()=>requireAccess(async()=>assign(await transport.create(selectedConfig())));
-$("match").onclick=()=>requireAccess(async()=>{const choice=selectedConfig();notice("Buscando rivales para tu siguiente actuación…");assign(await transport.match(choice));publicMatch=true;notice("Buscando participantes…");if(environment.kind==="production")offerFallback(choice,session);});
+$("match").onclick=()=>requireAccess(async()=>{const choice=production?(()=>{const ids=Object.keys(catalog),song=ids[Math.floor(Math.random()*ids.length)],e=catalog[song];return {song,hash:e.hash,durationMs:e.durationMs,revision:Team.revision,size:Number($("size").value),difficulty:"hard",publicMatch:true};})():selectedConfig();notice("Buscando rivales para tu siguiente actuación…");assign(await transport.match(choice));publicMatch=true;notice("Buscando participantes…");if(production)offerFallback(choice,session);});
 $("join").onclick=()=>requireAccess(async()=>assign(await transport.join($("code").value.trim().toUpperCase())));
 $("leave").onclick=()=>act(async()=>{if(session)await transport.leave(session.slot);forget();clear();notice("Saliste de la sala.");});
 $("ready").onclick=()=>act(()=>transport.ready(session.slot));
@@ -115,9 +101,9 @@ async function prepareResources(){
  }catch(e){if(session===current&&stamp===epoch)closeFrame();throw e;}
 }
 $("prepare").onclick=()=>act(async()=>{autoFailed=false;await prepareResources();});
-async function launchMatch(){if(!prepared||!room?.start)return;running=true;overlay.hidden=false;$("workspace").inert=true;if(!await frame.contentWindow.CBGame.demoStart(view())){running=false;overlay.hidden=true;$("workspace").inert=false;autoLaunchFailed=true;throw Error("Pulsa Jugar para habilitar el audio y entrar.");}}
+async function launchMatch(){if(!prepared||!room?.start)return;if(embedded)parent.postMessage({type:"rpb-versus-audio",playing:true},location.origin);running=true;overlay.hidden=false;$("workspace").inert=true;if(!await frame.contentWindow.CBGame.demoStart(view())){running=false;if(embedded)parent.postMessage({type:"rpb-versus-audio",playing:false},location.origin);overlay.hidden=true;$("workspace").inert=false;autoLaunchFailed=true;throw Error("Pulsa Jugar para habilitar el audio y entrar.");}}
 $("launch").onclick=()=>act(launchMatch);
-async function coordinate(){if(!automatic||busy||!session||!room||!transport.connected||running||messageResolve||performance.now()<nextCoordinatorAttempt)return;const m=room.meta,full=Array.from({length:m.size*2},(_,i)=>!!room.slots?.[i]).every(Boolean),all=full&&Array.from({length:m.size*2},(_,i)=>room.slots?.[i]?.ready===true).every(Boolean),host=m.host===transport.uid;if(room.start&&transport.now()>=room.start+7000+m.durationMs)return;if(!room.start&&!room.prepareAt&&publicMatch&&host&&full){nextCoordinatorAttempt=performance.now()+2500;await act(()=>transport.prepare());return;}if((room.prepareAt||room.start)&&!prepared&&!autoFailed){await act(async()=>{try{await prepareResources();}catch(e){autoFailed=true;throw e;}});return;}if(room.prepareAt&&!room.start&&host&&all&&prepared){nextCoordinatorAttempt=performance.now()+2500;await act(()=>transport.start());return;}if(room.start&&prepared&&!autoLaunchFailed)await act(launchMatch);}
+async function coordinate(){if(!automatic||busy||!session||!room||!transport.connected||running||messageResolve||performance.now()<nextCoordinatorAttempt)return;const m=room.meta,virtual=bots(),full=Array.from({length:m.size*2},(_,i)=>!!room.slots?.[i]||virtual.includes(i)).every(Boolean),all=full&&Array.from({length:m.size*2},(_,i)=>room.slots?.[i]?.ready===true||virtual.includes(i)).every(Boolean),host=m.host===transport.uid;if(room.start&&transport.now()>=room.start+7000+m.durationMs)return;if(!room.start&&!room.prepareAt&&publicMatch&&host&&full){nextCoordinatorAttempt=performance.now()+2500;await act(()=>transport.prepare());return;}if((room.prepareAt||room.start)&&!prepared&&!autoFailed){await act(async()=>{try{await prepareResources();}catch(e){autoFailed=true;throw e;}});return;}if(room.prepareAt&&!room.start&&host&&all&&prepared){nextCoordinatorAttempt=performance.now()+2500;await act(()=>transport.start());return;}if(room.start&&prepared&&!autoLaunchFailed)await act(launchMatch);}
 async function flush(){
  if(!session||!ledger||!room?.start||finalAck||writeBusy||!transport.connected)return;
  const now=transport.now(),start=room.start+7000,end=start+room.meta.durationMs,final=now>=end;
@@ -141,17 +127,17 @@ function render(){
  $("signOut").disabled=busy;
  $("status").textContent=!signed?"Elige una modalidad":!ready?"Acceso pendiente":!session?"Listo para jugar":!room?"Conectando sala…":finished?"Partida finalizada":start?now<start?"Inicio en "+Math.ceil((start-now)/1000)+" s":"Partida en curso":room?.prepareAt?"Preparando escenario":publicMatch?"Buscando jugadores":"Esperando jugadores";
  text("roomCode",session&&(!publicMatch||!production)?"Código: "+session.id:"");$("copyRoomCode").hidden=!session||(publicMatch&&production);
- const preview=publicMatch&&m&&!room.prepareAt&&!room.start&&Object.values(room.slots||{}).filter(Boolean).length===1?cpuCount:0;const cpuNames=preview?CB31.roster(cpuSeed):[];
- $("searchWait").hidden=!publicMatch||!searchStarted||!!room?.prepareAt||!!room?.start;const elapsed=Math.floor((performance.now()-searchStarted)/1000);text("searchTime",String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0"));if(m)$("searchProgress").value=(Object.values(room.slots||{}).filter(Boolean).length+preview)/(m.size*2)*100;
- const rosterKey=JSON.stringify([session?.slot,m?.size,room?.slots,preview]);
- if(rosterKey!==lastRoster){lastRoster=rosterKey;$("roster").replaceChildren();if(m)for(let side=0;side<2;side++){const team=document.createElement("div");team.className="team";const heading=document.createElement("strong");heading.textContent=side?"TEAM NOVA":"TEAM CHERRY";team.append(heading);for(let i=0;i<m.size;i++){const slot=side*m.size+i,s=room.slots?.[slot],el=document.createElement("div");el.className="slot";el.dataset.ready=s?.ready?"yes":"no";el.dataset.occupied=s?"yes":"no";const name=document.createElement("span"),state=document.createElement("span");const bot=!s&&slot>0&&slot<=preview;el.dataset.cpu=bot?"yes":"no";name.textContent=slot===session.slot?"Tú":s?"Jugador "+(i+1):bot?cpuNames[side?5+i:i]:"Buscando…";state.textContent=s?.ready?"✓":s?"…":bot?"✓":"—";el.append(name,state);team.append(el);}$("roster").append(team);}}
- const all=!!m&&Array.from({length:m.size*2},(_,i)=>room.slots?.[i]?.ready===true).every(Boolean);
- const full=!!m&&Array.from({length:m.size*2},(_,i)=>!!room.slots?.[i]).every(Boolean);$("prepare").hidden=automatic?!autoFailed:!m||prepared||running||finished;$("ready").hidden=automatic||!m||!!start||!!room?.slots?.[session?.slot]?.ready;
- $("start").hidden=!m||!!start||m.host!==transport.uid||(automatic&&!!room?.prepareAt);$("launch").hidden=!m||!start||!prepared||running||finished||(automatic&&!autoLaunchFailed);$("leave").hidden=!session;text("leave",publicMatch&&!room?.prepareAt&&!room?.start?"Cancelar búsqueda":"Salir de sala");
+ const virtual=bots(),preview=virtual.length,cpuNames=preview?CB31.roster(session.id):[];
+ $("searchWait").hidden=!publicMatch||!searchStarted||!!room?.prepareAt||!!room?.start;const elapsed=Math.max(0,Math.floor((room?.meta?.publicMatch?now-room.meta.createdAt:performance.now()-searchStarted)/1000));text("searchTime",String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0"));if(m)$("searchProgress").value=(Object.values(room.slots||{}).filter(Boolean).length+preview)/(m.size*2)*100;
+ const rosterKey=JSON.stringify([session?.slot,m?.size,room?.slots,virtual,[...profileNames]]);
+ if(rosterKey!==lastRoster){lastRoster=rosterKey;$("roster").replaceChildren();if(m)for(let side=0;side<2;side++){const team=document.createElement("div");team.className="team";const heading=document.createElement("strong");heading.textContent=side?"TEAM NOVA":"TEAM CHERRY";team.append(heading);for(let i=0;i<m.size;i++){const slot=side*m.size+i,s=room.slots?.[slot],el=document.createElement("div");el.className="slot";el.dataset.ready=s?.ready?"yes":"no";el.dataset.occupied=s?"yes":"no";const name=document.createElement("span"),state=document.createElement("span");const bot=virtual.includes(slot);el.dataset.cpu=bot?"yes":"no";name.textContent=slot===session.slot?"Tú":s?(profileNames.get(s.uid)||"Jugador "+(i+1)):bot?cpuNames[side?5+i:i]:"Buscando…";state.textContent=s?.ready?"✓":s?"…":bot?"✓":"—";el.append(name,state);team.append(el);}$("roster").append(team);}}
+ const all=!!m&&Array.from({length:m.size*2},(_,i)=>room.slots?.[i]?.ready===true||virtual.includes(i)).every(Boolean);
+ const full=!!m&&Array.from({length:m.size*2},(_,i)=>!!room.slots?.[i]||virtual.includes(i)).every(Boolean);$("prepare").hidden=automatic?!autoFailed:!m||prepared||running||finished;$("ready").hidden=automatic||!m||!!start||!!room?.slots?.[session?.slot]?.ready;
+ $("start").hidden=!m||!!start||m.host!==transport.uid||(automatic&&(!!room?.prepareAt||!!m.publicMatch));$("launch").hidden=!m||!start||!prepared||running||finished||(automatic&&!autoLaunchFailed);$("leave").hidden=!session;text("leave",publicMatch&&!room?.prepareAt&&!room?.start?"Cancelar búsqueda":"Salir de sala");
  $("prepare").disabled=busy;$("ready").disabled=busy||!prepared||!transport.connected;$("start").disabled=busy||!(automatic?full:all)||!transport.connected;$("launch").disabled=busy;$("leave").disabled=busy;
- text("roomProgress",m?(Object.values(room.slots||{}).filter(Boolean).length+preview)+"/"+m.size*2+" jugadores"+(room.prepareAt||start?" · "+Object.values(room.slots||{}).filter(x=>x?.ready).length+"/"+m.size*2+" preparados":" · Esperando equipo"):"Elige una modalidad para comenzar");const s=scores();text("scores",s.teamScores&&(!production||start)?"Cherry "+s.teamScores.cherry.total+" · Nova "+s.teamScores.nova.total+" · Tus aciertos "+s.performance.hits:"");
+ text("roomProgress",m?(Object.values(room.slots||{}).filter(Boolean).length+preview)+"/"+m.size*2+" jugadores"+(room.prepareAt||start?" · "+(Object.values(room.slots||{}).filter(x=>x?.ready).length+preview)+"/"+m.size*2+" preparados":" · Esperando equipo"):"Elige una modalidad para comenzar");const s=scores();text("scores",s.teamScores&&(!production||start)?"Cherry "+s.teamScores.cherry.total+" · Nova "+s.teamScores.nova.total+" · Tus aciertos "+s.performance.hits:"");
  text("net",session?(transport.connected?"Conectado":"Reconectando…"):"");
- $("result").hidden=!finished;if(finished){const count=Object.values(accepted).filter(x=>x.final).length,total=m.size*2;$("result").textContent=(count===total?"Resultado final":"Esperando resultados · "+count+"/"+total)+" · "+(s.teamScores.cherry.total===s.teamScores.nova.total?"Empate":s.teamScores.cherry.total>s.teamScores.nova.total?"Cherry gana":"Nova gana");}
+ $("result").hidden=!finished;if(finished){const count=Object.values(accepted).filter(x=>x.final).length+preview,total=m.size*2;$("result").textContent=(count===total?"Resultado final":"Esperando resultados · "+count+"/"+total)+" · "+(s.teamScores.cherry.total===s.teamScores.nova.total?"Empate":s.teamScores.cherry.total>s.teamScores.nova.total?"Cherry gana":"Nova gana");}
 }
 window.addEventListener("storage",e=>{if(!production||e.key!=="rpb.resonance.auth.session.v1"||e.newValue!==null)return;clear();transport.signOut();notice("Tu sesión se ha cerrado.","info");render();});
 setInterval(render,200);setInterval(coordinate,350);setInterval(()=>{save();flush();},2000);render();
