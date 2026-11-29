@@ -18,7 +18,7 @@ window.addEventListener("pagehide",save);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save();});
 function notice(s,tone="info"){text("notice",s);$("notice").dataset.tone=tone;}
 const embedded=environment.kind==="production"&&parent!==window&&location.origin==="https://rpmods.github.io";
-let searchTimer=0,publicMatch=false,autoFailed=false,autoLaunchFailed=false;const production=environment.kind==="production";
+let searchTimer=0,publicMatch=false,autoFailed=false,autoLaunchFailed=false;const production=environment.kind==="production",automatic=production||(environment.kind==="emulator"&&new URLSearchParams(location.search).get("rpb-auto")==="1");
 function stopSearch(){clearTimeout(searchTimer);searchTimer=0;}
 const messageDialog=$("arenaMessage");
 let messageResolve=null;
@@ -82,13 +82,15 @@ $("verifyCheck").onclick=()=>act(async()=>{await transport.verifyAgain();notice(
 function requireAccess(fn){if(!transport.uid){authView("warning");return;}if(transport.accessState!=="ready"){notice("Completa la comprobación de tu cuenta antes de jugar.");$("accessNotice").scrollIntoView({block:"nearest"});return;}return act(fn);}
 if(environment.kind!=="production")authView("login");else{const initialAuth=new URLSearchParams(location.search).get("auth");busy=true;transport.restore().then(restored=>{if(restored){finishAuth();notice("Bienvenido de nuevo a Resonance.","success");}else if(["login","register"].includes(initialAuth))authView(initialAuth);}).catch(()=>notice("No se pudo recuperar la sesión. Inténtalo nuevamente.","error")).finally(()=>{busy=false;render();});}
 $("signOut").onclick=()=>act(async()=>{if(session)await transport.leave(session.slot);forget();clear();transport.signOut();});
+function updateSongPreview(){const song=$("songChoice").value;const item=catalog[song];if(!item)return;const path="../../assets/"+song+"/cover.jpg";if($("arenaSongCover").getAttribute("src")!==path)$("arenaSongCover").src=path;text("arenaSongTitle",item.title);text("arenaSongLength",Math.floor(item.durationMs/60000)+":"+String(Math.floor(item.durationMs/1000)%60).padStart(2,"0"));}
+$("songChoice").addEventListener("change",updateSongPreview);updateSongPreview();
 function selectedConfig(){const song=$("songChoice").value,e=catalog[song];return {song,hash:e.hash,durationMs:e.durationMs,revision:Team.revision,size:Number($("size").value),difficulty:$("difficulty").value};}
 $("create").onclick=()=>requireAccess(async()=>assign(await transport.create(selectedConfig())));
 $("match").onclick=()=>requireAccess(async()=>{const choice=selectedConfig();notice("Buscando rivales para tu siguiente actuación…");assign(await transport.match(choice));publicMatch=true;notice("Buscando jugadores. Prepara tu canción mientras se completa el equipo.");if(environment.kind==="production")offerFallback(choice,session);});
 $("join").onclick=()=>requireAccess(async()=>assign(await transport.join($("code").value.trim().toUpperCase())));
 $("leave").onclick=()=>act(async()=>{if(session)await transport.leave(session.slot);forget();clear();notice("Saliste de la sala.");});
 $("ready").onclick=()=>act(()=>transport.ready(session.slot));
-$("start").onclick=()=>act(()=>production&&!room?.prepareAt?transport.prepare():transport.start());
+$("start").onclick=()=>act(()=>automatic&&!room?.prepareAt?transport.prepare():transport.start());
 $("closeFrame").onclick=()=>{(async()=>{if(running&&!(await ask("Salir de la partida","Puedes volver a preparar y recuperar tu partida mientras siga activa.","Salir","Seguir jugando")))return;closeFrame();render();})();};
 async function prepareResources(){
  const current=session,stamp=++epoch;overlay.hidden=false;$("workspace").inert=true;notice("Preparando canción…");
@@ -97,13 +99,13 @@ async function prepareResources(){
  if(session!==current||stamp!==epoch)return;
  const ok=await api.demoPrepare(view(),{localFirst:true,now:transport.now,submit:()=>null,record:(i,g)=>{if(session===current&&ledger.record(i,g))dirty=true;},snapshot:()=>session===current?scores():null,exit:()=>{if(session===current){closeFrame();render();flush();}}},matchMedia("(max-width:700px),(pointer:coarse)").matches?"mobile":"pc");
  if(!ok||session!==current||stamp!==epoch)throw Error("No se pudo preparar el gameplay");
- prepared=true;overlay.hidden=true;$("workspace").inert=false;notice(production?"Recursos preparados. Esperando al equipo…":"Canción preparada. Confirma que estás listo.");if(production&&!room?.start)await transport.ready(current.slot);
+ prepared=true;overlay.hidden=true;$("workspace").inert=false;notice(production?"Recursos preparados. Esperando al equipo…":"Canción preparada. Confirma que estás listo.");if(automatic&&!room?.start)await transport.ready(current.slot);
  }catch(e){if(session===current&&stamp===epoch)closeFrame();throw e;}
 }
 $("prepare").onclick=()=>act(async()=>{autoFailed=false;await prepareResources();});
 async function launchMatch(){if(!prepared||!room?.start)return;running=true;overlay.hidden=false;$("workspace").inert=true;if(!await frame.contentWindow.CBGame.demoStart(view())){running=false;overlay.hidden=true;$("workspace").inert=false;autoLaunchFailed=true;throw Error("Pulsa Jugar para habilitar el audio y entrar.");}}
 $("launch").onclick=()=>act(launchMatch);
-async function coordinate(){if(!production||busy||!session||!room||!transport.connected||running||messageResolve)return;const m=room.meta,full=Array.from({length:m.size*2},(_,i)=>!!room.slots?.[i]).every(Boolean),all=full&&Array.from({length:m.size*2},(_,i)=>room.slots?.[i]?.ready===true).every(Boolean),host=m.host===transport.uid;if(room.start&&transport.now()>=room.start+7000+m.durationMs)return;if(!room.start&&!room.prepareAt&&publicMatch&&host&&full){await act(()=>transport.prepare());return;}if((room.prepareAt||room.start)&&!prepared&&!autoFailed){await act(async()=>{try{await prepareResources();}catch(e){autoFailed=true;throw e;}});return;}if(room.prepareAt&&!room.start&&host&&all&&prepared){await act(()=>transport.start());return;}if(room.start&&prepared&&!autoLaunchFailed)await act(launchMatch);}
+async function coordinate(){if(!automatic||busy||!session||!room||!transport.connected||running||messageResolve)return;const m=room.meta,full=Array.from({length:m.size*2},(_,i)=>!!room.slots?.[i]).every(Boolean),all=full&&Array.from({length:m.size*2},(_,i)=>room.slots?.[i]?.ready===true).every(Boolean),host=m.host===transport.uid;if(room.start&&transport.now()>=room.start+7000+m.durationMs)return;if(!room.start&&!room.prepareAt&&publicMatch&&host&&full){await act(()=>transport.prepare());return;}if((room.prepareAt||room.start)&&!prepared&&!autoFailed){await act(async()=>{try{await prepareResources();}catch(e){autoFailed=true;throw e;}});return;}if(room.prepareAt&&!room.start&&host&&all&&prepared){await act(()=>transport.start());return;}if(room.start&&prepared&&!autoLaunchFailed)await act(launchMatch);}
 async function flush(){
  if(!session||!ledger||!room?.start||finalAck||writeBusy||!transport.connected)return;
  const now=transport.now(),start=room.start+7000,end=start+room.meta.durationMs,final=now>=end;
@@ -128,11 +130,11 @@ function render(){
  $("status").textContent=!signed?"Elige una modalidad":!ready?"Acceso pendiente":!session?"Listo para jugar":!room?"Conectando sala…":finished?"Partida finalizada":start?now<start?"Inicio en "+Math.ceil((start-now)/1000)+" s":"Partida en curso":room?.prepareAt?"Preparando escenario":publicMatch?"Buscando jugadores":"Esperando jugadores";
  text("roomCode",session?"Código: "+session.id:"");$("copyRoomCode").hidden=!session;
  const rosterKey=JSON.stringify([session?.slot,m?.size,room?.slots]);
- if(rosterKey!==lastRoster){lastRoster=rosterKey;$("roster").replaceChildren();if(m)for(let side=0;side<2;side++){const team=document.createElement("div");team.className="team";const heading=document.createElement("strong");heading.textContent=side?"TEAM NOVA":"TEAM CHERRY";team.append(heading);for(let i=0;i<m.size;i++){const slot=side*m.size+i,s=room.slots?.[slot],el=document.createElement("div");el.className="slot";el.dataset.ready=s?.ready?"yes":"no";const name=document.createElement("span"),state=document.createElement("span");name.textContent="P"+(i+1)+" · "+(slot===session.slot?"Tú":s?"Jugador":"Libre");state.textContent=s?.ready?"✓":s?"…":"—";el.append(name,state);team.append(el);}$("roster").append(team);}}
+ if(rosterKey!==lastRoster){lastRoster=rosterKey;$("roster").replaceChildren();if(m)for(let side=0;side<2;side++){const team=document.createElement("div");team.className="team";const heading=document.createElement("strong");heading.textContent=side?"TEAM NOVA":"TEAM CHERRY";team.append(heading);for(let i=0;i<m.size;i++){const slot=side*m.size+i,s=room.slots?.[slot],el=document.createElement("div");el.className="slot";el.dataset.ready=s?.ready?"yes":"no";el.dataset.occupied=s?"yes":"no";const name=document.createElement("span"),state=document.createElement("span");name.textContent="P"+(i+1)+" · "+(slot===session.slot?"Tú":s?"Jugador":"Libre");state.textContent=s?.ready?"✓":s?"…":"—";el.append(name,state);team.append(el);}$("roster").append(team);}}
  const all=!!m&&Array.from({length:m.size*2},(_,i)=>room.slots?.[i]?.ready===true).every(Boolean);
- const full=!!m&&Array.from({length:m.size*2},(_,i)=>!!room.slots?.[i]).every(Boolean);$("prepare").hidden=production?!autoFailed:!m||prepared||running||finished;$("ready").hidden=production||!m||!!start||!!room?.slots?.[session?.slot]?.ready;
- $("start").hidden=!m||!!start||m.host!==transport.uid||(production&&!!room?.prepareAt);$("launch").hidden=!m||!start||!prepared||running||finished||(production&&!autoLaunchFailed);$("leave").hidden=!session;
- $("prepare").disabled=busy;$("ready").disabled=busy||!prepared||!transport.connected;$("start").disabled=busy||!(production?full:all)||!transport.connected;$("launch").disabled=busy;$("leave").disabled=busy;
+ const full=!!m&&Array.from({length:m.size*2},(_,i)=>!!room.slots?.[i]).every(Boolean);$("prepare").hidden=automatic?!autoFailed:!m||prepared||running||finished;$("ready").hidden=automatic||!m||!!start||!!room?.slots?.[session?.slot]?.ready;
+ $("start").hidden=!m||!!start||m.host!==transport.uid||(automatic&&!!room?.prepareAt);$("launch").hidden=!m||!start||!prepared||running||finished||(automatic&&!autoLaunchFailed);$("leave").hidden=!session;
+ $("prepare").disabled=busy;$("ready").disabled=busy||!prepared||!transport.connected;$("start").disabled=busy||!(automatic?full:all)||!transport.connected;$("launch").disabled=busy;$("leave").disabled=busy;
  text("roomProgress",m?Object.values(room.slots||{}).filter(Boolean).length+"/"+m.size*2+" jugadores · "+Object.values(room.slots||{}).filter(x=>x?.ready).length+"/"+m.size*2+" preparados":"Elige una modalidad para comenzar");const s=scores();text("scores",s.teamScores&&(!production||start)?"Cherry "+s.teamScores.cherry.total+" · Nova "+s.teamScores.nova.total+" · Tus aciertos "+s.performance.hits:"");
  text("net",session?(transport.connected?"Conectado":"Reconectando…"):"");
  $("result").hidden=!finished;if(finished){const count=Object.values(accepted).filter(x=>x.final).length,total=m.size*2;$("result").textContent=(count===total?"Resultado final":"Esperando resultados · "+count+"/"+total)+" · "+(s.teamScores.cherry.total===s.teamScores.nova.total?"Empate":s.teamScores.cherry.total>s.teamScores.nova.total?"Cherry gana":"Nova gana");}
