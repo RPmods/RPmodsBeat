@@ -1,0 +1,82 @@
+/* Local-first experimental casual rooms. No callable functions or per-note requests. */
+(()=>{"use strict";
+const $=id=>document.getElementById(id),allowed=location.protocol==="http:"&&["localhost","127.0.0.1"].includes(location.hostname)&&new URLSearchParams(location.search).get("rpb-emulator")==="1";
+$("blocked").hidden=allowed;$("workspace").hidden=!allowed;if(!allowed)return;
+const transport=RPBSparkTransport.create(),Core=RPBSparkCore,Team=CBTeam33;
+const catalog={aiscream:{title:"AI♡SCREAM！",hash:"4b09400d",durationMs:261991},nakano:{title:"Because It Was You",hash:"7ff4e961",durationMs:275342}};
+let session=null,room=null,model=null,ledger=null,computed=null,dirty=true,accepted={},sequence=0,finalAck=false,writeBusy=false,lastWrite=-Infinity,busy=false,prepared=false,running=false,epoch=0;
+const frame=$("frame"),overlay=$("frameOverlay");
+function notice(s){$("notice").textContent=s;}
+function config(){const m=room?.meta;return m?{song:m.song,title:catalog[m.song]?.title,duration:m.durationMs/1000,hash:m.hash,revision:m.revision,difficulty:m.difficulty,size:m.size}:null;}
+function view(){const c=config();if(!c||!session)return null;return {id:session.id,size:c.size,slot:session.slot%c.size,team:session.slot<c.size?"cherry":"nova",status:room.start?"scheduled":"loading",startAt:room.start?room.start+7000:null,config:c,ownReceipts:[...ledger.snapshot()].flatMap((g,i)=>g==="-"?[]:[i]),...scores()};}
+function scores(){
+ if(!model||!ledger)return {};
+ if(dirty||!computed){const traces=Object.fromEntries(Object.entries(accepted).map(([k,v])=>[k,v.trace]));traces[session.slot]=ledger.snapshot();computed=Core.calculate(model,traces,(room.start||0)+7000);dirty=false;}
+ return {...computed,performance:computed.teamPerformance[session.slot<model.size?"cherry":"nova"][session.slot%model.size]};
+}
+function closeFrame(){epoch++;try{frame.contentWindow?.CBGame?.demoAbort()}catch{}overlay.hidden=true;frame.removeAttribute("src");$("workspace").inert=false;prepared=running=false;}
+function clear(){closeFrame();session=room=model=ledger=computed=null;accepted={};sequence=0;finalAck=false;lastWrite=-Infinity;dirty=true;}
+function consume(data){
+ if(!session)return;if(!data?.meta){if(room){clear();transport.stop();notice("La sala se cerró.");}return;}
+ const m=data.meta,entry=catalog[m.song],level=CHERRY_LEVELS.find(l=>l.id===m.song);
+ if(!entry||!level||m.hash!==entry.hash||m.durationMs!==entry.durationMs||m.revision!==Team.revision||data.slots?.[session.slot]?.uid!==transport.uid)return;
+ room=data;
+ if(!model){model=Core.buildRoom(level.chart,config(),session.id,Team);const old=data.scores?.[session.slot];const initial=old&&Core.validTrace(old.trace,model.routes[session.slot%m.size])?old.trace:"";ledger=Core.createLedger(model.routes[session.slot%m.size],initial);sequence=old?.seq||0;finalAck=old?.final===true;}
+ for(const [slot,s] of Object.entries(data.scores||{})){
+  const i=Number(slot),previous=accepted[slot];if(!s||!Number.isInteger(i)||i<0||i>=m.size*2||!data.start||!Number.isFinite(s.at)||!Core.checkPlausible(s.trace,model.routes[i%m.size],s.at-data.start-7000)||previous&&(s.seq<previous.seq||!Core.extendsTrace(previous.trace,s.trace)))continue;
+  if(!previous||s.seq>previous.seq){accepted[slot]=s;dirty=true;}
+  if(i===session.slot){sequence=Math.max(sequence,s.seq);finalAck=finalAck||s.final===true;ledger.ack(s.trace);}
+ }
+ render();
+}
+transport.subscribe((data)=>consume(data));
+async function act(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){notice(e.message);}finally{busy=false;render();}}
+function assign(s){clear();session=s;consume(transport.data);}
+$("login").onsubmit=e=>{e.preventDefault();act(async()=>{await transport.signIn($("email").value,$("password").value);$("password").value="";notice("");});};
+$("signOut").onclick=()=>act(async()=>{if(session)await transport.leave(session.slot);clear();transport.signOut();});
+$("create").onclick=()=>act(async()=>{const song=$("songChoice").value,e=catalog[song];assign(await transport.create({song,hash:e.hash,durationMs:e.durationMs,revision:Team.revision,size:Number($("size").value),difficulty:$("difficulty").value}));});
+$("join").onclick=()=>act(async()=>assign(await transport.join($("code").value.trim().toUpperCase())));
+$("leave").onclick=()=>act(async()=>{if(session)await transport.leave(session.slot);clear();notice("Saliste de la sala.");});
+$("ready").onclick=()=>act(()=>transport.ready(session.slot));
+$("start").onclick=()=>act(()=>transport.start());
+$("closeFrame").onclick=()=>{closeFrame();render();};
+$("prepare").onclick=()=>act(async()=>{
+ const current=session,stamp=++epoch;overlay.hidden=false;$("workspace").inert=true;notice("Preparando recursos originales…");
+ try{
+ const api=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>finish(Error("Tiempo de carga agotado")),90000);function finish(err){clearTimeout(timeout);frame.removeEventListener("load",loaded);err?reject(err):resolve(frame.contentWindow.CBGame);}function loaded(){if(epoch!==stamp||!frame.contentWindow?.CBGame?.demoPrepare)finish(Error("Motor no disponible"));else finish();}frame.addEventListener("load",loaded);frame.src="../../index.html?rpb-gameplay-frame=1";});
+ if(session!==current||stamp!==epoch)return;
+ const ok=await api.demoPrepare(view(),{localFirst:true,now:transport.now,submit:()=>null,record:(i,g)=>{if(session===current&&ledger.record(i,g))dirty=true;},snapshot:()=>session===current?view():null,exit:()=>{if(session===current){closeFrame();render();flush();}}},matchMedia("(max-width:700px),(pointer:coarse)").matches?"mobile":"pc");
+ if(!ok||session!==current||stamp!==epoch)throw Error("No se pudo preparar el gameplay");
+ prepared=true;overlay.hidden=true;$("workspace").inert=false;notice("Recursos preparados.");
+ }catch(e){if(session===current&&stamp===epoch)closeFrame();throw e;}
+});
+$("launch").onclick=()=>act(async()=>{if(!prepared||!room?.start)return;running=true;overlay.hidden=false;$("workspace").inert=true;if(!await frame.contentWindow.CBGame.demoStart(view())){closeFrame();throw Error("No se pudo iniciar");}});
+async function flush(){
+ if(!session||!ledger||!room?.start||finalAck||writeBusy||!transport.connected)return;
+ const now=transport.now(),start=room.start+7000,end=start+room.meta.durationMs,final=now>=end;
+ if(now<start||(!final&&!ledger.dirty)||performance.now()-lastWrite<2000)return;
+ const current=session,trace=ledger.snapshot(),seq=sequence+1;writeBusy=true;lastWrite=performance.now();
+ try{await transport.send(current.slot,{seq,trace,final});if(session===current){sequence=Math.max(sequence,seq);ledger.ack(trace);finalAck=finalAck||final;notice("");}}
+ catch(e){if(session===current)notice("Sincronización pendiente. El gameplay continúa localmente.");}
+ finally{writeBusy=false;render();}
+}
+let lastRoster="";
+function render(){
+ const signed=!!transport.uid,m=room?.meta,start=room?.start?room.start+7000:0,end=start+(m?.durationMs||0),now=transport.now(),finished=!!start&&now>=end;
+ $("login").hidden=signed;$("account").hidden=!signed;
+ for(const id of ["create","join","size","songChoice","difficulty"])$(id).disabled=busy||!!session;
+ $("signOut").disabled=busy;
+ $("status").textContent=!signed?"Sin sesión":!session?"Listo para jugar":!room?"Conectando sala…":finished?"Partida finalizada":start?now<start?"Inicio en "+Math.ceil((start-now)/1000)+" s":"Partida en curso":"Preparación de sala";
+ $("roomCode").textContent=session?"Código: "+session.id:"";
+ const rosterKey=JSON.stringify([session?.slot,m?.size,room?.slots]);
+ if(rosterKey!==lastRoster){lastRoster=rosterKey;$("roster").replaceChildren();if(m)for(let side=0;side<2;side++){const team=document.createElement("div");team.className="team";team.append(side?"Team Nova":"Team Cherry");for(let i=0;i<m.size;i++){const slot=side*m.size+i,s=room.slots?.[slot],el=document.createElement("div");el.className="slot";el.textContent="P"+(i+1)+" · "+(slot===session.slot?"Tú":s?"Jugador":"Libre")+(s?.ready?" ✓":"");team.append(el);}$("roster").append(team);}}
+ const all=!!m&&Array.from({length:m.size*2},(_,i)=>room.slots?.[i]?.ready===true).every(Boolean);
+ $("prepare").hidden=!m||prepared||running||finished;$("ready").hidden=!m||!!start||!!room?.slots?.[session?.slot]?.ready;
+ $("start").hidden=!m||!!start||m.host!==transport.uid;$("launch").hidden=!m||!start||!prepared||running||finished;$("leave").hidden=!session;
+ $("prepare").disabled=busy;$("ready").disabled=busy||!prepared||!transport.connected;$("start").disabled=busy||!all||!transport.connected;$("launch").disabled=busy;$("leave").disabled=busy;
+ const s=scores();$("scores").textContent=s.teamScores?"Cherry "+s.teamScores.cherry.total+" · Nova "+s.teamScores.nova.total+" · Tus aciertos "+s.performance.hits:"";
+ $("net").textContent=session?(transport.connected?"Conectado":"Reconectando")+" · "+transport.writes+" escrituras · envíos cada 2 s si hay cambios":"";
+ $("result").hidden=!finished;if(finished){const count=Object.values(accepted).filter(x=>x.final).length,total=m.size*2;$("result").textContent=(count===total?"Resultado final casual":"Resultado provisional")+" · "+count+"/"+total+" registros finales · "+(s.teamScores.cherry.total===s.teamScores.nova.total?"Empate":s.teamScores.cherry.total>s.teamScores.nova.total?"Cherry gana":"Nova gana")+" · Sin recompensas ni MMR.";}
+}
+setInterval(render,200);setInterval(flush,2000);render();
+})();
