@@ -11,6 +11,5 @@
  notice.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();dismiss();}});
  content.inert=true;
  notice.classList.add('is-managed');
- const start=()=>{autoTimer=setTimeout(dismiss,6000)};
- if(notice.dataset.introPending)document.addEventListener('rpb-intro-finished',start,{once:true});else start();
+ autoTimer=setTimeout(dismiss,6000);
 })();
