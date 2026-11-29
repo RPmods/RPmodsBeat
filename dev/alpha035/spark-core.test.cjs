@@ -22,3 +22,18 @@ assert.equal(Core.recoverTrace("p","p-p",route,1000),"p");
 assert.equal(Core.recoverTrace("p","p-p",route,3000),"p-p");
 assert.equal(Core.recoverTrace("p","invalid",route,3000),"p");
 console.log("PASS local checkpoint recovery preserves published grades and rejects future notes");
+
+{
+ const Env=require("./spark-environment.js");
+ const projectId="rpb-alpha035-test-abc123",allowedOrigin="https://alpha.example.org",config={projectId,allowedOrigin,apiKey:"test-public-key",databaseURL:"https://"+projectId+"-default-rtdb.firebaseio.com"};
+ const local=Env.resolve(new URL("http://127.0.0.1:8000/dev/alpha035/spark-lab.html?rpb-emulator=1"),null);
+ assert.equal(local.namespace,"demo-rpb-alpha035-default-rtdb");
+ assert.equal(Env.resolve(new URL("http://192.168.1.5:8000/?rpb-emulator=1"),config),null);
+ const url=new URL(allowedOrigin+"/dev/alpha035/spark-lab.html?rpb-staging=1");
+ assert.equal(Env.resolve(url,config).kind,"staging");
+ assert.equal(Env.resolve(url,{...config,databaseURL:"https://"+projectId+"-default-rtdb.europe-west1.firebasedatabase.app"}).kind,"staging");
+ for(const invalid of [null,{...config,projectId:"rpmodsbeat"},{...config,databaseURL:"https://rpmodsbeat-default-rtdb.firebaseio.com"},{...config,databaseURL:"https://example.org"},{...config,allowedOrigin:"https://other.example.org"}])assert.equal(Env.resolve(url,invalid),null);
+ assert.equal(Env.resolve(new URL(allowedOrigin+"/"),config),null);
+ assert.equal(Env.resolve(new URL("http://alpha.example.org/?rpb-staging=1"),config),null);
+}
+console.log("PASS Spark staging opt-in, production rejection and correct emulator namespace");
