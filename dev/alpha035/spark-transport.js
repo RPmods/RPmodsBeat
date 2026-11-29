@@ -1,6 +1,6 @@
 /* Emulator-only Spark transport: direct RTDB REST streaming, no callable functions. */
 (()=>{"use strict";
-const environment=window.RPBSparkEnvironment?.resolve(location,window.RPB_SPARK_STAGING);
+const environment=window.RPBSparkEnvironment?.resolve(location,window.RPB_SPARK_STAGING,window.CB_FIREBASE);
 const TS={".sv":"timestamp"};
 function create(){
  if(!environment)throw Error("Entorno de pruebas no autorizado");
@@ -10,7 +10,7 @@ function create(){
  function calibrate(at,t0,t1){if(!Number.isFinite(at))return;const estimate=at-(wall+(t0+t1)/2-base);offset=clockReady?offset+Math.max(-75,Math.min(75,estimate-offset)):estimate;clockReady=true;}
  function url(path,root="rpbSparkV1"){if(!token)throw Error("Sesión requerida");return environment.database+"/"+root+"/"+path+".json?"+(environment.namespace?"ns="+encodeURIComponent(environment.namespace)+"&":"")+"auth="+encodeURIComponent(token);}
  async function refreshAuth(){
-  if(environment.kind!=="staging"||Date.now()+120000<expiresAt)return;
+  if(environment.kind==="emulator"||Date.now()+120000<expiresAt)return;
   if(!refreshToken)throw Error("Vuelve a iniciar sesión");
   if(refreshing)return refreshing;
   const epoch=authEpoch;
@@ -36,7 +36,7 @@ function create(){
   const current=stream;const receive=(e,patch)=>{if(stream!==current)return;try{const p=JSON.parse(e.data);if(patch){for(const [key,value] of Object.entries(p.data||{}))apply(p.path+"/"+key,value);}else apply(p.path,p.data);online=true;emit();}catch{online=false;emit();}};
   current.addEventListener("put",e=>receive(e,false));current.addEventListener("patch",e=>receive(e,true));
   current.addEventListener("cancel",()=>{if(stream===current){online=false;current.close();emit();}});
-  current.addEventListener("auth_revoked",()=>{if(stream===current){online=false;current.close();emit();}});
+  current.addEventListener("auth_revoked",()=>{if(stream===current){online=false;current.close();emit();if(environment.kind!=="emulator"){expiresAt=0;refreshAuth().catch(()=>{});}}});
   current.onerror=()=>{if(stream===current){online=false;emit();}};
  }
  function stop(){stream?.close();stream=null;code=null;data=null;online=false;}
@@ -44,7 +44,7 @@ function create(){
  async function join(id){if(!/^[A-F0-9]{12}$/.test(id))throw Error("Código inválido");const room=await request(id);if(!room?.meta)throw Error("Sala inexistente");if(room.meta.createdAt+1800000<=now())throw Error("La sala caducó");const own=Object.entries(room.slots||{}).find(([,s])=>s?.uid===uid);if(own){if(!room.start){try{await request(id+"/slots/"+own[0],"PUT",{uid,ready:false,at:TS});}catch(e){const updated=await request(id);if(!updated?.start||updated.slots?.[own[0]]?.uid!==uid)throw e;}}watch(id);return {id,slot:Number(own[0])};}if(room.start)throw Error("La partida ya comenzó");for(let i=1;i<room.meta.size*2;i++){if(room.slots?.[i])continue;try{const key=id+"/slots/"+i,version=await request(key,"GET",undefined,"rpbSparkV1",{versioned:true});if(version.value!==null)continue;await request(key,"PUT",{uid,ready:false,at:TS},"rpbSparkV1",{etag:version.etag});watch(id);return {id,slot:i};}catch(e){if(![401,403,412].includes(e.status))throw e;}}const updated=await request(id);const claimed=Object.entries(updated?.slots||{}).find(([,s])=>s?.uid===uid);if(claimed){watch(id);return {id,slot:Number(claimed[0])};}throw Error("Sala llena o acceso no autorizado");}
  return {get uid(){return uid;},get connected(){return online;},get writes(){return writes;},get data(){return data;},now,request,watch,stop,
  subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},
- async signIn(email,password){const res=await fetch(environment.auth,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password,returnSecureToken:true}),signal:AbortSignal.timeout(10000)}),p=await res.json();if(!res.ok||!p.idToken||!p.localId)throw Error("No se pudo iniciar sesión");authEpoch++;token=p.idToken;uid=p.localId;refreshToken=p.refreshToken||null;expiresAt=Date.now()+Number(p.expiresIn||3600)*1000;},
+ async signIn(email,password){const res=await fetch(environment.auth,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password,returnSecureToken:true}),signal:AbortSignal.timeout(10000)}),p=await res.json();if(!res.ok||!p.idToken||!p.localId)throw Error("No se pudo iniciar sesión");authEpoch++;token=p.idToken;uid=p.localId;refreshToken=p.refreshToken||null;expiresAt=Date.now()+Number(p.expiresIn||3600)*1000;if(environment.kind==="production"){try{await request("1_aiscream_easy","GET",undefined,"rpbSparkQueueV1");}catch(e){this.signOut();if([401,403].includes(e.status))throw Error("Verifica tu correo de RPmods ID y comprueba que las reglas de Casual Online estén publicadas. No se modificó tu cuenta.");throw e;}}},
  async create(meta){const id=await provision(meta);watch(id);return {id,slot:0};},
  async join(id){return join(id);},
  async match(meta){
