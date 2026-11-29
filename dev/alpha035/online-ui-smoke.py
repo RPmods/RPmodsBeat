@@ -39,8 +39,8 @@ with sync_playwright() as p:
             elif url.hostname=="securetoken.googleapis.com":
                 route.fulfill(json={"id_token":"fixture-token","user_id":"fixture-user","refresh_token":"fixture-refresh","expires_in":"3600"},headers={"Access-Control-Allow-Origin":"*"})
             elif url.hostname=="rpmodsbeat-default-rtdb.firebaseio.com":
-                payload=ROOM if url.path=="/rpbSparkV1/"+CODE+".json" else None
-                route.fulfill(body=json.dumps(payload),content_type="application/json",headers={"Access-Control-Allow-Origin":"*"})
+                payload=ROOM if url.path=="/rpbSparkV1/"+CODE+".json" else {"profile":{"name":"Veterano","char":"ruby","coins":7500,"tickets":23,"matches":12,"wins":8,"owned":["exotic-galaxy"],"looks":{}},"updatedAt":1234} if url.path=="/users/fixture-user.json" else None
+                route.fulfill(body=json.dumps(payload),content_type="application/json",headers={"Access-Control-Allow-Origin":"*","Access-Control-Expose-Headers":"ETag","ETag":'"fixture-etag"'})
             else:
                 unexpected.append(route.request.url);route.abort()
         page.route("**/*",route_request)
@@ -95,6 +95,10 @@ with sync_playwright() as p:
             page.locator("#accountOpen").click()
             expect(page.locator("#accountSigned")).to_be_visible()
             expect(page.locator("#accountUID")).to_have_text("fixture-user")
+            expect(page.locator("#headerName")).to_have_text("Veterano")
+            assert page.evaluate("CBGame.profile().coins")==7500
+            assert page.evaluate("CBGame.profile().tickets")==23
+            assert page.evaluate("CBGame.profile().owned.includes('exotic-galaxy')")
             page.locator("#accountLogout").click()
             expect(page.locator("#accountOpen")).to_have_text("Iniciar sesión")
             page.locator("#accountMenu [data-auth-view='login']").click()
