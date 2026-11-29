@@ -41,3 +41,49 @@
 #resultOverlay .resultmodal{max-width:calc(100vw - 16px)}
 }
 @media(prefers-reduced-motion:reduce){#boot .loading-wall,#boot .boot-orbit{animation:none!important}}
+
+/* UI audit: primary online entry; isolated CPU training; size content before clipping. */
+#shell #versus .rpb-online-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:clamp(12px,2vw,26px);padding:clamp(16px,3vw,34px);margin:0 0 12px;background:radial-gradient(ellipse at 82% 50%,#8764a544,transparent 65%),linear-gradient(120deg,#252d46,#141b2d);border:1px solid #a78bda77;border-radius:14px;min-width:0}
+#shell #versus .rpb-online-copy{min-width:0;display:grid;gap:10px}
+#shell #versus .rpb-online-copy h2{font-size:clamp(24px,3.5vw,44px);letter-spacing:-.035em;line-height:1.05;margin:0;color:#f6e9fb}
+#shell #versus .rpb-online-copy p{margin:0;color:#d5cde5;line-height:1.5}
+#shell #rpbOnlineMain{gap:12px;min-height:48px;justify-content:space-between;font-weight:750;width:min(100%,340px)}
+#shell #versus .rpb-online-emblem{display:flex;align-items:center;justify-content:center;gap:clamp(6px,1.4vw,15px);min-width:0;min-height:120px;padding:8px;border-radius:10px;background:linear-gradient(90deg,#e98ab722,#a78bda11,#78a9e822)}
+#shell #versus .rpb-online-emblem span{font-size:clamp(10px,1.5vw,16px);font-weight:700;letter-spacing:.08em;color:#efabd0}
+#shell #versus .rpb-online-emblem span:last-child{color:#a9cdf6}
+#shell #versus .rpb-online-emblem strong{font-size:clamp(34px,5vw,68px);font-style:italic;color:#f4effc}
+#rpbTraining{border:1px solid #a78bda44;border-radius:12px;background:#171e31;min-width:0}
+#rpbTraining>summary{cursor:pointer;min-height:46px;padding:12px 14px;color:#e0d3ef;font-weight:650;line-height:1.4}
+#rpbTraining>summary span{float:right;color:#aaa9c8;font-size:12px;font-weight:400}
+#rpbTraining[open]>.arena-select{padding:10px;min-width:0}
+#rpbTraining:not([open])>.arena-select{display:none!important}
+#rpbTraining .arena-config,#rpbTraining .arena-preview,#rpbTraining .mm-hub{min-width:0;max-width:100%;box-sizing:border-box}
+html:not([data-rpb-legacy-online]) #rpbTraining .mm-tabs,html:not([data-rpb-legacy-online]) #rpbTraining [data-mm-panel=party],html:not([data-rpb-legacy-online]) #rpbTraining [data-mm-panel=private],html:not([data-rpb-legacy-online]) #rpbTraining #matchSearch+button{display:none!important}
+#shell #versus.active{min-width:0;min-height:0}
+#shell :is(.sectionhead,.top-right,.shop-main,.shop-sidebar,.closet-panel,.gacha-left,.gacha-right,.trackinfo,.profilecard,.cloud-card){min-width:0;box-sizing:border-box}
+#shell :is(.sectionhead,.shop-grid,.closet-cast,.gacha-actions,.statgrid)>*{min-width:0}
+#shell :is(.sectionhead h1,.item-name,.history-list,.social-id,.shop-copy,.summon-copy,.profilecard){overflow-wrap:anywhere}
+#shell :is(.sectionhead,.filter-tabs,.social-buttons,.backup-actions){flex-wrap:wrap}
+#shell .main{min-width:0;min-height:0}
+#shell :is(.page,#gachaReveal) img{max-width:100%}
+#rpbOfflineAccount>a{margin:10px 0}
+.rpb-account-help{margin:10px 0;font-size:12px;color:#c5c2db}
+#game[data-demo=yes] #rpbDemoReceipt{display:none!important}
+@media(max-width:700px) and (orientation:portrait){
+html[data-device=mobile] #shell .main{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
+html[data-device=mobile] #shell :is(#versus,#play,#shop,#inventory,#profile).active{flex:0 0 auto!important;height:auto!important;max-height:none!important;overflow:visible!important}
+#shell #versus .rpb-online-hero{grid-template-columns:minmax(0,1fr);padding:14px;gap:10px}
+#shell #versus .rpb-online-emblem{min-height:66px;order:-1}
+#shell #rpbOnlineMain{width:100%}
+#rpbTraining[open]>.arena-select{display:flex!important;flex-direction:column;gap:10px;padding:8px}
+#rpbTraining .mode-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#rpbTraining .mode-grid button{min-height:44px;white-space:normal}
+#shell #home .lobby-left p{grid-column:1/-1;margin:0}
+#shell #home .lobby-stage{min-height:clamp(170px,34dvh,310px)!important;height:clamp(170px,34dvh,310px)!important}
+#shell #profile .social-id{display:flex;flex-wrap:wrap;gap:5px}
+#shell #profile .social-id code{max-width:100%;overflow-wrap:anywhere}
+#shell #profile .profilecard input{min-width:0;max-width:100%}
+#shell #play .choices button{min-width:0;white-space:normal}
+#shell #inventory .closet-shell{min-width:0}
+}
+@media(orientation:landscape) and (max-height:500px){#shell .main{overflow-y:auto!important}#shell #versus .rpb-online-hero{padding:12px;gap:8px}#shell #versus .rpb-online-emblem{min-height:72px}#shell #versus .rpb-online-copy h2{font-size:24px}}
