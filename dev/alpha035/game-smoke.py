@@ -116,6 +116,10 @@ with sync_playwright() as p:
         expect(page.locator("#shopFocusName")).to_have_text(preview.get_attribute("aria-label").replace("Vista previa de ",""))
         for name in ["inventory","profile","versus","play","home"]: click_page(name)
         click_page("versus")
+        expect(page.locator("#rpbOnlineMain")).to_be_visible()
+        expect(page.locator("#rpbTraining .arena-select")).to_be_hidden()
+        page.locator("#rpbTraining summary").click()
+        expect(page.locator("#rpbTraining .arena-select")).to_be_visible()
         for size in range(1,6):
             page.locator(f'#teamModes [data-team="{size}"]').click()
             page.locator("#matchSearch").click()

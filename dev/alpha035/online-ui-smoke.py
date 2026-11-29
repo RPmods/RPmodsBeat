@@ -1,0 +1,75 @@
+"""Player-facing online UI at the production URL, fully intercepted.
+No external Firebase requests or real accounts. Fixtures test geometry, not live networking.
+"""
+from pathlib import Path
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright, expect
+import json, mimetypes, time
+ROOT=Path(__file__).resolve().parents[2]
+ORIGIN="https://rpmods.github.io"
+URL=ORIGIN+"/RPmodsBeat/dev/alpha035/spark-lab.html?rpb-online=1"
+CODE="ABCDEF123456"
+ROOM={"meta":{"host":"fixture-user","size":5,"song":"aiscream","difficulty":"easy","hash":"4b09400d","durationMs":261991,"revision":"team-sync-v2","createdAt":int(time.time()*1000)},"slots":{str(i):{"uid":"fixture-user" if i==0 else "fixture-"+str(i),"ready":i%2==0,"at":int(time.time()*1000)} for i in range(10)}}
+with sync_playwright() as p:
+    browser=p.chromium.launch()
+    for w,h in [(320,568),(360,640),(393,873),(768,1024),(844,390),(1366,768),(1920,1080)]:
+        ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=w<1000)
+        page=ctx.new_page()
+        errors=[]; unexpected=[]
+        page.on("pageerror",lambda e:errors.append(str(e)))
+        page.add_init_script("""window.EventSource=class extends EventTarget {constructor(){super();setTimeout(()=>this.dispatchEvent(new MessageEvent('put',{data:JSON.stringify({path:'/',data:ROOM_FIXTURE})})),10)}close(){}};""".replace("ROOM_FIXTURE",json.dumps(ROOM)))
+        def route_request(route):
+            url=urlparse(route.request.url)
+            if url.hostname=="rpmods.github.io" and url.path=="/favicon.ico":
+                route.fulfill(status=204)
+            elif route.request.method=="OPTIONS" and url.hostname in ["identitytoolkit.googleapis.com","rpmodsbeat-default-rtdb.firebaseio.com"]:
+                route.fulfill(status=204,headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET,POST,PUT,OPTIONS","Access-Control-Allow-Headers":"*"})
+            elif url.hostname=="rpmods.github.io" and url.path.startswith("/RPmodsBeat/"):
+                path=(ROOT/url.path.removeprefix("/RPmodsBeat/")).resolve()
+                if path.is_file() and path.is_relative_to(ROOT):
+                    mime=mimetypes.guess_type(str(path))[0] or "application/octet-stream"
+                    if path.name=="firebase-config.js":
+                        route.fulfill(content_type="application/javascript",body='window.CB_FIREBASE={projectId:"rpmodsbeat",databaseURL:"https://rpmodsbeat-default-rtdb.firebaseio.com",apiKey:"fixture-key"};')
+                    else: route.fulfill(path=str(path),content_type=mime)
+                else: route.abort()
+            elif url.hostname=="identitytoolkit.googleapis.com":
+                route.fulfill(json={"idToken":"fixture-token","localId":"fixture-user","refreshToken":"fixture-refresh","expiresIn":"3600"},headers={"Access-Control-Allow-Origin":"*"})
+            elif url.hostname=="rpmodsbeat-default-rtdb.firebaseio.com":
+                payload=ROOM if url.path=="/rpbSparkV1/"+CODE+".json" else None
+                route.fulfill(body=json.dumps(payload),content_type="application/json",headers={"Access-Control-Allow-Origin":"*"})
+            else:
+                unexpected.append(route.request.url);route.abort()
+        page.route("**/*",route_request)
+        page.goto(URL,wait_until="domcontentloaded")
+        expect(page.locator("#onlineHeading")).to_have_text("Versus Arena")
+        expect(page.locator("#login")).to_be_visible()
+        expect(page.locator("#roomPanel")).to_be_hidden()
+        def geometry():
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),(w,h,"horizontal overflow")
+            for selector in ["#setupPanel","#roomPanel","#loginSubmit","#roomCode","#copyRoomCode","#roster .team","#roster .slot","#match","#create","#join"]:
+                for el in page.locator(selector).all():
+                    if not el.is_visible():continue
+                    b=el.bounding_box()
+                    assert b and b["x"]>=-1 and b["x"]+b["width"]<=w+1,(w,h,selector,b)
+            if page.locator("#roomPanel").is_visible():
+                a=page.locator("#setupPanel").bounding_box();b=page.locator("#roomPanel").bounding_box()
+                assert a["x"]+a["width"]<=b["x"]+1 or a["y"]+a["height"]<=b["y"]+1,(w,h,a,b)
+        geometry()
+        page.locator("#email").fill("fixture@example.invalid")
+        page.locator("#password").fill("fixture-only")
+        page.locator("#loginSubmit").click()
+        expect(page.locator("#status")).to_have_text("Listo para jugar")
+        geometry()
+        page.locator("#code").fill(CODE)
+        page.locator("#join").click()
+        expect(page.locator("#roster .slot")).to_have_count(10)
+        expect(page.locator("#net")).to_have_text("Conectado")
+        expect(page.locator("#roomSetup")).to_be_hidden()
+        expect(page.locator("#copyRoomCode")).to_be_visible()
+        geometry()
+        assert not any(t in page.locator("main").inner_text().lower() for t in ["escrituras","evaluación local","cuenta de prueba","experimental"]),(w,h,page.locator("main").inner_text())
+        assert not errors,errors
+        assert not unexpected,unexpected
+        print("PASS mocked production UI login and 5v5 roster",w,h,flush=True)
+        ctx.close()
+    browser.close()
