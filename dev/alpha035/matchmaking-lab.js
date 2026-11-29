@@ -53,7 +53,7 @@ async function prepareMain(){
    let timeout=setTimeout(()=>finish(Error("Tiempo de carga agotado")),45000);
    function finish(err){clearTimeout(timeout);mainFrame.removeEventListener("load",loaded);err?reject(err):resolve(mainFrame.contentWindow.CBGame);}
    function loaded(){if(epoch!==frameEpoch){finish(Error("Cancelado"));return;}if(!mainFrame.contentWindow?.CBGame?.demoPrepare){finish(Error("Motor no disponible"));return;}finish();}
-   mainFrame.addEventListener("load",loaded);mainFrame.src="../../index.html?rpb-gameplay-frame=1";
+   mainFrame.addEventListener("load",loaded);mainFrame.src="../../alpha035.html?rpb-gameplay-frame=1";
   });
   if(main!==session)return;
   const ok=await api.demoPrepare(view.room,{
