@@ -9,7 +9,7 @@
   if(dialog.open)return;
   previousFocus=document.activeElement;
   for(const id of ["accountDialog","settingsDialog"])document.getElementById(id)?.close?.();
-  window.CBLobby?.stop?.(true);
+  window.CBLobby?.play?.();
   frame.src=url.href;dialog.showModal();
  }
  function close(resume=true){
@@ -29,6 +29,7 @@
  window.addEventListener("message",event=>{
   if(event.origin!==location.origin||event.source!==frame.contentWindow||!dialog.open)return;
   const data=event.data;if(data?.type==="rpb-versus-close")close();
+  else if(data?.type==="rpb-versus-audio"){if(data.playing===true)window.CBLobby?.stop?.(true);else if(data.playing===false)window.CBLobby?.play?.();}
   else if(data?.type==="rpb-versus-cpu"){
    const c=data.config;if(!c||!["aiscream","nakano"].includes(c.song)||!["easy","normal","hard"].includes(c.difficulty)||!Number.isInteger(c.size)||c.size<1||c.size>5)return;
    close(false);if(!window.CBGame?.startCpuMatch?.(c))window.CBLobby?.play?.();
