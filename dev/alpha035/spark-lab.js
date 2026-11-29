@@ -45,7 +45,7 @@ $("prepare").onclick=()=>act(async()=>{
  try{
  const api=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>finish(Error("Tiempo de carga agotado")),90000);function finish(err){clearTimeout(timeout);frame.removeEventListener("load",loaded);err?reject(err):resolve(frame.contentWindow.CBGame);}function loaded(){if(epoch!==stamp||!frame.contentWindow?.CBGame?.demoPrepare)finish(Error("Motor no disponible"));else finish();}frame.addEventListener("load",loaded);frame.src="../../index.html?rpb-gameplay-frame=1";});
  if(session!==current||stamp!==epoch)return;
- const ok=await api.demoPrepare(view(),{localFirst:true,now:transport.now,submit:()=>null,record:(i,g)=>{if(session===current&&ledger.record(i,g))dirty=true;},snapshot:()=>session===current?view():null,exit:()=>{if(session===current){closeFrame();render();flush();}}},matchMedia("(max-width:700px),(pointer:coarse)").matches?"mobile":"pc");
+ const ok=await api.demoPrepare(view(),{localFirst:true,now:transport.now,submit:()=>null,record:(i,g)=>{if(session===current&&ledger.record(i,g))dirty=true;},snapshot:()=>session===current?scores():null,exit:()=>{if(session===current){closeFrame();render();flush();}}},matchMedia("(max-width:700px),(pointer:coarse)").matches?"mobile":"pc");
  if(!ok||session!==current||stamp!==epoch)throw Error("No se pudo preparar el gameplay");
  prepared=true;overlay.hidden=true;$("workspace").inert=false;notice("Recursos preparados.");
  }catch(e){if(session===current&&stamp===epoch)closeFrame();throw e;}
@@ -54,7 +54,8 @@ $("launch").onclick=()=>act(async()=>{if(!prepared||!room?.start)return;running=
 async function flush(){
  if(!session||!ledger||!room?.start||finalAck||writeBusy||!transport.connected)return;
  const now=transport.now(),start=room.start+7000,end=start+room.meta.durationMs,final=now>=end;
- if(now<start||(!final&&!ledger.dirty)||performance.now()-lastWrite<2000)return;
+ if(now<start||(!final&&!ledger.dirty)||performance.now()-lastWrite<1950)return;
+ if(!Core.checkPlausible(ledger.snapshot(),ledger.route,now-start))return;
  const current=session,trace=ledger.snapshot(),seq=sequence+1;writeBusy=true;lastWrite=performance.now();
  try{await transport.send(current.slot,{seq,trace,final});if(session===current){sequence=Math.max(sequence,seq);ledger.ack(trace);finalAck=finalAck||final;notice("");}}
  catch(e){if(session===current)notice("Sincronización pendiente. El gameplay continúa localmente.");}
