@@ -38,7 +38,7 @@ function offerFallback(config,current){
   if(count!==1||room.meta.host!==transport.uid){cpuCount=0;searchTimer=setTimeout(tick,3500);return;}
   cpuCount=Math.min(cpuCount+1,config.size*2-1);render();
   if(cpuCount<config.size*2-1){searchTimer=setTimeout(tick,3500);return;}
-  await new Promise(resolve=>setTimeout(resolve,650));if(session!==current||!publicMatch||busy||messageResolve||!transport.connected)return;
+  await new Promise(resolve=>setTimeout(resolve,650));if(session!==current||!publicMatch)return;if(busy||messageResolve||!transport.connected){searchTimer=setTimeout(tick,3500);return;}
   // Conditional delete guarantees a human who arrived during the search is never discarded.
   const cpu={song:config.song,difficulty:config.difficulty,size:config.size,seed:cpuSeed};
   let moved=false;
@@ -153,5 +153,6 @@ function render(){
  text("net",session?(transport.connected?"Conectado":"Reconectando…"):"");
  $("result").hidden=!finished;if(finished){const count=Object.values(accepted).filter(x=>x.final).length,total=m.size*2;$("result").textContent=(count===total?"Resultado final":"Esperando resultados · "+count+"/"+total)+" · "+(s.teamScores.cherry.total===s.teamScores.nova.total?"Empate":s.teamScores.cherry.total>s.teamScores.nova.total?"Cherry gana":"Nova gana");}
 }
+window.addEventListener("storage",e=>{if(!production||e.key!=="rpb.resonance.auth.session.v1"||e.newValue!==null)return;clear();transport.signOut();notice("Tu sesión se ha cerrado.","info");render();});
 setInterval(render,200);setInterval(coordinate,350);setInterval(()=>{save();flush();},2000);render();
 })();
