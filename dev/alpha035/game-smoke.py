@@ -24,7 +24,7 @@ with sync_playwright() as p:
                 route.abort()
         page.route("**/*",route_request)
         ctx.add_init_script("""if(location.origin.startsWith('http://')){for(const k of ['cherrybeat04.profile','cherrybeat03.profile','cherrybeat02.profile','cherrybeat.profile','cherrybeat04.settings']){if(localStorage.getItem(k)===null)localStorage.setItem(k,JSON.stringify({releaseProbe:k,matches:42}));}}""")
-        page.goto(BASE+"/index.html",wait_until="domcontentloaded")
+        page.goto(BASE+"/alpha035.html",wait_until="domcontentloaded")
         page.wait_for_function("!!window.CBGame && !!window.RPBProgress && !!window.RPBGacha")
         assert page.evaluate("window.RPB_DEV_MODE && !CBOnline.configured && !CBOnline.active")
         expect(page.locator("#rpbOnlineDemoEntry")).to_be_hidden()
