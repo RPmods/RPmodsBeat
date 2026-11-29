@@ -26,7 +26,7 @@ with sync_playwright() as p:
         page.locator("#size").select_option("2")
     def call(i,path,method="GET",body=None,ok=True):
         auth="" if i is None else "&auth="+users[i]["idToken"]
-        url=DB+path+".json?ns=demo-rpb-alpha035"+auth
+        url=DB+path+".json?ns=demo-rpb-alpha035-default-rtdb"+auth
         res=api.fetch(url,method=method,**({} if body is None else {"data":body}))
         assert res.ok==ok,(method,path,res.status,res.text())
         return res.json()
