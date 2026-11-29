@@ -24,7 +24,7 @@ with sync_playwright() as p:
                 route.abort()
         page.route("**/*",route_request)
         ctx.add_init_script("""if(location.origin.startsWith('http://')){for(const k of ['cherrybeat04.profile','cherrybeat03.profile','cherrybeat02.profile','cherrybeat.profile','cherrybeat04.settings']){if(localStorage.getItem(k)===null)localStorage.setItem(k,JSON.stringify({releaseProbe:k,matches:42}));}}""")
-        page.goto(BASE+"/alpha035.html",wait_until="domcontentloaded")
+        page.goto(BASE+"/",wait_until="domcontentloaded")
         page.wait_for_function("!!window.CBGame && !!window.RPBProgress && !!window.RPBGacha")
         assert page.evaluate("window.RPB_DEV_MODE && !CBOnline.configured && !CBOnline.active")
         expect(page.locator("#rpbOnlineDemoEntry")).to_be_hidden()
@@ -35,6 +35,8 @@ with sync_playwright() as p:
         page.locator('[data-device-choice="'+device+'"]').click()
         expect(page.locator("#boot")).to_have_class(__import__("re").compile("hidden"),timeout=65000)
         expect(page.locator("#home")).to_be_visible()
+        expect(page.locator("#home a[href=\'alpha0343.html\']")).to_be_visible()
+        assert page.title()=="RPmods Beat — Alpha 0.35"
         def click_page(name):
             if page.locator(".rpb-mobile-nav").is_visible():
                 links=page.locator('.rpb-mobile-nav [data-page="'+name+'"]')
@@ -114,6 +116,9 @@ with sync_playwright() as p:
         else: page.locator("#settingsBtn").click()
         page.locator("#rpbSettingsAccount").click()
         expect(page.locator("#accountDialog")).to_be_visible()
+        expect(page.locator("#accountGuest a[href=\'alpha0343.html\']")).to_be_visible()
+        expect(page.locator("#accountLogin")).to_be_disabled()
+        expect(page.locator("#accountRegister")).to_be_disabled()
         page.locator('[data-auth-view="register"]').first.click()
         expect(page.locator("#accountRegisterView")).to_be_visible()
         expect(page.locator("#accountLoginView")).to_be_hidden()
