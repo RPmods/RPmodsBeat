@@ -45,4 +45,28 @@ with sync_playwright() as p:
     print("PASS Spark original gameplay in PC and mobile with direct realtime database",flush=True)
     assert not errors,errors
     print("PASS automatic shared preparation, readiness barrier and synchronized gameplay",flush=True)
+    for page in pages:page.context.close()
+    # New independent 5v5 search with two humans, one deterministic song and eight virtual places.
+    URL=BASE+"/dev/alpha035/spark-lab.html?rpb-emulator=1&rpb-auto=1&rpb-mixed=1"
+    pages=[]
+    for i,(w,h) in enumerate([(1366,768),(393,873)]):
+        ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=i==1,is_mobile=i==1)
+        page=ctx.new_page();pages.append(page);page.on("pageerror",lambda e:errors.append(str(e)))
+        page.goto(URL)
+        page.locator("#email").fill("arena-"+("pc" if i==0 else "mobile")+"@example.invalid")
+        page.locator("#password").fill("TestOnly-12345")
+        page.locator("#loginSubmit").click()
+        expect(page.locator("#match")).to_be_enabled(timeout=15000)
+        page.locator("#size").select_option("5")
+    a,b=pages
+    a.locator("#match").click();b.locator("#match").click()
+    for page in pages:
+        expect(page.locator("#roster .slot[data-occupied=yes]")).to_have_count(2,timeout=15000)
+        expect(page.locator("#roster .slot[data-cpu=yes]")).to_have_count(8,timeout=60000)
+        expect(page.locator("#frameOverlay")).to_be_visible(timeout=90000)
+    for frame in [page.frame_locator("#frame") for page in pages]:
+        expect(frame.locator("#game")).to_be_visible(timeout=120000)
+        expect(frame.locator("#game")).to_have_attribute("data-team-size","5")
+    assert not errors,errors
+    print("PASS two human clients, eight virtual slots, expert public 5v5, automatic synchronized start",flush=True)
     browser.close()
