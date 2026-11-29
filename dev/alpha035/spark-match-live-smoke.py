@@ -1,5 +1,5 @@
 """Automatic room discovery, access boundaries and rollover on the Auth/RTDB emulator."""
-import re
+import re, time
 from playwright.sync_api import sync_playwright, expect
 BASE="http://127.0.0.1:8000"
 URL=BASE+"/dev/alpha035/spark-lab.html?rpb-emulator=1"
@@ -70,4 +70,25 @@ with sync_playwright() as p:
         expect(page.locator("#roomCode")).to_contain_text(room_id)
     assert not errors,errors
     print("PASS Spark full-room rollover and cancelled-room replacement without disrupting the previous room",flush=True)
+    # Direct-rule tests use the original full test room, without the gameplay UI.
+    for slot,member in enumerate(members):
+        i=next(j for j,u in enumerate(users) if u["localId"]==member["uid"])
+        call(i,root+"/slots/"+str(slot),"PUT",{"uid":member["uid"],"ready":True,"at":TS})
+    call(host,root+"/start","PUT",TS)
+    call(host,root+"/slots/0","PUT",{"uid":users[host]["localId"],"ready":False,"at":TS},False)
+    first={"seq":1,"trace":"p","final":False,"at":TS}
+    call(host,root+"/scores/0","PUT",first,False)
+    time.sleep(7.4)
+    call(outsider,root+"/scores/0","PUT",first,False)
+    call(host,root+"/scores/0","PUT",{**first,"trace":"999"},False)
+    call(host,root+"/scores/0","PUT",{**first,"trace":"p"*2049},False)
+    call(host,root+"/scores/0","PUT",{**first,"final":True},False)
+    call(host,root+"/scores/0","PUT",first)
+    call(host,root+"/scores/0","PUT",{**first,"seq":2,"trace":"pg"},False)
+    time.sleep(1.7)
+    call(host,root+"/scores/0","PUT",{**first,"seq":3,"trace":"pg"},False)
+    call(host,root+"/scores/0","PUT",{**first,"seq":2,"trace":"pg"})
+    call(host,root,"DELETE",ok=False)
+    call(host,"rpbSecure/users/"+users[host]["localId"],"PUT",{"balance":99999},False)
+    print("PASS Spark score ownership, allowed alphabet/length, minimum cadence, sequential writes, final time and wallet isolation",flush=True)
     browser.close();api.dispose()
