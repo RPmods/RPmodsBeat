@@ -65,6 +65,7 @@ with sync_playwright() as p:
         assert frame.locator("#music").evaluate("e=>!e.paused&&e.currentTime>0")
     print("PASS Spark 5v5 ten real authenticated slots, HD/Lite and original team HUD",flush=True)
     for i,(page,frame) in enumerate(zip(pages,frames)):
+        page.bring_to_front()
         for attempt in range(8):
             note=frame.locator("#music").evaluate("""(a,id)=>{
                 const chart=CHERRY_LEVELS.find(l=>l.id==='aiscream').chart;
