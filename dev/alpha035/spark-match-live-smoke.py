@@ -66,6 +66,20 @@ with sync_playwright() as p:
     third=code(pages[5])
     assert third not in (room_id,second) and call(5,bucket)==third
     call(5,bucket,"PUT",room_id,False)
+    third_root="rpbSparkV1/"+third
+    call(5,third_root+"/slots/1","PUT",{"uid":users[5]["localId"],"ready":True,"at":TS},False)
+    # A reconnect before scheduled start must reset an old readiness confirmation.
+    call(5,third_root+"/slots/0","PUT",{"uid":users[5]["localId"],"ready":True,"at":TS})
+    pages[5].reload()
+    pages[5].locator("#email").fill("arena-team-4@example.invalid")
+    pages[5].locator("#password").fill("TestOnly-12345")
+    pages[5].locator("#login button").click()
+    expect(pages[5].locator("#code")).to_have_value(third,timeout=15000)
+    pages[5].locator("#join").click()
+    assert code(pages[5])==third
+    current=call(5,third_root)["slots"]
+    assert current[0 if isinstance(current,list) else "0"]["ready"] is False
+    print("PASS Spark reconnect resets stale readiness before song start",flush=True)
     for page in pages[:4]:
         expect(page.locator("#roomCode")).to_contain_text(room_id)
     assert not errors,errors
@@ -88,6 +102,8 @@ with sync_playwright() as p:
     time.sleep(1.7)
     call(host,root+"/scores/0","PUT",{**first,"seq":3,"trace":"pg"},False)
     call(host,root+"/scores/0","PUT",{**first,"seq":2,"trace":"pg"})
+    time.sleep(1.7)
+    call(host,root+"/scores/0","PUT",{**first,"seq":3,"trace":"p"},False)
     call(host,root,"DELETE",ok=False)
     call(host,"rpbSecure/users/"+users[host]["localId"],"PUT",{"balance":99999},False)
     print("PASS Spark score ownership, allowed alphabet/length, minimum cadence, sequential writes, final time and wallet isolation",flush=True)
