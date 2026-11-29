@@ -1,8 +1,9 @@
 /* Local-first experimental casual rooms. No callable functions or per-note requests. */
 (()=>{"use strict";
-const $=id=>document.getElementById(id),environment=window.RPBSparkEnvironment?.resolve(location,window.RPB_SPARK_STAGING),allowed=!!environment;
+const $=id=>document.getElementById(id),environment=window.RPBSparkEnvironment?.resolve(location,window.RPB_SPARK_STAGING,window.CB_FIREBASE),allowed=!!environment;
 $("blocked").hidden=allowed;$("workspace").hidden=!allowed;if(!allowed)return;
 window.RPB_SPARK_ENVIRONMENT=environment.kind;
+if(environment.kind==="production"){document.title="RPmods Beat · Casual Online";$("onlineHeading").textContent="Casual Online";$("onlineAccountHeading").textContent="Conectar RPmods ID";$("onlineDescription").textContent="Enfréntate a jugadores reales de 1v1 a 5v5. Usa tu cuenta existente con correo verificado. Sin recompensas ni MMR; tu inventario y saldo no se modifican.";$("onlineEdition").textContent="ALPHA 0.35 · CASUAL ONLINE";}
 const transport=RPBSparkTransport.create(),Core=RPBSparkCore,Team=CBTeam33;
 const catalog={aiscream:{title:"AI♡SCREAM！",hash:"4b09400d",durationMs:261991},nakano:{title:"Because It Was You",hash:"7ff4e961",durationMs:275342}};
 let session=null,room=null,model=null,ledger=null,computed=null,dirty=true,accepted={},sequence=0,finalAck=false,writeBusy=false,lastWrite=-Infinity,busy=false,prepared=false,running=false,epoch=0;
@@ -45,7 +46,7 @@ function consume(data){
 transport.subscribe((data)=>consume(data));
 async function act(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){notice(e.message);}finally{busy=false;render();}}
 function assign(s){clear();session=s;consume(transport.data);}
-$("login").onsubmit=e=>{e.preventDefault();act(async()=>{await transport.signIn($("email").value,$("password").value);$("password").value="";const checkpoint=saved();if(checkpoint?.id&&checkpoint.expires>transport.now()){$("code").value=checkpoint.id;notice("Puedes recuperar tu sala anterior con el código guardado.");}else{forget();notice("");}});};
+$("login").onsubmit=e=>{e.preventDefault();act(async()=>{try{await transport.signIn($("email").value,$("password").value);}finally{$("password").value="";}const checkpoint=saved();if(checkpoint?.id&&checkpoint.expires>transport.now()){$("code").value=checkpoint.id;notice("Puedes recuperar tu sala anterior con el código guardado.");}else{forget();notice("");}});};
 $("signOut").onclick=()=>act(async()=>{if(session)await transport.leave(session.slot);forget();clear();transport.signOut();});
 function selectedConfig(){const song=$("songChoice").value,e=catalog[song];return {song,hash:e.hash,durationMs:e.durationMs,revision:Team.revision,size:Number($("size").value),difficulty:$("difficulty").value};}
 $("create").onclick=()=>act(async()=>assign(await transport.create(selectedConfig())));
@@ -54,7 +55,7 @@ $("join").onclick=()=>act(async()=>assign(await transport.join($("code").value.t
 $("leave").onclick=()=>act(async()=>{if(session)await transport.leave(session.slot);forget();clear();notice("Saliste de la sala.");});
 $("ready").onclick=()=>act(()=>transport.ready(session.slot));
 $("start").onclick=()=>act(()=>transport.start());
-$("closeFrame").onclick=()=>{closeFrame();render();};
+$("closeFrame").onclick=()=>{if(running&&!confirm("¿Salir del gameplay? Puedes volver a preparar y recuperar tu partida mientras siga activa."))return;closeFrame();render();};
 $("prepare").onclick=()=>act(async()=>{
  const current=session,stamp=++epoch;overlay.hidden=false;$("workspace").inert=true;notice("Preparando recursos originales…");
  try{
