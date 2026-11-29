@@ -24,3 +24,5 @@ for(const path of ["index.html","alpha035.html","dev/alpha035/index.html"]){cons
 console.log("PASS HTML id uniqueness");
 for(const path of ["alpha035-game.js","alpha035-online.js","alpha035-motion.js","alpha035-alpha-notice.js","dev/alpha035/studio-intro.js","dev/alpha035/dev-guard.js","dev/alpha035/perf.js"])new vm.Script(read(path),{filename:path});
 console.log("PASS JavaScript syntax");
+
+await import("./rank-transport.test.mjs");
