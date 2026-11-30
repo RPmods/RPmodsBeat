@@ -30,12 +30,17 @@ with sync_playwright() as p:
             new MutationObserver(changes=>{
                 const intro=changes.find(change=>change.target.id==='rpbStudioIntro')?.target;
                 if(!intro)return;
+                if(changes.some(change=>change.attributeName==='data-leaving')){
+                    const button=document.getElementById('alphaNoticeContinue');
+                    window.rpbNoticeHandoff={disabled:button.disabled,inert:button.closest('#alphaNotice').inert};
+                    return;
+                }
                 rpbStartupScenes.push({
                     scene:intro.dataset.scene, intro:visible(intro),
                     notice:visible(document.getElementById('alphaNotice')),
                     boot:visible(document.getElementById('boot'))
                 });
-            }).observe(document,{attributes:true,subtree:true,attributeFilter:['data-scene']});
+            }).observe(document,{attributes:true,subtree:true,attributeFilter:['data-scene','data-leaving']});
         })();""")
         page.goto(BASE+"/",wait_until="domcontentloaded")
         page.wait_for_function("!!window.CBGame && !!window.RPBProgress && !!window.RPBGacha",polling=80,timeout=30000)
@@ -43,18 +48,31 @@ with sync_playwright() as p:
         expect(page.locator("#rpbOnlineDemoEntry")).to_be_hidden()
         expect(page.locator("#rpbIntroSkip")).to_have_count(0)
         page.wait_for_function("rpbStartupScenes.some(frame=>frame.scene==='games')")
-        intro_frames=[x for x in page.evaluate("rpbStartupScenes") if x["scene"] in ["projects","portal","games"]]
-        assert [x["scene"] for x in intro_frames]==["projects","portal","games"],intro_frames
+        intro_frames=[x for x in page.evaluate("rpbStartupScenes") if x["scene"] in ["projects","studio","portal","games"]]
+        assert [x["scene"] for x in intro_frames]==["projects","studio","portal","games"],intro_frames
         assert all(x["intro"] and not x["notice"] and not x["boot"] for x in intro_frames),intro_frames
         assert page.locator(".rpb-intro-art img").evaluate("(img) => img.complete && img.naturalWidth >= 768")
-        assert page.locator("#rpbStudioIntro").evaluate("e=>e.style.getPropertyValue('--intro-duration')")=="12300ms"
+        assert page.locator("#rpbStudioIntro").evaluate("e=>e.style.getPropertyValue('--intro-duration')")==("11500ms" if device=="pc" else "7800ms")
         expect(page.locator("#rpbStudioIntro")).to_be_hidden(timeout=14000)
+        assert page.evaluate("rpbNoticeHandoff")=={"disabled":True,"inert":True}
+        expect(page.locator("#alphaNoticeContinue")).to_be_enabled()
         expect(page.locator("#alphaNotice")).to_be_visible()
         page.locator("#alphaNoticeContinue").click()
         page.locator('[data-device-choice="'+device+'"]').click()
         expect(page.locator("#bootStart")).to_be_visible()
         expect(page.locator("#bootLoad")).to_be_hidden()
         page.evaluate("""() => {
+            window.__rpbMusicStart=null;
+            window.__rpbLobbyShown=null;
+            const play=CBLobby.play;
+            CBLobby.play=()=>{window.__rpbMusicStart??=performance.now();return play()};
+            const overlay=document.querySelector('#boot');
+            const lobbyObserver=new MutationObserver(()=>{
+                if(!overlay.classList.contains('hidden'))return;
+                window.__rpbLobbyShown=performance.now();
+                lobbyObserver.disconnect();
+            });
+            lobbyObserver.observe(overlay,{attributes:true,attributeFilter:['class']});
             const progress=document.querySelector('#bootProgress');
             const observer=new MutationObserver(()=>{
                 if(!progress.getClientRects().length)return;
@@ -69,6 +87,10 @@ with sync_playwright() as p:
         assert progress and progress["width"]>=width*.85 and progress["y"]>=height*.82,(width,height,progress)
         expect(page.locator("#boot")).to_have_class(__import__("re").compile("hidden"),timeout=65000)
         expect(page.locator("#home")).to_be_visible()
+        lead=page.evaluate("__rpbLobbyShown-__rpbMusicStart")
+        assert 1600<=lead<=2500,lead
+        assert page.locator('link[rel="icon"]').get_attribute("href")=="assets/ui/rpmods-beat-32.png"
+        expect(page.locator("#boot .rpb-load-brand strong")).to_have_text("Alpha 0.35")
         expect(page.locator("a[href='alpha0343.html']")).to_have_count(0)
         assert page.title()=="RPmods Beat — Alpha 0.35"
         expect(page.locator("#rpbCrystalBalance")).to_have_text("0")
@@ -450,11 +472,8 @@ with sync_playwright() as p:
             expect(page.locator("#queueText")).to_contain_text("simulados")
             if size==5 and device=="mobile":
                 page.set_viewport_size({"width":height,"height":width})
-                expect(page.locator("#cancelQueue")).to_be_visible()
-            if size%2:
-                page.locator("#cancelQueue").click()
-            else:
-                page.keyboard.press("Escape")
+            expect(page.locator("#cancelQueue")).to_have_count(0)
+            page.keyboard.press("Escape")
             expect(page.locator("#queue")).to_be_hidden()
             expect(page.locator("#songLoad")).to_be_hidden()
             if size==5 and device=="mobile":

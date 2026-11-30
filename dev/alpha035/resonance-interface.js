@@ -10,7 +10,13 @@ new MutationObserver(apply).observe(root,{attributes:true,attributeFilter:["data
 for(const [progressId,outputId] of [['bootProgress','rpbBootPercent'],['songProgressLoad','rpbSongLoadPercent']]){
  const bar=document.getElementById(progressId),percent=document.getElementById(outputId);
  if(!bar||!percent)continue;
- const update=()=>{percent.textContent=Math.round(bar.value)+'%'};
+ const meter=bar.closest('.rpb-load-meter');
+ const update=()=>{
+  const value=Math.min(100,Math.round(bar.value));
+  percent.textContent=value+'%';
+  meter?.style.setProperty('--rpb-load-value',bar.value/100);
+  meter?.toggleAttribute('data-complete',value===100);
+ };
  new MutationObserver(update).observe(bar,{attributes:true,attributeFilter:['value']});
  update();
 }
