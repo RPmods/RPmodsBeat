@@ -13,7 +13,7 @@ Abre team-studio.html desde un servidor HTTP local o GitHub Pages. Carga el cat�
 - El Level Studio anterior era un ZIP independiente, no disponible en el repositorio: esta página complementa ese editor, no lo reemplaza. Si vuelves a editar notas con una versión antigua, verifica que no elimine teamSections.
 
 ## Evento
-templates/coop-event-4.json es una plantilla inactiva, sin pista, sin notas, sin recursos y fuera de Versus. No hay sala ni evento jugable todavía.
+`RPmodsBeat-Recursos/templates/coop-event-4.json` es una plantilla inactiva en el archivo local, sin pista, sin notas, sin recursos y fuera de Versus. No hay sala ni evento jugable todavía.
 
 ## Perfil y ranking
 - Top 10 de práctica completa sin Perfect asistidos por canción, dificultad y revisión del mapa, precisión ponderada a dos decimales. Un récord por cuenta, solo mejora. Empates de precisión usan un criterio de UID técnico estable dentro del conjunto devuelto. Sin entradas de CPU.

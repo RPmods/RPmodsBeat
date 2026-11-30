@@ -30,6 +30,7 @@ jobs:
       - name: Logic and integration regressions
         run: |
           node dev/alpha035/release-isolation.test.mjs
+          node dev/alpha035/loading-progress.test.mjs
           node dev/alpha035/spark-core.test.cjs
           node dev/alpha035/core.test.mjs
           node dev/alpha035/local-integration.test.mjs

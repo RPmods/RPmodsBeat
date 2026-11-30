@@ -6,12 +6,6 @@
 #rpbStudioIntro .rpb-intro-progress i{animation:rpbIntroProgress var(--intro-duration) linear both}
 @keyframes rpbOpeningProjects{0%{opacity:0;transform:translateY(7px)}9%,41%{opacity:1;transform:none}48%,100%{opacity:0;transform:none}}
 @keyframes rpbOpeningGames{0%,52%{opacity:0;transform:scale(.96)}60%,91%{opacity:1;transform:none}100%{opacity:0;transform:none}}
-#boot:has(#bootLoad:not(.hidden)) .boot-content,#songLoad .boot-content{width:100%!important;max-width:none!important;padding-inline:clamp(16px,4vw,64px);box-sizing:border-box}
-#boot:has(#bootLoad:not(.hidden)) #bootStart{visibility:hidden}
-#boot #bootLoad:not(.hidden){position:absolute;left:clamp(14px,4vw,64px);right:clamp(14px,4vw,64px);bottom:max(24px,calc(env(safe-area-inset-bottom) + 18px));width:auto!important;max-width:none!important;display:flex;flex-direction:column;gap:9px;align-items:stretch}
-#boot #bootProgress,#songLoad #songProgressLoad{display:block;width:100%!important;max-width:none!important;height:12px;direction:ltr}
-#boot #bootStatus{margin:0;text-align:left}
-#songLoad #songProgressLoad{margin:16px auto}
 #shell .sidebar .nav{min-height:46px;border-radius:7px;letter-spacing:.015em}
 #shell .sidebar .navtitle{font-size:10px;letter-spacing:.17em;color:var(--rpb-ui-muted)}
 #shell .sidebar .nav i{font-size:19px;min-width:24px;text-align:center}
@@ -70,8 +64,7 @@ html[data-device=mobile] #shell #gacha .summon-showcase{box-shadow:none}
 html[data-device=mobile] #shell #gacha .summon-art{filter:none}
 html[data-device=mobile] #shell #versus .rpb-online-emblem{min-height:82px}
 }
-@media(prefers-reduced-motion:reduce){#rpbStudioIntro .rpb-intro-scene{animation:none!important;opacity:0}#rpbStudioIntro .rpb-intro-games{opacity:1}#rpbStudioIntro .rpb-intro-progress i,#shell #gacha .gacha-reveal{animation:none!important}}
-html[data-rpb-menu-fx=off] #shell .page *,html[data-rpb-menu-fx=off] .rpb-resonance *{animation:none!important;transition:none!important;filter:none!important;backdrop-filter:none!important}
+html[data-rpb-menu-fx=off] #shell .page *{animation:none!important;transition:none!important;filter:none!important;backdrop-filter:none!important}
 html[data-rpb-menu-fx=off] #boot .loading-wall{animation:none!important;filter:none!important}
 
 /* Full interface pass. Geometry of note targets, lanes, touch input and musical clock is unchanged. */

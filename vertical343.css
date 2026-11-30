@@ -1,7 +1,16 @@
-/* Alpha 0.34.3 - vertical HUD only. Keep the existing character art, motion, charts and scoring. */
+/* Shared four-column HUD. */
 #game[data-lane=vertical] .runway{isolation:isolate;background:repeating-linear-gradient(to right,#131e36c9 0%,#131e36c9 calc(25% - 1px),#a9bfdf77 calc(25% - 1px),#a9bfdf77 25%)!important}
 #game[data-lane=vertical] .runway::after{content:'';position:absolute;inset:auto 0 calc(8px + var(--vertical-note-size,44px)/2);height:2px;background:#e9e6ff9c;pointer-events:none;z-index:2}
 #game[data-lane=vertical] .vertical-targets span{box-sizing:border-box;min-width:0;line-height:1}
+#game .vertical-targets.holding[data-dir=left] [data-dir=left],
+#game .vertical-targets.holding[data-dir=up] [data-dir=up],
+#game .vertical-targets.holding[data-dir=down] [data-dir=down],
+#game .vertical-targets.holding[data-dir=right] [data-dir=right]{border-color:#ffdf9a}
+#game .vertical-targets .hit{animation:rpbReceptorHit .24s ease-out}
+#game .vertical-targets .hit.bad{animation-name:rpbReceptorMiss}
+@keyframes rpbReceptorHit{from{transform:scale(1.12);color:white;box-shadow:0 0 16px var(--lane-color)}}
+@keyframes rpbReceptorMiss{from{color:#ffdce5;border-color:#ff718e}}
+@media(prefers-reduced-motion:reduce){#game .vertical-targets .hit{animation:none}}
 #game[data-lane=vertical] .note{box-sizing:border-box}
 #game[data-lane=vertical] .rhythm-head>div:first-child{flex:1 1 100%;min-width:0;max-width:100%}
 #game[data-lane=vertical] .rhythm-head .team-turn:not(.hidden){display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.2;max-width:100%;font-size:clamp(9px,1vw,12px)}

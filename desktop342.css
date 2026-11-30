@@ -1,4 +1,4 @@
-/* Desktop vertical lane only. Never apply to the legacy horizontal or mobile layouts. */
+/* Desktop HUD. */
 #game[data-mobile-layout=no][data-lane=vertical] .hud{
  --pc-lane:min(34vw,440px);--pc-gap:clamp(6px,1.2vw,22px);
  display:grid!important;grid-template-columns:minmax(0,1fr) var(--pc-lane) minmax(0,1fr)!important;
@@ -25,7 +25,6 @@
  border-radius:8px;border:0!important;overflow:hidden!important;background:repeating-linear-gradient(to right,#16233eb5 0%,#16233eb5 calc(25% - 1px),#a8bad64d calc(25% - 1px),#a8bad64d 25%)!important
 }
 #game[data-mobile-layout=no][data-lane=vertical] .runway::after{content:'';position:absolute;left:0;right:0;bottom:calc(8px + var(--vertical-note-size,44px)/2);height:1px;background:#f7e7ff80;pointer-events:none;z-index:2}
-#game[data-mobile-layout=no][data-lane=vertical] .runway :is(.tracklines,.target){display:none!important}
 #game[data-mobile-layout=no][data-lane=vertical] .vertical-targets{position:absolute;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));place-items:center;inset:auto 0 8px;height:var(--vertical-note-size,44px);z-index:4;pointer-events:none}
 #game[data-mobile-layout=no][data-lane=vertical] .vertical-targets span{box-sizing:border-box;position:relative;display:grid;place-items:center;width:var(--vertical-note-size,44px);height:var(--vertical-note-size,44px);border:2px solid var(--lane-color);background:#101725a0;border-radius:7px;color:var(--lane-color);font-size:calc(var(--vertical-note-size,44px)*.57);font-weight:900;line-height:1}
 #game[data-mobile-layout=no][data-lane=vertical] .vertical-targets span[data-key-label]:not([data-key-label=""])::after{content:attr(data-key-label);position:absolute;bottom:1px;right:3px;font-size:9px;font-weight:700;color:white}

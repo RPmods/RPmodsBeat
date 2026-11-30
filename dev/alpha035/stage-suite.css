@@ -1,0 +1,454 @@
+body[data-rpb-layout=stage], body[data-rpb-public=yes] {
+  --stage-ink: #0c1326;
+  --stage-card: #17223e;
+  --stage-border: #3e4b70;
+  --stage-text: #eff2ff;
+  --stage-dim: #b8c5e1;
+  --stage-action: #e6fa80;
+  --stage-cherry: #f3a0d2;
+  --stage-nova: #8bd3ff;
+  --arena-art: url('../../assets/ui/arena-resonance.webp');
+  --stage-lobby-art: url('../../assets/ui/illustrated/lobby-platform.webp');
+  --stage-portal-art: url('../../assets/ui/illustrated/opening-portal.webp');
+  --stage-atelier-art: url('../../assets/ui/illustrated/costume-atelier.webp');
+  --stage-studio-art: url('../../assets/ui/illustrated/backstage-studio.webp');
+  --stage-console-art: url('../../assets/ui/illustrated/console-plate.webp');
+  --stage-reward-art: url('../../assets/ui/illustrated/reward-sleeve.webp');
+  --stage-key-art: url('../../assets/ui/illustrated/rhythm-key.png');
+  --stage-hit-art: url('../../assets/ui/illustrated/beat-flash.webp');
+  --stage-medal-art: url('../../assets/ui/illustrated/performance-medal.png');
+}
+
+@media (max-width: 820px) {
+  body[data-rpb-layout=stage], body[data-rpb-public=yes] {
+    --arena-art: url('../../assets/ui/arena-resonance-lite.webp');
+    --stage-lobby-art: url('../../assets/ui/illustrated/lobby-platform-compact.webp');
+    --stage-portal-art: url('../../assets/ui/illustrated/opening-portal-compact.webp');
+    --stage-atelier-art: url('../../assets/ui/illustrated/costume-atelier-compact.webp');
+    --stage-studio-art: url('../../assets/ui/illustrated/backstage-studio-compact.webp');
+  }
+}
+
+@media (orientation: portrait) {
+  body[data-rpb-layout=stage] { --stage-portal-art: url('../../assets/ui/illustrated/opening-portal-portrait.webp'); }
+}
+
+:where(.painted:has(> .costume-canvas)) { position: relative; }
+.costume-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: auto;
+  pointer-events: none;
+}
+
+body[data-rpb-layout=stage] #shell :is(#play,#versus,#shop,#gacha,#inventory,#profile) > .sectionhead {
+  border-bottom-color: #475579;
+  margin-bottom: 12px;
+}
+
+body[data-rpb-layout=stage] #shell .sectionhead .eyebrow { color: #c3b4ff; }
+body[data-rpb-layout=stage] #shell :is(#play,#versus,#shop,#gacha,#inventory,#profile) .primary {
+  border-color: var(--stage-action) !important;
+  background: var(--stage-action) !important;
+  color: #19220c !important;
+}
+
+body[data-rpb-layout=stage] #shell #versus .rpb-online-hero {
+  background: linear-gradient(90deg,#0e1227f7 0%,#10152bcc 41%,#151d3442 77%), var(--arena-art) 65% 57% / cover !important;
+  border-radius: 12px !important;
+  border-color: #6d628d !important;
+  min-height: clamp(225px, 42dvh, 390px) !important;
+  padding: clamp(16px,4vw,48px);
+}
+
+#shell #versus .rpb-online-copy h1 { margin: 0; font-size: clamp(30px,4.5vw,64px); letter-spacing: -.045em; line-height: 1.04; }
+#shell #versus .rpb-online-copy p { max-width: 34ch; color: #dbe4fa; }
+#shell #versus #rpbVersusPractice {
+  min-height: 44px;
+  width: min(100%,340px);
+  border-radius: 8px !important;
+  background: #151c32e0;
+  color: #e8edff;
+}
+
+#shell #versus .rpb-online-emblem {
+  justify-self: end;
+  min-height: 0;
+  align-self: end;
+  background: #0d142ac4;
+  border: 1px solid #6a7699;
+}
+
+#shell #versus .rpb-online-emblem strong { color: #eff2ff; font-size: clamp(25px,4vw,54px); }
+body[data-rpb-layout=stage] #shell #rpbTraining {
+  border: 1px solid var(--stage-border);
+  border-radius: 10px;
+  background: #141e35;
+  scroll-margin-block-start: 12px;
+}
+
+#shell #rpbTraining summary:focus-visible { outline: 2px solid #e4edff; outline-offset: -4px; }
+#shell #versus #teamModes button { border-radius: 7px; min-height: 54px; }
+#shell #versus #teamModes button.selected {
+  color: #eeeaff;
+  border-color: #b8a9ff;
+  background: #3c3267;
+}
+
+body[data-rpb-layout=stage] #shell #play .track {
+  background: #131a30 !important;
+  border-color: #4e5c83 !important;
+  border-radius: 10px !important;
+  border-image: var(--stage-console-art) 92 fill / 16px stretch;
+}
+
+body[data-rpb-layout=stage] #shell #play :is(.track-option,#difficulty button).selected {
+  border-color: #b8a8ff;
+  background: #342e59 !important;
+  box-shadow: inset 3px 0 #baabff;
+}
+
+body[data-rpb-layout=stage] #shell #shop .shop-hero {
+  background: linear-gradient(90deg,#15192eed,#18172d32 78%), var(--stage-atelier-art) center 52% / cover !important;
+  border-color: #655688;
+  border-radius: 12px !important;
+}
+
+body[data-rpb-layout=stage] #shell :is(#shop,#inventory) .shop-item {
+  background: #1a2341 !important;
+  border-color: #4c5076;
+  border-radius: 9px !important;
+}
+
+body[data-rpb-layout=stage] #shell :is(#shop,#inventory) .shop-item .item-art {
+  border-radius: 7px;
+  background: radial-gradient(ellipse,#4a416a,#161e38 76%) !important;
+}
+
+body[data-rpb-layout=stage] #shell #inventory .center-stage {
+  background: linear-gradient(#17172e13,#17172e50), var(--stage-atelier-art) center 65% / cover !important;
+  border-radius: 12px !important;
+}
+
+body[data-rpb-layout=stage] #shell :is(#shop,#inventory) .filter-tabs button.selected {
+  background: #40345f !important;
+  border-color: #baadff !important;
+}
+
+body[data-rpb-layout=stage] #shell #profile .profilecard {
+  background: linear-gradient(90deg,#171c34f0,#181b32b8 66%,#121a2f5e), var(--stage-studio-art) right 44% / cover !important;
+  border-color: #5a537e;
+  border-radius: 12px !important;
+}
+
+body[data-rpb-layout=stage] #shell #profile .statgrid > div {
+  background: #16223d !important;
+  border-radius: 8px !important;
+  border-top: 2px solid #9b8add;
+}
+
+body[data-rpb-layout=stage] :is(#settings,#rankDialog,#accountDialog,#friendsDialog,#rpbMissionsDialog,#event01Dialog,#queue) {
+  border-radius: 12px;
+  border-color: #6a6497;
+  background: #151e37;
+}
+
+body[data-rpb-layout=stage] :is(#rpbMissionsDialog,#event01Dialog) > .dialoghead {
+  background: linear-gradient(90deg,#131b32fa,#151c3188), var(--stage-studio-art) right 46% / cover;
+  border: 1px solid #716792;
+  border-radius: 8px;
+  padding: 12px;
+  min-height: 64px;
+}
+
+body[data-rpb-layout=stage] #queue {
+  background: linear-gradient(90deg,#151a33f7,#151c31b8), var(--arena-art) center / cover;
+}
+
+body[data-rpb-layout=stage] #shell #gacha .summon-showcase {
+  border-radius: 12px !important;
+  border-color: #8973bc !important;
+}
+
+#shell #gacha .gacha-machine.rpb-banner-mode {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr);
+  align-items: center;
+  gap: clamp(6px,2vw,18px);
+  padding: 4px clamp(10px,2vw,20px);
+  background: radial-gradient(ellipse at 30% 40%,#704fa959,transparent 62%),#171d37;
+  border-color: #6f5b9b;
+}
+
+.rpb-gacha-case { display: none; }
+.rpb-banner-mode .rpb-gacha-case {
+  display: block;
+  width: clamp(71px,13vw,138px);
+  height: auto;
+  object-fit: contain;
+  align-self: end;
+}
+
+#shell #gacha .rpb-banner-mode #gachaResult { margin: 0; min-width: 0; text-align: left; }
+#shell #gacha .rpb-banner-mode.rpb-summoning::before { content: none; }
+#shell #gacha .gacha-actions #spinTen { border-color: #d5bbff !important; background: #bdabff !important; color: #221c39 !important; }
+#shell #gacha .gacha-actions #rpbGachaRates { min-height: 44px; }
+body > .gacha-reveal:not(.hidden) {
+  background: radial-gradient(ellipse at 50% 5%,#392a61,#11182f 55%,#0a1020) !important;
+}
+
+body > .gacha-reveal .pull-grid .gacha-item {
+  background: #11182d;
+  border-width: 1px;
+  border-image: var(--stage-reward-art) 112 fill / 17px stretch;
+  --reward-light: #7ba7ef;
+}
+
+body > .gacha-reveal .pull-grid.single .gacha-item { border-image-width: 25px; }
+
+@media (max-width: 600px) and (orientation: portrait) {
+  body[data-rpb-layout=stage] > #gachaReveal .pull-grid.single .gacha-item {
+    height: clamp(286px,50dvh,460px) !important;
+  }
+  body[data-rpb-layout=stage] > .gacha-reveal .pull-heading h2 {
+    font-size: clamp(20px,6.1vw,28px);
+  }
+}
+
+body > .gacha-reveal .pull-grid .gacha-item.epic { --reward-light: #be98ff; }
+body > .gacha-reveal .pull-grid .gacha-item.legendary { --reward-light: #ffd497; }
+body > .gacha-reveal .pull-grid .gacha-item.exotic { --reward-light: #ffa7dc; }
+body > .gacha-reveal .pull-grid .gacha-item .gacha-rarity { color: var(--reward-light); }
+body > .gacha-reveal .pull-grid .gacha-item .gacha-art {
+  background-color: transparent;
+  image-rendering: auto;
+}
+
+body[data-rpb-layout=stage] #game {
+  background: linear-gradient(#0c1020db,#131b31a1), var(--arena-art) 58% 50% / cover;
+}
+
+body[data-rpb-layout=stage] #boot:not(.art-loading) {
+  background: linear-gradient(#101327aa,#101327c9), var(--stage-portal-art) center 44% / cover;
+}
+
+#game .hud .scorebox {
+  font-variant-numeric: tabular-nums;
+  --team-accent: var(--stage-cherry);
+  border: 1px solid #647093 !important;
+  border-top: 3px solid var(--team-accent) !important;
+  border-radius: 8px;
+  border-image: var(--stage-console-art) 92 / 13px stretch !important;
+  background: linear-gradient(130deg,#2b2340ed,#121c34ee) !important;
+}
+
+#game .hud .scorebox.enemy {
+  --team-accent: var(--stage-nova);
+  background: linear-gradient(230deg,#233954ed,#121c34ee) !important;
+}
+
+#game .hud .scorelabel b { color: var(--team-accent); }
+#game .hud .scorebox > strong {
+  color: #fbf8ff;
+  letter-spacing: -.055em;
+  text-shadow: none;
+}
+
+#game .hud .matchmid {
+  font-variant-numeric: tabular-nums;
+  background: #111930ef;
+  border: 1px solid #596888;
+  border-radius: 8px;
+}
+
+#game .hud .songprogress { background: #3c4660; }
+#game .hud .songprogress i { background: linear-gradient(90deg,#c4adff,var(--stage-action)); }
+#game .hud .game-top-controls button { background: #171f37; border-color: #66749b; }
+#game .hud .game-top-controls button:focus-visible { outline: 2px solid #eef0ff; }
+#game .song-intro { transition: opacity .55s ease, transform .62s ease; }
+#game .song-intro.visible h1 { animation: rpbSongTitle .7s cubic-bezier(.18,.72,.24,1) both; }
+#game .song-intro.leaving { transform: translate(-50%,-56%) scale(1.02); }
+@keyframes rpbSongTitle {
+  from { opacity: 0; transform: translateY(13px) scale(.988); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #game .song-intro { transition: opacity .16s linear; }
+  #game .song-intro.visible h1 { animation: none; }
+  #game .song-intro.leaving { transform: translate(-50%,-50%); }
+}
+
+#game .hud .rhythm {
+  border: 1px solid #6978a0;
+  border-image: var(--stage-console-art) 92 / 11px stretch !important;
+  background: #11192ded !important;
+}
+
+#game[data-lane=vertical] .runway {
+  background: repeating-linear-gradient(to right,#0b142af5 0%,#15213af5 calc(25% - 1px),#697ba282 calc(25% - 1px),#697ba282 25%) !important;
+}
+
+#game[data-lane=vertical] .runway::after { background: #bfd4ffa8; }
+#game[data-lane=vertical] .vertical-targets span { border-radius: 6px; }
+body[data-rpb-layout=stage] #game[data-lane=vertical] :is(.note,.touchkeys button) {
+  background-image: linear-gradient(140deg,color-mix(in srgb,var(--dir,#d5b4ff) 78%,transparent),#20183447), var(--stage-key-art) !important;
+  background-size: 100% 100% !important;
+  image-rendering: auto;
+}
+
+body[data-rpb-layout=stage] #game[data-lane=vertical] .vertical-targets span {
+  position: relative;
+  isolation: isolate;
+  background-image: linear-gradient(145deg,color-mix(in srgb,var(--lane-color) 22%,transparent),transparent), var(--stage-key-art) !important;
+  background-size: 100% 100%;
+}
+
+#game[data-lane=vertical][data-mobile-hud-effects=on] .vertical-targets .hit:not(.bad)::before {
+  content: "";
+  position: absolute;
+  inset: -26%;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--stage-hit-art) center / contain no-repeat;
+  mix-blend-mode: screen;
+  animation: rpbArtworkHit .29s ease-out both;
+}
+
+@keyframes rpbArtworkHit {
+  from { opacity: .72; transform: scale(.68); }
+  to { opacity: 0; transform: scale(1.2); }
+}
+
+body[data-rpb-layout=stage] #game[data-lane=vertical] .touchkeys button {
+  --dir: var(--lane-color);
+  transition: transform 120ms ease-out, filter 140ms ease-out;
+}
+
+body[data-rpb-layout=stage] #game .touchkeys [data-key=left] { --lane-color: #df78b3; }
+body[data-rpb-layout=stage] #game .touchkeys [data-key=up] { --lane-color: #789ce8; }
+body[data-rpb-layout=stage] #game .touchkeys [data-key=down] { --lane-color: #4bb6a1; }
+body[data-rpb-layout=stage] #game .touchkeys [data-key=right] { --lane-color: #e09172; }
+#game[data-lane=vertical] .rhythm-head .team-turn {
+  color: var(--stage-action);
+  text-shadow: none;
+}
+
+#game[data-lane=vertical] .rhythm-head .board-turn-count:not(:empty) {
+  flex: none;
+  border-color: #bfaaff;
+  color: #f5eeff;
+  background: #352550;
+  box-shadow: none;
+}
+
+#game[data-lane=vertical] .rhythm-head .board-turn-count.go {
+  border-color: #9ee9cd;
+  color: #d9ffef;
+  background: #173e3c;
+}
+
+#game[data-lane=vertical][data-mode=team] .rhythm-head .board-turn-count {
+  width: 40px;
+  flex: none;
+}
+
+#game[data-lane=vertical][data-mode=team] .rhythm-head .board-turn-count:empty {
+  display: inline-grid;
+  visibility: hidden;
+}
+
+#game[data-mobile-layout=no][data-mode=team] .stage .team-art {
+  scale: 1.16;
+  transform-origin: 50% 86%;
+}
+
+#game[data-mobile-layout=yes][data-mode=team][data-lane=vertical]:not([data-ffa=yes]) .stage .squad-team {
+  bottom: calc(var(--reserve) + 16px) !important;
+}
+
+#game .squad-member[data-departure=cpu] > b { color: #f7d5a1; }
+#game .squad-member[data-departure=left] .team-art { opacity: .55; }
+
+#game #pauseOverlay .modal, body[data-rpb-layout=stage] #game #resultOverlay .resultmodal {
+  border-radius: 13px;
+  border: 1px solid #626d96;
+  background: linear-gradient(155deg,#242442,#111b33 72%) !important;
+}
+
+#game #winnerStage .primary, #game #pauseOverlay .primary {
+  background: var(--stage-action);
+  border-color: var(--stage-action);
+  color: #19220c;
+}
+
+#game #resultTitle {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(5px,1.2vw,12px);
+}
+
+#game #resultTitle::before {
+  content: "";
+  flex: 0 0 clamp(24px,5.4vmin,52px);
+  aspect-ratio: 1;
+  background: var(--stage-medal-art) center / contain no-repeat;
+}
+
+#game #winnerStage:not(.hidden) #resultTitle::before { animation: rpbMedalArrive .49s cubic-bezier(.18,.66,.2,1) both; }
+
+@keyframes rpbMedalArrive {
+  from { opacity: 0; transform: translateY(4px) scale(.83); }
+  to { opacity: 1; transform: none; }
+}
+
+body[data-rpb-public=yes] .arena-banner {
+  background: linear-gradient(90deg,#0e1227ef,#11182b6a), var(--arena-art) 62% 57% / cover !important;
+  border-color: #766694;
+  border-radius: 12px;
+}
+
+body[data-rpb-public=yes] .panel { background: #17223b; border-color: #54618a; border-radius: 11px; }
+body[data-rpb-public=yes] :is(#match,#create,#join,#start,#launch) { background: var(--stage-action); color: #19220c; }
+body[data-rpb-public=yes] :is(#arenaModes,#arenaFormats) button[aria-pressed=true] {
+  background: #443664;
+  border-color: #c7b8ff;
+  color: #fff4ff;
+}
+
+body[data-rpb-public=yes] #roomPanel #roster .team { border-top: 3px solid var(--stage-cherry); }
+body[data-rpb-public=yes] #roomPanel #roster .team + .team { border-top-color: var(--stage-nova); }
+
+html[data-rpb-menu-fx=on] #shell :is(#play,#versus,#shop,#gacha,#inventory,#profile).active {
+  animation: rpbSectionArrive 230ms cubic-bezier(.19,.72,.23,1) both;
+}
+
+@keyframes rpbSectionArrive {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-rpb-menu-fx=on] #shell :is(#play,#versus,#shop,#gacha,#inventory,#profile).active { animation: none; }
+  body[data-rpb-layout=stage] #game[data-lane=vertical] .touchkeys button { transition: none; }
+  #game[data-lane=vertical] .vertical-targets .hit::before { display: none; }
+  #game #winnerStage:not(.hidden) #resultTitle::before { animation: none; }
+}
+
+@media (max-width: 720px) {
+  body[data-rpb-layout=stage] #shell #versus .rpb-online-hero {
+    grid-template-columns: minmax(0,1fr);
+    background: linear-gradient(90deg,#0e1329f2,#0e13297a), var(--arena-art) 60% 54%/cover !important;
+    min-height: 0 !important;
+    padding: 15px;
+  }
+  #shell #versus .rpb-online-emblem { display: none; }
+  #shell #versus :is(#rpbOnlineMain,#rpbVersusPractice) { width: 100%; }
+  body[data-rpb-layout=stage] #shell :is(#play,#versus,#shop,#gacha,#inventory,#profile) > .sectionhead { margin-bottom: 7px; }
+  #game[data-mobile-layout=yes] .hud .matchmid { border-color: #475678; }
+  #game[data-mobile-layout=yes] .hud .scorebox { border-top-width: 2px !important; }
+  #game[data-lane=vertical][data-mode=team] .rhythm-head .board-turn-count { width: 31px; }
+}
