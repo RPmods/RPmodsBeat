@@ -6,9 +6,13 @@
   if (window.RPB_RESUME_LOBBY || new URLSearchParams(location.search).has('rpb-gameplay-frame')) return;
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const duration = reduced ? 2200 : 12300;
-  const fade = reduced ? 0 : 900;
+  const compact = matchMedia('(pointer: coarse), (max-width: 640px)').matches;
+  const duration = reduced ? 2200 : compact ? 7800 : 11500;
+  const fade = reduced ? 140 : 700;
+  const continueButton = document.getElementById('alphaNoticeContinue');
   const previous = notice.inert;
+  const wasDisabled = continueButton?.disabled;
+  if (continueButton) continueButton.disabled = true;
   notice.dataset.introPending = '1';
   notice.inert = true;
   root.dataset.rpbStartup = 'studios';
@@ -23,17 +27,19 @@
   intro.hidden = false;
 
   if (!reduced) {
-    setTimeout(() => show('projects'), 1350);
-    setTimeout(() => show('portal'), 4450);
-    setTimeout(() => show('games'), 6600);
+    setTimeout(() => show('projects'), compact ? 300 : 850);
+    setTimeout(() => show('studio'), compact ? 2200 : 3400);
+    setTimeout(() => show('portal'), compact ? 3750 : 5900);
+    setTimeout(() => show('games'), compact ? 4450 : 7000);
   }
   setTimeout(() => {
+    delete notice.dataset.introPending;
     intro.dataset.leaving = 'yes';
     setTimeout(() => {
       intro.hidden = true;
       root.dataset.rpbStartup = 'notice';
       notice.inert = previous;
-      delete notice.dataset.introPending;
+      if (continueButton) continueButton.disabled = wasDisabled;
       document.dispatchEvent(new Event('rpb-intro-finished'));
     }, fade);
   }, duration);
