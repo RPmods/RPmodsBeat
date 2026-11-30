@@ -119,3 +119,18 @@
  html[data-device] body[data-rpb-layout=stage] #shell #home .lobby-stage{min-height:180px!important}
  html[data-device] body[data-rpb-layout=stage] #shell #gacha .gacha-layout{min-height:230px!important}
 }
+
+/* All wardrobe actions must remain tappable inside the stage grid. */
+@media (max-width:999px),(max-width:1200px) and (pointer:coarse) and (orientation:landscape){
+ html[data-device] body[data-rpb-layout=stage] #shell #inventory .wardrobe-room>.center-stage{
+  grid-column:auto!important;grid-row:auto!important;grid-template-rows:minmax(80px,1fr) auto auto auto!important;
+  min-height:290px!important;max-height:none!important;align-content:stretch!important;gap:5px!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #inventory .wardrobe-room>.center-stage #equipCharacter{
+  min-height:44px!important;height:auto!important;width:100%!important;max-width:100%;margin:0!important;grid-row:3!important;white-space:normal!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #inventory .wardrobe-room>.center-stage :is(.wardrobe-bottom,.wardrobe-motion) button{
+  min-height:44px!important;min-width:44px!important;padding:4px!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #inventory .wardrobe-room>.center-stage .wardrobe-motion{grid-template-columns:44px minmax(0,1fr) 44px!important}
+}
