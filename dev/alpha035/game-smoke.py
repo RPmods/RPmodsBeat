@@ -190,10 +190,11 @@ with sync_playwright() as p:
                 node=page.locator(anchor).first
                 node.scroll_into_view_if_needed()
                 expect(node).to_be_visible()
-                assert page.evaluate("""sel => {
-                    const b=document.querySelector(sel).getBoundingClientRect(),d=document.querySelector('.rpb-mobile-nav').getBoundingClientRect(),m=document.querySelector('.main').getBoundingClientRect();
-                    return b.bottom<=d.top+1&&b.bottom<=m.bottom+1&&b.top>=m.top-1&&b.width>=44&&b.height>=40;
-                }""",anchor),(name,anchor,"control clipped")
+                bounds=page.evaluate("""sel => {
+                    const e=document.querySelector(sel),b=e.getBoundingClientRect(),d=document.querySelector('.rpb-mobile-nav').getBoundingClientRect(),m=document.querySelector('.main').getBoundingClientRect();
+                    return {top:b.top,bottom:b.bottom,width:b.width,height:b.height,dock:d.top,mainTop:m.top,mainBottom:m.bottom,viewport:[innerWidth,innerHeight],hit:document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.closest(sel)===e};
+                }""",anchor)
+                assert bounds["bottom"]<=min(bounds["dock"],bounds["mainBottom"])+1 and bounds["top"]>=bounds["mainTop"]-1 and bounds["width"]>=44 and bounds["height"]>=44 and bounds["hit"],(name,anchor,bounds)
             for compact_width,compact_height in [(320,568),(768,1024),(844,390)]:
                 page.set_viewport_size({"width":compact_width,"height":compact_height})
                 assert_dock()
