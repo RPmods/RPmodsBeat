@@ -675,7 +675,7 @@ async function preloadImage(url,retain=true){
   if(retain)preloaded.push(img);return true;
  }catch{return false}finally{clearTimeout(timeout);img.onload=null;img.onerror=null}
 }
-// Five-second presentation hold AFTER verification. No network or gameplay clock changes.
+// Smooth final transition after real resource preparation. Abortable; no countdown labels.
 function finishLoadingProgress(bar,signal,duration=5000){
  return new Promise(resolve=>{
   if(signal?.aborted)return resolve(false);
