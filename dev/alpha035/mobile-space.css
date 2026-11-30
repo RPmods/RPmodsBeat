@@ -66,7 +66,7 @@
  html[data-device] body[data-rpb-layout=stage] #shell #gacha :is(.gacha-console,.summon-showcase,.summon-art,.summon-copy){min-width:0!important}
  html[data-device] body[data-rpb-layout=stage] #shell #gacha :is(.gacha-actions,.gacha-shortcuts) button{min-height:44px!important;min-width:0;white-space:normal}
 }
-@media(max-width:760px) and (orientation:portrait){
+@media(max-width:999px) and (orientation:portrait){
  html[data-device] body[data-rpb-layout=stage] #shell #home .live-lobby{
   grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto auto!important;
   grid-template-areas:none!important;gap:8px!important;padding:0!important;height:auto!important;
@@ -133,4 +133,106 @@
   min-height:44px!important;min-width:44px!important;padding:4px!important;
  }
  html[data-device] body[data-rpb-layout=stage] #shell #inventory .wardrobe-room>.center-stage .wardrobe-motion{grid-template-columns:44px minmax(0,1fr) 44px!important}
+}
+
+/* Portrait lobby: every panel has its own full-width row, including wide virtual
+   phone viewports. Higher specificity prevents old desktop grid areas leaking in. */
+@media(max-width:999px) and (orientation:portrait){
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active{
+  flex:1 0 auto!important;display:flex!important;flex-direction:column!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .live-lobby{
+  display:grid!important;grid-template:"stage" auto "actions" auto "cast" auto "features" auto / minmax(0,1fr)!important;
+  width:100%!important;max-width:none!important;min-width:0!important;
+  height:auto!important;min-height:0!important;align-content:start!important;align-items:stretch!important;gap:9px!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .live-lobby>:is(.lobby-stage,.lobby-bottom,.lobby-right,.lobby-left){
+  width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important;margin:0!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-stage{
+  grid-area:stage!important;display:grid!important;grid-template:"art" minmax(140px,1fr) "name" auto "controls" auto / minmax(0,1fr)!important;
+  height:auto!important;min-height:clamp(290px,46dvh,700px)!important;max-height:none!important;
+  padding:30px 10px 10px!important;gap:6px!important;place-items:stretch!important;align-content:stretch!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .rpb-stage-label{
+  position:absolute!important;inset:8px auto auto 10px!important;max-width:calc(100% - 20px);
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-dancer{
+  grid-area:art!important;position:relative!important;inset:auto!important;transform:none!important;
+  height:100%!important;min-height:140px!important;max-height:none!important;width:100%!important;max-width:none!important;align-self:stretch!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-name{
+  grid-area:name!important;position:relative!important;inset:auto!important;transform:none!important;
+  width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box;
+  text-align:center!important;padding:2px 4px!important;overflow-wrap:anywhere;white-space:normal!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-name strong{
+  display:block!important;font-size:clamp(20px,5vw,44px)!important;line-height:1.12!important;white-space:normal!important;overflow-wrap:anywhere;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-name small{
+  display:block!important;font-size:clamp(11px,2.8vw,23px)!important;line-height:1.2!important;letter-spacing:normal;white-space:normal!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-stage-actions{
+  grid-area:controls!important;position:relative!important;inset:auto!important;transform:none!important;
+  width:100%!important;max-width:none!important;min-width:0!important;display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-stage-actions button{
+  width:100%!important;min-width:0!important;min-height:clamp(44px,10vw,90px)!important;
+  font-size:clamp(12px,3.2vw,25px)!important;white-space:normal!important;overflow-wrap:anywhere;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-bottom{
+  grid-area:actions!important;display:grid!important;grid-template: minmax(0,auto) / repeat(2,minmax(0,1fr))!important;
+  gap:7px!important;padding:0!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-bottom .lobby-song{display:none!important}
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-bottom [data-page=play]{grid-area:1/1!important}
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-bottom [data-page=versus]{grid-area:1/2!important}
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-bottom button{
+  min-height:clamp(54px,12vw,108px)!important;width:100%!important;min-width:0!important;white-space:normal!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-bottom button strong{font-size:clamp(17px,4.6vw,40px)!important}
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-bottom button small{display:block!important;font-size:clamp(10px,2.8vw,22px)!important;line-height:1.15}
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-right{
+  grid-area:cast!important;display:grid!important;grid-template:"title friends" auto "artists artists" auto "recent recent" auto / minmax(0,1fr) auto!important;gap:6px!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-right h2{grid-area:title!important;font-size:clamp(15px,4vw,32px)!important;align-self:center}
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active #lobbyFriends{grid-area:friends!important;min-height:44px!important;width:auto!important}
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active #lobbyCast{
+  grid-area:artists!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active #lobbyRecent{grid-area:recent!important;min-width:0!important;margin:0!important}
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-artist{
+  display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;
+  width:100%!important;min-width:0!important;min-height:clamp(63px,17vw,144px)!important;height:auto!important;padding:4px 2px!important;gap:4px!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-thumb{
+  width:clamp(34px,9vw,78px)!important;height:clamp(34px,9vw,78px)!important;transform:none!important;flex:none!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-artist b{
+  width:100%!important;min-width:0!important;font-size:clamp(9px,2.7vw,22px)!important;line-height:1.15!important;
+  text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-left{
+  grid-area:features!important;display:grid!important;grid-template: "season" auto "event" auto "links" auto / minmax(0,1fr)!important;gap:7px!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .rpb-lobby-heading{display:none!important}
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .rpb-season-mini{grid-area:season!important;min-width:0}
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-event{grid-area:event!important;min-height:72px!important}
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .rpb-lobby-links{grid-area:links!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .rpb-lobby-links .lobby-link{
+  min-height:44px!important;min-width:0!important;flex-direction:row!important;justify-content:center!important;white-space:normal!important;
+ }
+}
+/* Stage controls never compete with the name in short landscape either. */
+@media(max-width:1200px) and (max-height:520px) and (orientation:landscape){
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-stage{
+  grid-template-rows:minmax(110px,1fr) auto auto!important;grid-template-columns:minmax(0,1fr)!important;
+  height:auto!important;min-height:245px!important;padding:25px 6px 6px!important;gap:3px!important;
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-dancer{grid-row:1!important;position:relative!important;inset:auto!important;height:100%!important;min-height:110px!important;max-height:none!important}
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-name{grid-row:2!important;position:relative!important;inset:auto!important;width:100%!important;max-width:none!important;text-align:center!important;overflow-wrap:anywhere}
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-name strong{font-size:17px!important;white-space:normal!important;overflow-wrap:anywhere}
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-stage-actions{grid-row:3!important;position:relative!important;inset:auto!important;width:100%!important;max-width:none!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px}
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .lobby-stage-actions button{min-height:44px!important;min-width:0!important;padding:3px!important;font-size:11px!important;white-space:normal!important}
 }
