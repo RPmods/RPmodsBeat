@@ -125,9 +125,46 @@ with sync_playwright() as p:
             assert [b["id"] for b in boxes["tabs"]]==["home","play","versus","gacha","more"],boxes
             assert all(b["x"]>=0 and b["right"]<=boxes["viewport"]+1 and b["width"]>=44 and b["height"]>=44 and b["bottom"]<=boxes["height"]+1 for b in boxes["tabs"]),boxes
             expect(page.locator("#rpbMobileMore")).to_be_visible()
+        def assert_portrait_lobby():
+            layout=page.evaluate("""() => {
+                const home=document.querySelector('#home'),lobby=home.querySelector('.live-lobby');
+                const rect=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height,r:b.right,b:b.bottom}};
+                const pick=s=>rect(home.querySelector(s));
+                const original=home.querySelector('#lobbyName'),text=original.textContent;
+                original.textContent='Keeylongas — artista de RPmods Beat';
+                try {
+                    return {viewport:[innerWidth,innerHeight],lobby:rect(lobby),
+                        sections:['.lobby-stage','.lobby-bottom','.lobby-right','.lobby-left'].map(pick),
+                        stage:[pick('.lobby-dancer'),pick('.lobby-name'),pick('.lobby-stage-actions')],
+                        actions:[pick('.lobby-bottom [data-page=play]'),pick('.lobby-bottom [data-page=versus]')],
+                        controls:[pick('#lobbyGreeting'),pick('.lobby-stage-actions [data-page=inventory]')],
+                        cast:Array.from(home.querySelectorAll('#lobbyCast .lobby-artist')).map(rect),
+                        nameFits:original.scrollWidth<=original.clientWidth+1,
+                        libraryHidden:getComputedStyle(home.querySelector('.lobby-song')).display==='none'};
+                } finally { original.textContent=text; }
+            }""")
+            sections=layout["sections"]; stage=layout["stage"]
+            assert all(abs(s["x"]-layout["lobby"]["x"])<=2 and abs(s["w"]-layout["lobby"]["w"])<=2 for s in sections),layout
+            assert all(a["b"]<=b["y"]+1 for a,b in zip(sections,sections[1:])),layout
+            assert all(a["b"]<=b["y"]+1 for a,b in zip(stage,stage[1:])),layout
+            assert stage[0]["h"]>=140 and sections[0]["h"]>=290 and layout["nameFits"],layout
+            for row in [layout["actions"],layout["controls"],layout["cast"]]:
+                assert len(row)>=2 and all(abs(x["y"]-row[0]["y"])<=2 and x["w"]>=44 and x["h"]>=44 for x in row),layout
+                assert all(a["r"]<=b["x"]+1 for a,b in zip(row,row[1:])),layout
+            assert len(layout["cast"])==5 and layout["libraryHidden"],layout
+            assert abs(layout["actions"][0]["w"]-layout["actions"][1]["w"])<=2,layout
         if device=="mobile":
             expect(page.locator(".rpb-mobile-nav")).to_be_visible()
             assert_dock()
+            assert_portrait_lobby()
+            if width==393:
+                # Browser desktop-site mode can report a 980px virtual portrait viewport.
+                for w,h in [(320,568),(768,1024),(980,1740)]:
+                    page.set_viewport_size({"width":w,"height":h})
+                    assert_portrait_lobby()
+                    assert_dock()
+                page.set_viewport_size({"width":width,"height":height})
+                print("PASS full-width portrait lobby at native and desktop-site virtual widths",flush=True)
             expect(page.locator(".sidebar")).to_be_hidden()
             # Secondary menu: all destinations visible, no horizontal overflow, active route.
             page.locator("#rpbMobileMore").click()
