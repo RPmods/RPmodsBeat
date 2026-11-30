@@ -38,7 +38,9 @@ with sync_playwright() as p:
     frames=[page.frame_locator("#frame") for page in pages]
     for i,frame in enumerate(frames):
         expect(frame.locator("#game")).to_be_visible(timeout=30000)
-        expect(frame.locator("#game")).to_have_attribute("data-lane","horizontal" if i==0 else "vertical")
+        expect(frame.locator("#game")).to_have_attribute("data-lane","vertical")
+        expect(frame.locator("#game")).to_have_attribute("data-mobile-layout","no" if i==0 else "yes")
+        expect(frame.locator("#verticalTargets [data-dir]")).to_have_count(4)
         expect(frame.locator("#pAcc")).to_contain_text("Aciertos:")
         assert frame.locator("html").evaluate("e=>e.scrollWidth<=innerWidth+1")
         expect(frame.locator("#hud")).to_have_class(re.compile("visible"),timeout=35000)
