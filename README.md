@@ -35,7 +35,7 @@ Pruebas: sintaxis JS, menú/vestidor y gacha ×10 en Chromium con recursos embeb
 
 # Alpha 0.15 — Motion Lab (experimental)
 
-Consulta [MOTION-LAB.md](MOTION-LAB.md) para los cambios, pruebas y limitaciones del nuevo motor.
+La documentación y los laboratorios históricos de la copia local están en la carpeta hermana `RPmodsBeat-Recursos`.
 
 # Cherry Beat — Alpha 0.14 | Encore Release
 
@@ -43,7 +43,7 @@ Consulta [PUBLICACION.md](PUBLICACION.md) para publicar en GitHub Pages, control
 
 # Cherry Beat — Alpha 0.12 · Wardrobe Refresh
 
-Prototipo estático de ritmo vocal, orientado a escritorio y adaptable a móviles. No requiere instalación ni servidor externo. Extrae el ZIP y abre `index.html` (o `INICIAR-WINDOWS.bat`). `SERVIDOR-LOCAL.bat` es opcional. El código funciona sin módulos ni peticiones fetch locales; se puede alojar en un servidor estático.
+Prototipo estático de ritmo vocal, orientado a escritorio y adaptable a móviles. No requiere instalación ni servidor externo. Extrae el ZIP y abre `index.html`, o usa `JUGAR-ALPHA.cmd` para probar Alpha 0.35 por HTTP local. El código funciona sin módulos ni peticiones fetch locales; se puede alojar en un servidor estático.
 
 
 ## Alpha 0.12 — Wardrobe Refresh

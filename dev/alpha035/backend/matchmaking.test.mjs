@@ -6,7 +6,7 @@ const {tracks,revision,configFor}=createRequire(import.meta.url)("./catalog.cjs"
 const levels=JSON.parse(readFileSync(new URL("../../../levels.js",import.meta.url),"utf8").replace(/^window\.CHERRY_LEVELS\s*=\s*/,"").replace(/;\s*$/,""));
 const team=readFileSync(new URL("../../../alpha035-team33.js",import.meta.url),"utf8");
 assert.equal(revision,team.match(/const revision='([^']+)'/)[1]);
-const expected=levels.filter(x=>!x.eventOnly).map(x=>{let h=2166136261;const str=revision+"|"+JSON.stringify(x.chart);for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return {id:x.id,title:x.chart.title,duration:x.chart.duration,hash:(h>>>0).toString(16)}});
+const expected=levels.filter(x=>!x.eventOnly&&x.serverMatchmaking!==false).map(x=>{let h=2166136261;const str=revision+"|"+JSON.stringify(x.chart);for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return {id:x.id,title:x.chart.title,duration:x.chart.duration,hash:(h>>>0).toString(16)}});
 assert.deepEqual(tracks,expected);
 assert.deepEqual(configFor("same-id","normal",5),configFor("same-id","normal",5));
 console.log("PASS server catalog exact parity with original song charts and team revision");

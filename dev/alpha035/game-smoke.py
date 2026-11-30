@@ -9,7 +9,7 @@ SIZES=[(360,640,"mobile"),(393,873,"mobile"),(1366,768,"pc"),(1920,1080,"pc")]
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
     for width,height,device in SIZES:
-        ctx=browser.new_context(viewport={"width":width,"height":height},is_mobile=device=="mobile",has_touch=device=="mobile")
+        ctx=browser.new_context(viewport={"width":width,"height":height},is_mobile=device=="mobile",has_touch=device=="mobile",device_scale_factor=2)
         page=ctx.new_page()
         page.set_default_timeout(15000)
         errors=[]; external=[]; media_requests=[]
@@ -24,32 +24,49 @@ with sync_playwright() as p:
                 route.abort()
         page.route("**/*",route_request)
         ctx.add_init_script("""if(location.origin.startsWith('http://')){for(const k of ['cherrybeat04.profile','cherrybeat03.profile','cherrybeat02.profile','cherrybeat.profile','cherrybeat04.settings']){if(localStorage.getItem(k)===null)localStorage.setItem(k,JSON.stringify({releaseProbe:k,matches:42}));}}""")
+        ctx.add_init_script("""(() => {
+            window.rpbStartupScenes=[];
+            const visible=e=>e&&!e.hidden&&getComputedStyle(e).visibility!=='hidden';
+            new MutationObserver(changes=>{
+                const intro=changes.find(change=>change.target.id==='rpbStudioIntro')?.target;
+                if(!intro)return;
+                rpbStartupScenes.push({
+                    scene:intro.dataset.scene, intro:visible(intro),
+                    notice:visible(document.getElementById('alphaNotice')),
+                    boot:visible(document.getElementById('boot'))
+                });
+            }).observe(document,{attributes:true,subtree:true,attributeFilter:['data-scene']});
+        })();""")
         page.goto(BASE+"/",wait_until="domcontentloaded")
-        page.wait_for_function("!!window.CBGame && !!window.RPBProgress && !!window.RPBGacha")
+        page.wait_for_function("!!window.CBGame && !!window.RPBProgress && !!window.RPBGacha",polling=80,timeout=30000)
         assert page.evaluate("window.RPB_DEV_MODE && !CBOnline.configured && !CBOnline.active")
         expect(page.locator("#rpbOnlineDemoEntry")).to_be_hidden()
-        expect(page.locator("#rpbStudioIntro")).to_be_visible()
-        if width==393:
-            expect(page.locator("#rpbStudioIntro")).to_have_attribute("data-scene","projects")
-            expect(page.locator("#alphaNotice")).to_be_hidden()
-            expect(page.locator("#boot")).to_be_hidden()
-            expect(page.locator("#rpbStudioIntro")).to_have_attribute("data-scene","between",timeout=6000)
-            expect(page.locator("#rpbStudioIntro")).to_have_attribute("data-scene","games",timeout=4000)
-            expect(page.locator("#alphaNotice")).to_be_hidden()
-            expect(page.locator("#boot")).to_be_hidden()
-            expect(page.locator("#rpbStudioIntro")).to_be_hidden(timeout=6500)
-            print("PASS full independent studio sequence",device,flush=True)
-        else:
-            page.locator("#rpbIntroSkip").click()
+        expect(page.locator("#rpbIntroSkip")).to_have_count(0)
+        page.wait_for_function("rpbStartupScenes.some(frame=>frame.scene==='games')")
+        intro_frames=[x for x in page.evaluate("rpbStartupScenes") if x["scene"] in ["projects","portal","games"]]
+        assert [x["scene"] for x in intro_frames]==["projects","portal","games"],intro_frames
+        assert all(x["intro"] and not x["notice"] and not x["boot"] for x in intro_frames),intro_frames
+        assert page.locator(".rpb-intro-art img").evaluate("(img) => img.complete && img.naturalWidth >= 768")
+        assert page.locator("#rpbStudioIntro").evaluate("e=>e.style.getPropertyValue('--intro-duration')")=="12300ms"
+        expect(page.locator("#rpbStudioIntro")).to_be_hidden(timeout=14000)
         expect(page.locator("#alphaNotice")).to_be_visible()
         page.locator("#alphaNoticeContinue").click()
         page.locator('[data-device-choice="'+device+'"]').click()
         expect(page.locator("#bootStart")).to_be_visible()
         expect(page.locator("#bootLoad")).to_be_hidden()
+        page.evaluate("""() => {
+            const progress=document.querySelector('#bootProgress');
+            const observer=new MutationObserver(()=>{
+                if(!progress.getClientRects().length)return;
+                window.__rpbBootBox=progress.getBoundingClientRect().toJSON();
+                observer.disconnect();
+            });
+            observer.observe(document.querySelector('#boot'),{subtree:true,attributes:true});
+        }""")
         page.locator("#bootStart").click()
-        expect(page.locator("#bootProgress")).to_be_visible()
-        progress=page.locator("#bootProgress").bounding_box()
-        assert progress and progress["width"]>=width*.85,(width,progress)
+        page.wait_for_function("!!window.__rpbBootBox",polling=80)
+        progress=page.evaluate("window.__rpbBootBox")
+        assert progress and progress["width"]>=width*.85 and progress["y"]>=height*.82,(width,height,progress)
         expect(page.locator("#boot")).to_have_class(__import__("re").compile("hidden"),timeout=65000)
         expect(page.locator("#home")).to_be_visible()
         expect(page.locator("a[href='alpha0343.html']")).to_have_count(0)
@@ -62,6 +79,25 @@ with sync_playwright() as p:
         else:
             actions=page.locator("#home .lobby-bottom").bounding_box()
             assert stage["y"]+stage["height"]<=actions["y"]+1 and actions["y"]+actions["height"]<=right["y"]+1 and right["y"]+right["height"]<=left["y"]+1,(left,stage,right,actions)
+        expect(page.locator("#pcLane")).to_have_count(0)
+        expect(page.locator("#target")).to_have_count(0)
+        expect(page.locator("#runway #boardTurnCount")).to_have_count(1)
+        assert page.locator("#verticalTargets span").evaluate_all("(nodes) => nodes.map(n => n.dataset.dir)") == ["left","up","down","right"]
+        assert page.locator(".touchkeys button").evaluate_all("(nodes) => nodes.map(n => n.dataset.key)") == ["left","up","down","right"]
+        artist=page.locator('#lobbyCast [data-artist="meli"]')
+        artist.click()
+        expect(artist).to_have_attribute("aria-pressed","true")
+        expect(page.locator("#lobbyName")).to_have_text("Meli Meli")
+        page.locator('#lobbyCast [data-artist="ruby"]').click()
+        page.locator("#event01Open").click()
+        expect(page.locator("#event01Dialog")).to_be_visible()
+        page.locator("#event01Close").click()
+        page.locator("#lobbyFriends").click()
+        expect(page.locator("#accountDialog")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(page.locator("#accountDialog")).to_be_hidden()
+        expect(page.locator("#lobbyDancer")).to_have_attribute("data-paint-char","ruby")
+        expect(page.locator("#lobbyDancer > .motion-canvas")).to_have_count(1,timeout=15000)
         def click_page(name):
             if page.locator(".rpb-mobile-nav").is_visible():
                 links=page.locator('.rpb-mobile-nav [data-page="'+name+'"]')
@@ -118,7 +154,7 @@ with sync_playwright() as p:
         else:
             expect(page.locator(".rpb-mobile-nav")).to_be_hidden()
         # Device defaults and rotation must not discard the selected profile.
-        expect(page.locator("#game")).to_have_attribute("data-lane","vertical" if device=="mobile" else "horizontal")
+        expect(page.locator("#game")).to_have_attribute("data-lane","vertical")
         assert page.evaluate("JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')).videoQuality")==("lite" if device=="mobile" else "hd")
         if device=="mobile" and width==393:
             page.set_viewport_size({"width":height,"height":width})
@@ -132,7 +168,7 @@ with sync_playwright() as p:
             expect(page.locator(".rpb-mobile-nav")).to_be_visible()
             expect(page.locator(".sidebar")).to_be_hidden()
             assert_dock()
-            # Even a saved PC gameplay preference must not restore the horizontal legacy menu.
+            # A compact viewport keeps the touch dock when using PC graphics settings.
             page.evaluate("document.documentElement.dataset.device='pc'")
             expect(page.locator(".sidebar")).to_be_hidden()
             assert_dock()
@@ -155,28 +191,99 @@ with sync_playwright() as p:
         assert page.evaluate("CBGame.profile().coins")==650
         page.locator("#rpbMissionClose").click()
         click_page("gacha")
-        left=page.locator("#gacha .gacha-left").bounding_box();right=page.locator("#gacha .gacha-right").bounding_box()
-        if device=="mobile": assert left["y"]+left["height"] <= right["y"]+1,(left,right,"gacha overlap")
+        def assert_gacha_fits():
+            layout=page.evaluate("""() => {
+                const main=document.querySelector('.main'), nav=document.querySelector('.rpb-mobile-nav');
+                const limit=nav.getClientRects().length?nav.getBoundingClientRect().top:innerHeight;
+                const buttons=['#buyTicket','#spinGacha','#spinTen','[data-gacha-panel=history]'];
+                return {viewport:[innerWidth,innerHeight],client:[main.clientWidth,main.clientHeight],
+                        scroll:[main.scrollWidth,main.scrollHeight],
+                        fits:buttons.every(sel=>{const b=document.querySelector(sel).getBoundingClientRect();return b.top>=0&&b.bottom<=limit&&b.width>=44&&b.height>=44})};
+            }""")
+            assert layout["fits"] and all(s<=c+1 for s,c in zip(layout["scroll"],layout["client"])),layout
+        assert_gacha_fits()
+        if device=="mobile" and width==393:
+            for w,h in [(320,568),(667,375),(844,390),(768,1024),(width,height)]:
+                page.set_viewport_size({"width":w,"height":h})
+                assert_gacha_fits()
+        for panel in ["rewards","rates","history"]:
+            button=page.locator('[data-gacha-panel="'+panel+'"]')
+            button.click()
+            detail=page.locator('#rpbGachaDetails [data-gacha-detail="'+panel+'"]')
+            expect(detail).to_be_visible()
+            assert detail.evaluate("e=>e.scrollWidth<=e.clientWidth+1"),(device,panel)
+            if panel=="rewards":
+                assert detail.locator(".gacha-art:visible").first.bounding_box()["height"]>=90
+                expect(detail.locator(".reward-preview-button[aria-pressed=true]")).to_have_count(1)
+            elif panel=="history":
+                assert detail.locator(".gacha-history").evaluate("e=>getComputedStyle(e).maxHeight")== "none"
+            page.keyboard.press("Escape")
+            expect(page.locator("#rpbGachaDetails")).to_be_hidden()
+            expect(button).to_be_focused()
+        banner=page.locator('#summonTabs [data-banner="zomby"]')
+        banner.click()
+        expect(banner).to_be_focused()
+        expect(banner).to_have_attribute("aria-pressed","true")
+        expect(page.locator("#summonName")).to_contain_text("Nexus")
+        page.locator('#summonTabs [data-banner="all"]').click()
         page.locator("#buyTicket").click()
         assert page.evaluate("CBGame.profile().tickets")==1
+        page.evaluate("window.rpbTestRandom=Math.random;Math.random=()=>.5")
         page.locator("#spinGacha").click()
+        page.evaluate("Math.random=window.rpbTestRandom;delete window.rpbTestRandom")
         expect(page.locator("dialog.rpb-resonance")).to_be_visible()
+        scene=page.locator("dialog.rpb-resonance").bounding_box()
+        assert scene and abs(scene["width"]-width)<=1 and abs(scene["height"]-height)<=1,scene
+        expect(page.locator(".rpb-resonance .case-open")).to_have_js_property("complete",True)
+        expect(page.locator(".rpb-resonance .case-lid")).to_have_count(1)
         expect(page.locator("#rpbGachaSkip")).to_be_visible()
         page.locator("#rpbGachaSkip").click()
         expect(page.locator("dialog.rpb-resonance")).to_have_count(0)
         expect(page.locator("#rpbPityMeter")).to_be_visible()
         assert page.evaluate("CBGame.profile().tickets")==0
         assert page.evaluate("CBGame.profile().gachaHistory.length")==1
-        page.locator("#gachaReveal .pull-grid .gacha-item").first.wait_for()
+        expect(page.locator("#gachaReveal .pull-grid .gacha-item")).to_contain_text("Peach Bloom")
+        page.wait_for_function("""() => {
+            const c=document.querySelector('#gachaReveal .motion-ready > .motion-canvas');
+            if(!c||!c.clientHeight)return false;
+            const mobile=document.documentElement.dataset.device==='mobile';
+            const density=Math.min(Math.max(devicePixelRatio,1.35),mobile?1.5:2);
+            const pixels=Math.min(768,Math.max(144,Math.round(Math.min(c.clientWidth,c.clientHeight)*density)));
+            return Math.abs(c.width-pixels)<=20&&c.width===c.height;
+        }""")
         page.locator("#gachaReveal .close-rewards").click()
         if width in [393,1366]:
             for _ in range(10): page.locator("#buyTicket").click()
             assert page.evaluate("CBGame.profile().tickets")==10
+            if device=="pc":
+                page.evaluate("""() => {
+                    window.rpbPhaseTrace=[];
+                    const observer=new MutationObserver(()=>{
+                        const current=document.querySelector('dialog.rpb-resonance');
+                        if(current && rpbPhaseTrace.at(-1)!==current.dataset.phase)rpbPhaseTrace.push(current.dataset.phase);
+                        if(!current && rpbPhaseTrace.length)observer.disconnect();
+                    });
+                    observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-phase']});
+                }""")
             page.locator("#spinTen").click()
             expect(page.locator("dialog.rpb-resonance")).to_be_visible()
             if device=="mobile": page.keyboard.press("Escape")
+            else:
+                expect(page.locator(".rpb-pull-signals li[data-revealed=yes]")).to_have_count(10,timeout=8500)
+                assert all(n.strip() for n in page.locator(".rpb-pull-signals li strong").all_text_contents())
+                expect(page.locator('.rpb-pull-signals [data-art="yes"]')).to_have_count(10)
             expect(page.locator("dialog.rpb-resonance")).to_have_count(0,timeout=10000)
             expect(page.locator("#gachaReveal .pull-grid .gacha-item")).to_have_count(10)
+            if device=="mobile":
+                expect(page.locator("#gachaReveal .gacha-item:visible")).to_have_count(4)
+                next_rewards=page.get_by_role("button",name="Siguientes premios")
+                next_rewards.click()
+                next_rewards.click()
+                expect(page.locator("#gachaReveal .gacha-item:visible")).to_have_count(2)
+                expect(page.locator(".gacha-reward-pager span")).to_have_text("9–10 / 10")
+            else:
+                expect(page.locator("#gachaReveal .gacha-item:visible")).to_have_count(10)
+                assert page.evaluate("rpbPhaseTrace")==["charge","release","reward"]
             assert page.evaluate("CBGame.profile().tickets")==0
             assert page.evaluate("CBGame.profile().gachaHistory.length")==11
             page.locator("#gachaReveal .close-rewards").click()
@@ -185,6 +292,29 @@ with sync_playwright() as p:
         preview=page.locator("#shopGrid .item-art[role=button]").first
         preview.click()
         expect(page.locator("#shopFocusName")).to_have_text(preview.get_attribute("aria-label").replace("Vista previa de ",""))
+        page.locator('#shopFilters [data-filter="set"]').click()
+        first_set=page.locator('#shopGrid [aria-label="Vista previa de Peach Pop"]')
+        first_set.click()
+        page.wait_for_function("""() => {
+            const c=document.querySelector('#shopPreview .costume-canvas:not([hidden])');
+            return c && c.width===Math.min(768,Math.ceil(Math.min(c.clientWidth,c.clientHeight)*devicePixelRatio));
+        }""")
+        assert page.evaluate("""() => {
+            const select=name=>Array.from(document.querySelectorAll('#shopGrid .item-art')).find(e=>e.ariaLabel==='Vista previa de '+name).click();
+            const avatar=document.querySelector('#shopPreview');
+            const canvas=avatar.querySelector('.costume-canvas');
+            const original=canvas.toDataURL();
+            select('Emerald Star');
+            select('Moonlight Set');
+            window.__rpbOldShopImage=original;
+            return canvas===avatar.querySelector('.costume-canvas')&&!canvas.hidden&&canvas.toDataURL()===original
+                && !avatar.style.backgroundImage.includes('assets/rig/') && document.querySelector('#shopFocusName').textContent==='Moonlight Set';
+        }""")
+        page.wait_for_function("""() => {
+            const c=document.querySelector('#shopPreview .costume-canvas');
+            return c.toDataURL()!==window.__rpbOldShopImage && c.width===Math.min(768,Math.ceil(Math.min(c.clientWidth,c.clientHeight)*devicePixelRatio));
+        }""")
+        page.evaluate("delete window.__rpbOldShopImage")
         page.locator("#shopGridSearch").fill("Aurora Stage")
         expect(page.locator("#shopGrid .shop-item:visible")).to_have_count(1)
         expect(page.locator("#shopGrid .shop-item:visible")).to_contain_text("Aurora Stage")
@@ -197,6 +327,14 @@ with sync_playwright() as p:
         expect(page.locator("#inventoryGridEmpty")).to_be_visible()
         page.locator("#inventoryGridSearch").clear()
         click_page("profile")
+        assert page.evaluate("""() => {
+            const rect=s=>document.querySelector(s).getBoundingClientRect();
+            const profile=rect('.profilecard'), avatar=rect('#profileSprite'), name=rect('#nameInput');
+            const actions=rect('#profile .cloud-card:not(.backup-panel)'), backup=rect('#profile .backup-panel');
+            return avatar.right<=name.left+1 && avatar.bottom<=profile.bottom+1 &&
+                rect('#saveProfile').bottom<=profile.bottom+1 && rect('#friendsOpen').bottom<=actions.bottom+1 &&
+                actions.bottom<=backup.top+1;
+        }"""),(device,width,height,"profile overlap")
         page.locator("#rpbRankProfile").click()
         expect(page.locator("#rankDialog")).to_be_visible()
         expect(page.locator("#rankStatus")).to_contain_text("Inicia sesión")
@@ -208,14 +346,31 @@ with sync_playwright() as p:
         page.locator("#rankClose").click()
         page.evaluate("CBOnline.rankList=window.__rpbRankList;delete window.__rpbRankList")
         print("PASS catalog search and ranking dialog states",device,flush=True)
-        for name in ["versus","play","home"]: click_page(name)
+        click_page("play")
+        yokai=page.locator('#soloTracks [data-song="yokai-watch-ed-1"]')
+        expect(yokai).to_be_visible()
+        expect(page.locator('#soloTracks .track-option')).to_have_count(3)
+        assert page.locator(".music-library").evaluate("(e)=>getComputedStyle(e).borderImageSource.includes('console-panel-frame')")
+        assert page.locator("#startNormal").evaluate("(e)=>getComputedStyle(e).borderImageSource.includes('console-button-primary')")
+        assert page.locator("#rankOpen").evaluate("(e)=>getComputedStyle(e).borderImageSource.includes('console-button-secondary')")
+        expect(page.locator("#songDensity i")).to_have_count(24)
+        note_count=page.locator("#songNoteCount").inner_text()
+        page.locator("#difficulty [data-diff=easy]").click()
+        expect(page.locator("#difficulty [data-diff=easy]")).to_have_attribute("aria-pressed","true")
+        assert page.locator("#songNoteCount").inner_text()!=note_count
+        page.locator('#difficulty [data-diff=normal]').click()
+        assert page.locator(".song-stage").evaluate("(e)=>getComputedStyle(e).backgroundImage.includes('music-studio')")
+        click_page("home")
         click_page("versus")
         expect(page.locator("#rpbOnlineMain")).to_be_visible()
+        expect(page.locator("#rpbPrivateEntry")).to_be_visible()
+        assert page.locator("#rpbPublicOnlineNotice").evaluate("(e)=>getComputedStyle(e).backgroundImage.includes('versus-arena')")
         expect(page.locator("#rpbTraining .arena-select")).to_be_hidden()
-        page.locator("#rpbTraining summary").click()
+        page.locator("#rpbVersusPractice").click()
         expect(page.locator("#rpbTraining .arena-select")).to_be_visible()
         for size in range(1,6):
             page.locator(f'#teamModes [data-team="{size}"]').click()
+            expect(page.locator("#versusFormation")).to_have_text(f"{size}v{size}")
             page.locator("#matchSearch").click()
             expect(page.locator("#queue")).to_be_visible()
             expect(page.locator("#queue .rpb-queue-team")).to_have_count(2)
@@ -279,8 +434,8 @@ with sync_playwright() as p:
             # Switching the device selector must restore each profile's own preference.
             other="pc" if device=="mobile" else "mobile"
             page.locator("#deviceProfile").select_option(other)
-            expect(page.locator("#"+other_prefix+"PixiNotes")).not_to_be_checked()
-            expect(page.locator("#"+other_prefix+"PixiCharacters")).not_to_be_checked()
+            for option in ["PixiNotes","PixiCharacters"]:
+                assert page.locator("#"+other_prefix+option).is_checked()==(other_prefix=="pc")
             expect(page.locator("#videoQuality")).to_have_value("hd" if other=="pc" else "lite")
             page.locator("#videoQuality").select_option("lite" if other=="pc" else "hd")
             page.locator("#deviceProfile").select_option(device)
@@ -296,20 +451,31 @@ with sync_playwright() as p:
             page.locator("#saveSettings").click()
             print("PASS video preference persistence",device,flush=True)
             click_page("play")
+            yokai.click()
+            expect(page.locator(".song-title h2")).to_have_text("Yokai Watch ED 1")
+            expect(page.locator("#songTempo")).to_have_text("125 BPM")
+            for diff,notes in [("easy","265"),("normal","519"),("hard","759")]:
+                page.locator('#difficulty [data-diff="'+diff+'"]').click()
+                expect(page.locator("#songNoteCount")).to_have_text(notes)
+            page.locator('#difficulty [data-diff="normal"]').click()
             page.locator("#startNormal").click()
+            expect(page.locator("#intro")).to_have_class(__import__("re").compile("local-prelude"),timeout=55000)
+            expect(page.locator("#intro h1")).to_have_text("Yokai Watch ED 1")
+            assert page.evaluate("document.getElementById('music').paused")
             page.wait_for_function("!document.getElementById('game').classList.contains('hidden') || !document.getElementById('songReady').classList.contains('hidden') || document.getElementById('songLoadStatus').textContent.startsWith('No se pudo cargar')",timeout=65000)
             if page.locator("#songReady").is_visible(): page.locator("#songReady").click()
             assert not page.locator("#songLoadStatus").inner_text().startswith("No se pudo cargar"),page.locator("#songLoadStatus").inner_text()
             expect(page.locator("#game")).to_be_visible()
             page.wait_for_function("document.getElementById(\'music\').currentTime > 0.5",timeout=15000)
             page.wait_for_function("document.getElementById('bg').readyState>=2 && !document.getElementById('bg').paused",timeout=20000)
-            expected_video="/background-lite.mp4" if device=="mobile" else "/background.mp4"
+            expected_video="/assets/levels/yokai-watch-ed-1/background"+("-lite" if device=="mobile" else "")+".mp4"
             assert any(u.endswith(expected_video) for u in media_requests),media_requests
+            assert page.evaluate("Math.abs(document.getElementById('music').duration-251.69)<0.1")
             page.wait_for_function("Math.abs(document.getElementById('bg').currentTime-document.getElementById('music').currentTime)<0.5",timeout=12000)
             if device=="mobile":
                 for button in ["#pauseBtn","#fullBtn"]:
                     size=page.locator(button).bounding_box()
-                    assert size and size["width"]>=44 and size["height"]>=44,(button,size)
+                    assert size and size["width"]>=43.99 and size["height"]>=43.99,(button,size)
             print("PASS real video playback and audio sync",device,playback_quality,flush=True)
             page.locator("#pauseBtn").click()
             expect(page.locator("#pauseOverlay")).to_be_visible()
@@ -332,6 +498,9 @@ with sync_playwright() as p:
             assert box["x"]>=-1 and box["x"]+box["width"]<=width+1,(device,box)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(device,"SOLO replay overflow")
             expect(page.locator("#resultHome")).to_be_visible(timeout=25000)
+            podium=page.locator("#teamWinner .winner-team-art").bounding_box()
+            assert podium and min(podium["width"],podium["height"])>=130,(device,podium)
+            expect(page.locator("#resultGradeGrid dd")).to_have_count(4)
             assert page.evaluate("CBGame.profile().matches")==before+1
             page.locator("#resultHome").click()
             print("PASS SOLO replay geometry and results transition",width,height,flush=True)

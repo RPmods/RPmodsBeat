@@ -120,7 +120,7 @@ let socialBusy=false,socialDirectoryUid=null;
 function arenaMode(mode){$("roomSetup").dataset.mode=mode;for(const b of $("arenaModes").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.mode===mode));if(mode==="private")$("privateOptions").open=true;}
 function updateFormats(){for(const b of $("arenaFormats").children){b.setAttribute("aria-pressed",String(b.dataset.size===$("size").value));b.disabled=$("size").disabled;}}
 if(production){
- document.body.dataset.rpbPublic="yes";$("arenaModes").hidden=$("arenaFormats").hidden=$("arenaSocialOpen").hidden=false;arenaMode("public");
+ document.body.dataset.rpbPublic="yes";$("arenaModes").hidden=$("arenaFormats").hidden=$("arenaSocialOpen").hidden=false;arenaMode(new URLSearchParams(location.search).get("mode")==="private"?"private":"public");
  for(const b of $("arenaModes").querySelectorAll("button"))b.onclick=()=>arenaMode(b.dataset.mode);
  for(let i=1;i<=5;i++){const b=document.createElement("button");b.type="button";b.dataset.size=String(i);b.textContent=i+"v"+i;b.onclick=()=>{$("size").value=String(i);$("size").dispatchEvent(new Event("change",{bubbles:true}));updateFormats()};$("arenaFormats").append(b);}
  $("size").addEventListener("change",updateFormats);

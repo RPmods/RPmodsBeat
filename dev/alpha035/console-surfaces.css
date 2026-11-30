@@ -1,0 +1,139 @@
+
+/* Front-facing arcade surfaces, drawn as nine slices so the bevels keep their proportions. */
+body[data-rpb-layout=stage], body[data-rpb-public=yes] {
+  --console-frame: url('../../assets/ui/performance/console-panel-frame.webp');
+  --console-main-key: url('../../assets/ui/performance/console-button-primary.webp');
+  --console-side-key: url('../../assets/ui/performance/console-button-secondary.webp');
+  --console-focus: #e0caff;
+  --console-text: #faf5ff;
+}
+html body[data-rpb-layout=stage] #shell :is(#play,#versus,#shop,#gacha,#inventory) :is(
+  .music-library, .song-chart, .shop-feature, .closet-right, .wardrobe-equipped,
+  .gacha-console, .arena-config, .arena-preview, .versus-entry
+), body[data-rpb-layout=stage] #queue:has(.rpb-local-roster),
+body[data-rpb-public=yes] :is(.arena-banner,#roomPanel,#setupPanel) {
+  border-style: solid;
+  border-image: var(--console-frame) 24 29 / 14px 18px stretch;
+}
+html body[data-rpb-layout=stage] #shell #versus .versus-entry {
+  border-image-width: 11px 14px;
+}
+html body[data-rpb-layout=stage] #shell #shop .shop-item[data-preview],
+html body[data-rpb-layout=stage] #shell #inventory .closet-character.selected {
+  outline: 2px solid #e59ccc;
+  outline-offset: -2px;
+}
+body[data-rpb-layout=stage] #shell #rpbGachaDetails[open],
+body[data-rpb-layout=stage] > #gachaReveal .pull-grid.single .gacha-item {
+  border-image: var(--console-frame) 24 29 / 14px 18px stretch;
+}
+
+html body[data-rpb-layout=stage] #shell :is(
+  #startNormal,#shopFocusBuy,#equipCharacter,#queueBtn,#matchSearch,#spinTen
+),
+html body[data-rpb-layout=stage] #shell #gacha .gacha-actions #spinTen,
+body[data-rpb-public=yes] :is(#match,#create,#start,#launch) {
+  border-style: solid;
+  border-image: var(--console-main-key) 25 35 fill / 11px 17px stretch;
+  border-radius: 8px !important;
+  color: #151b03 !important;
+  background: #d6f142 !important;
+  text-shadow: none !important;
+  box-shadow: none;
+}
+html body[data-rpb-layout=stage] #shell :is(
+  #rankOpen,#buyTicket,#spinGacha,.gacha-shortcuts button,#summonTabs button,
+  #difficulty button,#teamModes button,#shopFilters button,#inventoryFilters button
+),
+html body[data-rpb-layout=stage] #shell #play .song-controls #difficulty button,
+body[data-rpb-layout=stage] .rpb-resonance[open] #rpbGachaSkip,
+body[data-rpb-layout=stage] #gachaReveal:not(.hidden) :is(.close-rewards,.gacha-reward-pager button),
+body[data-rpb-public=yes] :is(#arenaModes button,#arenaFormats button,#join) {
+  border-style: solid;
+  border-image: var(--console-side-key) 26 36 fill / 9px 15px stretch;
+  border-radius: 6px !important;
+  color: var(--console-text) !important;
+  background: #201330 !important;
+  box-shadow: none;
+}
+html body[data-rpb-layout=stage] #shell #buyTicket span { color: #f9dea6; }
+html body[data-rpb-layout=stage] #shell #spinTen span { color: #151b03; }
+html body[data-rpb-layout=stage] #shell :is(#difficulty,#teamModes,#summonTabs,#shopFilters,#inventoryFilters) button.selected,
+body[data-rpb-public=yes] :is(#arenaModes,#arenaFormats) button[aria-pressed=true] {
+  outline: 2px solid #eeaeea;
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 2px #eeaeea;
+  font-weight: 850;
+}
+html body[data-rpb-layout=stage] #shell #difficulty button[data-diff=easy].selected { outline-color: #a4eac9; }
+html body[data-rpb-layout=stage] #shell #difficulty button[data-diff=normal].selected { outline-color: #f0d48e; }
+html body[data-rpb-layout=stage] #shell #difficulty button[data-diff=hard].selected { outline-color: #f2a8e9; }
+html body[data-rpb-layout=stage] #shell :is(#spinGacha,#spinTen,#buyTicket,#shopFocusBuy,#equipCharacter):disabled {
+  filter: saturate(.4);
+  opacity: .57;
+}
+html body[data-rpb-layout=stage] :is(#shell,#gachaReveal,.rpb-resonance) :is(button,a):focus-visible,
+body[data-rpb-public=yes] :is(button,a):focus-visible {
+  outline: 2px solid var(--console-focus);
+  outline-offset: 2px;
+}
+html body[data-rpb-layout=stage] #shell #versus .versus-entry:focus-visible { outline: 2px solid var(--console-focus); outline-offset: 2px; }
+html body[data-rpb-layout=stage] #shell #play .song-title #songTempo {
+  color: #e8f7ad;
+  font-variant-numeric: tabular-nums;
+  border-color: #a0b2699d;
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  html body[data-rpb-layout=stage] :is(#shell,#gachaReveal,.rpb-resonance) :is(
+    #startNormal,#rankOpen,#shopFocusBuy,#equipCharacter,#spinGacha,#buyTicket,#spinTen,#queueBtn,#matchSearch,#rpbGachaSkip,.close-rewards
+  ):not(:disabled),
+  body[data-rpb-public=yes] :is(#match,#create,#join):not(:disabled) { transition: filter 150ms ease,outline-color 150ms ease; }
+  html body[data-rpb-layout=stage] :is(#shell,#gachaReveal,.rpb-resonance) :is(
+    #startNormal,#rankOpen,#shopFocusBuy,#equipCharacter,#spinGacha,#buyTicket,#spinTen,#queueBtn,#matchSearch,#rpbGachaSkip,.close-rewards
+  ):not(:disabled):hover,
+  body[data-rpb-public=yes] :is(#match,#create,#join):not(:disabled):hover { filter: brightness(1.12); }
+  html body[data-rpb-layout=stage] #shell :is(#startNormal,#rankOpen,#spinGacha,#spinTen,#buyTicket):not(:disabled):active {
+    filter: brightness(.94);
+  }
+}
+@media (max-width:850px) {
+  html body[data-rpb-layout=stage] #shell :is(#play #soloTracks,#versus #versusTracks) {
+    grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+    gap: 5px !important;
+  }
+}
+@media (max-width:550px) {
+  html body[data-rpb-layout=stage] #shell :is(#play #soloTracks,#versus #versusTracks) .track-option {
+    display: grid !important;
+    grid-template-rows: auto 1fr;
+    place-items: center;
+    align-items: start;
+    gap: 4px;
+    padding: 5px 3px !important;
+    font-size: 11px;
+  }
+  html body[data-rpb-layout=stage] #shell :is(#play #soloTracks,#versus #versusTracks) .track-option img {
+    width: 34px;
+    height: 34px;
+    margin: 0;
+  }
+  html body[data-rpb-layout=stage] #shell :is(#play #soloTracks,#versus #versusTracks) .track-option > span {
+    text-align: center;
+    align-content: space-between;
+    width: 100%;
+    height: 100%;
+    gap: 2px;
+  }
+  html body[data-rpb-layout=stage] #shell :is(#play #soloTracks,#versus #versusTracks) .track-option b { font-size: 10px; }
+  html body[data-rpb-layout=stage] #shell :is(#play,#gacha,#versus) :is(.music-library,.song-chart,.gacha-console,.arena-config,.arena-preview) {
+    border-image-width: 11px 14px;
+  }
+}
+
+
+@media (max-width:400px) and (max-height:650px) and (orientation:portrait) {
+  #shell #play > .sectionhead .eyebrow { display: none; }
+  #shell #play .music-library { padding: 4px; }
+  html body[data-rpb-layout=stage] #shell #play #soloTracks .track-option img { width: 28px; height: 28px; }
+  #shell #play .song-stage { grid-template-columns: clamp(66px,26%,90px) minmax(0,1fr); padding: 8px; gap: 8px; }
+}

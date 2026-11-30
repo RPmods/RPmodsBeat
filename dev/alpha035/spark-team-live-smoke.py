@@ -54,7 +54,9 @@ with sync_playwright() as p:
     for i,frame in enumerate(frames):
         expect(frame.locator("#game")).to_be_visible(timeout=30000)
         expect(frame.locator("#game")).to_have_attribute("data-team-size","5")
-        expect(frame.locator("#game")).to_have_attribute("data-lane","horizontal" if i==0 else "vertical")
+        expect(frame.locator("#game")).to_have_attribute("data-lane","vertical")
+        expect(frame.locator("#game")).to_have_attribute("data-mobile-layout","no" if i==0 else "yes")
+        expect(frame.locator("#verticalTargets [data-dir]")).to_have_count(4)
         expect(frame.locator("#allyStrip .squad-member")).to_have_count(5)
         expect(frame.locator("#enemyStrip .squad-member")).to_have_count(5)
         expect(frame.locator("#allyStrip .local-player")).to_have_count(1)

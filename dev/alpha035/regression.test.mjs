@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
+import {createRequire} from "node:module";
 import vm from "node:vm";
 const root=new URL("../../",import.meta.url);
 const read=p=>readFileSync(new URL(p,root),"utf8");
@@ -10,10 +11,43 @@ const window={};vm.runInNewContext(read("rig-data.js"),{window});
 function load(src){const w={CBRigData:window.CBRigData};vm.runInNewContext(src,{window:w});return w.CherryMotion}
 const old=load(source),next=load(read("alpha035-motion.js"));let poses=0,coords=0;
 for(const c of Object.keys(window.CBRigData))for(const action of old.actions)for(const t of [0,.11,.37,.81,1.8,3.2]){
- const a=old.sample(action,t,1),b=old.vertices(c,a),n=next.vertices(c,a);
+ const a=old.sample(action,t,1),b=old.vertices(c,a),n=next.vertices(c,next.sample(action,t,1));
  assert.equal(n.length,b.length);for(let i=0;i<b.length;i++)assert.equal(n[i],b[i],c+" "+action+" "+i);poses++;coords+=b.length;
 }
 console.log("PASS mesh equality",poses,"poses",coords,"coordinates");
+const lobby=next.sample('idle-lobby',0);
+assert.deepEqual(lobby,next.sample('idle-lobby',3.2));
+assert.equal(next.sample('idle-lobby',.72).x,-8);
+assert.equal(next.sample('idle-lobby',2.32).x,8);
+assert.ok(Math.abs(next.sample('idle-lobby',3.199).x-lobby.x)<.001);
+console.log("PASS lobby keyframes and seamless repeat");
+const choreography=createRequire(import.meta.url)("./choreography.js");
+const left=choreography.sample("strike-left",.13),right=choreography.sample("strike-right",.13);
+assert.equal(left.x,-right.x);
+assert.equal(left.la,-right.ra);
+assert.ok(choreography.sample("strike-up",.15).y<0);
+assert.ok(choreography.sample("strike-down",.14).y>0);
+assert.ok(choreography.sample("recovery",.25).face<0);
+assert.ok(choreography.sample("release",.12).fx>.5);
+assert.ok(choreography.sample("reward-elite",.51).y<choreography.sample("reward-rare",.51).y);
+assert.equal(choreography.sample("strike-right",1).x,0);
+const sustained=choreography.hold("left",28);
+assert.equal(sustained.x,-6);
+assert.notEqual(sustained.y,choreography.hold("left",28.2).y);
+const comboStrike=choreography.sample("strike-right",.13);
+choreography.mixCombo(comboStrike,.32);
+assert.equal(comboStrike.x,right.x);
+assert.ok(comboStrike.face>right.face&&comboStrike.fx>right.fx);
+for(const clip of ["greet","ready-beat","reward-elite","victory","defeat","wardrobe-spin"]){
+ const duration=choreography.duration(clip);
+ assert.ok(duration>0);
+ for(let i=0;i<=60;i++){
+  const frame=choreography.sample(clip,duration*i/60);
+  assert.ok(Object.values(frame).every(Number.isFinite));
+  assert.ok(frame.alpha>=0&&frame.alpha<=1);
+ }
+}
+console.log("PASS authored key poses, mirroring, sustain, combo layering and interpolation");
 for(const [hostname,protocol,search,expected] of [["rpmods.github.io","https:","?rpb-emulator=1",false],["localhost","http:","",false],["localhost","http:","?rpb-emulator=1",true],["127.0.0.1","http:","?rpb-emulator=1",true],["example.org","http:","",false],["[::1]","http:","?rpb-emulator=1",false],["localhost","https:","?rpb-emulator=1",false],["localhost","http:","?rpb-emulator=0",false]]){
  const w={CB_FIREBASE:{projectId:"production"}},entry={hidden:true},document={readyState:"complete",getElementById:id=>id==="rpbOnlineDemoEntry"?entry:null};
  vm.runInNewContext(read("dev/alpha035/dev-guard.js"),{window:w,location:{hostname,protocol,search},URLSearchParams,document});

@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 const P=createRequire(import.meta.url)("./render-preferences.js");
-assert.deepEqual(P.resolve({},"pc"),{notes:false,characters:false});
-assert.deepEqual(P.resolve({mobilePixiNotes:true,pcPixiCharacters:true},"pc"),{notes:false,characters:true});
+assert.deepEqual(P.resolve({},"pc"),{notes:true,characters:true});
+assert.deepEqual(P.resolve({},"mobile"),{notes:false,characters:false});
+assert.deepEqual(P.resolve({mobilePixiNotes:true,pcPixiNotes:false},"pc"),{notes:false,characters:true});
 assert.deepEqual(P.resolve({mobilePixiNotes:true,pcPixiCharacters:true},"mobile"),{notes:true,characters:false});
 assert.deepEqual(P.resolve({mobilePixiNotes:true},"mobile","?rpb-pixi=0&rpb-pixi-characters=1"),{notes:false,characters:true});
 assert.deepEqual(P.resolve({pcPixiNotes:"true",pcPixiCharacters:1},"pc"),{notes:false,characters:false});
-assert.deepEqual(P.resolve({pcPixiNotes:true},"pc","?rpb-pixi=bad"),{notes:true,characters:false});
+assert.deepEqual(P.resolve({pcPixiNotes:true},"pc","?rpb-pixi=bad"),{notes:true,characters:true});
 P.apply({pcPixiNotes:true},"pc");assert.equal(P.enabled("notes"),true);P.apply({pcPixiNotes:true},"mobile");assert.equal(P.enabled("notes"),false);
 console.log("PASS independent renderer preferences, strict migration, diagnostic overrides");
