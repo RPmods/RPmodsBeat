@@ -92,6 +92,7 @@
   if(!current)return;
   active=null;
   current.timers.forEach(timer=>clearTimeout(timer));
+  if(current.frame)cancelAnimationFrame(current.frame);
   current.audio?.close().catch(()=>{});
   if(current.scene.open)current.scene.close();
   if(current.origin)current.origin.append(current.skip);
@@ -171,15 +172,53 @@
      }
     };
    });
+   const stage=d.createElement("section"),counter=d.createElement("p"),preview=d.createElement("div"),tier=d.createElement("p"),title=d.createElement("h2"),description=d.createElement("p"),next=d.createElement("button");
+   stage.className="rpb-prize-stage";stage.hidden=true;
+   counter.className="rpb-prize-counter";counter.setAttribute("role","status");preview.className="rpb-prize-art";preview.setAttribute("aria-hidden","true");
+   tier.className="rpb-prize-tier";description.className="rpb-prize-description";
+   next.type="button";next.className="primary rpb-prize-next";
+   stage.append(counter,preview,tier,title,description,next);scene.append(stage);
+   let index=-1,metadata=null,startAt=0,token=0;
+   const session=active;
+   function advance(){
+    if(active!==session||next.disabled)return;
+    index++;
+    if(index>=pulls.length){onSkip();return;}
+    const pull=pulls[index],premium=["legendary","exotic"].includes(pull.rarity);
+    const stamp=++token;
+    scene.dataset.rarity=pull.rarity;
+    scene.dataset.phase=premium&&!reduced?"spotlight":"prize";
+    stage.hidden=false;
+    counter.textContent="RECOMPENSA "+(index+1)+" / "+pulls.length;
+    tier.textContent=labels[pull.rarity];title.textContent=pull.item?.name||"Recompensa";
+    description.textContent=pull.item?.desc||"";
+    preview.replaceChildren();preview.removeAttribute("style");
+    metadata=renderArt&&pull.item?renderArt(preview,pull.item):null;
+    startAt=performance.now()/1000;
+    next.textContent=index===pulls.length-1?"Ver colección completa":"Continuar";
+    next.disabled=premium&&!reduced;
+    stage.style.animation="none";void stage.offsetWidth;stage.style.animation="";
+    const unveil=()=>{
+     if(active!==session||token!==stamp)return;
+     scene.dataset.phase="prize";next.disabled=false;
+     revealSignals[index]?.();next.focus({preventScroll:true});
+    };
+    if(next.disabled)session.timers.push(setTimeout(unveil,lite?1150:pull.rarity==="exotic"?2400:1800));
+    else unveil();
+   }
+   next.onclick=advance;
+   const animate=now=>{
+    if(active!==session)return;
+    if(metadata&&root.CherryMotion&&!reduced){
+     const t=now/1000;
+     root.CherryMotion.update(preview,metadata.character,metadata.look,t-startAt<2?"reward-elite":"idle-breathe",t,index,1,{start:startAt,quiet:lite});
+    }
+    session.frame=requestAnimationFrame(animate);
+   };
    const reveal=()=>{
-    scene.dataset.phase="reward";
-    status.hidden=true;
-    rarityLabel.textContent=p.label;
-    rarityLabel.hidden=false;
-    revealSignals.forEach((show,index)=>{
-     if(reduced)show();
-     else active.timers.push(setTimeout(show,170+index*132));
-    });
+    status.hidden=true;rarityLabel.hidden=true;
+    next.disabled=false;advance();
+    if(!reduced)session.frame=requestAnimationFrame(animate);
    };
    scene.querySelector(".rpb-resonance-title").append(button);
    scene.addEventListener("cancel",event=>{event.preventDefault();onSkip();});
@@ -189,7 +228,7 @@
    const release=setTimeout(()=>{scene.dataset.phase="release";status.textContent="Abriendo cofre";},p.release);
    active.timers.push(release,setTimeout(reveal,p.reveal));
    if(sound&&!reduced)active.audio=playSound(p,volume);
-   return p.duration;
+   return pulls.length?-1:p.duration;
   }catch{
    end();
    return 1800;

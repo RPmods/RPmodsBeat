@@ -15,3 +15,19 @@ function mockRun(balance,known=[],startPity={},mode=true){
 }
 let r=mockRun(10);r.call(10);assert.equal(r.profile.tickets,0);assert.equal(r.profile.gachaHistory.length,10);assert.equal(r.saved(),1);assert.equal(r.profile.rpbGacha.pity.limited.epic,0);assert.equal(r.profile.rpbGacha.shards,8);assert.equal(r.$("rpbGachaSkip").hidden,false);r.call(1);assert.equal(r.saved(),1);r.$("rpbGachaSkip").onclick();assert.equal(r.$("rpbGachaSkip").hidden,true);const cleared=r.cleared();r.finish();assert.equal(r.cleared(),cleared);assert.equal(r.$("gachaReveal").children[0].children.length,10);console.log("PASS actual spin function: debit, history, duplicate shards, skip idempotency");
 r=mockRun(0);r.call(1);assert.equal(r.saved(),0);assert.equal(r.profile.gachaHistory.length,0);console.log("PASS actual spin function: insufficient funds");
+
+// Exercise the actual exchange handler so retries cannot drive shards below zero.
+{
+ const code=src.slice(src.indexOf('function exchangeShards()'),src.indexOf('window.RPBCollection='));
+ let saves=0,profile={tickets:0,coins:150,rpbGacha:{shards:36,pity:{standard:{exotic:12}}}};
+ const node={textContent:''},online={busy:false},window={};
+ const build=new Function('profile','CBOnline','window','store','$','syncProfile','renderGacha','spinBusy',code+';return exchangeShards;');
+ const handler=busy=>build(profile,online,window,{set(){saves++;}},()=>node,()=>{},()=>{},busy);
+ const exchange=handler(false);
+ for(let i=0;i<4;i++)exchange();
+ assert.equal(profile.rpbGacha.shards,6);assert.equal(profile.tickets,3);assert.equal(saves,3);
+ assert.equal(profile.coins,150);assert.equal(profile.rpbGacha.pity.standard.exotic,12);
+ profile.rpbGacha.shards=10;handler(true)();assert.equal(profile.rpbGacha.shards,10);
+ window.RPBAccountProfile={guard:()=>false};exchange();assert.equal(profile.rpbGacha.shards,10);
+ console.log('PASS shard exchange: exact cost, insufficient funds, busy state and account guard');
+}

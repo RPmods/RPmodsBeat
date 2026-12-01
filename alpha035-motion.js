@@ -24,8 +24,8 @@ window.CherryMotion=(()=>{
  }
  const onMobile=()=>document.documentElement.dataset.device==='mobile';
  const heroSelector='#lobbyDancer,#summonArt,#wardrobeSprite,.cin-art,.winner-team-art,.gacha-art.hero';
- const hdFor=el=>!onMobile()&&(el.matches(heroSelector)||Math.min(el.clientWidth,el.clientHeight)>=340);
- const faceImage=(c,face)=>image(`assets/rig/${c}/face-${face}.${face==='blink'?'webp':'png'}`);
+ const hdFor=el=>!onMobile();
+ const faceImage=(c,face)=>image(`assets/rig/${c}/face-${face}.${face==='blink'?'webp':'png'}?v=collection2`);
  const canvas=(n=480)=>{let c=document.createElement('canvas');c.width=c.height=n;return c};
  const costumePaints=new WeakMap();
  const costumeObserver=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{
@@ -54,10 +54,10 @@ window.CherryMotion=(()=>{
   const path=`assets/rig/${c}/`,layers=[path+(hd?'base-hd.webp':'base.png')];
   for(const slot of ['cloth','hair','eyes']){
    const value=l[slot],layer=slot+'-'+value;
-   if(materials[layer])layers.push(path+materials[layer][0]+'.png');
-   else if(variants[slot].includes(value)&&!(slot==='cloth'&&value.startsWith('zomby-')&&c!=='zomby'))layers.push(path+layer+'.png');
+   if(materials[layer])layers.push(path+materials[layer][0]+(hd?'-hd.webp':'.png'));
+   else if(variants[slot].includes(value)&&!(slot==='cloth'&&value.startsWith('zomby-')&&c!=='zomby'))layers.push(path+layer+(hd?'-hd.webp':'.png'));
   }
-  return layers;
+  return layers.map(url=>url+'?v=collection2');
  }
  function staticLayers(c,l={},pose='idle',includeFx=true,hd=false){let v=appearance(c,l),a=assets(c,l,hd).reverse(),sizes=a.map(()=> 'contain'),positions=a.map(()=> 'center');if(v.icon){a.unshift(accessoryImage(v.icon));sizes.unshift('11% auto');positions.unshift(v.icon==='crown'?'50% 3%':'77% 25%')}if(v.fx&&includeFx){a.push(v.fx);sizes.push('contain');positions.push('center')}return {imgs:a,sizes,positions,...v}}
  function styleCostume(el,look,urls=look.imgs,sizes=look.sizes,positions=look.positions){
@@ -110,7 +110,7 @@ window.CherryMotion=(()=>{
    const render=()=>{
     const side=Math.min(el.clientWidth,el.clientHeight);
     if(!side)return;
-    const size=Math.min(composed.width,Math.max(2,Math.ceil(side*Math.min(devicePixelRatio||1,2))));
+    const size=Math.min(composed.width,Math.max(2,Math.ceil(side*Math.min(Math.max(devicePixelRatio||1,onMobile()?1:2),2))));
     if(size===lastSize)return;
     lastSize=size;
     display.width=display.height=size;
@@ -139,7 +139,7 @@ window.CherryMotion=(()=>{
    if(!ims[0]&&hd)ims[0]=await image(assets(c,l)[0]);
    if(!ims[0])return null;
    if(ims.filter(Boolean).length===1)return ims[0];
-   const size=hd?1152:768,cv=canvas(size),ctx=cv.getContext('2d');
+   const size=hd?1536:768,cv=canvas(size),ctx=cv.getContext('2d');
    ctx.imageSmoothingQuality='high';
    ctx.drawImage(ims[0],0,0,size,size);
    ctx.globalCompositeOperation='source-atop';
@@ -213,7 +213,7 @@ window.CherryMotion=(()=>{
  const blend=(a,b,w)=>[a[0]+(b[0]-a[0])*w,a[1]+(b[1]-a[1])*w];
  // Face, hair, ears, glasses and hat share a rigid transform. Only body joints deform.
  const headBoundary=m=>Math.ceil((m.hairY+2)/32)*32;
- const headAngle=a=>clamp(a.head,-9,9)*.55+clamp(a.look,-1,1)*1.2;
+ const headAngle=a=>clamp(a.head,-9,9)*.28+clamp(a.look,-1,1)*1.2;
  const headPoint=(m,a,x,y)=>rot(x,y,m.neck,a.hair===undefined?clamp(a.head,-7,7)*.48+clamp(a.look,-1,1)*1.0:headAngle(a));
  const rootPoint=(a,x,y)=>{let b=rot(x,y,[240,398],clamp(a.body,-8,8)*.72);return [240+(b[0]-240)*.94+a.x,442+(b[1]-442)*.94+a.y]};
  // Static mesh influences are computed once per character; animation math and UVs remain unchanged.
@@ -281,7 +281,7 @@ window.CherryMotion=(()=>{
    try{
     const cols=Math.ceil(Math.sqrt(jobs.length)),rows=Math.ceil(jobs.length/cols);
     const largest=Math.max(...jobs.map(({i})=>i.cv.width));
-    const cell=Math.min(jobs.length>2?384:1024,Math.ceil(largest/32)*32);
+    const cell=Math.min(jobs.length>2?384:1536,Math.ceil(largest/32)*32);
     const w=cols*cell,h=rows*cell;
     if(app.canvas.width<w||app.canvas.height<h)app.renderer.resize(Math.max(w,app.canvas.width),Math.max(h,app.canvas.height));
     const used=new Set();
@@ -319,19 +319,25 @@ window.CherryMotion=(()=>{
   ctx.rotate(rad(headAngle(a)));
   ctx.translate(-m.neck[0],-m.neck[1]);
  }
- function drawCanvasActor(ctx,tex,m,a){
-  const width=tex.naturalWidth||tex.width,height=tex.naturalHeight||tex.height;
-  const split=Math.max(m.neck[1]+6,Math.min(m.hairY-1,m.neck[1]+19));
-  const sourceSplit=height*split/480;
-  ctx.save();
-  applyRoot(ctx,a);
-  if(Math.abs(headAngle(a))<.02){ctx.drawImage(tex,0,0,480,480);ctx.restore();return;}
-  ctx.drawImage(tex,0,sourceSplit,width,height-sourceSplit,0,split,480,480-split);
-  const overlap=4,headHeight=height*(split+overlap)/480;
-  applyHead(ctx,m,a);
-  ctx.drawImage(tex,0,0,width,headHeight,0,0,480,split+overlap);
-  ctx.restore();
+ const layeredTextures=new WeakMap();
+ function actorParts(tex,m){
+  if(layeredTextures.has(tex))return layeredTextures.get(tex);
+  const size=tex.naturalWidth||tex.width,scale=size/480;
+  const layer=(polygon)=>{const cv=canvas(size),ctx=cv.getContext('2d');ctx.scale(scale,scale);ctx.beginPath();polygon.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();ctx.drawImage(tex,0,0,480,480);return cv;};
+  const split=m.neck[1]+8,left=m.shoulders[0][0]-8,right=m.shoulders[1][0]+8;
+  const head=layer([[0,0],[480,0],[480,m.hairY+6],[right,m.hairY+6],[right,split],[left,split],[left,m.hairY+6],[0,m.hairY+6]]);
+  const body=canvas(size),ctx=body.getContext('2d');ctx.drawImage(tex,0,0,size,size);ctx.globalCompositeOperation='destination-out';ctx.drawImage(head,0,0);ctx.globalCompositeOperation='source-over';
+  // The collar stays with the torso so small head turns always overlap painted skin.
+  ctx.drawImage(tex,0,(split-4)*scale,size,8*scale,0,(split-4)*scale,size,8*scale);
+  const parts={head,body};layeredTextures.set(tex,parts);return parts;
  }
+ function drawCanvasActor(ctx,tex,m,a){
+  const parts=actorParts(tex,m);
+  ctx.save();applyRoot(ctx,a);
+  ctx.save();applyHead(ctx,m,a);ctx.drawImage(parts.head,0,0,480,480);ctx.restore();
+  ctx.drawImage(parts.body,0,0,480,480);ctx.restore();
+ }
+
  function render(i,a,t){
   if(!i.tex)return;
   const meshRequested=pixiMesh.wanted();
@@ -387,7 +393,7 @@ window.CherryMotion=(()=>{
   const hd=hdFor(el),key=c+hd+JSON.stringify(l),old=instances.get(el);
   const dpr=devicePixelRatio||1,preview=el.matches(heroSelector),mobile=onMobile();
   const scale=Math.min(Math.max(dpr,hd?1.65:1),mobile?1.5:2);
-  const size=Math.min(hd?1152:768,Math.max(144,Math.round(Math.min(el.clientWidth,el.clientHeight)*scale)));
+  const size=Math.min(hd?1536:768,Math.max(144,Math.round(Math.min(el.clientWidth,el.clientHeight)*scale)));
   if(old?.key===key&&el.classList.contains('motion-mounted')&&(old.pending||el.contains(old.cv))){
    if(Math.abs(old.cv.width-size)>(preview?20:65)){old.cv.width=old.cv.height=size;old.ctx.imageSmoothingQuality=preview?'high':'medium';old.renderAt=undefined;}
    return old;
