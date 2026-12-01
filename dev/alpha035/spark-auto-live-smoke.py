@@ -8,6 +8,28 @@ with sync_playwright() as p:
     pages=[]; errors=[]; requests=[[],[]]
     for i,(w,h) in enumerate([(1366,768),(393,873)]):
         ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=i==1,is_mobile=i==1)
+        ctx.add_init_script("""(() => {
+            window.rpbPreludeProbe={seen:false,early:[],starts:[]};
+            document.addEventListener('DOMContentLoaded',()=>{
+                const title=document.querySelector('#intro'),a=document.querySelector('#music'),v=document.querySelector('#bg');
+                if(!title||!a||!v)return;
+                const probe=window.rpbPreludeProbe;
+                function check(){
+                    if(title.classList.contains('local-prelude')&&title.classList.contains('visible')){
+                        probe.seen=true;
+                        if(!a.paused||!v.paused||a.currentTime>.05||v.currentTime>.05)probe.early.push('media advanced during title');
+                    }
+                }
+                new MutationObserver(check).observe(title,{attributes:true,attributeFilter:['class']});
+                for(const media of [a,v])media.addEventListener('playing',()=>{
+                    if(media===a&&a.muted&&!probe.seen)return; // silent browser authorization, before the title
+                    const visible=title.classList.contains('visible'),opacity=Number(getComputedStyle(title).opacity);
+                    probe.starts.push({id:media.id,visible,opacity});
+                    if(visible||opacity!==0)probe.early.push('playing while title visible');
+                });
+                for(const media of [a,v])media.addEventListener('timeupdate',check);
+            });
+        })()""")
         page=ctx.new_page();pages.append(page)
         page.on("pageerror",lambda error:errors.append(str(error)))
         page.on("request",lambda req,i=i:requests[i].append(req.url) if req.method in ("PUT","POST") else None)
@@ -44,6 +66,9 @@ with sync_playwright() as p:
         expect(frame.locator("#pAcc")).to_contain_text("Aciertos:")
         assert frame.locator("html").evaluate("e=>e.scrollWidth<=innerWidth+1")
         expect(frame.locator("#hud")).to_have_class(re.compile("visible"),timeout=35000)
+        probe=frame.locator("html").evaluate("()=>window.rpbPreludeProbe")
+        assert probe["seen"] and not probe["early"] and any(x["id"]=="music" for x in probe["starts"]),probe
+    print("PASS synchronized title finishes before audible song on PC and phone",flush=True)
     print("PASS Spark original gameplay in PC and mobile with direct realtime database",flush=True)
     assert not errors,errors
     print("PASS automatic shared preparation, readiness barrier and synchronized gameplay",flush=True)
@@ -53,6 +78,28 @@ with sync_playwright() as p:
     pages=[]
     for i,(w,h) in enumerate([(1366,768),(393,873)]):
         ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=i==1,is_mobile=i==1)
+        ctx.add_init_script("""(() => {
+            window.rpbPreludeProbe={seen:false,early:[],starts:[]};
+            document.addEventListener('DOMContentLoaded',()=>{
+                const title=document.querySelector('#intro'),a=document.querySelector('#music'),v=document.querySelector('#bg');
+                if(!title||!a||!v)return;
+                const probe=window.rpbPreludeProbe;
+                function check(){
+                    if(title.classList.contains('local-prelude')&&title.classList.contains('visible')){
+                        probe.seen=true;
+                        if(!a.paused||!v.paused||a.currentTime>.05||v.currentTime>.05)probe.early.push('media advanced during title');
+                    }
+                }
+                new MutationObserver(check).observe(title,{attributes:true,attributeFilter:['class']});
+                for(const media of [a,v])media.addEventListener('playing',()=>{
+                    if(media===a&&a.muted&&!probe.seen)return; // silent browser authorization, before the title
+                    const visible=title.classList.contains('visible'),opacity=Number(getComputedStyle(title).opacity);
+                    probe.starts.push({id:media.id,visible,opacity});
+                    if(visible||opacity!==0)probe.early.push('playing while title visible');
+                });
+                for(const media of [a,v])media.addEventListener('timeupdate',check);
+            });
+        })()""")
         page=ctx.new_page();pages.append(page);page.on("pageerror",lambda e:errors.append(str(e)))
         page.goto(URL)
         page.locator("#email").fill("arena-"+("pc" if i==0 else "mobile")+"@example.invalid")
