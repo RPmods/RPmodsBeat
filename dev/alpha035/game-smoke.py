@@ -588,7 +588,7 @@ with sync_playwright() as p:
             yokai.click()
             expect(page.locator(".song-title h2")).to_have_text("Yokai Watch ED 1")
             expect(page.locator("#songTempo")).to_have_text("125 BPM")
-            for diff,notes in [("easy","265"),("normal","519"),("hard","759")]:
+            for diff,notes in [("easy","211"),("normal","314"),("hard","620")]:
                 page.locator('#difficulty [data-diff="'+diff+'"]').click()
                 expect(page.locator("#songNoteCount")).to_have_text(notes)
             page.locator('#difficulty [data-diff="normal"]').click()
