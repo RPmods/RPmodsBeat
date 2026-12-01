@@ -117,7 +117,7 @@ html[data-device] body[data-rpb-layout=stage] #shell #gacha .rpb-currency-help {
 .rpb-resonance .rpb-resonance-case .case-closed,.rpb-resonance .rpb-resonance-case .case-open {transition:opacity .4s ease}
 .rpb-resonance[data-presentation=still] .rpb-gate-prop {opacity:.3}
 /* Final collection keeps its existing paging and equip actions. */
-body[data-rpb-layout=stage]>#gachaReveal:not(.hidden) {background:radial-gradient(ellipse at 50% 30%,#342646bb,transparent 70%),#0e1224!important;padding:clamp(14px,3vw,40px)!important}
+body[data-rpb-layout=stage]>#gachaReveal:not(.hidden) {grid-template-columns:minmax(0,1fr)!important;background:radial-gradient(ellipse at 50% 30%,#342646bb,transparent 70%),#0e1224!important;padding:clamp(14px,3vw,40px)!important}
 body[data-rpb-layout=stage]>#gachaReveal .pull-heading {width:min(100%,1150px);text-align:left;border-bottom:1px solid #9a7eb34d;padding-bottom:14px}
 body[data-rpb-layout=stage]>#gachaReveal .pull-heading::before {content:'RESONANCE / COLECCIÓN ACTUALIZADA';display:block;font-size:9px;letter-spacing:.22em;color:#d7b4de;margin-bottom:8px}
 body[data-rpb-layout=stage]>#gachaReveal .pull-heading h2 {font-size:clamp(24px,3.6vw,48px);letter-spacing:-.04em}
@@ -127,7 +127,14 @@ body[data-rpb-layout=stage]>#gachaReveal .pull-grid .gacha-item {padding:12px!im
 body[data-rpb-layout=stage]>#gachaReveal .pull-grid .gacha-item[data-spotlight=true] {box-shadow:inset 0 0 30px #b990cf22,0 10px 30px #03071866}
 body[data-rpb-layout=stage]>#gachaReveal .pull-grid .gacha-item>small:first-child {letter-spacing:.16em}
 body[data-rpb-layout=stage]>#gachaReveal .pull-grid .gacha-item button {border-radius:8px!important;background:#373047!important;border-color:#9e88ae77;min-height:36px}
-body[data-rpb-layout=stage]>#gachaReveal .close-rewards {background:#342a46!important;border:1px solid #bba0c9!important;border-image:none!important;border-radius:10px!important;min-width:170px}
+body[data-rpb-layout=stage]>#gachaReveal .close-rewards {background:#342a46!important;border:1px solid #bba0c9!important;border-image:none!important;border-radius:10px!important;min-width:170px;min-height:44px!important}
+body[data-rpb-layout=stage]>#gachaReveal :is(.pull-heading,.pull-grid,.gacha-reward-actions) {min-width:0;max-width:100%}
+@media(max-width:370px) {
+  body[data-rpb-layout=stage]>#gachaReveal .gacha-reward-actions {width:100%;gap:6px}
+  body[data-rpb-layout=stage]>#gachaReveal .gacha-reward-pager {gap:4px}
+  body[data-rpb-layout=stage]>#gachaReveal .gacha-reward-pager span {min-width:48px}
+  body[data-rpb-layout=stage]>#gachaReveal .close-rewards {min-width:112px;font-size:11px;padding:6px!important;flex:1 1 auto}
+}
 @keyframes resonanceActorArrival {0%,20%{opacity:0;transform:translateY(20px) scale(.9);filter:brightness(0)}48%{opacity:1;filter:brightness(.25)}76%{filter:brightness(1.12);transform:translateY(-3px) scale(1.015)}100%{opacity:1;filter:none;transform:none}}
 @keyframes resonanceNameArrival {0%,52%{opacity:0;translate:16px 0}100%{opacity:1;translate:0 0}}
 @keyframes resonanceGateDrift {50%{rotate:5deg;scale:1.025}}
