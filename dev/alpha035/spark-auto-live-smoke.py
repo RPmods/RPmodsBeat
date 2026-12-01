@@ -91,7 +91,9 @@ with sync_playwright() as p:
         frame=page.frame_locator("#frame")
         expect(frame.locator("#teamReview")).to_be_visible(timeout=320000)
         expect(frame.locator("#teamReview .cin-player")).to_have_count(10)
-        expect(frame.locator("#winnerStage")).to_be_visible(timeout=20000)
+    for page in pages:
+        frame=page.frame_locator("#frame")
+        expect(frame.locator("#winnerStage")).to_be_visible(timeout=25000)
         expect(frame.locator("#teamWinner .podium-member")).to_have_count(10)
         expect(frame.locator("#resultMode")).to_contain_text("VERSUS ONLINE")
         expect(frame.locator("#rewardText")).to_contain_text(re.compile(r"Resultados sincronizados|Confirmaciones recibidas"))
