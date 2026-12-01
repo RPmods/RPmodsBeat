@@ -180,6 +180,14 @@ for(const [from,to] of [["music.volume=settings.volume/100;","music.volume=clamp
 for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').click()","$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').focus({preventScroll:true})"],["CBLobby.unlock();button.disabled=true;setLoadingArt('boot');","CBLobby.unlock();button.disabled=true;document.documentElement.dataset.rpbStartup='loading';setLoadingArt('boot');"],["overlay.classList.add('hidden');$('shell').inert=false},450)","overlay.classList.add('hidden');$('shell').inert=false;delete document.documentElement.dataset.rpbStartup},450)"]]){assert.equal(cinematicGame.split(from).length,2);cinematicGame=cinematicGame.replace(from,to);}
 // Reverse exact Spark-only presentation changes before the historical engine comparison.
 let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+// Stability audit: verify and reverse the two exact presentation changes before historical comparison.
+for(const [from,to] of [["let minGap=Math.min({easy:.48,normal:.29,hard:.19}[diff],Math.max({easy:.36,normal:.22,hard:.13}[diff],chartMinGap));","let minGap=Math.min({easy:.48,normal:.29,hard:.19}[diff],chartMinGap);"],["cinemaEnabled&&CBChart.cinematicAt(chart,diff,raw)&&!activeHold&&(!upcoming||upcoming.t-t>Math.max(.85,ahead+.25))","cinemaEnabled&&!localCue&&CBChart.cinematicAt(chart,diff,raw)&&!activeHold&&(!upcoming||upcoming.t-t>ahead+1.0)"]]){assert.equal(isolatedGame.split(from).length,2,"Stability presentation anchor");isolatedGame=isolatedGame.replace(from,to);}
+const auditCatalog=JSON.parse(read("levels.js").trim().replace(/^window\.CHERRY_LEVELS\s*=\s*/,"").replace(/;$/,""));
+const auditChart=auditCatalog.find(l=>l.id==="asphyxia-co-shu-nie").chart;
+assert.deepEqual(auditChart,JSON.parse(read("assets/levels/asphyxia-co-shu-nie/chart.json")));
+assert.equal(auditChart.charts.hard.length,578);
+assert.equal(auditChart.charts.hard.filter(n=>n.hold).length,37);
+assert.ok(auditChart.charts.hard.slice(1).every((n,i)=>Math.round((n.t-auditChart.charts.hard[i].t)*1000)>=80));
 // Fast cinematic return: preserve the whole historical engine comparison except this reviewed visual lead time.
 assert.equal(isolatedGame.split("(!upcoming||upcoming.t-t>ahead+1.0)").length,2);
 assert.ok(read("dev/alpha035/encore.css").includes("animation:rpbNotesReturn 140ms"));

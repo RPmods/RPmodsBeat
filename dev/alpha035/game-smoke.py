@@ -605,14 +605,14 @@ with sync_playwright() as p:
             themes=page.evaluate("""() => {
                 const intro=document.querySelector('#intro'),h=intro.querySelector('h1'),original=intro.dataset.song,classes=intro.className;
                 intro.classList.add('local-prelude','visible','title-enter');
-                try{return ['aiscream','nakano','yokai-watch-ed-1'].map(id=>{
+                try{return ['aiscream','nakano','yokai-watch-ed-1','asphyxia-co-shu-nie'].map(id=>{
                     intro.dataset.song=id;
                     return [getComputedStyle(h).color,getComputedStyle(h).animationName];
                 });}finally{intro.dataset.song=original;intro.className=classes;}
             }""")
-            assert len({x[0] for x in themes})==3,themes
+            assert len({x[0] for x in themes})==4,themes
             if not page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches"):
-                assert len({x[1] for x in themes})==3,themes
+                assert len({x[1] for x in themes})==4,themes
             page.evaluate("""() => {
                 window.rpbTitleAudio=[];
                 document.addEventListener('playing',event=>{
@@ -681,6 +681,28 @@ with sync_playwright() as p:
             print("PASS SOLO replay geometry and results transition",width,height,flush=True)
             expect(page.locator("#home")).to_be_visible()
             print("PASS audio and practice return",width,height,flush=True)
+            # Exercise the new song on real media at both viewport profiles.
+            click_page("play")
+            asphyxia.click()
+            page.locator('#difficulty [data-diff="hard"]').click()
+            page.locator("#startNormal").click()
+            expect(page.locator("#intro")).to_have_class(__import__("re").compile("local-prelude"),timeout=55000)
+            expect(page.locator("#intro h1")).to_have_text("asphyxia")
+            page.wait_for_function("!music.paused && music.currentTime>1.5",timeout=25000)
+            page.wait_for_function("bg.readyState>=2 && !bg.paused",timeout=20000)
+            assert abs(page.locator("#music").evaluate("a=>a.duration")-212.193)<.1
+            assert any(u.endswith("/assets/levels/asphyxia-co-shu-nie/background"+("-lite" if device=="mobile" else "")+".mp4") for u in media_requests)
+            expect(page.locator("#hud")).to_have_class(__import__("re").compile("visible"))
+            page.evaluate("music.currentTime=94")
+            page.wait_for_function("game.classList.contains('cinematic-rest')",timeout=10000)
+            page.evaluate("music.currentTime=107.0")
+            page.wait_for_function("!game.classList.contains('cinematic-rest') && getComputedStyle(document.querySelector('#hud .rhythm')).visibility==='visible'",timeout=10000)
+            page.wait_for_function("Math.abs(bg.currentTime-music.currentTime)<.5",timeout=12000)
+            page.evaluate("document.getElementById('pauseBtn').click()")
+            expect(page.locator("#pauseOverlay")).to_be_visible()
+            page.locator("#quitBtn").click()
+            expect(page.locator("#home")).to_be_visible()
+            print("PASS asphyxia expert real media, cinematic rest and board recovery",device,flush=True)
         assert page.evaluate("['cherrybeat04.profile','cherrybeat03.profile','cherrybeat02.profile','cherrybeat.profile','cherrybeat04.settings'].every(k=>localStorage.getItem(k)===JSON.stringify({releaseProbe:k,matches:42}))")
         assert not any("firebase" in u or "googleapis" in u for u in external),external
         assert not errors,errors
