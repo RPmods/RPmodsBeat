@@ -1,5 +1,5 @@
-/* RPmods Beat — rigid HD attachments with authored joint timelines.
-   Canvas and PixiJS share contours, shoulder underlaps and canonical coordinates.
+/* RPmods Beat — continuous, shared-vertex avatar surface.
+   One complete costume texture in Canvas and WebGL; no destructive limb cutouts.
    The historical mesh sampler remains available for compatibility diagnostics. */
 'use strict';
 window.CherryMotion=(()=>{
@@ -241,7 +241,74 @@ window.CherryMotion=(()=>{
  if(a.hair&&tips){v[0]+=a.hair*tips;v[1]+=sg*a.hair*.36*tips;}
  const root=rootPoint(a,v[0],v[1]);out[k++]=root[0];out[k++]=root[1];}
  return out}
- // Render rigid sprite attachments for all queued actors in one WebGL pass.
+ // A single connected surface preserves opaque sleeves and collars in every pose.
+ const surfaceX=[0,96,136,164,188,208,224,240,256,272,292,316,344,384,480];
+ const surfaceY=[0,72,136,176,204,216,228,240,252,264,280,300,320,340,360,384,416,448,480];
+ const surfaceUV=new Float32Array(surfaceX.length*surfaceY.length*2),surfaceIndices=[];
+ for(let y=0;y<surfaceY.length;y++)for(let x=0;x<surfaceX.length;x++){
+  const i=y*surfaceX.length+x;surfaceUV[i*2]=surfaceX[x]/480;surfaceUV[i*2+1]=surfaceY[y]/480;
+  if(x<surfaceX.length-1&&y<surfaceY.length-1)surfaceIndices.push(i,i+1,i+surfaceX.length,i+1,i+surfaceX.length+1,i+surfaceX.length);
+ }
+ const surfaceIndex=new Uint16Array(surfaceIndices),surfaceCache=new Map();
+ const surfaceTriangles=[];
+ for(let k=0;k<surfaceIndex.length;k+=3){
+  const i=surfaceIndex[k]*2,j=surfaceIndex[k+1]*2,l=surfaceIndex[k+2]*2;
+  const u0=surfaceUV[i]*480,v0=surfaceUV[i+1]*480,u1=surfaceUV[j]*480,v1=surfaceUV[j+1]*480,u2=surfaceUV[l]*480,v2=surfaceUV[l+1]*480;
+  const du1=u1-u0,dv1=v1-v0,du2=u2-u0,dv2=v2-v0,det=du1*dv2-du2*dv1;
+  surfaceTriangles.push({i,j,l,u0,v0,du1,dv1,du2,dv2,det,
+   x0:Math.max(0,Math.floor(Math.min(u0,u1,u2)/4)-1),x1:Math.min(119,Math.ceil(Math.max(u0,u1,u2)/4)+1),
+   y0:Math.max(0,Math.floor(Math.min(v0,v1,v2)/4)-1),y1:Math.min(119,Math.ceil(Math.max(v0,v1,v2)/4)+1)});
+ }
+ function boundaryAt(c,x){
+  const contour=window.RPBCharacterRegions?.[c];
+  if(!contour)return data[c].neck[1];
+  const lower=contour.slice(2).filter((p,i,a)=>i===0||p[0]!==a[i-1][0]);
+  for(let j=1;j<lower.length;j++){
+   const a=lower[j-1],b=lower[j];
+   if(x<=a[0]&&x>=b[0])return a[1]+(b[1]-a[1])*(a[0]-x)/(a[0]-b[0]||1);
+  }
+  return data[c].neck[1];
+ }
+ function surfaceWeights(c){
+  if(surfaceCache.has(c))return surfaceCache.get(c);
+  const m=data[c],points=[];
+  for(const y of surfaceY)for(const x of surfaceX){
+   const side=x<240?0:1,sg=side?1:-1,shoulder=m.shoulders[side],hand=m.hands[side],elbow=m.elbows[side];
+   const head=1-smooth((y-boundaryAt(c,x)+3)/52);
+   const edge=shoulder[0]-sg*(13+Math.max(0,y-shoulder[1])*.10);
+   const outside=smooth((sg*(x-edge)+28)/56)*(1-smooth((Math.abs(x-240)-104)/100));
+   const arm=outside*smooth((y-shoulder[1]+9)/32)*(1-smooth((y-hand[1]-13)/40))*(1-head);
+   points.push({x,y,head,arm,side,shoulder,elbow,forearm:smooth((y-elbow[1]+7)/23)});
+  }
+  surfaceCache.set(c,points);return points;
+ }
+ function surfaceVertices(c,a,out=new Float32Array(surfaceUV.length)){
+  const m=data[c],points=surfaceWeights(c);
+  const build=strength=>{let index=0;
+   for(const p of points){
+    const head=rot(p.x,p.y,m.neck,headAngle(a));
+    let x=p.x+(head[0]-p.x)*p.head,y=p.y+(head[1]-p.y)*p.head;
+    if(p.arm){
+     let arm=rot(p.x,p.y,p.elbow,clamp(p.side?a.re:a.le,-25,25)*.14*p.forearm*strength);
+     arm=rot(arm[0],arm[1],p.shoulder,clamp((p.side?a.ra:a.la)*.72,-22,22)*strength);
+     x+=(arm[0]-p.x)*p.arm;y+=(arm[1]-p.y)*p.arm;
+    }
+    const root=rootPoint(a,x,y);out[index++]=root[0];out[index++]=root[1];
+   }
+  };
+  // Limit a joint only when its current pose would fold the connected texture.
+  // Root movement and the rigid face transform retain their authored timing.
+  for(let attempt=0;attempt<=11;attempt++){
+   build(attempt===11?0:Math.pow(.8,attempt));let valid=true;
+   for(const {i,j,l,det} of surfaceTriangles){
+    const area=(out[j]-out[i])*(out[l+1]-out[i+1])-(out[j+1]-out[i+1])*(out[l]-out[i]);
+    if(area<det*.08){valid=false;break;}
+   }
+   if(valid)break;
+  }
+  return out;
+ }
+ // Render all actors queued by a scene update in one WebGL pass.
  const pixiMesh=(()=>{
   let state='legacy',app=null,loading=null,draws=0,batches=0,lastBatch=0,peakBatch=0,scheduled=false;
   const cache=new Map(),queue=new Map(),meshes=[];
@@ -271,12 +338,8 @@ window.CherryMotion=(()=>{
   }
   function meshAt(index){
    if(meshes[index])return meshes[index];
-   const P=window.PIXI,mesh=new P.Container(),root=new P.Container();
-   mesh.addChild(root);mesh.rigRoot=root;
-   mesh.parts={};
-   for(const name of ['left','right','body','head']){
-    const sprite=new P.Sprite(P.Texture.EMPTY);mesh.parts[name]=sprite;root.addChild(sprite);
-   }
+   const P=window.PIXI,mesh=new P.MeshSimple({texture:P.Texture.EMPTY,vertices:new Float32Array(surfaceUV.length),uvs:surfaceUV,indices:surfaceIndex});
+   mesh.autoUpdate=false;
    app.stage.addChild(mesh);meshes.push(mesh);return mesh;
   }
   function textureOf(im){
@@ -303,19 +366,9 @@ window.CherryMotion=(()=>{
      const mesh=meshAt(index);
      job.sx=(index%cols)*cell;job.sy=Math.floor(index/cols)*cell;
      mesh.visible=true;mesh.position.set(job.sx,job.sy);mesh.scale.set(cell/480);
-     const m=data[job.i.c],a=job.a,parts=actorParts(job.tex,m,job.i.c),rig=mesh.rigRoot;
-     rig.position.set(240+a.x,442+a.y);rig.scale.set(.94);rig.pivot.set(240,398);
-     rig.rotation=rad(clamp(a.body,-12,12)*.72);
-     // The root pivot includes the same 44px foot anchor offset as Canvas 2D.
-     rig.position.y-=44*.94;
-     for(const name of ['body','head','left','right']){
-      const sprite=mesh.parts[name],part=parts[name];
-      sprite.texture=textureOf(part);used.add(part);sprite.width=sprite.height=480;
-      const pivot=name==='head'?m.neck:name==='left'?m.shoulders[0]:name==='right'?m.shoulders[1]:[0,0];
-      sprite.pivot.set(pivot[0]*part.width/480,pivot[1]*part.height/480);
-      sprite.position.set(...pivot);
-      sprite.rotation=rad(name==='head'?headAngle(a):name==='body'?0:armAngle(a,name==='right'));
-     }
+     mesh.texture=textureOf(job.tex);used.add(job.tex);
+     surfaceVertices(job.i.c,job.a,mesh.vertices);
+     mesh.geometry.getBuffer('aPosition').update();
     });
     for(let index=jobs.length;index<meshes.length;index++)meshes[index].visible=false;
     app.render();
@@ -342,47 +395,39 @@ window.CherryMotion=(()=>{
   ctx.rotate(rad(headAngle(a)));
   ctx.translate(-m.neck[0],-m.neck[1]);
  }
- const layeredTextures=new WeakMap();
- function actorParts(tex,m,c){
-  if(layeredTextures.has(tex))return layeredTextures.get(tex);
-  const size=tex.naturalWidth||tex.width,scale=size/480;
-  const layer=(polygon)=>{const cv=canvas(size),ctx=cv.getContext('2d');ctx.scale(scale,scale);ctx.beginPath();polygon.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();ctx.drawImage(tex,0,0,480,480);return cv;};
-  const head=layer(window.RPBCharacterRegions?.[c]||[[0,0],[480,0],[480,m.neck[1]],[0,m.neck[1]]]);
-  const arms=m.shoulders.map((sh,side)=>{
-   const sg=side?1:-1,el=m.elbows[side],hand=m.hands[side];
-   return layer([[sh[0]-sg*7,sh[1]+5],[sh[0]+sg*13,sh[1]+2],
-    [el[0]+sg*24,el[1]],[hand[0]+sg*32,hand[1]+8],
-    [hand[0],hand[1]+27],[hand[0]-sg*20,hand[1]+9],[el[0]-sg*12,el[1]+3]]);
-  });
-  const body=canvas(size),ctx=body.getContext('2d');ctx.drawImage(tex,0,0,size,size);ctx.globalCompositeOperation='destination-out';ctx.drawImage(head,0,0);ctx.globalCompositeOperation='source-over';
-  ctx.globalCompositeOperation='destination-out';arms.forEach(arm=>ctx.drawImage(arm,0,0));ctx.globalCompositeOperation='source-over';
-  // Extend the painted torso under each arm. A shoulder cut must never expose
-  // a transparent triangle when the sleeve swings away from its neutral pose.
-  ctx.globalCompositeOperation='destination-over';
-  m.shoulders.forEach(([sx,sy],side)=>{
-   const sg=side?1:-1,end=m.hands[side][1]+5;
-   for(let y=sy+8;y<end;y++){
-    const q=(y-sy)/(end-sy),edge=sx-sg*7+(m.hips[side][0]-sx)*q;
-    const sourceX=edge-sg*15;
-    ctx.drawImage(tex,sourceX*scale,y*scale,3*scale,scale,
-     (side?edge-10:edge-18)*scale,y*scale,28*scale,scale);
-   }
-  });
-  ctx.globalCompositeOperation='source-over';
-  // Small painted shoulder underlaps cover attachment pivots throughout the swing.
-  m.shoulders.forEach(([x,y])=>ctx.drawImage(tex,(x-10)*scale,(y-4)*scale,20*scale,18*scale,(x-10)*scale,(y-4)*scale,20*scale,18*scale));
-  const parts={head,body,left:arms[0],right:arms[1]};layeredTextures.set(tex,parts);return parts;
- }
- const armAngle=(a,right)=>clamp((right?a.ra:a.la)*.72+(right?a.re:a.le)*.12,-22,22);
- function drawCanvasActor(ctx,tex,m,a,c){
-  const parts=actorParts(tex,m,c);
-  ctx.save();applyRoot(ctx,a);
-  for(const [index,name] of ['left','right'].entries()){
-   ctx.save();ctx.translate(...m.shoulders[index]);ctx.rotate(rad(armAngle(a,!!index)));ctx.translate(-m.shoulders[index][0],-m.shoulders[index][1]);ctx.drawImage(parts[name],0,0,480,480);ctx.restore();
+ // Canvas uses the identical UV topology; internal clip edges overlap by one
+ // display pixel so raster antialiasing cannot introduce transparent seams.
+ const occupiedSurfaces=new WeakMap();
+ function occupiedTriangles(tex){
+  if(occupiedSurfaces.has(tex))return occupiedSurfaces.get(tex);
+  const probe=canvas(120),ctx=probe.getContext('2d',{willReadFrequently:true});ctx.drawImage(tex,0,0,120,120);
+  let pixels;
+  try{pixels=ctx.getImageData(0,0,120,120).data;}
+  catch{occupiedSurfaces.set(tex,surfaceTriangles);return surfaceTriangles;}
+  const occupied=[];
+  for(const tri of surfaceTriangles){
+   const {x0,x1,y0,y1}=tri;
+   let present=false;
+   for(let y=y0;y<=y1&&!present;y++)for(let x=x0;x<=x1;x++)if(pixels[(y*120+x)*4+3]>8){present=true;break;}
+   if(present)occupied.push(tri);
   }
-  ctx.drawImage(parts.body,0,0,480,480);
-  ctx.save();applyHead(ctx,m,a);ctx.drawImage(parts.head,0,0,480,480);ctx.restore();
-  ctx.restore();
+  occupiedSurfaces.set(tex,occupied);return occupied;
+ }
+ function drawCanvasActor(ctx,tex,m,a,c){
+  const points=surfaceVertices(c,a),padding=.65/(ctx.getTransform().a||1);
+  for(const {i,j,l,u0,v0,du1,dv1,du2,dv2,det} of occupiedTriangles(tex)){
+   const x0=points[i],y0=points[i+1],x1=points[j],y1=points[j+1],x2=points[l],y2=points[l+1];
+   const aa=((x1-x0)*dv2-(x2-x0)*dv1)/det,bb=((y1-y0)*dv2-(y2-y0)*dv1)/det;
+   const cc=(du1*(x2-x0)-du2*(x1-x0))/det,dd=(du1*(y2-y0)-du2*(y1-y0))/det;
+   const cx=(x0+x1+x2)/3,cy=(y0+y1+y2)/3;
+   ctx.save();ctx.beginPath();
+   const d0=Math.hypot(x0-cx,y0-cy)||1,d1=Math.hypot(x1-cx,y1-cy)||1,d2=Math.hypot(x2-cx,y2-cy)||1;
+   ctx.moveTo(x0+(x0-cx)/d0*padding,y0+(y0-cy)/d0*padding);
+   ctx.lineTo(x1+(x1-cx)/d1*padding,y1+(y1-cy)/d1*padding);
+   ctx.lineTo(x2+(x2-cx)/d2*padding,y2+(y2-cy)/d2*padding);
+   ctx.closePath();ctx.clip();ctx.transform(aa,bb,cc,dd,x0-aa*u0-cc*v0,y0-bb*u0-dd*v0);
+   ctx.drawImage(tex,0,0,480,480);ctx.restore();
+  }
  }
 
  function render(i,a,t){
@@ -393,10 +438,16 @@ window.CherryMotion=(()=>{
   commit(job);
  }
  function commit({i,a,t,tex,meshRequested,sx,sy},atlas,cell){
-  const ctx=i.ctx,scale=i.cv.width/480,m=data[i.c];
+  const opacity=clamp(a.alpha),scale=i.cv.width/480,m=data[i.c];
+  let ctx=i.ctx;
+  if(opacity<.999){
+   if(!i.fadeSurface)i.fadeSurface=canvas(i.cv.width);
+   if(i.fadeSurface.width!==i.cv.width)i.fadeSurface.width=i.fadeSurface.height=i.cv.width;
+   ctx=i.fadeSurface.getContext('2d');
+  }
   ctx.setTransform(scale,0,0,scale,0,0);
   ctx.clearRect(0,0,480,480);
-  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.globalAlpha=clamp(a.alpha);
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.globalAlpha=1;
   const renderer=atlas?'pixi':meshRequested?'rigid-fallback':'rigid';
   if(i.cv.dataset.motionRenderer!==renderer)i.cv.dataset.motionRenderer=renderer;
   if(atlas)ctx.drawImage(atlas,sx,sy,cell,cell,0,0,480,480);
@@ -406,15 +457,15 @@ window.CherryMotion=(()=>{
   applyHead(ctx,m,a);
   const expression=a.face>0?i.happy:i.sad;
   if(expression&&Math.abs(a.face)>.18){
-   ctx.globalAlpha=clamp(a.alpha)*smooth((Math.abs(a.face)-.18)/.64);
+   ctx.globalAlpha=smooth((Math.abs(a.face)-.18)/.64);
    ctx.drawImage(expression,0,0,480,480);
   }
   if(i.blink&&a.blink>.28){
-   ctx.globalAlpha=clamp(a.alpha)*smooth((a.blink-.28)/.62);
+   ctx.globalAlpha=smooth((a.blink-.28)/.62);
    ctx.drawImage(i.blink,0,0,480,480);
   }
   if(i.iconImage){
-   ctx.globalAlpha=clamp(a.alpha);
+   ctx.globalAlpha=1;
    const crown=i.icon==='crown',sz=crown?42:32;
    ctx.drawImage(i.iconImage,crown?219:322,crown?26:85+4*Math.sin(t*2.8),sz,sz);
   }
@@ -429,12 +480,17 @@ window.CherryMotion=(()=>{
     const orbit=t*1.9+j*PI/2,extent=.83+.17*Math.sin(t*3.3+j),wave=(1+Math.sin(orbit*2.4))/2;
     const x=240+a.x+Math.cos(orbit)*135*extent,y=218+a.y+Math.sin(orbit)*97*extent;
     const size=13+15*a.fx+6*wave;
-    ctx.globalAlpha=clamp(a.alpha*a.fx*(.35+.48*wave));
+    ctx.globalAlpha=clamp(a.fx*(.35+.48*wave));
     ctx.drawImage(i.glint,x-size/2,y-size/2,size,size);
    }
   }
   ctx.globalAlpha=1;
+  if(opacity<.999){
+   const output=i.ctx;output.setTransform(1,0,0,1,0,0);output.clearRect(0,0,i.cv.width,i.cv.height);
+   output.globalAlpha=opacity;output.drawImage(i.fadeSurface,0,0);output.globalAlpha=1;
+  }
  }
+
  function mount(el,c,l={}){
   c=data[c]?c:'ruby';
   const hd=hdFor(el),key=c+hd+JSON.stringify(l),old=instances.get(el);
@@ -528,5 +584,5 @@ window.CherryMotion=(()=>{
   }
   return a;
  }
- return {update,mount,assets,appearance,staticLayers,applyStatic,actions,durations,sample,warm:(c,l)=>Promise.all([texture(c,l,!onMobile()),...['happy','sad','blink'].map(face=>faceImage(c,face))]),vertices,engine:'articulated-sprite',backend:()=>pixiMesh.status().state==='ready'?'PixiJS articulado':'Canvas 2D articulado',warmRenderer:pixiMesh.warm,pixiStatus:pixiMesh.status,pixiCanvas:pixiMesh.canvas};
+ return {update,mount,assets,appearance,staticLayers,applyStatic,actions,durations,sample,warm:(c,l)=>Promise.all([texture(c,l,!onMobile()),...['happy','sad','blink'].map(face=>faceImage(c,face))]),vertices,engine:'continuous-avatar',surfaceVertices,surfaceTopology:()=>({uv:surfaceUV,indices:surfaceIndex}),backend:()=>pixiMesh.status().state==='ready'?'PixiJS continuo':'Canvas 2D continuo',warmRenderer:pixiMesh.warm,pixiStatus:pixiMesh.status,pixiCanvas:pixiMesh.canvas};
 })();

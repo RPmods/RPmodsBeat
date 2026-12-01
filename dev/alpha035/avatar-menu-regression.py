@@ -70,6 +70,11 @@ with ThreadingHTTPServer(('127.0.0.1',8103),Quiet) as server:
        page.wait_for_timeout(450)
        page.locator('#wardrobeSprite').screenshot(path=str(out/f'{c}-{hair}-{cloth}.png'))
      print('PASS captured 15 real wardrobe combinations across all five artists',flush=True)
+     for c in ['ruby','neko','guizz','meli','zomby']:
+      page.evaluate("c=>{CBGame.useProfile({...CBGame.profile(),char:c,looks:{[c]:{hair:'ocean',cloth:'mint',eyes:'aqua',accessory:'moon',cosmeticVersion:2}}});document.querySelector('.sidebar [data-page=home]').click()}",c)
+      page.locator('#lobbyGreeting').click();page.wait_for_timeout(650)
+      page.locator('#home .lobby-stage').screenshot(path=str(out/f'live-sleeves-{c}.png'))
+     print('PASS captured actual live lobby greetings for all five artists',flush=True)
     page.close()
    browser.close()
  finally:
