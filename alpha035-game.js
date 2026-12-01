@@ -350,11 +350,11 @@ function draw(raw){rpbEventPlayer?.update(raw);let cinemaEnabled=!!settings.vide
  }
  let {hit,space,noteSize}=noteGeometry;
  // A constant-speed strip, independent of FPS. Minimum speed keeps the closest notes separated even on smaller screens.
- let minGap=Math.min({easy:.48,normal:.29,hard:.19}[diff],chartMinGap);let speed=Math.max((noteSize+9)/minGap,space/2.35*(Number(settings.speed)||1)),ahead=(space+noteSize)/speed;
+ let minGap=Math.min({easy:.48,normal:.29,hard:.19}[diff],Math.max({easy:.36,normal:.22,hard:.13}[diff],chartMinGap));let speed=Math.max((noteSize+9)/minGap,space/2.35*(Number(settings.speed)||1)),ahead=(space+noteSize)/speed;
  // Keep the lane in layout while hidden; its measured width and note clock never change.
  // Return before any note enters the runway (including calibration and the transition).
  const localCard=teamSize>1?teamCards.find(m=>m.stats===p)?.el:null,localCue=turnSignal(localCard||document.querySelector('.player-dancer'),notes,t,true);
- let upcoming=notes[cursor],cinematic=cinemaEnabled&&!localCue&&CBChart.cinematicAt(chart,diff,raw)&&!activeHold&&(!upcoming||upcoming.t-t>ahead+1.0);
+ let upcoming=notes[cursor],cinematic=cinemaEnabled&&CBChart.cinematicAt(chart,diff,raw)&&!activeHold&&(!upcoming||upcoming.t-t>Math.max(.85,ahead+.25));
  let returning=cinemaEnabled&&!cinematic&&(CBChart.cinematicAt(chart,diff,raw)||CBChart.cinematicReturning(chart,diff,raw));
  $('hud').classList.toggle('cinematic-rest',cinematic);$('hud').classList.toggle('cinematic-return',returning);$('game').classList.toggle('cinematic-rest',cinematic);
  $('hud').querySelector('.rhythm').inert=cinematic||!showHud;

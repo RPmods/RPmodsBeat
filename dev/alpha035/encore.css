@@ -529,9 +529,11 @@ html body[data-rpb-layout=stage] #game #intro[data-song=asphyxia-co-shu-nie]{
 }
 @media(prefers-reduced-motion:no-preference){
  html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.title-enter[data-song=asphyxia-co-shu-nie] h1{
- animation:rpbTitleRibbon 620ms cubic-bezier(.2,.75,.25,1) both!important;
+ animation:rpbTitleAsphyxia 620ms cubic-bezier(.2,.75,.25,1) both!important;
  }
  #game #intro.local-prelude.visible.title-enter[data-song=asphyxia-co-shu-nie] .song-intro-motif{
  animation:rpbYokaiSeal 650ms ease-out both!important;
  }
 }
+
+@keyframes rpbTitleAsphyxia{0%{opacity:0;transform:translateY(8px) scale(.97);clip-path:inset(48% 0 48% 0)}100%{opacity:1;transform:none;clip-path:inset(0)}}
