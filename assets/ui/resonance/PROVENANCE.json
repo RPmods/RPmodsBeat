@@ -1,0 +1,8 @@
+{
+  "asset": "resonance-gate-v2.png",
+  "created": "2026-12-01",
+  "tool": "Built-in image_gen",
+  "companion_vector": {"asset": "resonance-ticket.svg", "tool": "Original hand-authored SVG", "purpose": "Foil ticket button for ten invocations"},
+  "purpose": "Original transparent Resonance gate for banner, chest ritual and sequential prize presentation",
+  "prompt": "Production game VFX asset for RPmods Beat, an original anime rhythm collection game. One single circular resonance gate ornament, centered and isolated on truly transparent background, square canvas. Premium painterly 2.5D illustration, finely faceted amethyst crystal outer ring with brushed dark titanium segments, tiny luminous cyan rhythm waveform engravings and restrained rose gold trim, inner ring of slender spectral glass shards, open transparent center occupying 65 percent of diameter so a character can stand in front. Strong clean silhouette, razor crisp polished edges, beautifully lit jewel reflections, rich violet/cyan/pink palette. No characters, no chest, no text, no lettering, no rectangular frame, no background, no cast shadow, no opaque disk in center. Elegant detailed fantasy sci-fi UI prop with readable shapes at mobile size; front view, rotationally balanced, complete ring fully inside canvas with margin."
+}
