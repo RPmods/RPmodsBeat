@@ -52,11 +52,24 @@ with sync_playwright() as p:
         assert [x["scene"] for x in intro_frames]==["projects","studio","portal","games"],intro_frames
         assert all(x["intro"] and not x["notice"] and not x["boot"] for x in intro_frames),intro_frames
         assert page.locator(".rpb-intro-art img").evaluate("(img) => img.complete && img.naturalWidth >= 768")
-        assert page.locator("#rpbStudioIntro").evaluate("e=>e.style.getPropertyValue('--intro-duration')")==("11500ms" if device=="pc" else "7800ms")
-        expect(page.locator("#rpbStudioIntro")).to_be_hidden(timeout=14000)
+        assert page.locator("#rpbStudioIntro").evaluate("e=>e.style.getPropertyValue('--intro-duration')")==("14800ms" if device=="pc" else "10300ms")
+        expect(page.locator("#rpbStudioIntro")).to_be_hidden(timeout=18000)
         assert page.evaluate("rpbNoticeHandoff")=={"disabled":True,"inert":True}
         expect(page.locator("#alphaNoticeContinue")).to_be_enabled()
         expect(page.locator("#alphaNotice")).to_be_visible()
+        tip=page.locator("#rpbFullscreenKeys")
+        if device=="pc":
+            expect(tip).to_contain_text("F11")
+            if width==1366:
+                fullscreen=page.locator("#rpbStartupFullscreen")
+                expect(fullscreen).to_be_enabled()
+                fullscreen.click()
+                page.wait_for_function("!!document.fullscreenElement")
+                expect(fullscreen).to_have_attribute("aria-pressed","true")
+                fullscreen.click()
+                page.wait_for_function("!document.fullscreenElement")
+        else:
+            expect(tip).to_contain_text("Atrás")
         page.locator("#alphaNoticeContinue").click()
         page.locator('[data-device-choice="'+device+'"]').click()
         expect(page.locator("#bootStart")).to_be_visible()
@@ -119,7 +132,11 @@ with sync_playwright() as p:
         page.keyboard.press("Escape")
         expect(page.locator("#accountDialog")).to_be_hidden()
         expect(page.locator("#lobbyDancer")).to_have_attribute("data-paint-char","ruby")
-        expect(page.locator("#lobbyDancer > .motion-canvas")).to_have_count(1,timeout=15000)
+        avatar=page.locator("#lobbyDancer > .motion-canvas")
+        expect(avatar).to_have_attribute("data-texture-tier","hd" if device=="pc" else "standard",timeout=15000)
+        page.locator("#lobbyGreeting").click()
+        expect(page.locator("#lobbyDancer")).to_have_attribute("data-motion-action","greet")
+        expect(page.locator("#lobbyDancer")).to_have_attribute("data-motion-action","idle-lobby",timeout=4500)
         def click_page(name):
             if page.locator(".rpb-mobile-nav").is_visible():
                 links=page.locator('.rpb-mobile-nav [data-page="'+name+'"]')

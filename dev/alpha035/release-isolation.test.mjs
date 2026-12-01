@@ -24,6 +24,7 @@ function withoutViewChanges(src){
   .replace(/(?:\$\('target'\)\.classList\.toggle\('bad',g==='miss'\);retrigger\(\$\('target'\),'flash'\);|if\(settings\.effects&&[^\n]+?retrigger\(receptor,'hit'\);\})/,"")
   .replace(/\$\('(?:target|verticalTargets)'\)\.classList\.(?:add|remove)\('holding'\);/g,"")
   .replace(/s\.pose=\{action:g==='miss'\?'miss':n\.d,start:t,[^;]+\};feedback/g,"s.pose=visualPose;feedback")
+  .replace(";if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}", "}")
   // Presentation-only changes around loading, with the match clock and audio authorization compared below.
   .replace("$('cancelQueue').hidden=false;","")
   .replace("$('cancelQueue').onclick=cancelLocalQueue;","")

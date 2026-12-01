@@ -48,6 +48,22 @@ for(const clip of ["greet","ready-beat","reward-elite","victory","defeat","wardr
  }
 }
 console.log("PASS authored key poses, mirroring, sustain, combo layering and interpolation");
+const artistIds=Object.keys(window.CBRigData),base=()=>choreography.sample("greet",0);
+const signatures=[];
+for(const id of artistIds){
+ const period=choreography.idlePeriod(id);
+ assert.deepEqual(choreography.artist("idle-lobby",id,0,0,base()),choreography.artist("idle-lobby",id,period,0,base()));
+ const gesture=choreography.artist("greet",id,.62,1,base());
+ signatures.push(JSON.stringify([gesture.x,gesture.y,gesture.la,gesture.ra]));
+ const frames=Array.from({length:80},(_,i)=>choreography.artist("idle-lobby",id,i/15,i/15,base()));
+ assert.ok(frames.some(frame=>frame.blink>.64),id+" never blinks");
+ assert.ok(frames.some(frame=>Math.abs(frame.hair)>.1),id+" has no follow-through");
+ assert.ok(frames.every(frame=>Object.values(frame).every(Number.isFinite)));
+ for(const asset of ["base-hd.webp","face-blink.webp"]) assert.ok(readFileSync(new URL(`assets/rig/${id}/${asset}`,root)).length>32);
+}
+assert.equal(new Set(signatures).size,artistIds.length);
+console.log("PASS five avatar-specific idle, greeting, blink and follow-through tracks");
+
 for(const [hostname,protocol,search,expected] of [["rpmods.github.io","https:","?rpb-emulator=1",false],["localhost","http:","",false],["localhost","http:","?rpb-emulator=1",true],["127.0.0.1","http:","?rpb-emulator=1",true],["example.org","http:","",false],["[::1]","http:","?rpb-emulator=1",false],["localhost","https:","?rpb-emulator=1",false],["localhost","http:","?rpb-emulator=0",false]]){
  const w={CB_FIREBASE:{projectId:"production"}},entry={hidden:true},document={readyState:"complete",getElementById:id=>id==="rpbOnlineDemoEntry"?entry:null};
  vm.runInNewContext(read("dev/alpha035/dev-guard.js"),{window:w,location:{hostname,protocol,search},URLSearchParams,document});

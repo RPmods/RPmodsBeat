@@ -131,7 +131,7 @@ function reset(){RPBRouteIndex.clear();window.RPBPixiNotes?.reset();prepareRPBEv
  botEvents=(!demoMatch&&mode==='versus'&&teamSize===1?notes:[]).map((n,i)=>{const w=windows[diff],delta=CB31.botDelta(botSeed,botLevel,1,0,i,w);return {n,delta,at:n.t+(n.hold||0)+Math.max(0,delta)}}).sort((a,b)=>a.at-b.at);
 
 }
-function stop(){if(demoMatch){const current=demoMatch;abortDemo();current.hooks.exit("exit");return;}window.RPBPixiNotes?.reset();clearRPBEvents();window.RPBPerf?.reset();clearTimeout(onlineTimer);if(onlineMatch||onlinePreparing){window.CBOnline.leave();onlineMatch=null;onlinePreparing=false;}finishWaiting=false;clearSkillInput();endReview();run++;cancelAnimationFrame(raf);music.pause();video.pause();state='menu';$('game').classList.remove('cinematic-rest');$('hud').querySelector('.rhythm').inert=false;$('hud').classList.remove('cinematic-rest','cinematic-return');CBLobby.play();try{music.currentTime=0;video.currentTime=0}catch{};$('intro').classList.remove('local-prelude','leaving','visible');$('game').classList.add('hidden');$('shell').classList.remove('hidden');if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}
+function stop(){if(demoMatch){const current=demoMatch;abortDemo();current.hooks.exit("exit");return;}window.RPBPixiNotes?.reset();clearRPBEvents();window.RPBPerf?.reset();clearTimeout(onlineTimer);if(onlineMatch||onlinePreparing){window.CBOnline.leave();onlineMatch=null;onlinePreparing=false;}finishWaiting=false;clearSkillInput();endReview();run++;cancelAnimationFrame(raf);music.pause();video.pause();state='menu';$('game').classList.remove('cinematic-rest');$('hud').querySelector('.rhythm').inert=false;$('hud').classList.remove('cinematic-rest','cinematic-return');CBLobby.play();try{music.currentTime=0;video.currentTime=0}catch{};$('intro').classList.remove('local-prelude','leaving','visible');$('game').classList.add('hidden');$('shell').classList.remove('hidden')}
 let rpbRunId='';
 let titleBeforeClock=false;
 async function showTrackTitle(id){
@@ -143,10 +143,13 @@ async function showTrackTitle(id){
  $('game').dataset.rpbMotion=String(settings.effects&&(settings.deviceProfile==='mobile'?settings.mobileHudEffects:settings.pcHudEffects!==false));
  $('soloNowMode').textContent={easy:'Fácil',normal:'Difícil',hard:'Experto'}[diff]+' · '+Math.round(chart.bpm)+' BPM';
  if(!titleBeforeClock)return;
- await new Promise(resolve=>setTimeout(resolve,4300));
+ const reduced=menuReducedMotion.matches,mobile=settings.deviceProfile==='mobile';
+ const fade=reduced?200:mobile?750:1050;
+ intro.style.setProperty('--track-title-fade',fade+'ms');
+ await new Promise(resolve=>setTimeout(resolve,(mobile?5000:5800)-fade));
  if(id!==run||state!=='loading')return;
  intro.classList.add('leaving');
- await new Promise(resolve=>setTimeout(resolve,700));
+ await new Promise(resolve=>setTimeout(resolve,fade));
  if(id!==run||state!=='loading')return;
  intro.classList.remove('local-prelude','leaving','visible');
 }
