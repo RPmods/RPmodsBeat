@@ -541,7 +541,9 @@ function renderShopSpotlight(item){
  button.textContent=owned?'✓ Adquirido':`Comprar · ${item.price} BC`;
  button.disabled=owned||profile.coins<item.price;
  button.onclick=()=>buy(item);
- paint($('shopPreview'),profile.char,'idle',true,previewLook(item));
+ // An animated preview keeps its previous complete frame until mount decodes
+ // the selected look. Resetting it here would flash the base costume.
+ if(!$('shopPreview').classList.contains('motion-mounted'))paint($('shopPreview'),item.character||profile.char,'idle',true,previewLook(item));
 }
 function renderShop(){let g=$('shopGrid');g.replaceChildren();let list=catalog.filter(i=>!i.exclusive&&(shopFilter==='all'||i.slot===shopFilter));for(let i of list)g.append(shopCard(i,false));$('shopBalance').textContent=num(profile.coins)+' BC';if($('shopBalanceLarge'))$('shopBalanceLarge').textContent=num(profile.coins)+' Beat Coins';renderShopSpotlight(list.find(i=>i.id===shopFocusId)||list.find(i=>i.slot==='set')||list[0]||lookup('set-moon'))}
 function renderClosetCast(){const root=$('closetCast');if(!root)return;root.replaceChildren();for(const c of characters){const button=document.createElement('button');button.className='closet-character'+(c===dressChar?' selected':'');const a=document.createElement('div');a.className='closet-art';paint(a,c,'idle');const b=document.createElement('b');b.textContent=charNames[c];const k=document.createElement('small');k.textContent=c===profile.char?'JUGABLE':'VER';button.append(a,b,k);button.onclick=()=>{dressChar=c;renderInventory()};root.append(button)}$('equipCharacter').textContent=dressChar===profile.char?'✓ Personaje activo':'Usar '+charNames[dressChar];$('equipCharacter').disabled=dressChar===profile.char;}
@@ -944,7 +946,8 @@ window.addEventListener('resize',()=>{
  for(const wall of document.querySelectorAll('.boot:not(.hidden) > .loading-wall[data-wall]'))updateLoadingWall(wall);
 });
 const wardrobeClips=['wardrobe-wave','wardrobe-bow','wardrobe-spin','wardrobe-dance','wardrobe-think','wardrobe-pose','wardrobe-cheer'],wardrobeLabels=['Saludo','Reverencia','Pasos de baile','Balanceo','Pensativo','Pose de sesión','Celebración'];let wardrobeIndex=0,wardrobeStart=performance.now(),lastWardrobe='',lastLobby='';
-function wardrobeStep(n){wardrobeIndex=(wardrobeIndex+n+7)%7;wardrobeStart=performance.now();$('motionLabel').textContent=String(wardrobeIndex+1).padStart(2,'0')+' / 07 · '+wardrobeLabels[wardrobeIndex]}
+let wardrobeManualUntil=0;
+function wardrobeStep(n,manual=true){wardrobeIndex=(wardrobeIndex+n+7)%7;wardrobeStart=performance.now();if(manual)wardrobeManualUntil=wardrobeStart+4700;$('motionLabel').textContent=String(wardrobeIndex+1).padStart(2,'0')+' / 07 · '+wardrobeLabels[wardrobeIndex]}
 $('prevMotion').onclick=()=>wardrobeStep(-1);$('nextMotion').onclick=()=>wardrobeStep(1);
 function refreshLobby(){
  const cast=$('lobbyCast');
@@ -1012,33 +1015,70 @@ for(const button of document.querySelectorAll('[data-gacha-panel]')){
  });
 }
 const originalPage=page;page=function(id){originalPage(id);if(id==='home')refreshLobby();if(id==='gacha'){showcase();window.RPBSummon?.warm();}if(id==='inventory'){wardrobeStart=performance.now();lastWardrobe=''}};
-let lastMenuFrame=0,lastLobbyMotion=null,lobbyGreetingAt=-Infinity;
+let lastMenuFrame=0,lastLobbyMotion=null,lobbyGreetingAt=-Infinity,lastAvatarControlState='';
 const revealedMotion=new WeakMap();
-$('lobbyGreeting').onclick=()=>{
- if(menuReducedMotion.matches){
-  $('lobbyDancer').dataset.greeting=$('lobbyDancer').dataset.greeting==='yes'?'no':'yes';
- }else lobbyGreetingAt=performance.now();
-};
 const menuReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let avatarMotionOverride=null;
+try{const saved=localStorage.getItem('rpb.avatar-motion.v1');if(['on','off'].includes(saved))avatarMotionOverride=saved}catch{}
+function menuActorMotion(){
+ const enabled=settings.deviceProfile==='mobile'?settings.mobileMainMotion:settings.pcMainMotion!==false;
+ return avatarMotionOverride==='on'||avatarMotionOverride!=='off'&&!menuReducedMotion.matches&&enabled;
+}
+const avatarMotionButtons=[];
+for(const [parent,id] of [[$('lobbyGreeting').parentElement,'lobbyMotionToggle'],[$('motionLabel').parentElement,'wardrobeMotionToggle']]){
+ const controls=document.createElement('div');controls.className='avatar-motion-controls';
+ const toggle=document.createElement('button');toggle.id=id;toggle.type='button';toggle.className='secondary avatar-motion-toggle';
+ const status=document.createElement('small');status.className='avatar-motion-status';status.setAttribute('role','status');
+ toggle.onclick=()=>{avatarMotionOverride=menuActorMotion()?'off':'on';try{localStorage.setItem('rpb.avatar-motion.v1',avatarMotionOverride)}catch{}syncAvatarMotionControls()};
+ controls.append(toggle,status);
+ if(id==='wardrobeMotionToggle'){
+  const replay=document.createElement('button');replay.type='button';replay.className='secondary';replay.id='wardrobeReplay';replay.textContent='↻ Repetir pose';replay.onclick=()=>wardrobeStep(0);
+  controls.insertBefore(replay,status);
+  const progress=document.createElement('progress');progress.id='wardrobeClipProgress';progress.max=4700;progress.value=0;progress.setAttribute('aria-label','Progreso de la pose');controls.append(progress);
+ }
+ parent.append(controls);avatarMotionButtons.push({toggle,status});
+}
+function syncAvatarMotionControls(){
+ const playing=menuActorMotion(),reduced=menuReducedMotion.matches;
+ for(const {toggle,status} of avatarMotionButtons){
+  toggle.textContent=playing?'Ⅱ Pausar movimiento':'▶ Activar movimiento';toggle.setAttribute('aria-pressed',String(playing));
+  const manual=toggle.id==='wardrobeMotionToggle'&&performance.now()<wardrobeManualUntil;
+  const greeting=toggle.id==='lobbyMotionToggle'&&performance.now()-lobbyGreetingAt<2000;
+  status.textContent=greeting?'SALUDO EN CURSO':manual&&!playing?'VISTA PREVIA · '+wardrobeLabels[wardrobeIndex].toUpperCase():playing?'PERSONAJE EN VIVO':reduced&&avatarMotionOverride!=='off'?'Sistema: movimiento reducido · puedes activar la vista previa':'MOVIMIENTO EN PAUSA';
+ }
+}
+$('lobbyGreeting').onclick=()=>{lobbyGreetingAt=performance.now();$('lobbyGreeting').dataset.playing='yes';};
+menuReducedMotion.addEventListener?.('change',syncAvatarMotionControls);
+syncAvatarMotionControls();
+$('settings').addEventListener('close',syncAvatarMotionControls);
 function menuMotion(now){
  requestAnimationFrame(menuMotion);
  if(state!=='menu'||document.hidden||!$('boot').classList.contains('hidden')||now-lastMenuFrame<15)return;
  lastMenuFrame=now;
+ const controlState=[settings.deviceProfile,menuActorMotion(),now<wardrobeManualUntil,now-lobbyGreetingAt<2000].join('|');
+ if(controlState!==lastAvatarControlState){lastAvatarControlState=controlState;syncAvatarMotionControls();}
  const full=settings.effects&&!menuReducedMotion.matches&&document.documentElement.dataset.rpbMenuFx==='on';
  if(pageId==='home'){
   if(lastLobby!==profile.char){lastLobby=profile.char;refreshLobby();}
   const dancer=$('lobbyDancer');
   const greeting=now-lobbyGreetingAt<2000;
-  const mainMotion=settings.deviceProfile==='mobile'?settings.mobileMainMotion:settings.pcMainMotion!==false;
-  const active=!menuReducedMotion.matches&&(greeting||mainMotion);
-  if(active)CherryMotion.update(dancer,profile.char,lookFor(profile.char),greeting?'greet':'idle-lobby',now/1000,greeting?lobbyGreetingAt:'lobby',1,{quiet:!full});
+  const active=greeting||menuActorMotion();
+  if(active)CherryMotion.update(dancer,profile.char,lookFor(profile.char),greeting?'greet':'idle-lobby',now/1000,greeting?lobbyGreetingAt:'lobby',1,{quiet:!full,gentle:menuReducedMotion.matches&&avatarMotionOverride!=='on'});
   else if(lastLobbyMotion!==false)paint(dancer,profile.char,'idle',true);
+  if(!greeting&&$('lobbyGreeting').dataset.playing==='yes')delete $('lobbyGreeting').dataset.playing;
   lastLobbyMotion=active;
  }else if(pageId==='inventory'){
   if(lastWardrobe!==dressChar){lastWardrobe=dressChar;wardrobeStart=now;}
-  if(full&&now-wardrobeStart>=4700)wardrobeStep(1);
-  if(full)CherryMotion.update($('wardrobeSprite'),dressChar,lookFor(dressChar),wardrobeClips[wardrobeIndex],now/1000,wardrobeIndex+'-'+wardrobeStart);
+  const automatic=menuActorMotion(),manual=now<wardrobeManualUntil;
+  if(automatic&&now-wardrobeStart>=4700)wardrobeStep(1,false);
+  const elapsed=(now-wardrobeStart)/1000,clip=elapsed>2.8?'idle-breathe':wardrobeClips[wardrobeIndex];
+  if((automatic||manual)&&Math.abs($('wardrobeClipProgress').value-(now-wardrobeStart))>80)$('wardrobeClipProgress').value=Math.min(4700,now-wardrobeStart);
+  if(automatic||manual)CherryMotion.update($('wardrobeSprite'),dressChar,lookFor(dressChar),clip,now/1000,wardrobeIndex+'-'+wardrobeStart,1,{start:wardrobeStart/1000,quiet:!full,gentle:menuReducedMotion.matches&&avatarMotionOverride!=='on'});
   else if($('wardrobeSprite').classList.contains('motion-mounted'))paint($('wardrobeSprite'),dressChar,'idle',true);
+ }else if(pageId==='shop'){
+  const item=lookup(shopFocusId),art=$('shopPreview');
+  if(item&&menuActorMotion())CherryMotion.update(art,item.character||profile.char,previewLook(item),'idle-lobby',now/1000,item.id,1,{quiet:!full});
+  else if(item&&art.classList.contains('motion-mounted'))paint(art,item.character||profile.char,'idle',true,previewLook(item));
  }else if(pageId==='gacha'){
   if(!revealNode.classList.contains('hidden')){
    const card=revealNode.querySelector('.gacha-item[data-spotlight=true]:not([hidden])')||revealNode.querySelector('.gacha-item:not([hidden])');
@@ -1057,7 +1097,7 @@ function menuMotion(now){
   if(previewOpen&&featuredSelection&&!menuReducedMotion.matches){
    const preview=featureLooks.get(featuredSelection);
    CherryMotion.update(preview.art,preview.char,preview.look,'idle-lobby',now/1000,preview.item.id);
-  }else if(!gachaDetails.open&&full&&!spinBusy)CherryMotion.update(art,char,look,'idle-excited',now/1000,summonPool);
+  }else if(!gachaDetails.open&&menuActorMotion()&&!spinBusy)CherryMotion.update(art,char,look,'idle-excited',now/1000,summonPool,1,{quiet:!full});
   else if(!gachaDetails.open&&art.classList.contains('motion-mounted'))paint(art,char,'idle',true,look);
  }
 }

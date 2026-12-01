@@ -36,7 +36,7 @@ for c,m in meta.items():
     a=np.array(master); rgb=a[:,:,:3].astype(np.float32)/255; alpha=a[:,:,3].astype(np.float32)/255
     hsv=cv2.cvtColor(rgb,cv2.COLOR_RGB2HSV); h,s,v=hsv.transpose(2,0,1)
     yy,xx=np.mgrid[:master.height,:master.width]; x=xx*480/master.width; y=yy*480/master.height
-    skin=(h<48)&(s>.055)&(s<.68)&(v>.52)
+    skin=((h<48)|(h>345))&(s>.055)&(s<.68)&(v>.52)
     hair_region=polygon(contours[c],master.size)
     iris=np.maximum.reduce([np.clip((1-((x-ex)/rx)**2-((y-ey)/ry)**2)*9,0,1) for ex,ey,rx,ry in m['eyes']])
     hue={'ruby':(h<28)|(h>315),'neko':(h>285)|(h<28),'guizz':(h>190)&(h<320),'meli':(h>45)&(h<180),'zomby':(h>185)&(h<330)}[c]
@@ -46,13 +46,21 @@ for c,m in meta.items():
     hair*=np.clip((s-.075)*12,0,1)
     if c=='zomby': hair*=np.clip((s-.24)*10,0,1)
     if c=='neko':
-        for ear in [[(143,42),(211,42),(205,102),(166,99)],[(270,42),(332,42),(321,101),(278,99)]]:
+        # Inner ear triangles only. The old broad polygons crossed the fringe.
+        for ear in [[(166,62),(197,81),(180,91)],[(282,79),(310,61),(305,92)]]:
             hair*=1-polygon(ear,master.size)
     eye_hue={'ruby':(h<45)|(h>315),'neko':(h<45)|(h>315),'guizz':(h>235)&(h<320),'meli':(h>40)&(h<190),'zomby':(h>175)&(h<290)}[c]
     eyes=iris*eye_hue*np.clip((s-.09)*9,0,1)*np.clip((v-.16)*9,0,1)*np.clip((.98-v)*12,0,1)
     garment=(1-hair_region)*(~skin)*(1-iris)*np.clip((s-.065)*10,0,1)*np.clip((.94-v)*12,0,1)
-    if c in ('ruby','neko'): garment*=np.clip((356-y)/4,0,1)
-    if c=='guizz': garment*=((y<345)|(y>377))
+    if c in ('ruby','neko'):
+        hem=[(480,325),(314,325),(301,337),(279,347),(257,351),(240,353),(217,351),(196,345),(178,336),(165,325),(0,325)]
+        garment*=polygon([(0,0),(480,0),*hem],master.size)
+    if c=='neko':
+        # Navy jacket and charcoal skirt are separate from burgundy stockings.
+        garment*=((h>185)&(h<315))
+    if c=='guizz':
+        for leg in [[(206,343),(239,345),(232,377),(208,377)],[(247,343),(281,335),(276,377),(243,377)]]:
+            garment*=1-polygon(leg,master.size)
     if c=='meli':
         garment*=((h<35)|(h>310))
         garment=np.maximum(garment,((y<154)&((h<30)|(h>320)))*np.clip((s-.18)*8,0,1))

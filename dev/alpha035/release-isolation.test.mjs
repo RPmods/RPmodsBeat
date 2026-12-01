@@ -127,6 +127,7 @@ function withoutViewChanges(src){
   .replace("stat.textContent=miss+' fallos · '+max+' combo';accuracy.textContent=(ev.length?Math.round(v/ev.length*100)+'%':'—')+' de precisión';","stat.textContent=miss+' fallos • '+max+' combo';")
   .replace(/const revealNode=\$\('gachaReveal'\);[\s\S]*?(?=function liveStars\()/,"")
   .replace(/function refreshLobby\(\)\{[\s\S]*?(?=const originalPage=)/,"")
+  .replace(/(?:let wardrobeManualUntil=0;\n)?function wardrobeStep\([\s\S]*?(?=\$\('prevMotion'\))/,"")
   .replace(/let lastMenuFrame=0,[\s\S]*?(?=document\.querySelector\('#home \.lobby-song)/,"");
 }
 function withoutLegacyHUD(markup){
