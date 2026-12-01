@@ -9,6 +9,8 @@ const at=(sha,path)=>execFileSync("git",["show",sha+":"+path],{cwd:root,encoding
 // Retain the historical comparison for the clock, scoring, accounts and economy.
 function withoutViewChanges(src){
  return src.replaceAll("\r\n","\n")
+  // Particle lifecycle is presentation-only. Retain the surrounding judge logic.
+  .replace(/function particles\([\s\S]*?(?=function (?:effectsAllowed|judge|mark)\()/,"function particlesVisual(){}\n")
   .replace(",domNotesActive=false","")
   .replace("art.dataset.item=item.id;paint(art,item.character","paint(art,item.character")
   .replace(/\n if\(g==='miss'\)s\.comboAccent=undefined;\n else if\(g==='perfect'&&s\.combo>0&&s\.combo%5===0\)s\.comboAccent=t;/,"")
@@ -26,7 +28,7 @@ function withoutViewChanges(src){
   .replace(/s\.pose=\{action:g==='miss'\?'miss':n\.d,start:t,[^;]+\};feedback/g,"s.pose=visualPose;feedback")
   .replace(";if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}", "}")
   .replace(/const collectionAdditions=[\s\S]*?(?=function migrateCosmetics)/,"")
-  .replace("pools.legendary.push('legend-rose-celestial');pools.exotic.push('exotic-polar-eclipse');\n","")
+  .replace(/pools\.legendary\.push\('legend-rose-celestial'[^\n]+\n/,"")
   .replace(/el\.dataset\.rarity=item\.id\.startsWith[^;]+;/,"")
   .replace(/function exchangeShards\([\s\S]*?(?=\$\('buyTicket'\)\.onclick)/,"")
   .replace("renderArt:(el,item)=>{const character=item.character||profile.char,look=previewLook(item);paint(el,character,'idle',true,look);return {character,look}}","renderArt:(el,item)=>paint(el,item.character||profile.char,'idle',true,previewLook(item))")

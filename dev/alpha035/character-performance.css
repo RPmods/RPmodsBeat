@@ -1,0 +1,31 @@
+/* Bounded accent effects; mobile uses fewer particles and no blur filters. */
+#game .performance-particle{width:clamp(14px,1.4vw,25px);height:clamp(14px,1.4vw,25px);background:url('../../assets/ui/motion/beat-glint.webp') center/contain no-repeat;animation:performanceGlint 780ms var(--particle-delay,0ms) cubic-bezier(.12,.65,.2,1) both;filter:drop-shadow(0 0 5px #ffc6f1);will-change:transform,opacity}
+#game .performance-particle[data-grade=perfect]{filter:drop-shadow(0 0 7px #ffdd91);width:26px;height:26px}
+@keyframes performanceGlint{0%{opacity:0;transform:scale(.2)}15%{opacity:1}65%{opacity:.95}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(85deg) scale(.25)}}
+#game .board-burst b{width:6px;height:6px;box-shadow:0 0 7px currentColor;animation-duration:.62s}
+#game .board-burst[data-grade=perfect] b{width:8px;height:8px;clip-path:polygon(50% 0,62% 36%,100% 50%,62% 64%,50% 100%,38% 64%,0 50%,38% 36%)}
+#game .board-burst::after{content:'';position:absolute;left:-23px;top:-10px;width:46px;height:25px;background:radial-gradient(ellipse,currentColor,transparent 70%);animation:performanceHit 440ms ease-out both;pointer-events:none}
+@keyframes performanceHit{from{opacity:.55;transform:scale(.5)}to{opacity:0;transform:scale(1.7)}}
+#game .cast-spark i{width:11px;height:11px;background:url('../../assets/ui/motion/beat-glint.webp') center/contain no-repeat;filter:drop-shadow(0 0 5px currentColor)}
+#game .cast-spark.burst i{animation-duration:.72s}
+#game .cast-spark::before{content:'';position:absolute;inset:-35px;border:1px solid currentColor;border-radius:50%;opacity:0}
+#game .cast-spark.burst::before{animation:spotlightShock .65s ease-out both}
+.motion-mounted[data-outfit^=legend-] .motion-fx,.motion-mounted[data-outfit^=exotic-] .motion-fx{background-size:contain;opacity:.95;animation:performanceAura 5s ease-in-out infinite}
+html[data-rpb-menu-fx=off] #shell .motion-fx,#game[data-rpb-motion=false] .motion-fx{animation:none!important}
+@keyframes performanceAura{0%,100%{transform:rotate(-4deg) scale(.95);opacity:.65}50%{transform:rotate(4deg) scale(1.035);opacity:1}}
+.rpb-resonance .rpb-prize-stage::after{animation:performanceConstellation 4.2s ease-in-out infinite}
+@keyframes performanceConstellation{0%,100%{opacity:.45;transform:translateY(7px)}50%{opacity:1;transform:translateY(-7px)}}
+.rpb-resonance[data-phase=spotlight] .rpb-prize-stage{overflow:hidden}
+.rpb-resonance[data-rarity=legendary] .rpb-prize-art::before{background:url('../../assets/ui/motion/royal-halo.svg') center/contain no-repeat;border:0;box-shadow:none;inset:0;animation:collectionOrbit 28s linear infinite}
+.rpb-resonance[data-rarity=exotic] .rpb-prize-art::before{background:url('../../assets/ui/motion/prism-halo.svg') center/contain no-repeat;border:0;box-shadow:none;inset:0;animation:collectionOrbit 18s linear infinite}
+.rpb-resonance .rpb-prize-stage{transition:background-color .5s}
+.rpb-prize-rays{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none;border-radius:inherit}
+.rpb-prize-rays i{position:absolute;left:25%;top:50%;width:4px;height:44px;background:linear-gradient(transparent,var(--rarity),transparent);opacity:0;transform-origin:center;animation:performanceRay 2.4s var(--ray-delay) cubic-bezier(.12,.65,.2,1) infinite}
+.rpb-resonance[data-rarity=rare] .rpb-prize-rays{display:none}
+@keyframes performanceRay{0%{opacity:0;transform:rotate(var(--ray-angle)) translateY(50px) scaleY(.2)}35%{opacity:.7}100%{opacity:0;transform:rotate(var(--ray-angle)) translateY(340px) scaleY(1.1)}}
+.rpb-resonance .rpb-prize-art .motion-fx{opacity:.75}
+.rpb-resonance[data-phase=spotlight] .rpb-prize-tier{animation:performanceTier 1.8s ease-out both}
+@keyframes performanceTier{0%,30%{opacity:0;letter-spacing:.7em;transform:translateY(12px)}100%{opacity:1;letter-spacing:.26em;transform:none}}
+html[data-device=mobile] #game .performance-particle{filter:none;width:15px;height:15px}
+@media(max-width:760px){.rpb-prize-rays i{left:50%;top:35%;width:3px;height:22px}}
+@media(prefers-reduced-motion:reduce){#game :is(.performance-particle,.cast-spark,.board-burst),.rpb-prize-rays{display:none!important}.motion-fx,.rpb-resonance .rpb-prize-stage::after,.rpb-resonance .rpb-prize-art::before,.rpb-resonance .rpb-prize-tier{animation:none!important}}

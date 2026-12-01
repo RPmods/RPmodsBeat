@@ -1,6 +1,6 @@
 /* Server-only gacha: authoritative catalogue, debit, pity and replay-safe receipt. */
 const {createHmac,randomBytes}=require("node:crypto");
-const POOLS=Object.freeze({exotic:["exotic-galaxy","zomby-nexus"],legendary:["legend-nebula","legend-rose","zomby-astral","zomby-night"],epic:["set-ocean","set-plum","zomby-starmap","zomby-void"],rare:["accessory-moon","accessory-notes","accessory-bow","eyes-aqua","eyes-violet","cloth-gold","hair-peach","hair-silver","hair-rose","cloth-blue","cloth-crimson","eyes-emerald","eyes-rose"]});
+const POOLS=Object.freeze({exotic:["exotic-galaxy","zomby-nexus","exotic-lunar-opera"],legendary:["legend-nebula","legend-rose","zomby-astral","zomby-night","legend-royal-encore"],epic:["set-ocean","set-plum","zomby-starmap","zomby-void"],rare:["accessory-moon","accessory-notes","accessory-bow","eyes-aqua","eyes-violet","cloth-gold","hair-peach","hair-silver","hair-rose","cloth-blue","cloth-crimson","eyes-emerald","eyes-rose"]});
 const SHARDS={rare:1,epic:3,legendary:8,exotic:20};
 function validRequest(q){return q&&["all","classic","zomby"].includes(q.banner)&&[1,10].includes(q.count)&&typeof q.requestId==="string"&&/^[a-zA-Z0-9_-]{16,80}$/.test(q.requestId)}
 function seeded(seed){let counter=0;return ()=>createHmac("sha256",seed).update(String(counter++)).digest().readUInt32BE(0)/4294967296}

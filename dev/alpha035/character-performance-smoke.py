@@ -1,0 +1,71 @@
+"""Exercise full motion on both devices, shared GPU parts and Canvas recovery."""
+from http.server import ThreadingHTTPServer
+from threading import Thread
+from pathlib import Path
+import os, runpy
+from playwright.sync_api import sync_playwright, expect
+
+root=Path(__file__).resolve().parents[2]
+handler=runpy.run_path(str(root/'dev/alpha035/serve-alpha.py'))['Handler']
+class Quiet(handler):
+    def log_message(self,*_): pass
+base='http://127.0.0.1:8102/'
+with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
+    thread=Thread(target=server.serve_forever,daemon=True);thread.start()
+    try:
+        with sync_playwright() as p:
+            browser=p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required','--enable-unsafe-swiftshader'])
+            for device,w,h in [('pc',1600,950),('mobile',393,873)]:
+                page=browser.new_page(viewport={'width':w,'height':h},is_mobile=device=='mobile',has_touch=device=='mobile',reduced_motion='reduce')
+                errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+                page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
+                page.goto(base)
+                page.locator('#alphaNoticeContinue').click()
+                page.locator('[data-device-choice='+device+']').click();page.locator('#bootStart').click()
+                expect(page.locator('#boot')).to_be_hidden(timeout=65000)
+                page.emulate_media(reduced_motion='no-preference')
+                # Main idle must keep running even with decorative menu effects disabled.
+                page.evaluate("document.documentElement.dataset.rpbMenuFx='off'")
+                page.wait_for_function("document.querySelector('#lobbyDancer .motion-canvas')?.dataset.motionRenderer",timeout=20000)
+                assert page.locator('#lobbyDancer').get_attribute('data-motion-action')=='idle-lobby'
+                first=page.locator('#lobbyDancer canvas').screenshot()
+                page.wait_for_timeout(650)
+                assert first!=page.locator('#lobbyDancer canvas').screenshot(),'idle stopped'
+                page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/f'rpb-performance-lobby-{device}.png'))
+                page.evaluate("""() => {
+                    const stage=document.createElement('div');stage.id='motionAudit';
+                    stage.style.cssText='position:fixed;inset:0;z-index:99999;background:#1d2037;display:grid;grid-template-columns:repeat(5,1fr);align-items:center';
+                    window.auditActors=['ruby','neko','guizz','meli','zomby'].map(c=>{
+                        const el=document.createElement('div');el.style.cssText='position:relative;aspect-ratio:1;width:100%;max-height:90vh';
+                        const label=document.createElement('b');label.textContent=c;label.style.cssText='position:absolute;bottom:0;color:white';
+                        el.append(label);stage.append(el);return {el,c,look:{hair:'ocean',cloth:'violet',eyes:'aqua'}};
+                    });document.body.append(stage);
+                    window.auditFrame=(action,time)=>auditActors.forEach(({el,c,look})=>CherryMotion.update(el,c,look,action,time,action,1,{start:0}));
+                    auditFrame('idle-lobby',1);
+                }""")
+                page.wait_for_function("auditActors.every(({el})=>el.classList.contains('motion-ready'))",timeout=20000)
+                page.evaluate("auditFrame('idle-lobby',1.5)")
+                page.wait_for_timeout(200)
+                page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/f'rpb-performance-cast-{device}.png'))
+                frames=[]
+                for clip,time in [('strike-left',.13),('strike-right',.13),('strike-up',.15),('strike-down',.14),('victory',.58),('defeat',.35),('victory-idle',.6),('defeat-idle',.8)]:
+                    page.evaluate('([clip,time])=>auditFrame(clip,time)',[clip,time]);page.wait_for_timeout(100)
+                    # Allow the transition to finish, then sample the exact hold pose again.
+                    page.evaluate('([clip,time])=>auditFrame(clip,time+.1)',[clip,time]);page.wait_for_timeout(100)
+                    frames.append(page.locator('#motionAudit canvas').first.screenshot())
+                assert len(set(frames))>=6,'direction and result poses must be distinct'
+                # The same illustrated jacket must decode and fit every artist.
+                page.evaluate("auditActors.forEach(a=>a.look.cloth='stage-regalia');auditFrame('idle-lobby',3)")
+                page.wait_for_timeout(900);page.evaluate("auditFrame('idle-lobby',3.2)");page.wait_for_timeout(100)
+                page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/f'rpb-performance-regalia-{device}.png'))
+                if device=='pc':
+                    page.wait_for_function("CherryMotion.pixiStatus().state==='ready'&&CherryMotion.pixiStatus().peakBatch>=5",timeout=20000)
+                    page.evaluate("CherryMotion.pixiCanvas().dispatchEvent(new Event('webglcontextlost',{cancelable:true}));auditFrame('idle-lobby',2)")
+                    page.wait_for_function("auditActors.every(({el})=>el.querySelector('canvas').dataset.motionRenderer==='rigid-fallback')")
+                    page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/'rpb-performance-fallback.png'))
+                assert not errors,errors
+                print('PASS',device,'lobby idle, four strikes, win/loss loops, five actors and renderer recovery',flush=True)
+                page.close()
+            browser.close()
+    finally:
+        server.shutdown();thread.join()
