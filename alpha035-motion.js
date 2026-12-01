@@ -124,6 +124,7 @@ window.CherryMotion=(()=>{
     }
    };
    styleCostume(el,look,look.fx&&includeFx?[look.fx]:[],['contain'],['center']);
+   display.dataset.textureTier=hd?'hd':'standard';
    display.hidden=false;
    if(costumeObserver){costumePaints.set(display,render);costumeObserver.observe(display);}
    render();

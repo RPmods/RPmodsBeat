@@ -408,7 +408,7 @@ with sync_playwright() as p:
         first_set.click()
         page.wait_for_function("""() => {
             const c=document.querySelector('#shopPreview .costume-canvas:not([hidden])');
-            return c && c.width===Math.min(768,Math.ceil(Math.min(c.clientWidth,c.clientHeight)*devicePixelRatio));
+            return c && c.width===Math.min(c.dataset.textureTier==='hd'?1152:768,Math.ceil(Math.min(c.parentElement.clientWidth,c.parentElement.clientHeight)*Math.min(devicePixelRatio,2)));
         }""")
         assert page.evaluate("""() => {
             const select=name=>Array.from(document.querySelectorAll('#shopGrid .item-art')).find(e=>e.ariaLabel==='Vista previa de '+name).click();
@@ -423,7 +423,7 @@ with sync_playwright() as p:
         }""")
         page.wait_for_function("""() => {
             const c=document.querySelector('#shopPreview .costume-canvas');
-            return c.toDataURL()!==window.__rpbOldShopImage && c.width===Math.min(768,Math.ceil(Math.min(c.clientWidth,c.clientHeight)*devicePixelRatio));
+            return c.toDataURL()!==window.__rpbOldShopImage && c.width===Math.min(c.dataset.textureTier==='hd'?1152:768,Math.ceil(Math.min(c.parentElement.clientWidth,c.parentElement.clientHeight)*Math.min(devicePixelRatio,2)));
         }""")
         page.evaluate("delete window.__rpbOldShopImage")
         page.locator("#shopGridSearch").fill("Aurora Stage")
