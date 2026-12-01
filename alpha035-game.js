@@ -354,7 +354,7 @@ function draw(raw){rpbEventPlayer?.update(raw);let cinemaEnabled=!!settings.vide
  // Keep the lane in layout while hidden; its measured width and note clock never change.
  // Return before any note enters the runway (including calibration and the transition).
  const localCard=teamSize>1?teamCards.find(m=>m.stats===p)?.el:null,localCue=turnSignal(localCard||document.querySelector('.player-dancer'),notes,t,true);
- let upcoming=notes[cursor],cinematic=cinemaEnabled&&!localCue&&CBChart.cinematicAt(chart,diff,raw)&&!activeHold&&(!upcoming||upcoming.t-t>ahead+.38);
+ let upcoming=notes[cursor],cinematic=cinemaEnabled&&!localCue&&CBChart.cinematicAt(chart,diff,raw)&&!activeHold&&(!upcoming||upcoming.t-t>ahead+1.0);
  let returning=cinemaEnabled&&!cinematic&&(CBChart.cinematicAt(chart,diff,raw)||CBChart.cinematicReturning(chart,diff,raw));
  $('hud').classList.toggle('cinematic-rest',cinematic);$('hud').classList.toggle('cinematic-return',returning);$('game').classList.toggle('cinematic-rest',cinematic);
  $('hud').querySelector('.rhythm').inert=cinematic||!showHud;
