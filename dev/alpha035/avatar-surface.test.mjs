@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {createRequire} from 'node:module';
+const root=new URL('../../',import.meta.url),read=p=>readFileSync(new URL(p,root),'utf8');
+const choreography=createRequire(import.meta.url)('./choreography.js');
+const window={RPBChoreography:choreography};
+for(const path of ['rig-data.js','character-regions.js','alpha035-motion.js'])vm.runInNewContext(read(path),{window});
+const motion=window.CherryMotion,{uv,indices}=motion.surfaceTopology();
+const clips=['idle-lobby','greet','strike-left','strike-right','strike-up','strike-down','victory','defeat','wardrobe-bow','wardrobe-spin','wardrobe-dance','wardrobe-pose','wardrobe-cheer','reward-elite','victory-idle','defeat-idle'];
+let poses=0;
+for(const c of Object.keys(window.CBRigData))for(const clip of clips)for(let frame=0;frame<=60;frame++){
+ const time=frame/15,base=choreography.sample(clip,time)||motion.sample(clip,time),pose=choreography.artist(clip,c,time,time,base),v=motion.surfaceVertices(c,pose);
+ assert.ok(v.every(Number.isFinite),c+' '+clip+' invalid vertex');
+ for(let k=0;k<indices.length;k+=3){
+  const a=indices[k]*2,b=indices[k+1]*2,d=indices[k+2]*2;
+  const area=(v[b]-v[a])*(v[d+1]-v[a+1])-(v[b+1]-v[a+1])*(v[d]-v[a]);
+  assert.ok(area>0,c+' '+clip+' '+time+' folded triangle '+k);
+ }
+ poses++;
+}
+// Each internal edge belongs to exactly two faces. No torso/limb boundary is cut.
+const edges=new Map();
+for(let k=0;k<indices.length;k+=3){const tri=Array.from(indices.slice(k,k+3));for(let i=0;i<3;i++){const pair=[tri[i],tri[(i+1)%3]].sort((a,b)=>a-b).join(':');edges.set(pair,(edges.get(pair)||0)+1);}}
+for(const [edge,count] of edges){assert.ok(count===1||count===2);if(count===1){const [a,b]=edge.split(':').map(Number);assert.ok(uv[a*2]===uv[b*2]&&(uv[a*2]===0||uv[a*2]===1)||uv[a*2+1]===uv[b*2+1]&&(uv[a*2+1]===0||uv[a*2+1]===1),'internal open edge '+edge);}}
+console.log('PASS connected avatar topology and',poses,'non-folding poses across all five artists');
