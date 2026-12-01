@@ -37,6 +37,7 @@ jobs:
           node dev/alpha035/spin-integration.test.mjs
           node dev/alpha035/resonance-summon.test.mjs
           node dev/alpha035/regression.test.mjs
+          node dev/alpha035/character-performance.test.mjs
           node dev/alpha035/event-engine.test.mjs
           node dev/alpha035/pixi-notes.test.mjs
           node dev/alpha035/render-preferences.test.mjs
@@ -66,3 +67,4 @@ jobs:
           python dev/alpha035/game-smoke.py
           python dev/alpha035/online-ui-smoke.py
           python dev/alpha035/pixi-smoke.py
+          python dev/alpha035/character-performance-smoke.py

@@ -1,6 +1,6 @@
-/* Cherry Beat 0.29 — canonical textured mesh. No pose-dependent textures.
-   One artist master, region masks, shared joints and independent timeline state.
-   All rendering paths use the same texture and coordinate system. */
+/* RPmods Beat — rigid HD attachments with authored joint timelines.
+   Canvas and PixiJS share contours, shoulder underlaps and canonical coordinates.
+   The historical mesh sampler remains available for compatibility diagnostics. */
 'use strict';
 window.CherryMotion=(()=>{
  const PI=Math.PI,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)},rad=x=>x*PI/180;
@@ -25,7 +25,7 @@ window.CherryMotion=(()=>{
  const onMobile=()=>document.documentElement.dataset.device==='mobile';
  const heroSelector='#lobbyDancer,#summonArt,#wardrobeSprite,.cin-art,.winner-team-art,.gacha-art.hero';
  const hdFor=el=>!onMobile();
- const faceImage=(c,face)=>image(`assets/rig/${c}/face-${face}.${face==='blink'?'webp':'png'}?v=collection2`);
+ const faceImage=(c,face)=>image(`assets/rig/${c}/face-${face}.${face==='blink'?'webp':'png'}?v=performance3`);
  const canvas=(n=480)=>{let c=document.createElement('canvas');c.width=c.height=n;return c};
  const costumePaints=new WeakMap();
  const costumeObserver=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{
@@ -44,6 +44,8 @@ window.CherryMotion=(()=>{
   'cloth-solar-velvet':['cloth-legend-rose','hue-rotate(50deg) saturate(1.13) brightness(1.16)'],
   'cloth-prism-silk':['cloth-epic-dream','hue-rotate(25deg) saturate(1.15) brightness(1.24)']
  };
+ materials['cloth-stage-regalia']=['cloth-violet','none'];
+ materials['cloth-lunar-brocade']=['cloth-blue','none'];
  const encore=['exotic-aurora-pulse','legend-solar-arc','legend-prism-bloom'];
  const accessoryImage=icon=>icon==='encore-crescent'?'assets/ui/encore/crescent-clip.webp':`assets/ui/${icon}.svg`;
  const icons=['crown','moon','heart','notes','bow','encore-crescent'];
@@ -57,7 +59,8 @@ window.CherryMotion=(()=>{
    if(materials[layer])layers.push(path+materials[layer][0]+(hd?'-hd.webp':'.png'));
    else if(variants[slot].includes(value)&&!(slot==='cloth'&&value.startsWith('zomby-')&&c!=='zomby'))layers.push(path+layer+(hd?'-hd.webp':'.png'));
   }
-  return layers.map(url=>url+'?v=collection2');
+  if(['stage-regalia','lunar-brocade'].includes(l.cloth))layers.push('assets/ui/costume/encore-bolero.webp');
+  return layers.map(url=>url+'?v=performance3');
  }
  function staticLayers(c,l={},pose='idle',includeFx=true,hd=false){let v=appearance(c,l),a=assets(c,l,hd).reverse(),sizes=a.map(()=> 'contain'),positions=a.map(()=> 'center');if(v.icon){a.unshift(accessoryImage(v.icon));sizes.unshift('11% auto');positions.unshift(v.icon==='crown'?'50% 3%':'77% 25%')}if(v.fx&&includeFx){a.push(v.fx);sizes.push('contain');positions.push('center')}return {imgs:a,sizes,positions,...v}}
  function styleCostume(el,look,urls=look.imgs,sizes=look.sizes,positions=look.positions){
@@ -145,6 +148,12 @@ window.CherryMotion=(()=>{
    ctx.globalCompositeOperation='source-atop';
    for(const [index,im] of ims.entries()){
     if(!index||!im)continue;
+    if(urls[index].includes('/costume/')){
+     const m=data[c],f=size/480;
+     ctx.filter=l.cloth==='lunar-brocade'?'hue-rotate(155deg) saturate(.65) brightness(1.12)':'none';
+     ctx.drawImage(im,(m.shoulders[0][0]-23)*f,(m.neck[1]+17)*f,(m.shoulders[1][0]-m.shoulders[0][0]+46)*f,73*f);
+     continue;
+    }
     const slot=urls[index].split('/').pop().split('-')[0];
     ctx.filter=materials[slot+'-'+l[slot]]?.[1]||'none';
     ctx.drawImage(im,0,0,size,size);
@@ -213,7 +222,7 @@ window.CherryMotion=(()=>{
  const blend=(a,b,w)=>[a[0]+(b[0]-a[0])*w,a[1]+(b[1]-a[1])*w];
  // Face, hair, ears, glasses and hat share a rigid transform. Only body joints deform.
  const headBoundary=m=>Math.ceil((m.hairY+2)/32)*32;
- const headAngle=a=>clamp(a.head,-9,9)*.28+clamp(a.look,-1,1)*1.2;
+ const headAngle=a=>clamp(a.head,-9,9)*.52+clamp(a.look,-1,1)*1.2;
  const headPoint=(m,a,x,y)=>rot(x,y,m.neck,a.hair===undefined?clamp(a.head,-7,7)*.48+clamp(a.look,-1,1)*1.0:headAngle(a));
  const rootPoint=(a,x,y)=>{let b=rot(x,y,[240,398],clamp(a.body,-8,8)*.72);return [240+(b[0]-240)*.94+a.x,442+(b[1]-442)*.94+a.y]};
  // Static mesh influences are computed once per character; animation math and UVs remain unchanged.
@@ -232,7 +241,7 @@ window.CherryMotion=(()=>{
  if(a.hair&&tips){v[0]+=a.hair*tips;v[1]+=sg*a.hair*.36*tips;}
  const root=rootPoint(a,v[0],v[1]);out[k++]=root[0];out[k++]=root[1];}
  return out}
- // Render all actors queued by one scene update in a single WebGL pass.
+ // Render rigid sprite attachments for all queued actors in one WebGL pass.
  const pixiMesh=(()=>{
   let state='legacy',app=null,loading=null,draws=0,batches=0,lastBatch=0,peakBatch=0,scheduled=false;
   const cache=new Map(),queue=new Map(),meshes=[];
@@ -262,8 +271,13 @@ window.CherryMotion=(()=>{
   }
   function meshAt(index){
    if(meshes[index])return meshes[index];
-   const P=window.PIXI,mesh=new P.MeshSimple({texture:P.Texture.EMPTY,vertices:new Float32Array(count*2),uvs:uv,indices});
-   mesh.autoUpdate=false;app.stage.addChild(mesh);meshes.push(mesh);return mesh;
+   const P=window.PIXI,mesh=new P.Container(),root=new P.Container();
+   mesh.addChild(root);mesh.rigRoot=root;
+   mesh.parts={};
+   for(const name of ['left','right','body','head']){
+    const sprite=new P.Sprite(P.Texture.EMPTY);mesh.parts[name]=sprite;root.addChild(sprite);
+   }
+   app.stage.addChild(mesh);meshes.push(mesh);return mesh;
   }
   function textureOf(im){
    const tex=cache.get(im)||window.PIXI.Texture.from(im);
@@ -289,9 +303,19 @@ window.CherryMotion=(()=>{
      const mesh=meshAt(index);
      job.sx=(index%cols)*cell;job.sy=Math.floor(index/cols)*cell;
      mesh.visible=true;mesh.position.set(job.sx,job.sy);mesh.scale.set(cell/480);
-     mesh.texture=textureOf(job.tex);used.add(job.tex);
-     mesh.vertices.set(vertices(job.i.c,job.a,renderVertices));
-     mesh.geometry.getBuffer('aPosition').update();
+     const m=data[job.i.c],a=job.a,parts=actorParts(job.tex,m,job.i.c),rig=mesh.rigRoot;
+     rig.position.set(240+a.x,442+a.y);rig.scale.set(.94);rig.pivot.set(240,398);
+     rig.rotation=rad(clamp(a.body,-12,12)*.72);
+     // The root pivot includes the same 44px foot anchor offset as Canvas 2D.
+     rig.position.y-=44*.94;
+     for(const name of ['body','head','left','right']){
+      const sprite=mesh.parts[name],part=parts[name];
+      sprite.texture=textureOf(part);used.add(part);sprite.width=sprite.height=480;
+      const pivot=name==='head'?m.neck:name==='left'?m.shoulders[0]:name==='right'?m.shoulders[1]:[0,0];
+      sprite.pivot.set(pivot[0]*part.width/480,pivot[1]*part.height/480);
+      sprite.position.set(...pivot);
+      sprite.rotation=rad(name==='head'?headAngle(a):name==='body'?0:armAngle(a,name==='right'));
+     }
     });
     for(let index=jobs.length;index<meshes.length;index++)meshes[index].visible=false;
     app.render();
@@ -305,8 +329,7 @@ window.CherryMotion=(()=>{
   }
   return {enqueue,warm,wanted,status:()=>({state:wanted()?state:'legacy',draws,batches,lastBatch,peakBatch}),canvas:()=>app?.canvas||null};
  })();
- // The 2D fallback separates the head and torso with a small overlap at the collar.
- // It uses the same local coordinates as the GPU mesh for eyes and expression layers.
+ // Both backends use the same contour attachments and shoulder underpainting.
  function applyRoot(ctx,a){
   ctx.translate(240+a.x,442+a.y);
   ctx.scale(.94,.94);
@@ -320,22 +343,46 @@ window.CherryMotion=(()=>{
   ctx.translate(-m.neck[0],-m.neck[1]);
  }
  const layeredTextures=new WeakMap();
- function actorParts(tex,m){
+ function actorParts(tex,m,c){
   if(layeredTextures.has(tex))return layeredTextures.get(tex);
   const size=tex.naturalWidth||tex.width,scale=size/480;
   const layer=(polygon)=>{const cv=canvas(size),ctx=cv.getContext('2d');ctx.scale(scale,scale);ctx.beginPath();polygon.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();ctx.drawImage(tex,0,0,480,480);return cv;};
-  const split=m.neck[1]+8,left=m.shoulders[0][0]-8,right=m.shoulders[1][0]+8;
-  const head=layer([[0,0],[480,0],[480,m.hairY+6],[right,m.hairY+6],[right,split],[left,split],[left,m.hairY+6],[0,m.hairY+6]]);
+  const head=layer(window.RPBCharacterRegions?.[c]||[[0,0],[480,0],[480,m.neck[1]],[0,m.neck[1]]]);
+  const arms=m.shoulders.map((sh,side)=>{
+   const sg=side?1:-1,el=m.elbows[side],hand=m.hands[side];
+   return layer([[sh[0]-sg*7,sh[1]+5],[sh[0]+sg*13,sh[1]+2],
+    [el[0]+sg*24,el[1]],[hand[0]+sg*32,hand[1]+8],
+    [hand[0],hand[1]+27],[hand[0]-sg*20,hand[1]+9],[el[0]-sg*12,el[1]+3]]);
+  });
   const body=canvas(size),ctx=body.getContext('2d');ctx.drawImage(tex,0,0,size,size);ctx.globalCompositeOperation='destination-out';ctx.drawImage(head,0,0);ctx.globalCompositeOperation='source-over';
-  // The collar stays with the torso so small head turns always overlap painted skin.
-  ctx.drawImage(tex,0,(split-4)*scale,size,8*scale,0,(split-4)*scale,size,8*scale);
-  const parts={head,body};layeredTextures.set(tex,parts);return parts;
+  ctx.globalCompositeOperation='destination-out';arms.forEach(arm=>ctx.drawImage(arm,0,0));ctx.globalCompositeOperation='source-over';
+  // Extend the painted torso under each arm. A shoulder cut must never expose
+  // a transparent triangle when the sleeve swings away from its neutral pose.
+  ctx.globalCompositeOperation='destination-over';
+  m.shoulders.forEach(([sx,sy],side)=>{
+   const sg=side?1:-1,end=m.hands[side][1]+5;
+   for(let y=sy+8;y<end;y++){
+    const q=(y-sy)/(end-sy),edge=sx-sg*7+(m.hips[side][0]-sx)*q;
+    const sourceX=edge-sg*15;
+    ctx.drawImage(tex,sourceX*scale,y*scale,3*scale,scale,
+     (side?edge-10:edge-18)*scale,y*scale,28*scale,scale);
+   }
+  });
+  ctx.globalCompositeOperation='source-over';
+  // Small painted shoulder underlaps cover attachment pivots throughout the swing.
+  m.shoulders.forEach(([x,y])=>ctx.drawImage(tex,(x-10)*scale,(y-4)*scale,20*scale,18*scale,(x-10)*scale,(y-4)*scale,20*scale,18*scale));
+  const parts={head,body,left:arms[0],right:arms[1]};layeredTextures.set(tex,parts);return parts;
  }
- function drawCanvasActor(ctx,tex,m,a){
-  const parts=actorParts(tex,m);
+ const armAngle=(a,right)=>clamp((right?a.ra:a.la)*.72+(right?a.re:a.le)*.12,-22,22);
+ function drawCanvasActor(ctx,tex,m,a,c){
+  const parts=actorParts(tex,m,c);
   ctx.save();applyRoot(ctx,a);
+  for(const [index,name] of ['left','right'].entries()){
+   ctx.save();ctx.translate(...m.shoulders[index]);ctx.rotate(rad(armAngle(a,!!index)));ctx.translate(-m.shoulders[index][0],-m.shoulders[index][1]);ctx.drawImage(parts[name],0,0,480,480);ctx.restore();
+  }
+  ctx.drawImage(parts.body,0,0,480,480);
   ctx.save();applyHead(ctx,m,a);ctx.drawImage(parts.head,0,0,480,480);ctx.restore();
-  ctx.drawImage(parts.body,0,0,480,480);ctx.restore();
+  ctx.restore();
  }
 
  function render(i,a,t){
@@ -353,7 +400,7 @@ window.CherryMotion=(()=>{
   const renderer=atlas?'pixi':meshRequested?'rigid-fallback':'rigid';
   if(i.cv.dataset.motionRenderer!==renderer)i.cv.dataset.motionRenderer=renderer;
   if(atlas)ctx.drawImage(atlas,sx,sy,cell,cell,0,0,480,480);
-  else drawCanvasActor(ctx,tex,m,a);
+  else drawCanvasActor(ctx,tex,m,a,i.c);
   ctx.save();
   applyRoot(ctx,a);
   applyHead(ctx,m,a);
@@ -415,8 +462,9 @@ window.CherryMotion=(()=>{
   if(look.fx)fx.style.backgroundImage=`url(${look.fx})`;
   else fx.hidden=true;
   i.icon=look.icon;
+  i.outfit=look.outfit;
   for(const face of ['happy','sad','blink'])faceImage(c,face).then(img=>i[face]=img);
-  if(!mobile)image('assets/ui/motion/beat-glint.webp').then(img=>i.glint=img);
+  if(!mobile||preview)image('assets/ui/motion/beat-glint.webp').then(img=>i.glint=img);
   Promise.all([texture(c,l,hd),look.icon?image(accessoryImage(look.icon)):null]).then(([tex,icon])=>{
    if(instances.get(el)!==i||!el.classList.contains('motion-mounted')||!tex)return;
    i.iconImage=icon;
@@ -445,6 +493,7 @@ window.CherryMotion=(()=>{
   const sustained=action.startsWith('sustain-');
   const base=(sustained?choreography?.hold(action.slice(8),elapsed):choreography?.sample(action,elapsed))||sample(action,elapsed,side);
   const a=choreography?.artist?.(action,i.c,elapsed,t,base)||base;
+  if(/^(legend-|exotic-|zomby-(astral|night|nexus))/.test(i.outfit))a.fx=Math.max(a.fx,.48+.24*Math.sin(t*2.1)**2);
   if(cue.combo!==undefined&&t>=cue.combo&&t-cue.combo<choreography?.duration('combo'))choreography.mixCombo(a,t-cue.combo);
   if(cue.perfect){a.face=Math.max(a.face,.82*Math.sin(Math.PI*clamp(elapsed/.46)));a.fx=Math.max(a.fx,a.face*.7);}
   if(el.id==='lobbyDancer'&&action==='idle-lobby'&&!onMobile()&&!cue.subtle){
@@ -476,5 +525,5 @@ window.CherryMotion=(()=>{
   }
   return a;
  }
- return {update,mount,assets,appearance,staticLayers,applyStatic,actions,durations,sample,warm:(c,l)=>Promise.all([texture(c,l,!onMobile()),...['happy','sad','blink'].map(face=>faceImage(c,face))]),vertices,engine:'articulated-sprite',backend:()=>pixiMesh.status().state==='ready'?'PixiJS mesh':'Canvas 2D articulado',warmRenderer:pixiMesh.warm,pixiStatus:pixiMesh.status,pixiCanvas:pixiMesh.canvas};
+ return {update,mount,assets,appearance,staticLayers,applyStatic,actions,durations,sample,warm:(c,l)=>Promise.all([texture(c,l,!onMobile()),...['happy','sad','blink'].map(face=>faceImage(c,face))]),vertices,engine:'articulated-sprite',backend:()=>pixiMesh.status().state==='ready'?'PixiJS articulado':'Canvas 2D articulado',warmRenderer:pixiMesh.warm,pixiStatus:pixiMesh.status,pixiCanvas:pixiMesh.canvas};
 })();

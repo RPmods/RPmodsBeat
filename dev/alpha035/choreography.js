@@ -10,7 +10,7 @@
   "strike-left":[
    [0,{x:2,head:1,ra:-4}],
    [.045,{x:5,y:3,body:2,head:2,la:-7,le:7}],
-   [.13,{x:-14,y:-4,body:-7,head:-4,la:32,le:-12,ra:-9,look:-.7,fx:.58}],
+   [.13,{x:-23,y:-5,body:-10,head:-6,la:36,le:-12,ra:-12,look:-.7,fx:.85}],
    [.22,{x:-11,y:-2,body:-5,head:-2,la:25,le:-16,ra:-6,look:-.4,fx:.26}],
    [.36,{x:3,y:2,body:1,head:1,la:-3,ra:5}],
    [.48,{}]
@@ -18,7 +18,7 @@
   "strike-up":[
    [0,{y:1}],
    [.055,{y:8,body:4,head:5,la:-13,ra:13,legs:8}],
-   [.15,{y:-21,body:-2,head:-5,la:21,ra:-23,le:-12,re:12,legs:4,fx:.6}],
+   [.15,{y:-31,body:-2,head:-7,la:32,ra:-34,le:-12,re:12,legs:4,fx:.85}],
    [.26,{y:-13,head:-3,la:15,ra:-16,legs:6,fx:.22}],
    [.40,{y:5,body:3,head:4,legs:9}],
    [.53,{}]
@@ -26,7 +26,7 @@
   "strike-down":[
    [0,{}],
    [.06,{y:-5,head:-3,la:6,ra:-6}],
-   [.14,{y:13,body:6,head:7,la:-16,ra:16,le:10,re:-10,legs:10,fx:.5}],
+   [.14,{y:21,body:9,head:8,la:-23,ra:23,le:10,re:-10,legs:10,fx:.7}],
    [.27,{y:7,body:3,head:3,la:-6,ra:6,legs:6}],
    [.41,{y:-2,head:-1}],
    [.5,{}]
@@ -113,6 +113,14 @@
    [1.65,{y:2,body:1,head:2,ra:-6,look:.45,face:-.33}],
    [2.45,{y:-2,head:-2,ra:-8,look:.32,face:.46}],
    [3.1,{face:.25}]
+  ],
+  "victory-idle":[
+   [0,{face:.65}],[.6,{y:-8,body:-3,head:4,ra:-20,face:1,fx:.65}],
+   [1.2,{y:1,head:-3,ra:-13,face:.8}],[1.9,{x:4,y:-5,body:3,la:16,face:.95,fx:.45}],[2.8,{face:.65}]
+  ],
+  "defeat-idle":[
+   [0,{face:-.35,head:3}],[.8,{y:4,body:2,head:6,la:-5,ra:5,face:-.65}],
+   [1.8,{y:-2,head:-2,look:.4,ra:-9,face:.2}],[3.4,{face:-.35,head:3}]
   ]
  };
  // Five independent loops. Each begins and ends in the same stance.
@@ -171,7 +179,7 @@
  function sample(action,time){
   const frames=clips[aliases[action]||action];
   if(!Array.isArray(frames))return null;
-  const pose=interpolate(frames,clipTime(time));
+  const pose=interpolate(frames,action.endsWith('-idle')?clipTime(time)%frames.at(-1)[0]:clipTime(time));
   if(action==="strike-right"){
    for(const axis of ["x","body","head","look"])pose[axis]=-pose[axis]||0;
    [pose.la,pose.ra]=[-pose.ra||0,-pose.la||0];

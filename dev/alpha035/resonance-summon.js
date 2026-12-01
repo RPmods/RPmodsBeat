@@ -178,13 +178,19 @@
    tier.className="rpb-prize-tier";description.className="rpb-prize-description";
    next.type="button";next.className="primary rpb-prize-next";
    stage.append(counter,preview,tier,title,description,next);scene.append(stage);
-   let index=-1,metadata=null,startAt=0,token=0;
+   const rays=d.createElement('div');rays.className='rpb-prize-rays';rays.setAttribute('aria-hidden','true');
+   if(!reduced)for(let j=0;j<(lite||compactArt()?8:16);j++){
+    const ray=d.createElement('i');ray.style.setProperty('--ray-angle',j*137.508+'deg');ray.style.setProperty('--ray-delay',j%5*90+'ms');rays.append(ray);
+   }
+   stage.prepend(rays);
+   let index=-1,metadata=null,startAt=0,token=0,rewardClip='reward-rare';
    const session=active;
    function advance(){
     if(active!==session||next.disabled)return;
     index++;
     if(index>=pulls.length){onSkip();return;}
     const pull=pulls[index],premium=["legendary","exotic"].includes(pull.rarity);
+    rewardClip=premium?'reward-elite':'reward-rare';
     const stamp=++token;
     scene.dataset.rarity=pull.rarity;
     scene.dataset.phase=premium&&!reduced?"spotlight":"prize";
@@ -211,7 +217,7 @@
     if(active!==session)return;
     if(metadata&&root.CherryMotion&&!reduced){
      const t=now/1000;
-     root.CherryMotion.update(preview,metadata.character,metadata.look,t-startAt<2?"reward-elite":"idle-breathe",t,index,1,{start:startAt,quiet:lite});
+     root.CherryMotion.update(preview,metadata.character,metadata.look,t-startAt<2?rewardClip:"idle-breathe",t,index,1,{start:startAt,quiet:lite});
     }
     session.frame=requestAnimationFrame(animate);
    };

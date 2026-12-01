@@ -1,0 +1,19 @@
+{
+  "tool": "Built-in image_gen",
+  "assets": [
+    {
+      "path": "assets/ui/costume/encore-bolero.webp",
+      "prompt": "Use case: stylized-concept. Asset type: a single wearable game costume overlay for a front-facing chibi, transparent PNG square. Draw ONLY an open cropped stage bolero jacket with a pointed hem and two disconnected small shoulder epaulettes, no person, no head, no body, no hands. Beautiful crisp 2D anime cel-shaded gold embroidered violet black fabric, tiny iridescent star studs and ruby crystal piping, symmetric frontal flat pose. Jacket occupies middle third of square horizontally, from 51% to 70% canvas height. All areas above 49% and below 73% fully transparent. Empty transparent neck opening and central open chest. Fine clean contour, premium gacha game garment, no glow haze, no text, no white fringe. Must function as a costume overlay placed over existing chibi torso.",
+      "processing": "Cropped to visible alpha bounds, encoded WebP quality 95. Runtime fits shoulder and neck anchors."
+    },
+    {
+      "path": "assets/rig/zomby/master.webp",
+      "prompt": "Use case: precise-object-edit. Edit target is the supplied transparent original Zombyexx game animation master. Change ONLY one slim front forelock of hair to ivory white, from the top of the forehead downward along the existing curved lock over the forehead. It should be a clearly visible natural white streak with silver cel shading, matching the exact existing inked strand silhouette. Keep all other pixels, character identity, neutral front pose, glasses, eyes, all hair contours, mechanical raven, costume, exact proportions, placement and transparent square canvas unchanged. No extra objects, no background. Output a production HD transparent PNG.",
+      "processing": "Aligned visible bounds to the registered master and saved lossless WebP. Cosmetic masks exclude desaturated strands."
+    }
+  ],
+  "reference_guides": [
+    "https://en.esotericsoftware.com/spine-weights",
+    "https://pixijs.com/8.x/guides/concepts/performance-tips"
+  ]
+}
