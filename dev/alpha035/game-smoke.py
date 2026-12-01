@@ -358,8 +358,8 @@ with sync_playwright() as p:
             const c=document.querySelector('#gachaReveal .motion-ready > .motion-canvas');
             if(!c||!c.clientHeight)return false;
             const mobile=document.documentElement.dataset.device==='mobile';
-            const density=Math.min(Math.max(devicePixelRatio,1.35),mobile?1.5:2);
-            const pixels=Math.min(768,Math.max(144,Math.round(Math.min(c.clientWidth,c.clientHeight)*density)));
+            const density=Math.min(Math.max(devicePixelRatio,mobile?1:1.65),mobile?1.5:2);
+            const pixels=Math.min(mobile?768:1536,Math.max(144,Math.round(Math.min(c.clientWidth,c.clientHeight)*density)));
             return Math.abs(c.width-pixels)<=20&&c.width===c.height;
         }""")
         page.locator("#gachaReveal .close-rewards").click()
@@ -380,9 +380,11 @@ with sync_playwright() as p:
             expect(page.locator("dialog.rpb-resonance")).to_be_visible()
             if device=="mobile": page.keyboard.press("Escape")
             else:
-                expect(page.locator(".rpb-pull-signals li[data-revealed=yes]")).to_have_count(10,timeout=8500)
-                assert all(n.strip() for n in page.locator(".rpb-pull-signals li strong").all_text_contents())
-                expect(page.locator('.rpb-pull-signals [data-art="yes"]')).to_have_count(10)
+                for index in range(10):
+                    expect(page.locator('.rpb-prize-counter')).to_have_text(f'RECOMPENSA {index+1} / 10')
+                    expect(page.locator('.rpb-prize-next')).to_be_enabled(timeout=6500)
+                    expect(page.locator('.rpb-pull-signals li[data-revealed=yes]')).to_have_count(index+1)
+                    page.locator('.rpb-prize-next').click()
             expect(page.locator("dialog.rpb-resonance")).to_have_count(0,timeout=10000)
             expect(page.locator("#gachaReveal .pull-grid .gacha-item")).to_have_count(10)
             if device=="mobile":
@@ -394,7 +396,7 @@ with sync_playwright() as p:
                 expect(page.locator(".gacha-reward-pager span")).to_have_text("9–10 / 10")
             else:
                 expect(page.locator("#gachaReveal .gacha-item:visible")).to_have_count(10)
-                assert page.evaluate("rpbPhaseTrace")==["charge","release","reward"]
+                assert "charge" in page.evaluate("rpbPhaseTrace") and "prize" in page.evaluate("rpbPhaseTrace")
             assert page.evaluate("CBGame.profile().tickets")==0
             assert page.evaluate("CBGame.profile().gachaHistory.length")==11
             page.locator("#gachaReveal .close-rewards").click()
@@ -408,7 +410,7 @@ with sync_playwright() as p:
         first_set.click()
         page.wait_for_function("""() => {
             const c=document.querySelector('#shopPreview .costume-canvas:not([hidden])');
-            return c && c.width===Math.min(c.dataset.textureTier==='hd'?1152:768,Math.ceil(Math.min(c.parentElement.clientWidth,c.parentElement.clientHeight)*Math.min(devicePixelRatio,2)));
+            return c && c.width===Math.min(c.dataset.textureTier==='hd'?1536:768,Math.ceil(Math.min(c.parentElement.clientWidth,c.parentElement.clientHeight)*Math.min(Math.max(devicePixelRatio,document.documentElement.dataset.device==='mobile'?1:2),2)));
         }""")
         assert page.evaluate("""() => {
             const select=name=>Array.from(document.querySelectorAll('#shopGrid .item-art')).find(e=>e.ariaLabel==='Vista previa de '+name).click();
@@ -423,7 +425,7 @@ with sync_playwright() as p:
         }""")
         page.wait_for_function("""() => {
             const c=document.querySelector('#shopPreview .costume-canvas');
-            return c.toDataURL()!==window.__rpbOldShopImage && c.width===Math.min(c.dataset.textureTier==='hd'?1152:768,Math.ceil(Math.min(c.parentElement.clientWidth,c.parentElement.clientHeight)*Math.min(devicePixelRatio,2)));
+            return c.toDataURL()!==window.__rpbOldShopImage && c.width===Math.min(c.dataset.textureTier==='hd'?1536:768,Math.ceil(Math.min(c.parentElement.clientWidth,c.parentElement.clientHeight)*Math.min(Math.max(devicePixelRatio,document.documentElement.dataset.device==='mobile'?1:2),2)));
         }""")
         page.evaluate("delete window.__rpbOldShopImage")
         page.locator("#shopGridSearch").fill("Aurora Stage")

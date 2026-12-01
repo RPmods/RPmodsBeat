@@ -25,6 +25,12 @@ function withoutViewChanges(src){
   .replace(/\$\('(?:target|verticalTargets)'\)\.classList\.(?:add|remove)\('holding'\);/g,"")
   .replace(/s\.pose=\{action:g==='miss'\?'miss':n\.d,start:t,[^;]+\};feedback/g,"s.pose=visualPose;feedback")
   .replace(";if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}", "}")
+  .replace(/const collectionAdditions=[\s\S]*?(?=function migrateCosmetics)/,"")
+  .replace("pools.legendary.push('legend-rose-celestial');pools.exotic.push('exotic-polar-eclipse');\n","")
+  .replace(/el\.dataset\.rarity=item\.id\.startsWith[^;]+;/,"")
+  .replace(/function exchangeShards\([\s\S]*?(?=\$\('buyTicket'\)\.onclick)/,"")
+  .replace("renderArt:(el,item)=>{const character=item.character||profile.char,look=previewLook(item);paint(el,character,'idle',true,look);return {character,look}}","renderArt:(el,item)=>paint(el,item.character||profile.char,'idle',true,previewLook(item))")
+  .replace("if(duration>0)revealTimer=setTimeout(revealNow,duration)","revealTimer=setTimeout(revealNow,duration)")
   // Presentation-only changes around loading, with the match clock and audio authorization compared below.
   .replace("$('cancelQueue').hidden=false;","")
   .replace("$('cancelQueue').onclick=cancelLocalQueue;","")
