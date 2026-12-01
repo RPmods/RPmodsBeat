@@ -40,10 +40,19 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
     expect(page.locator('#boot')).to_be_hidden(timeout=65000)
     page.evaluate("CBGame.useProfile({...CBGame.profile(),tickets:20,coins:1200,rpbGacha:{shards:0,pity:{standard:{exotic:59,epic:0}}}})")
     page.evaluate("document.querySelector('.sidebar [data-page=gacha]').click()")
-    sizes=[(1440,900),(1366,768),(1024,640),(900,650)] if device=='pc' else [(393,873),(360,640),(873,393)]
+    sizes=[(1440,900),(1366,768),(1024,640),(900,650)] if device=='pc' else [(393,873),(360,640),(320,568),(667,375),(844,390),(873,393),(768,1024)]
     for width,height in sizes:
      page.set_viewport_size({'width':width,'height':height});page.wait_for_timeout(350)
      visible_bounds(page,['#summonTabs','#summonName','#summonArt','#spinGacha','#spinTen','#buyTicket','#rpbPityPanel','#gacha .gacha-shortcuts'])
+     for selector in ['#spinGacha','#spinTen','#buyTicket','[data-gacha-panel=history]']:
+      box=page.locator(selector).bounding_box()
+      assert box['width']>=44 and box['height']>=44,(selector,box)
+      assert page.locator(selector).evaluate("""e=>{
+       const r=e.getBoundingClientRect(),nav=document.querySelector('.rpb-mobile-nav'),main=document.querySelector('#shell .main');
+       const limit=nav.getClientRects().length?Math.min(main.getBoundingClientRect().bottom,nav.getBoundingClientRect().top):innerHeight;
+       const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+       return r.bottom<=limit+1 && (hit===e||e.contains(hit));
+      }"""),(selector,'Action is cropped or blocked')
      page.screenshot(path=str(out/f'{device}-{width}x{height}.png'))
      assert page.evaluate("""() => {
       const box=s=>document.querySelector(s).getBoundingClientRect(),show=box('.summon-showcase'),tabs=box('#summonTabs'),copy=box('.summon-copy');
