@@ -209,8 +209,10 @@
    // Analytic particles need no allocations per frame and keep the same timing at 30/60/120 Hz.
    function particles(now){
     if(!ctx||d.hidden)return;
-    const w=scene.clientWidth,h=scene.clientHeight,ratio=Math.min(root.devicePixelRatio||1,1.5);
-    if(width!==w||height!==h){width=w;height=h;canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);}
+    const w=scene.clientWidth,h=scene.clientHeight,ratio=Math.min(root.devicePixelRatio||1,1.5,1920/Math.max(w,1),1080/Math.max(h,1));
+    if(width!==w||height!==h||canvas.width!==Math.round(w*ratio)){
+     width=w;height=h;canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);
+    }
     ctx.clearRect(0,0,w,h);
     const age=now/1000-burstAt,premium=['legendary','exotic'].includes(burstRarity),total=lite?16:premium?64:32;
     const inPrize=['prize','spotlight'].includes(scene.dataset.phase),portrait=w<761&&h>w;

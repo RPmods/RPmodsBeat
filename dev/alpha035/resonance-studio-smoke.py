@@ -72,6 +72,10 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
     second=page.evaluate(particle_stamp)
     assert first['sum']>0 and second['sum']>0 and first['sum']!=second['sum'], 'Particles are missing or static'
     assert first['width']<=w*1.5+1, 'VFX canvas exceeds its DPR budget'
+    if device=='pc':
+     page.set_viewport_size({'width':3840,'height':2160});page.wait_for_timeout(180)
+     assert page.evaluate("(()=>{const c=document.querySelector('.rpb-vfx-canvas');return c.width<=1920 && c.height<=1080})()"), '4K VFX exceeds its backing surface budget'
+     page.set_viewport_size({'width':w,'height':h});page.wait_for_timeout(100)
     page.screenshot(path=str(out/f'{device}-charge.png'))
     expect(page.locator('.rpb-prize-stage')).to_be_visible(timeout=15000)
     for index in range(10):
@@ -85,6 +89,7 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
     expect(page.locator('#gachaReveal')).to_be_visible()
     assert page.evaluate('CBGame.profile().tickets')==10
     assert page.evaluate('CBGame.profile().gachaHistory.length')==10
+    page.wait_for_timeout(1000)  # Capture the completed summary entrance, not partially transparent cards.
     for width,height in sizes:
      page.set_viewport_size({'width':width,'height':height});page.wait_for_timeout(100)
      visible_bounds(page,['#gachaReveal .pull-heading','#gachaReveal .pull-grid','#gachaReveal .close-rewards'])
