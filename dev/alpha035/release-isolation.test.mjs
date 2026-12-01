@@ -180,6 +180,11 @@ for(const [from,to] of [["music.volume=settings.volume/100;","music.volume=clamp
 for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').click()","$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').focus({preventScroll:true})"],["CBLobby.unlock();button.disabled=true;setLoadingArt('boot');","CBLobby.unlock();button.disabled=true;document.documentElement.dataset.rpbStartup='loading';setLoadingArt('boot');"],["overlay.classList.add('hidden');$('shell').inert=false},450)","overlay.classList.add('hidden');$('shell').inert=false;delete document.documentElement.dataset.rpbStartup},450)"]]){assert.equal(cinematicGame.split(from).length,2);cinematicGame=cinematicGame.replace(from,to);}
 // Reverse exact Spark-only presentation changes before the historical engine comparison.
 let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+// Display-only correction; preserve persisted IDs and historical gameplay comparison.
+assert.equal(isolatedGame.split("guizz:'GizzMurdock'").length,2);
+for(const file of ["index.html","alpha035.html","motion-lab.html"]){const page=read(file);assert.ok(page.includes("GizzMurdock"),file);assert.ok(!page.includes("GuizzMurdock"),file);}
+for(const file of ["index.html","alpha035.html"])assert.match(read(file),/data-char="guizz"[\s\S]*?<h2>GizzMurdock<\/h2>/);
+isolatedGame=isolatedGame.replace("guizz:'GizzMurdock'","guizz:'GuizzMurdock'");
 // Stability audit: verify and reverse the two exact presentation changes before historical comparison.
 for(const [from,to] of [["let minGap=Math.min({easy:.48,normal:.29,hard:.19}[diff],Math.max({easy:.36,normal:.22,hard:.13}[diff],chartMinGap));","let minGap=Math.min({easy:.48,normal:.29,hard:.19}[diff],chartMinGap);"],["cinemaEnabled&&CBChart.cinematicAt(chart,diff,raw)&&!activeHold&&(!upcoming||upcoming.t-t>Math.max(.85,ahead+.25))","cinemaEnabled&&!localCue&&CBChart.cinematicAt(chart,diff,raw)&&!activeHold&&(!upcoming||upcoming.t-t>ahead+1.0)"]]){assert.equal(isolatedGame.split(from).length,2,"Stability presentation anchor");isolatedGame=isolatedGame.replace(from,to);}
 const auditCatalog=JSON.parse(read("levels.js").trim().replace(/^window\.CHERRY_LEVELS\s*=\s*/,"").replace(/;$/,""));
