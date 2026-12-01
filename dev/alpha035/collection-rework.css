@@ -49,3 +49,8 @@ body .top-right .wallet{gap:7px;min-width:83px;border-radius:12px;background:lin
 @keyframes collectionPrismGate{0%{opacity:0;clip-path:circle(0% at 25% 50%)}32%{opacity:1;clip-path:circle(23% at 25% 50%)}65%{clip-path:circle(100% at 25% 50%);filter:hue-rotate(28deg)}100%{clip-path:circle(100%);filter:none}}
 @keyframes collectionPrismArrival{0%{opacity:0;filter:brightness(0);translate:0 24px;scale:.78}26%{opacity:1;filter:brightness(0);translate:0 0;scale:.95}55%{filter:brightness(0);scale:1}73%{filter:brightness(1.35);scale:1.025}100%{filter:none;scale:1}}
 @media(prefers-reduced-motion:reduce){.rpb-resonance .rpb-prize-stage::before{animation:none!important}}
+@media(min-width:1000px){
+ html body[data-rpb-layout=stage] #shell #shop .shop-shell{align-items:stretch!important}
+ html body[data-rpb-layout=stage] #shell #shop .shop-main,
+ html body[data-rpb-layout=stage] #shell #inventory .closet-right{height:auto!important;align-self:stretch!important}
+}
