@@ -180,6 +180,41 @@ for(const [from,to] of [["music.volume=settings.volume/100;","music.volume=clamp
 for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').click()","$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').focus({preventScroll:true})"],["CBLobby.unlock();button.disabled=true;setLoadingArt('boot');","CBLobby.unlock();button.disabled=true;document.documentElement.dataset.rpbStartup='loading';setLoadingArt('boot');"],["overlay.classList.add('hidden');$('shell').inert=false},450)","overlay.classList.add('hidden');$('shell').inert=false;delete document.documentElement.dataset.rpbStartup},450)"]]){assert.equal(cinematicGame.split(from).length,2);cinematicGame=cinematicGame.replace(from,to);}
 // Reverse exact Spark-only presentation changes before the historical engine comparison.
 let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+// Alpha 0.35 chord/scroll additions: test actual behavior before exact historical source normalization.
+const ChordSchema=(await import("../../chart-schema.js")).default;
+const ChordTeam=(await import("../../alpha035-team33.js")).default;
+const chordCatalog=ChordSchema.parse(read("levels.js"));
+for(const l of chordCatalog){
+ assert.equal(ChordSchema.validate(l.chart).errors.length,0,l.id+" legacy route");
+ const playable=ChordSchema.withAlphaChords(l);
+ assert.equal(ChordSchema.validate(playable,true).errors.length,0,l.id+" Alpha route");
+ if(!l.alpha035Chords){assert.equal(playable,l.chart);continue;}
+ assert.equal(l.serverMatchmaking,false);
+ for(const d of ChordSchema.diffs){
+  const ns=playable.charts[d],groups=new Map();
+  for(const n of ns){if(!groups.has(n.t))groups.set(n.t,[]);groups.get(n.t).push(n);}
+  for(const g of groups.values())if(g.length>1){
+   assert.ok(g.length<=3 && new Set(g.map(n=>n.d)).size===g.length && g.every(n=>!n.hold));
+   const local=g.map(n=>({...n,done:false}));let cursor=0;
+   for(const n of [...local].reverse()){
+    const chosen=ChordSchema.chordTarget(local,cursor,n.d,n.t,.15);
+    assert.equal(chosen.note,n);n.done=true;while(local[cursor]?.done)cursor++;
+   }
+   assert.equal(cursor,g.length);
+  }
+  for(let n=2;n<=5;n++){
+   const routes=Array.from({length:n},(_,i)=>ChordTeam.assignedRoute(ns,n,i,playable.teamSections[d],"audit"));
+   for(const route of routes)for(const g of groups.values())if(g.length>1){const count=route.filter(x=>x.t===g[0].t).length;assert.ok(count===0||count===g.length,l.id+" split chord");}
+  }
+ }
+}
+assert.equal(ChordSchema.scrollTiming(200,40,1).ahead,1.25);
+assert.equal(ChordSchema.scrollTiming(400,80,1).ahead,1.25);
+assert.ok(ChordSchema.scrollTiming(200,40,1.5).ahead<1.25);
+const invalid=structuredClone(ChordSchema.withAlphaChords(chordCatalog.at(-1)));
+const duplicate=invalid.charts.hard[0];invalid.charts.hard.splice(1,0,{...duplicate});
+assert.ok(ChordSchema.validate(invalid,true).errors.length);
+for(const [from,to] of [["!l.chart)continue;let playable;try{playable=CBChart.withAlphaChords(l);}catch(e){console.warn('Ruta de acordes inválida',l.id,e);continue;}if(CBChart.validate(playable,true).errors.length)continue;let path=","!l.chart||CBChart.validate(l.chart).errors.length)continue;let path="],["songs[l.id]={chart:playable,path,videoLite:","songs[l.id]={chart:l.chart,path,videoLite:"],["let {speed,ahead}=CBChart.scrollTiming(space,noteSize,settings.speed);","let minGap=Math.min({easy:.48,normal:.29,hard:.19}[diff],Math.max({easy:.36,normal:.22,hard:.13}[diff],chartMinGap));let speed=Math.max((noteSize+9)/minGap,space/2.35*(Number(settings.speed)||1)),ahead=(space+noteSize)/speed;"],["if(activeHold)return;const chord=CBChart.chordTarget(notes,cursor,d,t,windows[diff][3]);if(chord){if(chord.note){const delta=t-chord.note.t,g=grade(delta);if(demoMatch&&g!=='miss')demoInput(chord.note,'press');mark(chord.note,g,raw,delta);advance(t,raw);}return;}let n=notes[cursor],next=notes[cursor+1];if(next&&!next.done&&notes[cursor+2]?.t!==next.t&&next.d===d","if(activeHold)return;let n=notes[cursor],next=notes[cursor+1];if(next&&!next.done&&next.d===d"]]){assert.equal(isolatedGame.split(from).length,2,"Chord engine anchor");isolatedGame=isolatedGame.replace(from,to);}
 // Stability audit: verify and reverse the two exact presentation changes before historical comparison.
 for(const [from,to] of [["let minGap=Math.min({easy:.48,normal:.29,hard:.19}[diff],Math.max({easy:.36,normal:.22,hard:.13}[diff],chartMinGap));","let minGap=Math.min({easy:.48,normal:.29,hard:.19}[diff],chartMinGap);"],["cinemaEnabled&&CBChart.cinematicAt(chart,diff,raw)&&!activeHold&&(!upcoming||upcoming.t-t>Math.max(.85,ahead+.25))","cinemaEnabled&&!localCue&&CBChart.cinematicAt(chart,diff,raw)&&!activeHold&&(!upcoming||upcoming.t-t>ahead+1.0)"]]){assert.equal(isolatedGame.split(from).length,2,"Stability presentation anchor");isolatedGame=isolatedGame.replace(from,to);}
 const auditCatalog=JSON.parse(read("levels.js").trim().replace(/^window\.CHERRY_LEVELS\s*=\s*/,"").replace(/;$/,""));

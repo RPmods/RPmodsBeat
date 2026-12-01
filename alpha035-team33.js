@@ -10,7 +10,7 @@ function plan(base,n,sections=[],seed='default'){
  function random(g){let h=2166136261;for(const c of seed+'|'+g)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;h=Math.imul(h,0x846ca68b);h^=h>>>16;return (h>>>0)/4294967296}
  for(let i=0;i<base.length;i++){
   const note=base[i],prev=base[i-1],section=at(note.t);
-  if(chunk.length&&(section!==lastSection||((!section||section.mode==='auto')&&(note.t-prev.t>1.25||note.t-base[chunk[0]].t>=5.2||chunk.length>=13)))){groups.push(chunk);chunk=[]}
+  if(chunk.length&&note.t!==prev.t&&(section!==lastSection||((!section||section.mode==='auto')&&(note.t-prev.t>1.25||note.t-base[chunk[0]].t>=5.2||chunk.length>=13)))){groups.push(chunk);chunk=[]}
   chunk.push(i);lastSection=section;
  }
  if(chunk.length)groups.push(chunk);
@@ -46,7 +46,7 @@ function totals(p,members,weights,limit=Infinity){
   return {base:basePoints,bonus:bonusPoints,total:basePoints+bonusPoints};
  });
 }
-function splitRoutes(base,n){let routes=Array.from({length:n},()=>[]),groups=[],chunk=[],last=-99;for(let note of base){if(chunk.length&&(note.t-last>1.25||note.t-chunk[0].t>=5.2||chunk.length>=13)){groups.push(chunk);chunk=[]}chunk.push(note);last=note.t}if(chunk.length)groups.push(chunk);for(let [g,group] of groups.entries()){let width=Math.min(n,g%3===0?1:g%3===1?2:3,Math.ceil(group.length/3)),order=Array.from({length:n},(_,i)=>i).sort((a,b)=>routes[a].length-routes[b].length||((a-g%n+n)%n)-((b-g%n+n)%n)).slice(0,width);for(let [i,note] of group.entries()){let lane=order[Math.floor(i/3)%width];routes[lane].push(note)}}return routes}
+function splitRoutes(base,n){if(base.some((x,i)=>i&&x.t===base[i-1].t)){const units=[];for(const note of base){const last=units.at(-1);if(last&&last[0].t===note.t)last.push(note);else units.push([note]);}const groups=new Map(units.map(u=>[u[0],u]));return splitRoutes(units.map(u=>u[0]),n).map(r=>r.flatMap(x=>groups.get(x)));}let routes=Array.from({length:n},()=>[]),groups=[],chunk=[],last=-99;for(let note of base){if(chunk.length&&(note.t-last>1.25||note.t-chunk[0].t>=5.2||chunk.length>=13)){groups.push(chunk);chunk=[]}chunk.push(note);last=note.t}if(chunk.length)groups.push(chunk);for(let [g,group] of groups.entries()){let width=Math.min(n,g%3===0?1:g%3===1?2:3,Math.ceil(group.length/3)),order=Array.from({length:n},(_,i)=>i).sort((a,b)=>routes[a].length-routes[b].length||((a-g%n+n)%n)-((b-g%n+n)%n)).slice(0,width);for(let [i,note] of group.entries()){let lane=order[Math.floor(i/3)%width];routes[lane].push(note)}}return routes}
 function assignedRoute(base,size,slot,sections=[],seed='default'){
  if(!Array.isArray(base)||!Number.isInteger(size)||size<1||size>5||!Number.isInteger(slot)||slot<0||slot>=size)throw Error('Invalid route assignment');
  return size===1?base:size===2?splitRoutes(base,size)[slot]:plan(base,size,sections,seed).routes[slot];

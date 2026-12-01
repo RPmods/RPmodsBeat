@@ -17,3 +17,5 @@ El modo Casual utiliza una lista de canciones y hashes específicos. Si se modif
 
 ## Límites de esta propuesta
 No admite importación directa de ZIP: extrae primero project.studio.json o level.json. No genera audio ni vídeo, no convierte archivos. No es una modificación verificada de la versión 1.6. No se modifica el motor del juego.
+## Acordes Alpha 0.35
+Las notas de dos o tres direcciones distintas pueden compartir el mismo instante si todas son pulsaciones cortas. Para crear un acorde, coloca las flechas en el mismo tiempo y dificultad. No admite sostenidas simultáneas. Al abrir una entrada del catálogo con `alpha035Chords`, el editor combina la ruta original y las notas adicionales. El ZIP exportado contiene la ruta combinada, que debe integrarse sin reemplazar la ruta de compatibilidad 0.34.3 ni los hashes del servidor. El ZIP precompilado de este editor se reconstruye mediante build.py; esta revisión modifica las fuentes, no el binario ZIP almacenado.
