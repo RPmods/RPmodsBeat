@@ -49,7 +49,8 @@ with sync_playwright() as p:
         page.wait_for_function("RPBPixiNotes.status()==='pixi-webgl'",timeout=15000)
         assert page.evaluate("PIXI.VERSION")== "8.19.0"
         assert page.evaluate("performance.getEntriesByType('resource').filter(e=>e.name.includes('/vendor/pixi/')).length")==1
-        page.evaluate("document.getElementById('music').currentTime=15.5")
+        page.evaluate("document.getElementById('music').currentTime=CBChart.startFor(CHERRY_LEVELS[0].chart,'normal')+.05")
+        page.wait_for_function("document.getElementById('hud').classList.contains('visible')")
         page.wait_for_function("document.querySelector('#notesLayer.rpb-pixi-active canvas') && RPBPixiNotes.snapshot().notes>0",timeout=15000)
         expect(page.locator("#notesLayer canvas")).to_be_visible()
         expect(page.locator("#notesLayer > .note, #notesLayer > .hold-tail")).to_have_count(0)
@@ -108,6 +109,8 @@ with sync_playwright() as p:
             page.evaluate("document.querySelector('.sidebar [data-page=play]').click()")
             page.locator("#startNormal").click()
             page.wait_for_function("game.dataset.mode==='solo' && !music.paused && music.currentTime>.5",timeout=25000)
+            page.evaluate("music.currentTime=CBChart.startFor(CHERRY_LEVELS[0].chart,'normal')+.05")
+            page.wait_for_function("document.getElementById('hud').classList.contains('visible')")
         # Keep the compatibility sprite available after simulated loss.
         page.evaluate("CherryMotion.pixiCanvas().dispatchEvent(new Event('webglcontextlost',{cancelable:true}))")
         page.wait_for_function("CherryMotion.pixiStatus().state==='fallback' && CherryMotion.backend()!=='PixiJS mesh'")
