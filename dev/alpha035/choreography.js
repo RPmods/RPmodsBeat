@@ -115,13 +115,48 @@
    [3.1,{face:.25}]
   ]
  };
+ // Five independent loops. Each begins and ends in the same stance.
+ // These values are joint angles, not scale changes to the character art.
+ const artists={
+  ruby:{period:3.8,blink:1.6,settle:1.12,idle:[
+   [0,{}],[.55,{x:-5,y:2,head:4,ra:8}],[1,{x:-7,y:-6,body:-4,head:-4,la:12,ra:10}],
+   [1.62,{x:-1,y:1,head:3}],[2.18,{x:7,y:2,body:4,head:-3,la:-7}],
+   [2.8,{x:4,y:-5,body:2,head:4,ra:-12}],[3.8,{}]],
+   greet:[[0,{}],[.18,{x:-4,y:3,head:4,ra:6}],[.43,{y:-10,head:-5,ra:-31,re:-14,face:1,fx:.7}],
+    [.68,{x:3,y:-2,head:3,ra:-26,re:20,face:1}],[.92,{ra:-31,re:-18,face:.85}],
+    [1.16,{ra:-28,re:13,face:.84}],[1.44,{y:2,head:3,ra:-8,face:.65}],[1.86,{}]]},
+  neko:{period:3.25,blink:.7,settle:1.22,idle:[
+   [0,{}],[.31,{y:3,body:3,head:-4,la:-6}],[.65,{x:7,y:-11,body:3,head:5,la:14,ra:-13}],
+   [1.11,{x:5,y:1,head:1}],[1.55,{x:-3,y:3,body:-3,head:-4}],
+   [1.96,{x:-7,y:-10,body:-3,head:6,la:10,ra:-14}],[2.52,{x:-4,y:-2,head:-2}],[3.25,{}]],
+   greet:[[0,{}],[.15,{x:3,y:7,head:5,la:6,ra:-6}],[.38,{x:-4,y:-21,head:-6,la:25,ra:-24,le:-14,face:1,fx:.85}],
+    [.63,{y:5,head:5,la:23,le:14,face:.95}],[.86,{y:-8,head:1,la:30,le:-19,face:1}],
+    [1.13,{x:3,head:-5,la:26,le:17,face:.9}],[1.45,{head:2,la:8,face:.6}],[1.87,{}]]},
+  guizz:{period:4.5,blink:2.35,settle:.95,idle:[
+   [0,{}],[.7,{x:4,y:2,body:2,head:-2}],[1.52,{x:9,y:-3,body:6,head:-6,ra:-15,re:11,look:.65}],
+   [2.24,{x:8,y:-2,body:4,head:-3,ra:-10}],[3.16,{x:-3,y:2,body:-2,head:4,look:-.3}],[4.5,{}]],
+   greet:[[0,{}],[.24,{x:4,y:3,body:4,head:4}],[.53,{x:-5,y:-5,body:-5,head:-6,ra:-29,re:16,face:.75,fx:.55}],
+    [.85,{x:-4,y:-2,head:-3,ra:-24,re:8,look:.6,face:.92}],[1.19,{y:2,head:5,ra:-19,re:13,face:.75}],
+    [1.6,{x:2,ra:4,head:-2,face:.34}],[1.91,{}]]},
+  meli:{period:5.05,blink:1.25,settle:.68,idle:[
+   [0,{}],[.8,{x:-2,y:-2,head:4,la:4}],[1.56,{x:-4,y:-4,body:-3,head:6,look:-.5,la:7}],
+   [2.46,{x:-1,head:1}],[3.34,{x:3,y:-3,body:3,head:-6,ra:-6,look:.5}],
+   [4.36,{x:1,y:-1,head:-2}],[5.05,{}]],
+   greet:[[0,{}],[.24,{x:2,y:-4,head:-3,la:8,ra:-9,face:.59}],[.58,{y:13,body:7,head:8,la:-12,ra:12,blink:1}],
+    [.88,{y:10,body:5,head:7,la:-8,ra:8,blink:.8}],[1.23,{y:-5,head:-5,la:18,le:-16,face:1,fx:.46}],
+    [1.52,{head:1,la:15,le:10,face:.8}],[1.94,{}]]},
+  zomby:{period:5.4,blink:3.05,settle:.83,idle:[
+   [0,{}],[.85,{x:4,y:-2,body:3,head:-3}],[1.67,{x:6,y:-4,body:5,head:-6,ra:-11,look:.85}],
+   [2.48,{x:5,y:-2,body:3,head:-3}],[3.41,{x:-4,y:1,body:-3,head:6,look:-.6}],
+   [4.32,{x:-2,head:3}],[5.4,{}]],
+   greet:[[0,{}],[.24,{x:-3,y:2,body:-3,head:3,look:-.9}],[.52,{x:5,y:-4,body:4,head:-5,ra:-14,re:-14,face:.83,fx:.64}],
+    [.82,{x:6,body:4,head:-3,ra:-22,re:10,face:1,fx:.62}],[1.11,{head:6,y:6,ra:-14,blink:.9,face:.63}],
+    [1.46,{y:-3,head:-3,ra:-8,face:.75}],[1.94,{}]]}
+ };
  const durations=Object.fromEntries(Object.entries(clips).map(([key,frames])=>[key,frames.at(-1)[0]]));
  const aliases={"strike-right":"strike-left","wardrobe-wave":"greet",perfect:"combo",miss:"recovery"};
  const clipTime=time=>Number.isFinite(time)?Math.max(0,time):0;
- function sample(action,time){
-  const name=aliases[action]||action,frames=clips[name];
-  if(!Array.isArray(frames))return null;
-  const t=clipTime(time);
+ function interpolate(frames,t){
   const index=frames.findIndex(frame=>frame[0]>t);
   if(index<0)return {...neutral(),...frames.at(-1)[1]};
   const [start,from]=frames[index-1], [end,to]=frames[index];
@@ -131,11 +166,37 @@
    const a=from[axis]??pose[axis],b=to[axis]??pose[axis];
    pose[axis]=a+(b-a)*ease;
   }
+  return pose;
+ }
+ function sample(action,time){
+  const frames=clips[aliases[action]||action];
+  if(!Array.isArray(frames))return null;
+  const pose=interpolate(frames,clipTime(time));
   if(action==="strike-right"){
-   for(const axis of ["x","body","head","look"])pose[axis]*=-1;
-   [pose.la,pose.ra]=[-pose.ra,-pose.la];
-   [pose.le,pose.re]=[-pose.re,-pose.le];
+   for(const axis of ["x","body","head","look"])pose[axis]=-pose[axis]||0;
+   [pose.la,pose.ra]=[-pose.ra||0,-pose.la||0];
+   [pose.le,pose.re]=[-pose.re||0,-pose.le||0];
   }
+  return pose;
+ }
+ function artist(action,character,time,clock,base){
+  const style=artists[character]||artists.ruby,t=clipTime(time);
+  const loop=action==="idle-lobby"||action==="idle-breathe";
+  const greet=action==="greet"||action==="wardrobe-wave";
+  const pace=loop? t%style.period : t;
+  let pose=base;
+  if(loop){
+   pose=interpolate(style.idle,pace);
+   if(action==="idle-breathe")for(const axis of ["x","y","head","body","la","ra","le","re"])pose[axis]*=.45;
+  }else if(greet)pose=interpolate(style.greet,pace);
+  const blinkClock=(clipTime(clock)+style.blink)%5.3;
+  const blink=Math.max(0,1-Math.abs(blinkClock-4.7)/.105);
+  const second=character==="neko"?Math.max(0,1-Math.abs(blinkClock-4.96)/.09):0;
+  pose.blink=Math.max(pose.blink,blink,second);
+  // Lag the hair a beat behind the head. Keep the displacement clear of the face.
+  const lag=loop?interpolate(style.idle,(pace+style.period-.19)%style.period).head:
+   greet?interpolate(style.greet,Math.max(0,t-.15)).head:pose.head*Math.cos(t*12);
+  pose.hair=Math.max(-4,Math.min(4,(lag-pose.head)*.44*style.settle));
   return pose;
  }
  function hold(direction,time){
@@ -151,5 +212,5 @@
   pose.y+=accent.y;pose.head+=accent.head;
   pose.face=Math.max(pose.face,accent.face);pose.fx=Math.max(pose.fx,accent.fx);
  }
- return {sample,hold,mixCombo,duration:name=>Number(durations[aliases[name]||name])||0};
+ return {sample,hold,mixCombo,artist,idlePeriod:character=>(artists[character]||artists.ruby).period,duration:name=>Number(durations[aliases[name]||name])||0};
 });

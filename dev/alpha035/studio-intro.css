@@ -463,3 +463,95 @@ html[data-rpb-startup=studios] { background: #090e20; }
 @media (prefers-reduced-motion: reduce) {
   #rpbStudioIntro[data-scene=games] .rpb-intro-games .rpb-intro-title > img { animation: none; }
 }
+/* A longer visual overlap keeps the studio titles grounded in the same scene. */
+#rpbStudioIntro[data-leaving=yes] { transition-duration: var(--intro-handoff,980ms); }
+#rpbStudioIntro .rpb-intro-scene {
+  transform: translateY(7px);
+  transition: opacity 950ms cubic-bezier(.35,0,.3,1),transform 1150ms cubic-bezier(.18,.68,.2,1);
+}
+#rpbStudioIntro .rpb-intro-scene[aria-hidden=false] { transform: none; }
+#rpbStudioIntro[data-scene=portal] .rpb-intro-art { opacity: .93; }
+#rpbStudioIntro[data-scene=games] .rpb-intro-games .rpb-intro-title > img { animation-duration: 1550ms; }
+#rpbStudioIntro[data-scene=games] .rpb-intro-games .rpb-intro-title > strong { animation-duration: 1550ms; animation-delay: .34s; }
+#rpbStudioIntro[data-scene=games] .rpb-intro-trace { animation-duration: 1900ms; }
+#alphaNotice.is-leaving { transition-duration: 470ms; }
+.rpb-fullscreen-card {
+  box-sizing: border-box;
+  width: min(100%,450px);
+  border: 1px solid #ad90e45e;
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: #19142bc9;
+}
+.rpb-fullscreen-card p { margin: 0; font-size: clamp(11px,2.6vw,14px); line-height: 1.35; }
+.rpb-fullscreen-card p:first-child { color: #f5e9fc; font-weight: 700; }
+.rpb-fullscreen-card p + p { margin-top: 4px; color: #d4c5e8; }
+.rpb-fullscreen-card kbd { padding-inline: 3px; border: 1px solid #b59aca91; border-radius: 3px; }
+.rpb-notice-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+#alphaNotice .rpb-notice-actions button {
+  min-height: 44px;
+  margin: 0;
+  border-radius: 8px;
+  padding: 7px 14px;
+}
+#rpbStartupFullscreen {
+  border: 1px solid #c194e5;
+  background: #e7c5ff;
+  color: #21103a;
+  font-weight: 800;
+}
+#rpbStartupFullscreen:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#rpbStartupFullscreen[hidden] { display: none; }
+@media (max-height: 420px) {
+  #alphaNotice img.alpha-notice-mark { width: 42px; }
+  .rpb-fullscreen-card { padding-block: 5px; }
+  #alphaNotice .rpb-notice-actions button { min-height: 38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #rpbStudioIntro .rpb-intro-scene { transform: none; transition: none; }
+}
+/* In-song title treatments stay behind the typography and use their own palettes. */
+html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.leaving {
+  transition: opacity var(--track-title-fade,700ms) cubic-bezier(.38,0,.48,1);
+}
+#game #intro.local-prelude .song-intro-content { position: relative; isolation: isolate; }
+#game #intro.local-prelude .song-intro-content::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -40% -10%;
+  pointer-events: none;
+  background: radial-gradient(ellipse,color-mix(in srgb,var(--title-accent) 24%,transparent),transparent 65%);
+}
+#game #intro.local-prelude[data-song=nakano] .song-intro-content::before {
+  background: linear-gradient(108deg,transparent 7%,#397aa240 35%,transparent 69%);
+}
+#game #intro.local-prelude[data-song=yokai-watch-ed-1] .song-intro-content::before {
+  background: radial-gradient(ellipse at 50% 65%,#a83d3059,transparent 66%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #game #intro.local-prelude.visible .song-intro-content::before {
+    animation: rpbTitleAtmosphere 2600ms cubic-bezier(.2,.65,.25,1) both;
+  }
+}
+@keyframes rpbTitleAtmosphere {
+  from { opacity: 0; transform: scale(.9); }
+  to { opacity: 1; transform: none; }
+}
+#alphaNotice.is-managed {
+  background: linear-gradient(115deg,#0b1021e5,#11132cbe,#0b1021ea),
+    url('../../assets/ui/illustrated/opening-portal.webp') center/cover no-repeat;
+}
+#alphaNotice.is-managed .alpha-notice-inner {
+  padding: clamp(15px,4vmin,34px);
+  border: 1px solid #b29ce451;
+  border-radius: 16px;
+  background: #101124ee;
+  box-shadow: 0 18px 54px #09051580;
+}
+@media (orientation: portrait) {
+  #alphaNotice.is-managed {
+    background-image: linear-gradient(140deg,#0b1021da,#11132cba,#0b1021ec),
+      url('../../assets/ui/illustrated/opening-portal-portrait.webp');
+  }
+}
