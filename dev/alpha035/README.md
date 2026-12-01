@@ -83,3 +83,13 @@ New backend/matchmaking.cjs plans two full real teams, 1v1–5v5, keeps premades
 
 ## Limitaciones
 Pruebas estáticas y de lógica no prueban el navegador, GPU, red ni entregas de correo. El laboratorio no es un juego completo; sus datos, recompensas, resultados y participantes son simulados. No se ha cambiado Firebase, ni las reglas ni sus plantillas. No se han medido FPS reales. El plan es incremental; no se activa economía ni MMR experimental en producción.
+
+## Resonance Studio · diciembre de 2026
+
+La presentación del gacha usa `resonance-studio.css`, cargado después de los estilos heredados. PC dispone de un selector lateral, personaje central y consola de invocación; móvil adapta esos bloques a una pantalla, incluida la orientación horizontal. El dock móvil ya reserva su espacio en el flujo: no debe añadirse un segundo margen de su altura a `.main`.
+
+`resonance-summon.js` presenta resultados que el juego ya ha registrado. Conserva el orden real de las tiradas, muestra nuevos/duplicados y la cantidad de ES, y bloquea Continuar durante la entrada de cada premio. Legendario usa un barrido dorado; exótico, un portal prismático más largo. Las partículas se calculan por tiempo transcurrido en un solo canvas con resolución limitada a 1.5 DPR y 16/32/64 partículas según el nivel de efectos. Cerrar cancela la animación, temporizadores y audio; movimiento reducido omite partículas y esperas entre premios.
+
+Recursos propios: `assets/ui/resonance/resonance-gate-v2.png` (herramienta integrada image_gen; prompt en `PROVENANCE.json`) y `resonance-ticket.svg` (billete vectorial original para ×10). El portal se reutiliza en el banner, el ritual del cofre y la revelación. Referencias de organización: [Convene de Wuthering Waves, información oficial de banners y garantías](https://wutheringwaves.kurogames.com/en/main/news/detail/1447). Se conserva la economía existente del proyecto; no se importan sus tasas ni sus artes.
+
+Validación: `python dev/alpha035/resonance-studio-smoke.py` sirve el checkout en el puerto 8105 y revisa siete tamaños de ventana, rotación, encuadre, ×10 secuencial, cobro único, cierre anticipado, resumen paginado y movimiento reducido. Las capturas se guardan en la carpeta temporal `rpb-resonance-studio`, fuera del repositorio. No sustituye las pruebas en un teléfono o GPU físicos.
