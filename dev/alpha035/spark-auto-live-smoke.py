@@ -66,7 +66,13 @@ with sync_playwright() as p:
             const overlay=document.querySelector('#frameOverlay');
             window.rpbFrameVisibility=[];
             new MutationObserver(records=>{
-                for(const record of records)if(record.attributeName==='hidden')rpbFrameVisibility.push(record.oldValue!==null);
+                // Use the next mutation's old state to reconstruct each transition,
+                // including a hide/show within the same observer delivery.
+                for(let i=0;i<records.length;i++){
+                    const before=records[i].oldValue!==null;
+                    const after=i+1<records.length?records[i+1].oldValue!==null:overlay.hidden;
+                    if(before!==after)rpbFrameVisibility.push({hidden:after,phase:overlay.dataset.phase});
+                }
             }).observe(overlay,{attributes:true,attributeFilter:['hidden'],attributeOldValue:true});
         }""")
     a.locator("#match").click();b.locator("#match").click()
@@ -83,7 +89,8 @@ with sync_playwright() as p:
         expect(frame.locator("#alphaNotice")).to_be_hidden()
         expect(frame.locator("#boot")).to_be_hidden()
         expect(frame.locator("#shell")).to_be_hidden()
-        assert page.evaluate("rpbFrameVisibility")==[True], "automatic preparation hid the game frame"
+        history=page.evaluate("rpbFrameVisibility")
+        assert [entry["hidden"] for entry in history]==[False], ("automatic preparation hid the game frame",history)
     print("PASS continuous Casual loading and no repeated boot/menu",flush=True)
     # Use real emulator time, not a forged client clock or bypassed score rules.
     # The songs are under five minutes; the two clients finish concurrently.
@@ -98,9 +105,13 @@ with sync_playwright() as p:
         expect(frame.locator("#resultMode")).to_contain_text("VERSUS ONLINE")
         expect(frame.locator("#rewardText")).to_contain_text(re.compile(r"Resultados sincronizados|Confirmaciones recibidas"))
         expect(page.locator("#frameOverlay")).to_be_visible()
+        history=page.evaluate("rpbFrameVisibility")
+        assert [entry["hidden"] for entry in history]==[False], ("frame interrupted before results",history)
     for page in pages:
         page.frame_locator("#frame").locator("#againBtn").click()
         expect(page.locator("#frameOverlay")).to_be_hidden()
+        history=page.evaluate("rpbFrameVisibility")
+        assert [entry["hidden"] for entry in history]==[False,True], ("unexpected exit transitions",history)
     print("PASS Casual 5v5 final replay, podium and return to arena on both devices",flush=True)
     assert not errors,errors
     print("PASS two human clients, eight virtual slots, expert public 5v5, automatic synchronized start",flush=True)
