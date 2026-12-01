@@ -255,3 +255,57 @@ body[data-rpb-layout=stage]>#gachaReveal :is(.pull-heading,.pull-grid,.gacha-rew
   .rpb-resonance .rpb-prize-art::before {animation:none!important}
   .rpb-resonance .rpb-pull-signals li {transition:none}
 }
+
+/* Keep the banner's copy inside its own grid track on narrow/short viewports.
+   Fixed 40/46px tab rows could be shorter than wrapped tab labels; centering
+   oversized copy then pushed its top into the tabs. Use measured banner size
+   rather than the overall screen height to select the compact presentation. */
+@media(max-width:999px),(orientation:landscape) and (max-height:540px) {
+  html[data-device] body[data-rpb-layout=stage] #shell #gacha .summon-showcase[data-banner] {
+    container-name:rpb-resonance-banner;container-type:size;
+    grid-template:"tabs tabs" auto "copy art" minmax(0,1fr) / minmax(0,1fr) minmax(0,1fr)!important;
+    box-sizing:border-box;min-width:0!important;gap:4px!important;
+  }
+  html[data-device] body[data-rpb-layout=stage] #shell #gacha #summonTabs {
+    grid-area:tabs;position:relative;align-self:start;min-width:0!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;margin:0!important;
+  }
+  html[data-device] body[data-rpb-layout=stage] #shell #gacha #summonTabs button {
+    min-width:0;min-height:44px!important;height:auto!important;
+    padding:4px!important;white-space:normal;overflow-wrap:anywhere;line-height:1.1;
+    text-align:center;translate:none;
+  }
+  html[data-device] body[data-rpb-layout=stage] #shell #gacha #summonTabs button::before {
+    font-size:6px;line-height:1.1;letter-spacing:0;margin:0 0 3px;
+  }
+  html[data-device] body[data-rpb-layout=stage] #shell #gacha .summon-copy {
+    position:relative;inset:auto;width:100%;max-width:100%;min-width:0!important;
+    min-height:0;box-sizing:border-box;align-self:start;margin:0!important;padding:4px!important;
+  }
+  html[data-device] body[data-rpb-layout=stage] #shell #gacha .summon-copy h2 {
+    font-size:clamp(16px,5cqw,32px)!important;line-height:1.05;margin:3px 0!important;
+    text-wrap:wrap;overflow-wrap:anywhere;
+  }
+  #shell #gacha .summon-copy .mini {display:block;font-size:8px;line-height:1.15;letter-spacing:0}
+  #shell #gacha .summon-copy p {margin:2px 0 0;line-height:1.25;font-size:11px}
+}
+@container rpb-resonance-banner (max-height:190px) {
+  #shell #gacha .resonance-feature {display:none}
+  #shell #gacha .summon-copy p {font-size:10px;line-height:1.15}
+  html[data-device] body[data-rpb-layout=stage] #shell #gacha .summon-copy h2 {
+    font-size:clamp(15px,11cqh,23px)!important;
+  }
+}
+@container rpb-resonance-banner (max-height:145px) {
+  #shell #gacha #summonDesc {display:none}
+  html[data-device] body[data-rpb-layout=stage] #shell #gacha .summon-copy {padding:2px!important}
+  html[data-device] body[data-rpb-layout=stage] #shell #gacha .summon-copy h2 {
+    font-size:clamp(14px,12cqh,19px)!important;margin:2px 0!important;
+  }
+}
+@container rpb-resonance-banner (max-height:108px) {
+  #shell #gacha .summon-copy .mini {display:none}
+  html[data-device] body[data-rpb-layout=stage] #shell #gacha .summon-copy h2 {
+    font-size:clamp(12px,4.6cqw,16px)!important;line-height:1.05;margin:0!important;
+  }
+}

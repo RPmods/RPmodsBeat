@@ -54,10 +54,16 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
        return r.bottom<=limit+1 && (hit===e||e.contains(hit));
       }"""),(selector,'Action is cropped or blocked')
      page.screenshot(path=str(out/f'{device}-{width}x{height}.png'))
-     assert page.evaluate("""() => {
-      const box=s=>document.querySelector(s).getBoundingClientRect(),show=box('.summon-showcase'),tabs=box('#summonTabs'),copy=box('.summon-copy');
-      return copy.top>=tabs.bottom-1 && copy.bottom<=show.bottom+1;
-     }""") if width<1000 else True, 'Banner text overlaps the tabs or is cropped'
+     if width<1000:
+      # Include actual geometry so a failing viewport is identifiable in CI.
+      layout=page.evaluate("""() => {
+       const box=s=>{const e=document.querySelector(s),r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight}};
+       return {show:box('.summon-showcase'),tabs:box('#summonTabs'),copy:box('.summon-copy'),title:box('#summonName')};
+      }""")
+      show,tabs,copy,title=(layout[k] for k in ('show','tabs','copy','title'))
+      assert copy['top']>=tabs['bottom']-1 and copy['bottom']<=show['bottom']+1, ('Banner text overlaps the tabs or is cropped',device,width,height,layout)
+      assert title['top']>=copy['top']-1 and title['bottom']<=show['bottom']+1, ('Banner title is cropped',device,width,height,layout)
+      assert title['height']>0 and copy['scrollHeight']<=copy['clientHeight']+1, ('Banner copy overflow',device,width,height,layout)
      assert page.evaluate("""() => {
       const main=document.querySelector('#shell .main'),dock=document.querySelector('.rpb-mobile-nav');
       return main.scrollHeight<=main.clientHeight+1 && (!dock.getClientRects().length||document.querySelector('#gacha').getBoundingClientRect().bottom<=dock.getBoundingClientRect().top+1);
