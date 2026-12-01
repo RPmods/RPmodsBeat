@@ -61,8 +61,11 @@ with sync_playwright() as p:
         expect(frame.locator("#enemyStrip .squad-member")).to_have_count(5)
         expect(frame.locator("#allyStrip .local-player")).to_have_count(1)
         expect(frame.locator("#playerName")).to_have_text("TEAM CHERRY" if i==0 else "TEAM NOVA")
-        expect(frame.locator("#teamBonus")).to_be_visible()
-        expect(frame.locator("#hud")).to_have_class(re.compile("visible"),timeout=35000)
+        # During the marked song intro, the team HUD is deliberately hidden.
+        if frame.locator("#music").evaluate("a=>a.currentTime<CBChart.startFor(CHERRY_LEVELS.find(l=>l.id==='aiscream').chart,'easy')"):
+            expect(frame.locator("#teamBonus")).to_be_hidden()
+        expect(frame.locator("#hud")).to_have_class(re.compile(r"\bvisible\b"),timeout=35000)
+        expect(frame.locator("#teamBonus")).to_be_visible(timeout=10000)
         assert frame.locator("html").evaluate("e=>e.scrollWidth<=innerWidth+1")
         assert frame.locator("#music").evaluate("e=>!e.paused&&e.currentTime>0")
     print("PASS Spark 5v5 ten real authenticated slots, HD/Lite and original team HUD",flush=True)
