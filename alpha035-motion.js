@@ -25,7 +25,7 @@ window.CherryMotion=(()=>{
  const onMobile=()=>document.documentElement.dataset.device==='mobile';
  const heroSelector='#lobbyDancer,#summonArt,#wardrobeSprite,.cin-art,.winner-team-art,.gacha-art.hero';
  const hdFor=el=>!onMobile();
- const faceImage=(c,face)=>image(`assets/rig/${c}/face-${face}.${face==='blink'?'webp':'png'}?v=performance3`);
+ const faceImage=(c,face)=>image(`assets/rig/${c}/face-${face}.${face==='blink'?'webp':'png'}?v=avatar4`);
  const canvas=(n=480)=>{let c=document.createElement('canvas');c.width=c.height=n;return c};
  const costumePaints=new WeakMap();
  const costumeObserver=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{
@@ -60,7 +60,7 @@ window.CherryMotion=(()=>{
    else if(variants[slot].includes(value)&&!(slot==='cloth'&&value.startsWith('zomby-')&&c!=='zomby'))layers.push(path+layer+(hd?'-hd.webp':'.png'));
   }
   if(['stage-regalia','lunar-brocade'].includes(l.cloth))layers.push('assets/ui/costume/encore-bolero.webp');
-  return layers.map(url=>url+'?v=performance3');
+  return layers.map(url=>url+'?v=avatar4');
  }
  function staticLayers(c,l={},pose='idle',includeFx=true,hd=false){let v=appearance(c,l),a=assets(c,l,hd).reverse(),sizes=a.map(()=> 'contain'),positions=a.map(()=> 'center');if(v.icon){a.unshift(accessoryImage(v.icon));sizes.unshift('11% auto');positions.unshift(v.icon==='crown'?'50% 3%':'77% 25%')}if(v.fx&&includeFx){a.push(v.fx);sizes.push('contain');positions.push('center')}return {imgs:a,sizes,positions,...v}}
  function styleCostume(el,look,urls=look.imgs,sizes=look.sizes,positions=look.positions){
@@ -507,6 +507,7 @@ window.CherryMotion=(()=>{
   }
   const style={ruby:1,neko:1.05,guizz:.88,meli:.77,zomby:.86}[i.c];
   for(const joint of ['head','body','la','ra','le','re'])a[joint]*=style;
+  if(cue.gentle)for(const joint of ['x','y','head','body','la','ra','le','re','legs','hair'])if(Number.isFinite(a[joint]))a[joint]*=.65;
   if(cue.subtle){
    for(const joint of ['x','y','head','body','la','ra','le','re','legs','hair'])if(Number.isFinite(a[joint]))a[joint]*=.30;
    a.blink=0;
