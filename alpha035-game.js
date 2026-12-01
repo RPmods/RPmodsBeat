@@ -541,7 +541,9 @@ function renderShopSpotlight(item){
  button.textContent=owned?'✓ Adquirido':`Comprar · ${item.price} BC`;
  button.disabled=owned||profile.coins<item.price;
  button.onclick=()=>buy(item);
- paint($('shopPreview'),item.character||profile.char,'idle',true,previewLook(item));
+ // An animated preview keeps its previous complete frame until mount decodes
+ // the selected look. Resetting it here would flash the base costume.
+ if(!$('shopPreview').classList.contains('motion-mounted'))paint($('shopPreview'),item.character||profile.char,'idle',true,previewLook(item));
 }
 function renderShop(){let g=$('shopGrid');g.replaceChildren();let list=catalog.filter(i=>!i.exclusive&&(shopFilter==='all'||i.slot===shopFilter));for(let i of list)g.append(shopCard(i,false));$('shopBalance').textContent=num(profile.coins)+' BC';if($('shopBalanceLarge'))$('shopBalanceLarge').textContent=num(profile.coins)+' Beat Coins';renderShopSpotlight(list.find(i=>i.id===shopFocusId)||list.find(i=>i.slot==='set')||list[0]||lookup('set-moon'))}
 function renderClosetCast(){const root=$('closetCast');if(!root)return;root.replaceChildren();for(const c of characters){const button=document.createElement('button');button.className='closet-character'+(c===dressChar?' selected':'');const a=document.createElement('div');a.className='closet-art';paint(a,c,'idle');const b=document.createElement('b');b.textContent=charNames[c];const k=document.createElement('small');k.textContent=c===profile.char?'JUGABLE':'VER';button.append(a,b,k);button.onclick=()=>{dressChar=c;renderInventory()};root.append(button)}$('equipCharacter').textContent=dressChar===profile.char?'✓ Personaje activo':'Usar '+charNames[dressChar];$('equipCharacter').disabled=dressChar===profile.char;}

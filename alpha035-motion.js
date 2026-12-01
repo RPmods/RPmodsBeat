@@ -447,6 +447,8 @@ window.CherryMotion=(()=>{
   }
   const cv=canvas(size);
   cv.className='motion-canvas';
+  cv.dataset.motionLook=JSON.stringify(l);
+  cv.dataset.character=c;
   const i={el,key,c,cv,ctx:cv.getContext('2d'),last:neutral(),start:0,lastTime:0,pending:true};
   i.ctx.imageSmoothingQuality=preview?'high':'medium';
   instances.set(el,i);

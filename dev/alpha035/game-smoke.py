@@ -401,6 +401,10 @@ with sync_playwright() as p:
             assert page.evaluate("CBGame.profile().gachaHistory.length")==11
             page.locator("#gachaReveal .close-rewards").click()
             print("PASS real 10-pull reveal and single debit",device,flush=True)
+        # Exercise static composition deliberately; live previews use another canvas.
+        click_page("home")
+        if page.locator('#lobbyMotionToggle').get_attribute('aria-pressed')=='true':
+            page.locator('#lobbyMotionToggle').click()
         click_page("shop")
         preview=page.locator("#shopGrid .item-art[role=button]").first
         preview.click()
@@ -425,9 +429,29 @@ with sync_playwright() as p:
         }""")
         page.wait_for_function("""() => {
             const c=document.querySelector('#shopPreview .costume-canvas');
-            return c.toDataURL()!==window.__rpbOldShopImage && c.width===Math.min(c.dataset.textureTier==='hd'?1536:768,Math.ceil(Math.min(c.parentElement.clientWidth,c.parentElement.clientHeight)*Math.min(Math.max(devicePixelRatio,document.documentElement.dataset.device==='mobile'?1:2),2)));
+            return c && c.toDataURL()!==window.__rpbOldShopImage && c.width===Math.min(c.dataset.textureTier==='hd'?1536:768,Math.ceil(Math.min(c.parentElement.clientWidth,c.parentElement.clientHeight)*Math.min(Math.max(devicePixelRatio,document.documentElement.dataset.device==='mobile'?1:2),2)));
         }""")
         page.evaluate("delete window.__rpbOldShopImage")
+        # Live preview swaps must also retain the complete old frame while decoding.
+        click_page('home')
+        page.locator('#lobbyMotionToggle').click()
+        click_page('shop')
+        page.locator('#shopGrid [aria-label="Vista previa de Peach Pop"]').click()
+        page.wait_for_function("""() => {
+            const c=document.querySelector('#shopPreview .motion-canvas');
+            return c && JSON.parse(c.dataset.motionLook).cloth==='rose';
+        }""")
+        assert page.evaluate("""() => {
+            const avatar=document.querySelector('#shopPreview'),canvas=avatar.querySelector('.motion-canvas'),before=canvas.toDataURL();
+            for(const name of ['Emerald Star','Moonlight Set'])Array.from(document.querySelectorAll('#shopGrid .item-art')).find(e=>e.ariaLabel==='Vista previa de '+name).click();
+            return canvas===avatar.querySelector('.motion-canvas') && canvas.toDataURL()===before && avatar.classList.contains('motion-ready');
+        }"""),'animated preview flashed or discarded its decoded frame'
+        page.wait_for_function("""() => {
+            const c=document.querySelector('#shopPreview .motion-canvas');
+            return c && JSON.parse(c.dataset.motionLook).cloth==='violet' && JSON.parse(c.dataset.motionLook).eyes==='aqua'
+                && c.dataset.textureTier===(document.documentElement.dataset.device==='pc'?'hd':'standard');
+        }""")
+        print('PASS static and animated shop previews retain complete frames during rapid selections',device,flush=True)
         page.locator("#shopGridSearch").fill("Aurora Stage")
         expect(page.locator("#shopGrid .shop-item:visible")).to_have_count(1)
         expect(page.locator("#shopGrid .shop-item:visible")).to_contain_text("Aurora Stage")
