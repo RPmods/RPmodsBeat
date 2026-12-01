@@ -180,6 +180,10 @@ for(const [from,to] of [["music.volume=settings.volume/100;","music.volume=clamp
 for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').click()","$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').focus({preventScroll:true})"],["CBLobby.unlock();button.disabled=true;setLoadingArt('boot');","CBLobby.unlock();button.disabled=true;document.documentElement.dataset.rpbStartup='loading';setLoadingArt('boot');"],["overlay.classList.add('hidden');$('shell').inert=false},450)","overlay.classList.add('hidden');$('shell').inert=false;delete document.documentElement.dataset.rpbStartup},450)"]]){assert.equal(cinematicGame.split(from).length,2);cinematicGame=cinematicGame.replace(from,to);}
 // Reverse exact Spark-only presentation changes before the historical engine comparison.
 let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+// Fast cinematic return: preserve the whole historical engine comparison except this reviewed visual lead time.
+assert.equal(isolatedGame.split("(!upcoming||upcoming.t-t>ahead+1.0)").length,2);
+assert.ok(read("dev/alpha035/encore.css").includes("animation:rpbNotesReturn 140ms"));
+isolatedGame=isolatedGame.replace("(!upcoming||upcoming.t-t>ahead+1.0)","(!upcoming||upcoming.t-t>ahead+.38)");
 // Verify the new presentation contract and reverse only its reviewed delta for historical comparison.
 assert.ok(isolatedGame.includes("function hudStart(){return Math.max(0,CBChart.startFor(chart,diff))}"));
 assert.ok(isolatedGame.includes("let showHud=raw>=showAt;"));

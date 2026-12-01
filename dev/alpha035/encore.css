@@ -505,3 +505,33 @@ html body #game.chart-intro #tint{opacity:0!important;visibility:hidden!importan
  html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.title-enter p{animation:encoreTitleRise 450ms 120ms ease-out both!important}
  html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.title-enter .introline{animation:encoreLine 500ms 100ms ease-out both!important}
 }
+
+/* Fast board handoff: leave positions and the media clock untouched. */
+html body #game:not(.chart-intro) #hud.visible:not(.outro){
+ transition:opacity 120ms ease-out,transform 120ms ease-out!important;
+}
+html body #game #hud.cinematic-return:not(.cinematic-rest):not(.outro) .rhythm{
+ visibility:visible!important;opacity:1!important;transition:none!important;
+}
+@media(prefers-reduced-motion:no-preference){
+ html body #game[data-rpb-motion=true] #hud.cinematic-return:not(.cinematic-rest):not(.outro) #notesLayer{
+  animation:rpbNotesReturn 140ms ease-out both!important;
+ }
+}
+@keyframes rpbNotesReturn{from{opacity:.86}to{opacity:1}}
+/* A new track gets a short custom title without affecting the existing songs. */
+html body[data-rpb-layout=stage] #game #intro[data-song=asphyxia-co-shu-nie]{
+ --title-main:#e5e8f4;--title-accent:#b52d53;
+}
+#game #intro.local-prelude[data-song=asphyxia-co-shu-nie] .song-intro-motif{
+ background:linear-gradient(135deg,#a32a4b,transparent);border:1px solid #c54d73;border-radius:2px;
+ width:clamp(34px,10vmin,88px);aspect-ratio:1;transform:rotate(45deg);
+}
+@media(prefers-reduced-motion:no-preference){
+ html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.title-enter[data-song=asphyxia-co-shu-nie] h1{
+ animation:rpbTitleRibbon 620ms cubic-bezier(.2,.75,.25,1) both!important;
+ }
+ #game #intro.local-prelude.visible.title-enter[data-song=asphyxia-co-shu-nie] .song-intro-motif{
+ animation:rpbYokaiSeal 650ms ease-out both!important;
+ }
+}
