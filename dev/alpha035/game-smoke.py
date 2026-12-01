@@ -568,16 +568,44 @@ with sync_playwright() as p:
                 page.locator('#difficulty [data-diff="'+diff+'"]').click()
                 expect(page.locator("#songNoteCount")).to_have_text(notes)
             page.locator('#difficulty [data-diff="normal"]').click()
+            # All current songs have a unique palette and title animation.
+            themes=page.evaluate("""() => {
+                const intro=document.querySelector('#intro'),h=intro.querySelector('h1'),original=intro.dataset.song,classes=intro.className;
+                intro.classList.add('local-prelude','visible');
+                try{return ['aiscream','nakano','yokai-watch-ed-1'].map(id=>{
+                    intro.dataset.song=id;
+                    return [getComputedStyle(h).color,getComputedStyle(h).animationName];
+                });}finally{intro.dataset.song=original;intro.className=classes;}
+            }""")
+            assert len({x[0] for x in themes})==3,themes
+            if not page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches"):
+                assert len({x[1] for x in themes})==3,themes
+            page.evaluate("""() => {
+                window.rpbTitleAudio=[];
+                document.addEventListener('playing',event=>{
+                    if(!['music','bg'].includes(event.target.id))return;
+                    const title=document.querySelector('#intro'),a=event.target;
+                    rpbTitleAudio.push({id:a.id,title:title.classList.contains('visible'),opacity:Number(getComputedStyle(title).opacity),time:a.currentTime});
+                },true);
+            }""")
             page.locator("#startNormal").click()
             expect(page.locator("#intro")).to_have_class(__import__("re").compile("local-prelude"),timeout=55000)
             expect(page.locator("#intro h1")).to_have_text("Yokai Watch ED 1")
-            assert page.evaluate("document.getElementById('music').paused")
+            assert page.evaluate("""() => {
+                const a=document.querySelector('#music'),v=document.querySelector('#bg');
+                return a.paused&&v.paused&&a.currentTime<.05&&v.currentTime<.05;
+            }"""),"audio/video advanced during title"
+            page.wait_for_timeout(900)
+            assert page.evaluate("document.querySelector('#music').paused&&document.querySelector('#bg').paused"),"early media playback"
             page.wait_for_function("!document.getElementById('game').classList.contains('hidden') || !document.getElementById('songReady').classList.contains('hidden') || document.getElementById('songLoadStatus').textContent.startsWith('No se pudo cargar')",timeout=65000)
             if page.locator("#songReady").is_visible(): page.locator("#songReady").click()
             assert not page.locator("#songLoadStatus").inner_text().startswith("No se pudo cargar"),page.locator("#songLoadStatus").inner_text()
             expect(page.locator("#game")).to_be_visible()
             page.wait_for_function("document.getElementById(\'music\').currentTime > 0.5",timeout=15000)
             page.wait_for_function("document.getElementById('bg').readyState>=2 && !document.getElementById('bg').paused",timeout=20000)
+            trace=page.evaluate("rpbTitleAudio")
+            assert {x["id"] for x in trace}=={"music","bg"} and all(not x["title"] and x["opacity"]==0 for x in trace),trace
+            print("PASS distinct title palettes and animations; audio/video start after title disappears",device,flush=True)
             expected_video="/assets/levels/yokai-watch-ed-1/background"+("-lite" if device=="mobile" else "")+".mp4"
             assert any(u.endswith(expected_video) for u in media_requests),media_requests
             assert page.evaluate("Math.abs(document.getElementById('music').duration-251.69)<0.1")
