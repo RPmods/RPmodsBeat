@@ -588,14 +588,14 @@ with sync_playwright() as p:
             yokai.click()
             expect(page.locator(".song-title h2")).to_have_text("Yokai Watch ED 1")
             expect(page.locator("#songTempo")).to_have_text("125 BPM")
-            for diff,notes in [("easy","265"),("normal","519"),("hard","759")]:
+            for diff,notes in [("easy","211"),("normal","314"),("hard","620")]:
                 page.locator('#difficulty [data-diff="'+diff+'"]').click()
                 expect(page.locator("#songNoteCount")).to_have_text(notes)
             page.locator('#difficulty [data-diff="normal"]').click()
             # All current songs have a unique palette and title animation.
             themes=page.evaluate("""() => {
                 const intro=document.querySelector('#intro'),h=intro.querySelector('h1'),original=intro.dataset.song,classes=intro.className;
-                intro.classList.add('local-prelude','visible');
+                intro.classList.add('local-prelude','visible','title-enter');
                 try{return ['aiscream','nakano','yokai-watch-ed-1'].map(id=>{
                     intro.dataset.song=id;
                     return [getComputedStyle(h).color,getComputedStyle(h).animationName];
@@ -634,6 +634,10 @@ with sync_playwright() as p:
             assert any(u.endswith(expected_video) for u in media_requests),media_requests
             assert page.evaluate("Math.abs(document.getElementById('music').duration-251.69)<0.1")
             page.wait_for_function("Math.abs(document.getElementById('bg').currentTime-document.getElementById('music').currentTime)<0.5",timeout=12000)
+            assert page.locator("#hud").evaluate("e=>getComputedStyle(e).visibility==='hidden' && Number(getComputedStyle(e).opacity)===0"),"HUD visible before chart start"
+            assert page.locator("#tint").evaluate("e=>Number(getComputedStyle(e).opacity)===0"),"video dimmed during intro"
+            page.evaluate("""() => {const c=CHERRY_LEVELS.find(x=>x.id==='yokai-watch-ed-1').chart;document.getElementById('music').currentTime=CBChart.startFor(c,'normal')+.05;}""")
+            page.wait_for_function("document.getElementById('hud').classList.contains('visible') && !document.getElementById('game').classList.contains('chart-intro')")
             if device=="mobile":
                 for button in ["#pauseBtn","#fullBtn"]:
                     size=page.locator(button).bounding_box()

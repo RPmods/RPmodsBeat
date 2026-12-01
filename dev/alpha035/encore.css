@@ -490,3 +490,18 @@ html body[data-rpb-layout=stage] #game #intro[data-song=yokai-watch-ed-1]{
  html body[data-rpb-layout=stage] #game #intro.local-prelude.visible :is(h1,p,.introline,.song-intro-motif){animation:none!important;filter:none!important}
  #game #intro.local-prelude.visible .song-intro-content::before{animation:none!important}
 }
+
+/* Chart intro: keep layout geometry but show only the music video. */
+html body #game.chart-intro #hud,
+html body #game.chart-intro #tint{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:none!important}
+@media(prefers-reduced-motion:no-preference){
+ html body[data-rpb-layout=stage] #game #intro.local-prelude.visible:not(.title-enter) :is(h1,p,.introline,.song-intro-motif){animation:none!important;opacity:0!important}
+ html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.title-enter[data-song=aiscream] h1{animation:rpbTitleHeart 620ms cubic-bezier(.2,.75,.25,1) both!important}
+ html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.title-enter[data-song=nakano] h1{animation:rpbTitleRibbon 680ms cubic-bezier(.2,.75,.25,1) both!important}
+ html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.title-enter[data-song=yokai-watch-ed-1] h1{animation:rpbTitlePop 620ms cubic-bezier(.15,.75,.3,1) both!important}
+ html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.title-enter[data-song=aiscream] .song-intro-motif{animation:rpbHeartOrbit 700ms ease-out both!important}
+ html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.title-enter[data-song=nakano] .song-intro-motif{animation:rpbRibbonBars 650ms ease-out both!important}
+ html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.title-enter[data-song=yokai-watch-ed-1] .song-intro-motif{animation:rpbYokaiSeal 700ms ease-out both!important}
+ html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.title-enter p{animation:encoreTitleRise 450ms 120ms ease-out both!important}
+ html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.title-enter .introline{animation:encoreLine 500ms 100ms ease-out both!important}
+}
