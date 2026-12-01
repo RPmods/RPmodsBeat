@@ -61,6 +61,14 @@ with sync_playwright() as p:
         expect(page.locator("#match")).to_be_enabled(timeout=15000)
         page.locator("#size").select_option("5")
     a,b=pages
+    for page in pages:
+        page.evaluate("""() => {
+            const overlay=document.querySelector('#frameOverlay');
+            window.rpbFrameVisibility=[];
+            new MutationObserver(records=>{
+                for(const record of records)if(record.attributeName==='hidden')rpbFrameVisibility.push(record.oldValue!==null);
+            }).observe(overlay,{attributes:true,attributeFilter:['hidden'],attributeOldValue:true});
+        }""")
     a.locator("#match").click();b.locator("#match").click()
     for page in pages:
         expect(page.locator("#roster .slot[data-occupied=yes]")).to_have_count(2,timeout=15000)
@@ -69,6 +77,29 @@ with sync_playwright() as p:
     for frame in [page.frame_locator("#frame") for page in pages]:
         expect(frame.locator("#game")).to_be_visible(timeout=120000)
         expect(frame.locator("#game")).to_have_attribute("data-team-size","5")
+    for page in pages:
+        frame=page.frame_locator("#frame")
+        expect(frame.locator("#rpbStudioIntro")).to_be_hidden()
+        expect(frame.locator("#alphaNotice")).to_be_hidden()
+        expect(frame.locator("#boot")).to_be_hidden()
+        expect(frame.locator("#shell")).to_be_hidden()
+        assert page.evaluate("rpbFrameVisibility")==[True], "automatic preparation hid the game frame"
+    print("PASS continuous Casual loading and no repeated boot/menu",flush=True)
+    # Use real emulator time, not a forged client clock or bypassed score rules.
+    # The songs are under five minutes; the two clients finish concurrently.
+    for page in pages:
+        frame=page.frame_locator("#frame")
+        expect(frame.locator("#teamReview")).to_be_visible(timeout=320000)
+        expect(frame.locator("#teamReview .cin-player")).to_have_count(10)
+        expect(frame.locator("#winnerStage")).to_be_visible(timeout=20000)
+        expect(frame.locator("#teamWinner .podium-member")).to_have_count(10)
+        expect(frame.locator("#resultMode")).to_contain_text("VERSUS ONLINE")
+        expect(frame.locator("#rewardText")).to_contain_text(re.compile(r"Resultados sincronizados|Confirmaciones recibidas"))
+        expect(page.locator("#frameOverlay")).to_be_visible()
+    for page in pages:
+        page.frame_locator("#frame").locator("#againBtn").click()
+        expect(page.locator("#frameOverlay")).to_be_hidden()
+    print("PASS Casual 5v5 final replay, podium and return to arena on both devices",flush=True)
     assert not errors,errors
     print("PASS two human clients, eight virtual slots, expert public 5v5, automatic synchronized start",flush=True)
     browser.close()
