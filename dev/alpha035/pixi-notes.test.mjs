@@ -14,3 +14,16 @@ for(const dir of order)for(const held of [false,true])for(const t of [1,2,3,5]){
  count++;
 }
 console.log("PASS Pixi note geometry",count,"cases");
+
+const T=require("./rhythm-tools.js");
+for(const mode of ["wave","random"]){
+ const curve=T.scrollCurve(mode,180,()=>.8),note={d:"left",t:90,hold:1.2};
+ const projectAt=t=>P.project(note,t,100,30,400,40,false,order,when=>(curve.position(when)-curve.position(t))*30);
+ assert.equal(projectAt(90).y,100);
+ assert.ok(projectAt(89.9).y<100&&projectAt(90.1).y>100);
+ assert.ok(projectAt(90).tailH>0);
+ const held=P.project(note,90.5,100,30,400,40,true,order,when=>(curve.position(when)-curve.position(90.5))*30);
+ assert.equal(held.y,100);assert.ok(held.tailH>0);
+ assert.ok(projectAt(89.5).y<projectAt(89.6).y);
+}
+console.log("PASS variable speed GPU hit and hold geometry");
