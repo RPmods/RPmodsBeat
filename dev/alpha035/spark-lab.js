@@ -46,7 +46,14 @@ function scores(force=false){
  if(!computed||(dirty||room?.meta?.publicMatch&&room.start)&&(force||performance.now()-lastComputed>=100)){lastComputed=performance.now();const traces=Object.fromEntries(Object.entries(accepted).map(([k,v])=>[k,v.trace]));traces[session.slot]=ledger.snapshot();if(room.start)for(const slot of bots())traces[slot]=Core.botTrace(model.routes[slot%model.size],session.id,slot,Math.max(0,transport.now()-room.start-7000));computed=Core.calculate(model,traces,(room.start||0)+7000);dirty=false;}
  return {...computed,performance:computed.teamPerformance[session.slot<model.size?"cherry":"nova"][session.slot%model.size]};
 }
-function closeFrame(){arenaAudio(false);epoch++;try{frame.contentWindow?.CBGame?.demoAbort()}catch{}showFrame(false);delete overlay.dataset.phase;frame.removeAttribute("src");$("closeFrame").textContent="Salir de partida";$("workspace").inert=false;prepared=running=false;}
+let arenaReturnTimer=0;
+function arenaReturn(){
+ const cover=document.getElementById('rpbArenaReturn');if(!cover)return;
+ clearTimeout(arenaReturnTimer);cover.hidden=false;cover.classList.remove('leaving');void cover.offsetWidth;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ arenaReturnTimer=setTimeout(()=>{cover.classList.add('leaving');arenaReturnTimer=setTimeout(()=>{cover.hidden=true;},reduced?140:600);},reduced?120:580);
+}
+function closeFrame(){const wasVisible=!overlay.hidden;arenaAudio(false);epoch++;try{frame.contentWindow?.CBGame?.demoAbort()}catch{}showFrame(false);delete overlay.dataset.phase;frame.removeAttribute("src");$("closeFrame").textContent="Salir de partida";$("workspace").inert=false;prepared=running=false;if(wasVisible)arenaReturn();}
 function clear(){stopSearch();publicMatch=false;autoFailed=false;autoLaunchFailed=false;nextCoordinatorAttempt=0;closeFrame();session=room=model=ledger=computed=null;accepted={};sequence=0;finalAck=false;lastWrite=-Infinity;dirty=true;}
 function consume(data){
  if(!session)return;if(!data?.meta){if(room){forget();clear();transport.stop();notice("La sala se cerró.");}return;}
