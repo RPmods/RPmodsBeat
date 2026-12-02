@@ -51,3 +51,17 @@ for(const d of ['easy','normal','hard']){
  const first=ai.charts[d][0].t,ahead=1.25/.85,offset=-.2;
  assert.equal(T.hudPresentation({raw:first+offset-ahead-.55,start:ai.timing[d].introEnd,rests:[],first,next:first,ahead,offset,enabled:true}).showHud,true,d);
 }
+
+const testNotes=[{t:2,d:'left'},{t:4,d:'up',hold:2},{t:5,d:'right'},{t:8,d:'down'}];
+assert.equal(T.practiceSegment(testNotes,3,5,.75,10),null); // segment too short
+const segment=T.practiceSegment(testNotes,3,7,.75,10);
+assert.deepEqual(segment.route.map(n=>n.t),[4,5]);assert.equal(segment.playFrom,1.6);assert.equal(segment.playUntil,7.45);
+assert.equal(T.practiceSegment(testNotes,0,10,2,10),null);
+assert.equal(T.practiceSegment(testNotes,0,11,1,10),null);
+assert.equal(T.practiceSegment(testNotes,4.5,7.5,1,10).route.length,1);
+const stats=T.performanceSummary([{t:1,g:'perfect',delta:-.02},{t:2,g:'great',delta:.03},{t:3,g:'perfect',delta:0}],3,16);
+assert.equal(stats.award,'FULL COMBO');assert.equal(stats.early,1);assert.equal(stats.late,1);assert.equal(stats.center,1);assert.equal(stats.median,0);
+assert.equal(T.performanceSummary([{t:1,g:'perfect',delta:0}],1,2).award,'ALL PERFECT');
+assert.equal(T.performanceSummary([{t:1,g:'perfect',assisted:true,delta:0}],1,2).award,'');
+assert.equal(T.performanceSummary([{t:1,g:'perfect'}],2,2).award,'');
+console.log('PASS practice range isolation and performance analysis');
