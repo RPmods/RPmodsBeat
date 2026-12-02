@@ -348,8 +348,10 @@ with sync_playwright() as p:
         expect(page.locator(".rpb-resonance .case-open")).to_have_js_property("complete",True)
         expect(page.locator(".rpb-resonance .case-lid")).to_have_count(1)
         expect(page.locator("#rpbGachaSkip")).to_be_visible()
-        page.locator("#rpbGachaSkip").click()
+        # Ordinary single rewards must automatically reach the compact summary without a prize stage click.
+        expect(page.locator("#gachaReveal")).to_be_visible(timeout=10000)
         expect(page.locator("dialog.rpb-resonance")).to_have_count(0)
+        assert page.locator("#gachaReveal .gacha-item").evaluate("e=>e.getBoundingClientRect().width<=261")
         expect(page.locator("#rpbPityMeter")).to_be_visible()
         assert page.evaluate("CBGame.profile().tickets")==0
         assert page.evaluate("CBGame.profile().gachaHistory.length")==1
@@ -743,6 +745,19 @@ with sync_playwright() as p:
             }""")
             page.wait_for_function("Number(document.getElementById('pScore').textContent)>=30",timeout=5000)
             print("PASS three-note chord in reverse direction order",device,flush=True)
+            # Ordinary Expert SOLO uses a deterministic flow; audio speed stays 1x.
+            for fraction,minimum,maximum in [(0.66,84,94),(0.77,135,149),(0.81,84,96),(0.90,149,163)]:
+                target=page.evaluate("""p=>{const ns=CBChart.withAlphaChords(CHERRY_LEVELS.find(l=>l.id==='asphyxia-co-shu-nie')).charts.hard;
+                    const first=ns[0].t,last=Math.max(...ns.map(n=>n.t+(n.hold||0)));
+                    return first+(last-first)*p+Number(JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')||'{}').offset||0)/1000;}""",fraction)
+                page.evaluate("t=>music.currentTime=t",target)
+                page.wait_for_function(r"""([lo,hi])=>{const rate=Number(document.querySelector('#rpbScrollRate').textContent.match(/\d+/)?.[0]);return rate>=lo&&rate<=hi}""",arg=[minimum,maximum],timeout=4000)
+                assert page.evaluate("music.playbackRate===1 && bg.playbackRate===1")
+            print("PASS Expert visual flow without audio speed changes",device,flush=True)
+            # Reload the song before the following rest checks to avoid seeking backwards through consumed notes.
+            page.locator("#pauseBtn").click()
+            page.locator("#restartBtn").click()
+            page.wait_for_function("!music.paused && music.currentTime>1.5",timeout=25000)
             page.evaluate("music.currentTime=94")
             page.wait_for_function("game.classList.contains('cinematic-rest')",timeout=10000)
             # Return before the rest ends, and retain the measured board geometry.

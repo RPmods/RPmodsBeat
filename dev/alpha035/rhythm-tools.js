@@ -88,10 +88,14 @@ function randomRoute(notes,random=Math.random){
 }
 // Piecewise-linear speed curve with a continuous integrated visual clock.
 // Positive velocity keeps every note moving forward and crossing its original timestamp.
-function scrollCurve(mode,duration,random=Math.random){
+function scrollCurve(mode,duration,random=Math.random,expert=false){
  if(!['wave','random'].includes(mode)||!(duration>0))return null;
  const points=[{t:0,v:1,a:0}];
- if(mode==='wave'){
+ if(expert&&duration>=20){
+  // The last playable third alternates slow, baseline and fast; changes are continuous.
+  const profile=[[.18,1],[.34,1.12],[.48,1.25],[.58,1.08],[.66,.86],[.71,1.02],[.77,1.42],[.81,.88],[.85,1.12],[.90,1.56],[.94,1.01],[.97,1.36],[1,1.62]];
+  for(const [p,v] of profile){const jitter=mode==='random'&&p>.18?(random()-.5)*.12:0;points.push({t:duration*p,v:clamp(v+jitter,.84,1.68)});}
+ }else if(mode==='wave'){
   for(const [p,v] of [[.25,1],[.48,.90],[.66,1.08],[.82,1.24],[1,1.18]])points.push({t:duration*p,v});
  }else{
   for(let t=12;t<duration;t+=12+random()*9)points.push({t,v:.88+random()*.36});
@@ -105,7 +109,13 @@ function scrollCurve(mode,duration,random=Math.random){
   const p=points[i-1],q=points[i],d=t-p.t,slope=(q.v-p.v)/(q.t-p.t);
   return {a:p.a+p.v*d+slope*d*d/2,v:p.v+slope*d};
  }
- return {position:t=>sample(t).a,rate:t=>sample(t).v,min:.88,max:1.24};
+ return {position:t=>sample(t).a,rate:t=>sample(t).v,min:expert&&duration>=20?.84:.88,max:expert&&duration>=20?1.68:1.24};
+}
+// Choose the playable span, not the trailing music video or song duration.
+function expertFlow(notes,mode='wave',random=Math.random){
+ if(!notes.length)return {curve:null,origin:0};
+ const origin=notes[0].t,finish=notes.reduce((end,n)=>Math.max(end,n.t+(n.hold||0)),origin);
+ return {curve:scrollCurve(mode,finish-origin,random,true),origin};
 }
 function titleLetters(text,random=Math.random){
  const words=text.split(/(\s+)/u),count=words.reduce((n,w)=>n+(/^\s+$/u.test(w)?0:Array.from(w).length),0),order=Array.from({length:count},(_,i)=>i);
@@ -114,7 +124,7 @@ function titleLetters(text,random=Math.random){
 }
 function songPaths(id){const prefix=id==='aiscream'||id==='nakano'?'assets/'+id+'/':'assets/levels/'+id+'/';return {audio:prefix+'song.mp3',lite:prefix+'background-lite.mp4',hd:prefix+'background.mp4'};}
 function cacheLabel(id,files){const p=songPaths(id),paths=new Set(files.map(f=>f.path));return !paths.has(p.audio)?'Sin audio guardado':paths.has(p.lite)&&paths.has(p.hd)?'Audio · Lite · HD':paths.has(p.hd)?'Audio · HD':paths.has(p.lite)?'Audio · Lite':'Solo audio';}
-const api={median,calibration,beat,tapAt,wav,createAdaptive,songPaths,cacheLabel,hudPresentation,practiceSegment,performanceSummary,randomRoute,scrollCurve,titleLetters};
+const api={median,calibration,beat,tapAt,wav,createAdaptive,songPaths,cacheLabel,hudPresentation,practiceSegment,performanceSummary,randomRoute,scrollCurve,expertFlow,titleLetters};
 if(typeof module==='object'&&module.exports){module.exports=api;return;}
 root.RPBRhythmTools=api;
 
