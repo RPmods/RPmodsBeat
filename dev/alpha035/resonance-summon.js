@@ -30,8 +30,8 @@
   return {rarity,label:labels[rarity],duration,reduced:!!reduced,release:Math.round(sequence*timing.release),reveal:Math.round(sequence*timing.reveal)};
  }
 
- // Ten-pulls reserve individual cinematics for premium rewards; single pulls retain their reveal.
- function spotlightIndices(pulls){return pulls.flatMap((pull,i)=>pulls.length===1||['legendary','exotic'].includes(pull.rarity)?[i]:[]);}
+ // All pull counts reserve individual cinematics for premium rewards.
+ function spotlightIndices(pulls){return pulls.flatMap((pull,i)=>['legendary','exotic'].includes(pull.rarity)?[i]:[]);}
 
  function compactArt(){return root.matchMedia?.("(max-width: 820px)").matches||false;}
 
@@ -286,7 +286,7 @@
    const reveal=()=>{
     status.hidden=true;rarityLabel.hidden=true;
     // Ordinary rewards are revealed in their small slots, never as full-screen portraits.
-    if(pulls.length>1)for(let i=0;i<pulls.length;i++)if(!spotlight.includes(i))revealSignals[i]();
+    for(let i=0;i<pulls.length;i++)if(!spotlight.includes(i))revealSignals[i]();
     next.disabled=false;advance();
    };
    scene.querySelector(".rpb-resonance-title").append(button);
