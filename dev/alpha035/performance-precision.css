@@ -35,3 +35,17 @@ html body #game .hud:not(.outro) .center-hud{transition:opacity .36s ease-out!im
  html body #game[data-mobile-layout] .hud.cinematic-rest:not(.outro) .rhythm,
  html body #game .hud:not(.outro) .center-hud{transition:none!important}
 }
+
+#rpbPractice{width:min(440px,calc(100vw - 24px));max-height:85dvh;overflow:auto;box-sizing:border-box}
+.rpb-practice-range{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rpb-practice-range input,#rpbPractice select{width:100%;min-width:0;box-sizing:border-box}
+#rpbPractice [hidden]{display:none!important}
+#rpbResultAnalysis{font-size:11px;min-width:0;max-width:100%;margin:4px 0}
+#rpbResultAnalysis summary{cursor:pointer;color:#c9e9ff;font-weight:600;line-height:1.4}
+.rpb-result-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}
+.rpb-result-stats div{display:grid;gap:2px;min-width:0}
+.rpb-result-bars{height:35px;display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px;align-items:end;margin:6px 0}
+.rpb-result-bars span{height:var(--accuracy);min-height:2px;background:#9ec7ec;border-radius:2px}
+.rpb-result-bars span[data-empty=true]{opacity:.18}
+#shell #play .track-actions{flex-wrap:wrap}
+#shell #play .track-actions #rpbPracticeOpen{min-width:0;font-size:11px}
