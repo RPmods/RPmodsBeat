@@ -13,3 +13,9 @@ for(const r of kinds)for(const lite of [false,true]){
 for(const r of kinds){assert.equal(S.plan(r).rarity,r);assert.equal(S.plan(r,true).duration,2100);assert.equal(S.plan(r,true).reduced,true)}
 assert.throws(()=>S.plan("invalid"));assert.throws(()=>S.plan("__proto__"));assert.equal(S.begin({rarity:"rare"}),1800);
 console.log("PASS cinematic presentation plans: rarity, reduced motion, fallback");
+
+assert.deepEqual(S.spotlightIndices([{rarity:'rare'}]),[0]);
+assert.deepEqual(S.spotlightIndices([{rarity:'rare'},{rarity:'epic'},{rarity:'legendary'},{rarity:'exotic'},{rarity:'rare'}]),[2,3]);
+assert.deepEqual(S.spotlightIndices(Array.from({length:10},()=>({rarity:'epic'}))),[]);
+assert.deepEqual(S.spotlightIndices(Array.from({length:10},()=>({rarity:'exotic'}))),[0,1,2,3,4,5,6,7,8,9]);
+console.log('PASS selective ten-pull cinematics and original reward order');
