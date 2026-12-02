@@ -103,9 +103,9 @@ with sync_playwright() as p:
         lead=page.evaluate("__rpbLobbyShown-__rpbMusicStart")
         assert 1600<=lead<=2500,lead
         assert page.locator('link[rel="icon"]').get_attribute("href")=="assets/ui/rpmods-beat-32.png"
-        expect(page.locator("#boot .rpb-load-brand strong")).to_have_text("Alpha 0.35")
+        expect(page.locator("#boot .rpb-load-brand strong")).to_have_text("Alpha 0.36")
         expect(page.locator("a[href='alpha0343.html']")).to_have_count(0)
-        assert page.title()=="RPmods Beat — Alpha 0.35"
+        assert page.title()=="RPmods Beat — Alpha 0.36"
         expect(page.locator("#rpbCrystalBalance")).to_have_text("0")
         expect(page.locator("#rpbShardBalance")).to_have_text("0")
         expect(page.locator("#rpbLobbyLevel")).to_have_text("Nivel 1")
