@@ -45,3 +45,9 @@ assert.equal(T.hudPresentation({...hud,raw:10.2,enabled:false}).cinematic,false)
 assert.equal(T.hudPresentation({...hud,raw:20,next:20.3}).cinematic,false);
 assert.equal(T.hudPresentation({...hud,raw:22.8,next:25,offset:-.2}).cinematic,false);
 console.log('PASS cinematic HUD opening, short rests and safe return lead');
+
+const ai=levels.find(x=>x.id==='aiscream').chart;
+for(const d of ['easy','normal','hard']){
+ const first=ai.charts[d][0].t,ahead=1.25/.85,offset=-.2;
+ assert.equal(T.hudPresentation({raw:first+offset-ahead-.55,start:ai.timing[d].introEnd,rests:[],first,next:first,ahead,offset,enabled:true}).showHud,true,d);
+}
