@@ -24,6 +24,26 @@
     "version": "c351f86a046e71f0efc3cef1b3a26d3e9a7ee54b",
     "bytes": 5092668
   },
+  "assets/levels/yokai-gera-gera-po/background-lite.mp4": {
+    "version": "aa8054238cf61fdba973169aca5a962cca611db7",
+    "bytes": 10196170
+  },
+  "assets/levels/yokai-gera-gera-po/background.mp4": {
+    "version": "4c323defa7005131342bd0f5196226765e048e29",
+    "bytes": 18607946
+  },
+  "assets/levels/yokai-gera-gera-po/song-en.mp3": {
+    "version": "34a856e480cd30ac579dde026e3fa5d2412a8819",
+    "bytes": 1710112
+  },
+  "assets/levels/yokai-gera-gera-po/song-es.mp3": {
+    "version": "39eb87ee53db9bb5bfbed92464e4cb49e83777d3",
+    "bytes": 1709804
+  },
+  "assets/levels/yokai-gera-gera-po/song.mp3": {
+    "version": "9d15c397592319d7f52b865f0acede2d839c52d8",
+    "bytes": 1368237
+  },
   "assets/levels/yokai-watch-ed-1/background-lite.mp4": {
     "version": "b4744421a5eb40375d8c97ccec757f7333662f81",
     "bytes": 19616292
