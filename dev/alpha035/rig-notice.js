@@ -1,0 +1,26 @@
+/* One release-scoped visual incident notice; never interrupt gameplay or a loading scene. */
+(()=>{
+ 'use strict';
+ if(window!==window.top||new URLSearchParams(location.search).has('rpb-gameplay-frame'))return;
+ const card=document.getElementById('rpbRigNotice'),close=document.getElementById('rpbRigNoticeClose');
+ const boot=document.getElementById('boot'),shell=document.getElementById('shell'),home=document.getElementById('home'),load=document.getElementById('songLoad'),game=document.getElementById('game');
+ if(!card||!close||!boot||!shell||!home||!load||!game)return;
+ const key='rpb.notice.rig-2026-12.v1';
+ let seen=false;try{seen=localStorage.getItem(key)==='1'}catch{}
+ if(seen)return;
+ const hidden=e=>e.classList.contains('hidden')||e.hidden;
+ let observer;
+ function dismiss(){card.hidden=true;observer?.disconnect();}
+ function refresh(){
+  const ready=hidden(boot)&&!shell.inert&&!hidden(shell)&&home.classList.contains('active')&&hidden(load)&&hidden(game);
+  if(seen){if(!ready)dismiss();return;}
+  if(!ready||document.querySelector('dialog[open]'))return;
+  seen=true;
+  try{localStorage.setItem(key,'1')}catch{}
+  card.hidden=false;
+ }
+ close.addEventListener('click',dismiss);
+ observer=new MutationObserver(refresh);
+ for(const el of [boot,shell,home,load,game,...document.querySelectorAll('dialog')])observer.observe(el,{attributes:true,attributeFilter:['class','hidden','inert','open']});
+ refresh();
+})();
