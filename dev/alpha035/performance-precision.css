@@ -83,3 +83,10 @@ html body[data-rpb-layout=stage] #shell #play .song-stage .song-title{text-shado
 @media(max-width:700px){html body[data-rpb-layout=stage] #shell #play .song-stage.rpb-preview-playing::after{background:linear-gradient(90deg,#10102065,#1110279c)!important}}
 @media(prefers-reduced-motion:no-preference){#resultOverlay:not(.hidden){animation:rpbSceneReveal .55s ease-out both}#winnerStage:not(.hidden).winner-enter{animation:rpbSceneReveal .6s ease-out both}#game.rpb-return-fade{opacity:0!important;transition:opacity .55s ease!important;pointer-events:none!important}}
 @keyframes rpbSceneReveal{from{opacity:0}to{opacity:1}}
+
+#game #teamReview.rpb-review-leaving,#game #reviewStage.rpb-review-leaving{opacity:0!important;transition:opacity .36s ease!important;pointer-events:none!important}
+html body[data-rpb-layout=stage] #game[data-mode=solo] #teamReview .cin-rows.solo{width:100%;margin-inline:auto;min-width:0}
+html body[data-rpb-layout=stage] #game[data-mode=solo] #teamReview .cin-rows.solo .cin-lineup{grid-template-columns:minmax(0,1fr)!important;width:100%;min-width:0}
+html body[data-rpb-layout=stage] #game[data-mode=solo] #teamReview .cin-rows.solo .cin-player{width:100%;box-sizing:border-box;margin-inline:auto;min-width:0}
+html body[data-rpb-layout=stage] #game[data-mode=solo] #teamReview .cin-art{object-position:center bottom;min-width:0}
+@media(prefers-reduced-motion:reduce){#game #teamReview.rpb-review-leaving,#game #reviewStage.rpb-review-leaving{transition-duration:.14s!important}#game.rpb-return-fade{opacity:0!important;transition:opacity .14s linear!important;pointer-events:none!important}}
