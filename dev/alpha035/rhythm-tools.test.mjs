@@ -137,13 +137,13 @@ for(const level of levels){
 console.log('PASS Expert final playable third, original note/hold times and smooth positive motion');
 
 // Rush marks are repeatable, never affect chart timing or sustained notes.
-for(const level of levels)for(const d of ['easy','normal','hard']){
+for(const level of [...levels,require('./gera-po-level.js').level])for(const d of ['easy','normal','hard']){
  const original=schema.withAlphaChords(level).charts[d],snapshot=JSON.stringify(original);
  const run=original.map(n=>({...n}));T.markRush(run,d,original);
  const again=original.map(n=>({...n}));T.markRush(again,d,original);
  assert.deepEqual(run,again);assert.equal(JSON.stringify(original),snapshot);
  assert.deepEqual(run.map(({rush,...n})=>n),original);
  assert.ok(run.every(n=>!n.rush||(!n.hold&&n.rush>1)));
- if(d==='easy')assert.ok(run.every(n=>!n.rush));
+ if(d==='easy')assert.ok(run.every(n=>!n.rush));else assert.ok(run.some(n=>n.rush));
 }
 console.log('PASS fixed rush accents and immutable chart timing');
