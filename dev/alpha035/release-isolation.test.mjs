@@ -285,7 +285,7 @@ assert.doesNotMatch(startup,/rpbIntroSkip/);
 for(const item of ["set-aurora","set-cherry","set-nightwave","set-jade"])assert.ok(cinematicGame.includes("id:'"+item+"'"),"New cosmetic missing: "+item);
 assert.ok(read("index.html").includes('id="rpbOfflineAccount"'));
 assert.equal(read("index.html"),read("alpha035.html"),"Default page and Alpha entry differ");
-assert.ok(read("index.html").includes("<title>RPmods Beat — Alpha 0.35</title>"));
+assert.ok(read("index.html").includes("<title>RPmods Beat — Alpha 0.36</title>"));
 assert.ok(!/href=["']alpha0343\.html/.test(read("index.html")),"Public UI must not link to the old build");
 assert.ok(read("index.html").includes('rpb-intro-progress'));
 assert.ok(!read("index.html").includes('rpbIntroSkip'));
