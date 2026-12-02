@@ -5,7 +5,7 @@ const root=new URL('../',import.meta.url),target=new URL('../dev/alpha035/media-
 const list=execFileSync('git',['ls-tree','-rl','HEAD','assets'],{cwd:root,encoding:'utf8',maxBuffer:16*1024*1024});
 const rows=[];
 for(const line of list.split('\n')){
- const m=line.match(/^\d+ blob ([a-f0-9]+)\s+(\d+)\t(assets\/.*\/(?:song\.mp3|background(?:-lite)?\.mp4))$/);
+ const m=line.match(/^\d+ blob ([a-f0-9]+)\s+(\d+)\t(assets\/.*\/(?:song(?:-en|-es)?\.mp3|background(?:-lite)?\.mp4))$/);
  if(m)rows.push([m[3],{version:m[1],bytes:Number(m[2])}]);
 }
 const manifest=Object.fromEntries(rows.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0));
