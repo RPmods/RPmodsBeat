@@ -1,0 +1,53 @@
+/* Presentation helpers. Never alter gameplay timing or scoring. */
+(function(root){
+'use strict';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function median(values){const s=[...values].sort((a,b)=>a-b),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2;}
+function calibration(values){
+ const v=values.filter(Number.isFinite);if(v.length<8)return null;
+ const center=median(v),spread=median(v.map(x=>Math.abs(x-center)));
+ if(spread>55)return {stable:false,spread,offset:null,count:v.length};
+ return {stable:true,spread,offset:clamp(Math.round(center/5)*5,-200,200),clipped:Math.abs(center)>200,count:v.length};
+}
+const beat={start:.8,interval:.65,warmup:3,count:16};
+function tapAt(time,seen){const i=Math.round((time-beat.start)/beat.interval),delta=(time-beat.start-i*beat.interval)*1000;if(i<beat.warmup||i>=beat.warmup+beat.count||seen.has(i)||Math.abs(delta)>250)return null;return {i,delta};}
+function wav(){
+ const rate=22050,duration=beat.start+(beat.warmup+beat.count)*beat.interval+.35,count=Math.ceil(rate*duration),buf=new ArrayBuffer(44+count*2),v=new DataView(buf);
+ const str=(at,s)=>{for(let i=0;i<s.length;i++)v.setUint8(at+i,s.charCodeAt(i));};
+ str(0,'RIFF');v.setUint32(4,36+count*2,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,count*2,true);
+ for(let b=0;b<beat.warmup+beat.count;b++){const start=Math.round((beat.start+b*beat.interval)*rate),n=Math.floor(.065*rate);for(let i=0;i<n;i++){const amp=Math.sin(Math.PI*i/n)**2*.32;v.setInt16(44+2*(start+i),Math.round(Math.sin(2*Math.PI*(b<beat.warmup?520:880)*i/rate)*amp*32767),true);}}
+ return buf;
+}
+function createAdaptive(){
+ let last=null,samples=[],slow=0,good=0,tier=0,actors=new WeakMap();
+ function reset(){last=null;samples=[];slow=good=tier=0;actors=new WeakMap();}
+ function frame(now,enabled){
+  if(!enabled){if(last!==null||tier)reset();return 0;}
+  if(last!==null){const gap=now-last;if(gap<=0||gap>500){samples=[];slow=good=0;}else samples.push(gap);}
+  last=now;
+  if(samples.length>=45){
+   const p95=[...samples].sort((a,b)=>a-b)[Math.ceil(samples.length*.95)-1];samples=[];
+   if(p95>42){slow++;good=0;}else if(p95<29){good++;slow=0;}else slow=good=0;
+   if(slow>=2){tier=Math.min(2,tier+1);slow=0;}
+   if(good>=3){tier=Math.max(0,tier-1);good=0;}
+  }
+  return tier;
+ }
+ function allow(actor,time){if(!tier)return true;const prev=actors.get(actor),step=tier===1?1/30:1/20;if(prev===undefined||time<prev||time-prev>=step-.001){actors.set(actor,time);return true;}return false;}
+ return {frame,allow,reset,tier:()=>tier};
+}
+function songPaths(id){const prefix=id==='aiscream'||id==='nakano'?'assets/'+id+'/':'assets/levels/'+id+'/';return {audio:prefix+'song.mp3',lite:prefix+'background-lite.mp4',hd:prefix+'background.mp4'};}
+function cacheLabel(id,files){const p=songPaths(id),paths=new Set(files.map(f=>f.path));return !paths.has(p.audio)?'Sin audio guardado':paths.has(p.lite)&&paths.has(p.hd)?'Audio · Lite · HD':paths.has(p.hd)?'Audio · HD':paths.has(p.lite)?'Audio · Lite':'Solo audio';}
+const api={median,calibration,beat,tapAt,wav,createAdaptive,songPaths,cacheLabel};
+if(typeof module==='object'&&module.exports){module.exports=api;return;}
+root.RPBRhythmTools=api;
+const controller=createAdaptive(),key='rpb.adaptive.secondary.v1',box=document.getElementById('rpbAdaptiveMotion');
+let prefs={};try{prefs=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch{}
+const device=()=>document.documentElement.dataset.device==='mobile'?'mobile':'pc';
+function enabled(){const d=device();return typeof prefs[d]==='boolean'?prefs[d]:d==='mobile';}
+function sync(){if(box)box.checked=enabled();controller.reset();}
+box?.addEventListener('change',()=>{prefs[device()]=box.checked;try{localStorage.setItem(key,JSON.stringify(prefs));}catch{}controller.reset();});
+new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-device']});
+document.addEventListener('visibilitychange',()=>controller.reset());sync();
+root.RPBAdaptiveMotion={frame:()=>controller.frame(performance.now(),enabled()),allow:(actor,time)=>controller.allow(actor,time),reset:controller.reset,tier:controller.tier};
+})(globalThis);

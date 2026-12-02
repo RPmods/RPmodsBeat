@@ -1,3 +1,7 @@
+# RPmods Beat — Alpha 0.35.1 · Performance & Precision
+
+Novedades de la compilación: biblioteca musical con búsqueda y favoritos, gestión de descargas por archivo, calibración sonora y ajuste adaptativo de animaciones secundarias. La versión de protocolo online sigue siendo la de Alpha 0.35. Consulta [la documentación de la actualización](dev/alpha035/PERFORMANCE-PRECISION.md) y el apartado Actualizaciones dentro del juego. El historial inferior corresponde a versiones anteriores.
+
 > **Paquete Alpha 0.21 configurado para RPmodsBeat:** consulta `../LEEME-PRIMERO.txt` y `LOCAL-SYNC-0.21.md` antes de las instrucciones históricas de versiones anteriores. El Level Studio se incluye en un ZIP independiente junto al juego.
 
 # Match Arena · Alpha 0.20
