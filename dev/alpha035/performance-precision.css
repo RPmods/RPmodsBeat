@@ -61,3 +61,16 @@ html body[data-rpb-layout=stage] #game[data-rpb-board-custom=true] .hud .rhythm{
 #game #intro[data-song=yokai-gera-gera-po]{--title-main:#fff0a2;--title-accent:#ff7c45;--letter-motion:rpbTypeBounce}
 html body[data-rpb-layout=stage] #game #intro.local-prelude[data-song=yokai-gera-gera-po] h1{font-size:clamp(24px,5.5vw,76px)!important;font-weight:850!important;color:#fff0a2!important;text-shadow:0 0 24px #ff8b4566;overflow-wrap:anywhere}
 #game #intro[data-song=yokai-gera-gera-po] .rpb-title-word{white-space:normal}
+
+/* The preview is clipped to the existing cover stage, never the entire page. */
+html body #shell #play .song-stage{position:relative;isolation:isolate;overflow:hidden}
+html body #shell #play .song-stage #rpbSongPreview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:0;opacity:0;pointer-events:none;transition:opacity .45s ease}
+html body #shell #play .song-stage #rpbSongPreview.preview-ready{opacity:.68}
+html body #shell #play .song-stage::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#0c0c23a8,#17112a76 55%,#100e21b0);pointer-events:none}
+html body #shell #play .song-stage :is(.trackimage,.song-title){position:relative;z-index:2;min-width:0}
+#shell #play #rpbPracticeAudio{margin:0 0 8px;grid-template-columns:minmax(0,1fr);gap:4px;max-width:100%}
+#shell #play #rpbPracticeAudio[hidden]{display:none!important}
+#shell #play #rpbPracticeAudio select{width:100%;min-height:36px}
+#shell #play #rpbPracticeAudio small{font-size:11px}
+#notesLayer .note.rpb-rush-note strong{color:#ffe4a1!important;text-shadow:0 0 8px #ffb13d,0 0 16px #ffb13d}
+@media(prefers-reduced-motion:reduce){#rpbSongPreview{display:none!important}}
