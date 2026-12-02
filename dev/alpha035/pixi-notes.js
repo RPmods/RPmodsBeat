@@ -1,10 +1,10 @@
 /* WebGL note layer driven by the same chart clock as the compatibility renderer. */
 (function(root){"use strict";
 const dirs=["left","up","down","right"],glyph={left:"←",down:"↓",up:"↑",right:"→"},colors={left:"#e96ab0",down:"#79d1c4",up:"#87a9ef",right:"#f08793"};
-function project(n,t,hit,speed,width,size,held,order=dirs){
+function project(n,t,hit,speed,width,size,held,order=dirs,distance=null){
  const x=(order.indexOf(n.d)+.5)*width/4;
- const y=held?hit:hit-(n.t-t)*speed;
- const tailY=hit-(n.t+(n.hold||0)-t)*speed;
+ const y=held?hit:hit-(distance?distance(n.t):(n.t-t)*speed);
+ const end=n.t+(n.hold||0),tailY=hit-(distance?distance(end):(end-t)*speed);
  return {x,y,tailY,tailW:size*.45,tailH:Math.max(0,y-tailY)};
 }
 let app=null,loading=null,layer=null,tailLayer=null,noteLayer=null,noteArt=null,trail=null;
@@ -64,14 +64,14 @@ function acquire(id){
 }
 function release(id,entry){entry.note.visible=entry.tail.visible=false;active.delete(id);free.push(entry)}
 function reset(){for(const [id,entry] of active)release(id,entry);layer?.classList.remove("rpb-pixi-active");if(app?.canvas)app.canvas.hidden=true}
-function draw(notes,from,to,t,hit,speed,size,hold,order,keyLabel){
+function draw(notes,from,to,t,hit,speed,size,hold,order,keyLabel,distance=null){
  if(!enabled()){if(layer?.classList.contains('rpb-pixi-active'))reset();return false}if(!app||failed||!layer)return false;
  try{if(!app.canvas.isConnected)layer.append(app.canvas);const width=layer.clientWidth,height=layer.clientHeight;if(!width||!height){layer.classList.remove("rpb-pixi-active");app.canvas.hidden=true;return false;}
  if(width!==lastW||height!==lastH){app.renderer.resize(width,height);lastW=width;lastH=height}
  frame++;
  for(let i=from;i<to;i++){
   const n=notes[i];if(!n||n.done)continue;
-  const entry=acquire(n.id),held=hold?.n===n,p=project(n,t,hit,speed,width,size,held,order);
+  const entry=acquire(n.id),held=hold?.n===n,p=project(n,t,hit,speed,width,size,held,order,distance);
   entry.frame=frame;
   const tex=texture(n.d,keyLabel(n.d),!!n.hold,n.teamWidth>1,held);
   if(entry.note.texture!==tex)entry.note.texture=tex;
