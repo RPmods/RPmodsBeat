@@ -69,7 +69,9 @@ console.log('PASS practice range isolation and performance analysis');
 assert.match(html,/data-release="0.36"/);
 for(const id of ['rpbRandomLanes','rpbScrollMode','rpbChallengeGo','rpbScrollRate'])assert.equal(html.split('id="'+id+'"').length,2,id);
 const rng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
-for(const {id,chart} of levels)for(const d of ['easy','normal','hard']){
+const schema=require('../../chart-schema.js');
+for(const level of levels)for(const d of ['easy','normal','hard']){
+ const {id}=level,chart=schema.withAlphaChords(level);
  const original=chart.charts[d],before=JSON.stringify(original);
  for(const seed of [1,42,7331]){
   const changed=T.randomRoute(original,rng(seed));
