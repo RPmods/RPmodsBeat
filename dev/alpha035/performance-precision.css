@@ -1,0 +1,18 @@
+/* Scoped additions; keep existing navigation, board and layout. */
+.rpb-library-tools{display:grid;gap:6px;margin:0 0 10px;min-width:0}
+.rpb-library-tools input,.rpb-library-tools select{width:100%;min-width:0;box-sizing:border-box}
+.rpb-library-actions{display:flex;gap:6px;flex-wrap:wrap}
+.rpb-library-actions button{flex:1;min-width:0;font-size:12px;white-space:normal}
+#soloTracks .track-option{position:relative;flex-wrap:wrap}
+/* Filtering must override the stage layout's !important display rules. */
+html body[data-rpb-layout=stage] #shell #play #soloTracks .track-option[hidden]{display:none!important}
+#soloTracks .rpb-song-cache{flex:0 0 100%;font-size:10px;line-height:1.2;color:#a6d9e8;text-align:left}
+#rpbDownloads,#rpbCalibration{width:min(460px,calc(100vw - 24px));max-height:85dvh;overflow:auto;box-sizing:border-box}
+#rpbDownloads progress,#rpbCalibration progress{width:100%;margin:8px 0}
+#rpbDownloadList{display:grid;gap:8px;margin:12px 0}
+.rpb-resource-row{display:flex;gap:8px;justify-content:space-between;align-items:center;font-size:12px}
+.rpb-resource-row button{flex-shrink:0}
+#rpbCalTap{min-height:76px;touch-action:manipulation;user-select:none}
+#rpbCalibrationOpen{margin:4px 0 8px}
+#rpbSongSummary{font-size:11px}
+@media(max-width:600px){.rpb-library-actions button{min-height:40px}#rpbDownloads,#rpbCalibration{max-height:85dvh}}

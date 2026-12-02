@@ -17,6 +17,7 @@ c=make();calls=[];result=await c.load([a,v]);assert.deepEqual(result.map(x=>x.ca
 result=await c.load([a,lite]);assert.deepEqual(result.map(x=>x.cached),[true,false]);assert.equal(calls.length,1);assert.match(calls[0],/background-lite.mp4/);
 assert.equal((await c.status()).bytes,12);
 const changed={...manifest,[v]:{version:'v2',bytes:5}};c=make(changed);calls=[];result=await c.load([a,v]);assert.deepEqual(result.map(x=>x.cached),[true,false]);assert.match(calls[0],/rpbMedia=v2/);assert.equal((await c.status()).bytes,12);
+assert.ok(await c.remove([lite]));assert.equal((await c.status()).bytes,8);assert.ok((await c.status()).files.some(f=>f.path===a));
 assert.ok(await c.clear());assert.equal((await c.status()).count,0);
 c=make();calls=[];failVideo=true;await assert.rejects(c.load([a,v]),/503/);failVideo=false;calls=[];result=await c.load([a,v]);assert.deepEqual(result.map(x=>x.cached),[true,false]);assert.equal(calls.length,1);
 const noStore=make(manifest,{async open(){throw Error('blocked');}});result=await noStore.load([a]);assert.equal(result[0].cached,false);

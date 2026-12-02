@@ -79,7 +79,8 @@ function create({manifest,base,storage,fetcher,namespace='public',limit=450*1024
   try{const files=(await validKeys(c)).map(k=>entries.get(k.url));return {available:true,bytes:files.reduce((n,f)=>n+f.bytes,0),count:files.length,files};}catch{return {available:false,bytes:0,count:0,files:[]};}
  }
  async function clear(){if(active)return false;try{if(!storage)return false;await writes;await storage.delete(cacheName);return true;}catch{return false;}}
- return {load,status,clear,cacheName,readyDuration:cached=>cached?180:700};
+ async function remove(paths){if(active)return false;try{const c=await open();if(!c)return false;await writes;for(const path of paths){const {url,meta}=describe(path);if(meta)await c.delete(url);}return true;}catch{return false;}}
+ return {load,status,clear,remove,cacheName,readyDuration:cached=>cached?180:700};
 }
 if(typeof module==='object'&&module.exports){module.exports={create};return;}
 let storage;try{storage=root.caches;}catch{}
