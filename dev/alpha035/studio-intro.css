@@ -555,3 +555,33 @@ html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.leaving {
       url('../../assets/ui/illustrated/opening-portal-portrait.webp');
   }
 }
+
+/* Wide-screen studio presentation: keep the same scene sequence as mobile,
+   with composition scaled for the panoramic artwork instead of stretching the portrait layout. */
+@media (min-width: 900px) and (orientation: landscape) {
+ #rpbStudioIntro .rpb-intro-art img{object-position:center 44%}
+ #rpbStudioIntro .rpb-intro-art::after{background:radial-gradient(ellipse at 50% 44%,#0b0b2010 10%,#0c10274a 58%,#070819c9 100%)}
+ #rpbStudioIntro .rpb-intro-title{transform:translateY(-3vh);max-width:92vw}
+ #rpbStudioIntro .rpb-intro-title strong{font-size:clamp(54px,7vw,126px);line-height:1.08;text-shadow:0 2px 4px #151127,0 8px 36px #0b0920,0 0 46px #c6a3f833}
+ #rpbStudioIntro .rpb-intro-projects .rpb-intro-title strong{font-size:clamp(44px,5.5vw,96px)}
+ #rpbStudioIntro .rpb-intro-title small{font-size:clamp(13px,1.35vw,20px);letter-spacing:.38em}
+ #rpbStudioIntro .rpb-intro-title img{width:clamp(96px,19vmin,190px);margin-bottom:18px}
+ #rpbStudioIntro .rpb-intro-trace{width:68%;height:2px}
+ #rpbStudioIntro .rpb-intro-frame{inset:clamp(18px,3vw,52px);border-color:#b9a8f64d}
+ #rpbStudioIntro .rpb-intro-progress{height:3px}
+}
+@media(min-width:900px) and (orientation:landscape) and (prefers-reduced-motion:no-preference){
+ #rpbStudioIntro[data-scene=projects] .rpb-intro-projects .rpb-intro-title strong{animation:rpbWideSignature 1.3s cubic-bezier(.2,.72,.25,1) both}
+ #rpbStudioIntro[data-scene=studio] .rpb-intro-studio .rpb-intro-title strong{animation:rpbWideSignature 1.2s cubic-bezier(.2,.72,.25,1) both}
+}
+@keyframes rpbWideSignature{from{opacity:0;transform:translateY(10px);letter-spacing:-.015em}to{opacity:1;transform:none;letter-spacing:-.065em}}
+/* Fade the complete loading surface only after the next scene is prepared. */
+html body #songLoad:not(.hidden){opacity:1;transition:opacity 650ms cubic-bezier(.35,0,.32,1)!important}
+html body #songLoad.loading-done:not(.hidden){opacity:0!important;pointer-events:none}
+html body #songLoad.return-loading:not(.hidden):not(.loading-done){animation:none!important}
+html body #songLoad.return-loading .rpb-load-meter::before{transition:transform 450ms cubic-bezier(.2,.7,.25,1)}
+html body #boot.boot-done{opacity:0!important;transition:opacity 720ms cubic-bezier(.38,0,.38,1)!important}
+@media(prefers-reduced-motion:reduce){
+ html body #songLoad:not(.hidden),html body #boot.boot-done{transition:opacity 140ms linear!important}
+ html body #songLoad.return-loading .rpb-load-meter::before{transition:none}
+}
