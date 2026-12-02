@@ -59,20 +59,21 @@ function mount(opts){
  });
  $("rpbPartyCancel").onclick=()=>act(async()=>{if(!host()||!active()||getRoom()?.start)return;if(getSession())await leaveMatch();await req(id+"/launch","DELETE",null);pending=false;published="";holdUntil=0;await refresh();});
  async function tick(){
-  if(busy||polling||!t.uid)return;
+  if(busy||polling)return;
+  if(!t.uid){if(uid)reset();uid='';render();return;}
   if(uid&&uid!==t.uid)reset();uid=t.uid;
   if(!id){try{const saved=JSON.parse(sessionStorage.getItem(KEY)||"null");if(saved?.uid===uid&&codePattern.test(saved.id))id=saved.id;}catch{}if(!id){render();return;}}
   polling=true;try{
    if(!await refresh()||!valid())return;const launch=party.launch;
    if(!launch){pending=false;published="";holdUntil=0;return;}
    const group=members(),done=party.done||{},finished=group.every(([,m])=>done[m.uid]===launch.room);
-   if(finished&&host()){await req(id+"/launch","DELETE",null);pending=false;published="";return;}
+   if(host()&&(finished||done[uid]===launch.room&&t.now()-launch.at>1800000)){await req(id+"/launch","DELETE",null);pending=false;published="";return;}
    if(done[uid]===launch.room)return;
    if(!getSession()){
     const remote=await t.request(launch.room);
     if(!remote?.meta||remote.start&&t.now()>=remote.start+7000+remote.meta.durationMs){await complete(launch.room);return;}
     const slot=group.findIndex(([,m])=>m.uid===uid);
-    if(slot>0){const s=await t.join(launch.room,slot);assign(s,launch.mode==="public");}
+    if(slot>=0){if(slot===0)pending=true;const s=await t.join(launch.room,slot===0?null:slot);assign(s,launch.mode==="public");}
    }
    if(host()&&getSession()?.id===launch.room&&!getRoom()?.start){
     const r=getRoom(),all=group.every(([,m],i)=>r?.slots?.[i]?.uid===m.uid);
