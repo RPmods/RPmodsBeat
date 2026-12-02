@@ -125,6 +125,8 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
     assert page.evaluate('CBGame.profile().tickets')==9
     page.locator('#gachaReveal .close-rewards').click()
     page.emulate_media(reduced_motion='reduce')
+    # Force a premium reward so the reduced-motion individual reveal stays covered.
+    page.evaluate('Math.random=()=>.001')
     page.locator('#spinGacha').click()
     expect(page.locator('.rpb-resonance')).to_have_attribute('data-presentation','still')
     expect(page.locator('.rpb-vfx-canvas')).to_have_count(0)
@@ -137,6 +139,17 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
     expect(page.locator('#gachaReveal')).to_be_visible()
     assert page.evaluate('CBGame.profile().tickets')==8
     assert page.evaluate('CBGame.profile().gachaHistory.length')==12
+    page.locator('#gachaReveal .close-rewards').click()
+    # Reset only the fixture pity counters to force a non-premium outcome.
+    page.evaluate("""()=>{const p=CBGame.profile();p.rpbGacha.pity={};CBGame.useProfile(p);Math.random=()=>.5;}""")
+    page.locator('#spinGacha').click()
+    expect(page.locator('.rpb-resonance')).to_be_visible()
+    expect(page.locator('#gachaReveal')).to_be_visible(timeout=8000)
+    expect(page.locator('.rpb-resonance')).to_have_count(0)
+    assert page.evaluate('CBGame.profile().tickets')==7
+    assert page.evaluate('CBGame.profile().gachaHistory.length')==13
+    assert page.locator('#gachaReveal .gacha-item').evaluate("e=>e.getBoundingClientRect().width<=261")
+    page.locator('#gachaReveal .close-rewards').click()
     assert not errors,errors
     assert not missing,missing
     print('PASS',device,'viewport layouts, ten ordered prizes, particles, debit and cleanup',flush=True)
