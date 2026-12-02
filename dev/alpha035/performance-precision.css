@@ -16,3 +16,22 @@ html body[data-rpb-layout=stage] #shell #play #soloTracks .track-option[hidden]{
 #rpbCalibrationOpen{margin:4px 0 8px}
 #rpbSongSummary{font-size:11px}
 @media(max-width:600px){.rpb-library-actions button{min-height:40px}#rpbDownloads,#rpbCalibration{max-height:85dvh}}
+
+/* Stable fade-only HUD handoffs. Keep lane geometry and hit targets stationary. */
+html body #game:not(.chart-intro) #hud.visible:not(.outro){
+ transition:opacity .36s ease-out,transform .36s ease-out!important;
+}
+html body #game[data-mobile-layout] .hud:not(.outro) .rhythm{
+ transition:opacity .36s ease-out,visibility 0s!important;
+}
+html body #game[data-mobile-layout] .hud.cinematic-rest:not(.outro) .rhythm{
+ opacity:0!important;visibility:hidden!important;transform:none!important;pointer-events:none!important;
+ transition:opacity .32s ease-in,visibility 0s linear .32s!important;
+}
+html body #game .hud:not(.outro) .center-hud{transition:opacity .36s ease-out!important}
+@media(prefers-reduced-motion:reduce){
+ html body #game:not(.chart-intro) #hud.visible:not(.outro),
+ html body #game[data-mobile-layout] .hud:not(.outro) .rhythm,
+ html body #game[data-mobile-layout] .hud.cinematic-rest:not(.outro) .rhythm,
+ html body #game .hud:not(.outro) .center-hud{transition:none!important}
+}
