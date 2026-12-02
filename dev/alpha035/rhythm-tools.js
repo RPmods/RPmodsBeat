@@ -36,9 +36,27 @@ function createAdaptive(){
  function allow(actor,time){if(!tier)return true;const prev=actors.get(actor),step=tier===1?1/30:1/20;if(prev===undefined||time<prev||time-prev>=step-.001){actors.set(actor,time);return true;}return false;}
  return {frame,allow,reset,tier:()=>tier};
 }
+// Audio-clock presentation only. A rest must leave room for the fade and the full note runway.
+function hudPresentation({raw,start,rests,first,next,ahead,offset=0,enabled,hold=false}){
+ const lead=ahead+.60, firstRaw=Number.isFinite(first)?first+offset:Infinity;
+ const nextRaw=Number.isFinite(next)?next+offset:Infinity;
+ const returnAt=(end,note)=>Math.min(end-1.10,note-lead);
+ const opening=enabled&&rests.find(([a,b])=>a-start<=2.2&&a>=start&&b-a>=3.5&&firstRaw>=b-.20&&returnAt(b,firstRaw)>start);
+ const showAt=opening?Math.max(start,returnAt(opening[1],Math.min(firstRaw,nextRaw))):start;
+ const showHud=raw>=showAt;
+ if(!enabled||!showHud||hold)return {showHud,cinematic:false,returning:false};
+ for(const span of rests){
+  const [a,b]=span;if(span===opening||b-a<3.5||raw<a||raw>=b+.10)continue;
+  const end=returnAt(b,nextRaw);
+  // Do not begin a hide if there is insufficient time to make it useful.
+  if(end-a<1.25)return {showHud,cinematic:false,returning:false};
+  return {showHud,cinematic:raw<end,returning:raw>=end};
+ }
+ return {showHud,cinematic:false,returning:false};
+}
 function songPaths(id){const prefix=id==='aiscream'||id==='nakano'?'assets/'+id+'/':'assets/levels/'+id+'/';return {audio:prefix+'song.mp3',lite:prefix+'background-lite.mp4',hd:prefix+'background.mp4'};}
 function cacheLabel(id,files){const p=songPaths(id),paths=new Set(files.map(f=>f.path));return !paths.has(p.audio)?'Sin audio guardado':paths.has(p.lite)&&paths.has(p.hd)?'Audio · Lite · HD':paths.has(p.hd)?'Audio · HD':paths.has(p.lite)?'Audio · Lite':'Solo audio';}
-const api={median,calibration,beat,tapAt,wav,createAdaptive,songPaths,cacheLabel};
+const api={median,calibration,beat,tapAt,wav,createAdaptive,songPaths,cacheLabel,hudPresentation};
 if(typeof module==='object'&&module.exports){module.exports=api;return;}
 root.RPBRhythmTools=api;
 const controller=createAdaptive(),key='rpb.adaptive.secondary.v1',box=document.getElementById('rpbAdaptiveMotion');
