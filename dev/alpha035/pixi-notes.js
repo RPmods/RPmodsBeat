@@ -3,7 +3,7 @@
 const dirs=["left","up","down","right"],glyph={left:"←",down:"↓",up:"↑",right:"→"},colors={left:"#e96ab0",down:"#79d1c4",up:"#87a9ef",right:"#f08793"};
 function project(n,t,hit,speed,width,size,held,order=dirs,distance=null){
  const x=(order.indexOf(n.d)+.5)*width/4;
- const y=held?hit:hit-(distance?distance(n.t):(n.t-t)*speed);
+ const y=held?hit:hit-(distance?distance(n.t):(n.t-t)*speed)*(n.rush||1);
  const end=n.t+(n.hold||0),tailY=hit-(distance?distance(end):(end-t)*speed);
  return {x,y,tailY,tailW:size*.45,tailH:Math.max(0,y-tailY)};
 }
@@ -75,7 +75,7 @@ function draw(notes,from,to,t,hit,speed,size,hold,order,keyLabel,distance=null){
   entry.frame=frame;
   const tex=texture(n.d,keyLabel(n.d),!!n.hold,n.teamWidth>1,held);
   if(entry.note.texture!==tex)entry.note.texture=tex;
-  entry.note.position.set(p.x,p.y);entry.note.width=entry.note.height=size;
+  entry.note.position.set(p.x,p.y);entry.note.tint=n.rush?0xffda84:0xffffff;entry.note.width=entry.note.height=size;
   entry.tail.visible=!!n.hold&&p.tailH>0;
   entry.tail.tint=held?0xffe7a6:colors[n.d];entry.tail.alpha=held?.95:.62;
   entry.tail.position.set(p.x,p.tailY);entry.tail.width=p.tailW;entry.tail.height=p.tailH;

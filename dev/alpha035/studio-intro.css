@@ -578,6 +578,8 @@ html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.leaving {
 /* Fade the complete loading surface only after the next scene is prepared. */
 html body #songLoad:not(.hidden){opacity:1;transition:opacity 650ms cubic-bezier(.35,0,.32,1)!important}
 html body #songLoad.loading-done:not(.hidden){opacity:0!important;pointer-events:none}
+/* Keep the returning lobby protected until the fade actually ends. */
+html body #songLoad.return-loading.loading-done:not(.hidden){pointer-events:auto!important}
 html body #songLoad.return-loading:not(.hidden):not(.loading-done){animation:none!important}
 html body #songLoad.return-loading .rpb-load-meter::before{transition:transform 450ms cubic-bezier(.2,.7,.25,1)}
 html body #boot.boot-done{opacity:0!important;transition:opacity 720ms cubic-bezier(.38,0,.38,1)!important}

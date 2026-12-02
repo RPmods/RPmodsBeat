@@ -17,7 +17,7 @@ const playable=S.withAlphaChords(G.level);
 assert.equal(S.validate(G.level.chart).errors.length,0);
 assert.equal(S.validate(playable,true).errors.length,0);
 assert.equal(S.validate(playable,true).warnings.length,0);
-for(const [d,count] of Object.entries({easy:117,normal:174,hard:267})){
+for(const [d,count] of Object.entries({easy:129,normal:199,hard:310})){
  assert.equal(S.startFor(playable,d),11);
  assert.equal(S.endFor(playable,d),84);
  assert.equal(playable.charts[d].length,count);

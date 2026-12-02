@@ -502,7 +502,22 @@ with sync_playwright() as p:
         click_page("play")
         yokai=page.locator('#soloTracks [data-song="yokai-watch-ed-1"]')
         expect(yokai).to_be_visible()
-        expect(page.locator('#soloTracks .track-option')).to_have_count(4)
+        expect(page.locator('#soloTracks .track-option')).to_have_count(5)
+        gera=page.locator('#soloTracks [data-song="yokai-gera-gera-po"]')
+        gera.click()
+        expect(page.locator("#rpbPracticeAudio")).to_be_visible()
+        expect(page.locator("#rpbPracticeLanguage")).to_have_value("ja")
+        page.locator("#rpbPracticeLanguage").select_option("en")
+        expect(page.locator("#startNormal")).to_contain_text("Entrenar canción")
+        page.locator("#rpbPracticeOpen").click()
+        expect(page.locator("#rpbPracticeTrackInfo")).to_contain_text("Inglés")
+        page.locator('#rpbPractice [data-close="rpbPractice"]').click()
+        expect(page.locator("#rpbPracticeLanguage")).to_have_value("en")
+        page.locator("#rpbPracticeLanguage").select_option("ja")
+        expect(page.locator("#startNormal")).to_contain_text("Jugar canción")
+        expect(page.locator("#rpbSongPreview")).to_have_js_property("muted",True)
+        page.wait_for_function("document.querySelector('#rpbSongPreview').getAttribute('src')?.includes('yokai-gera-gera-po/background-lite.mp4') || document.querySelector('#rpbSongPreview').src.startsWith('blob:')",timeout=10000)
+        print("PASS song card language and muted Lite preview",device,flush=True)
         asphyxia=page.locator('#soloTracks [data-song="asphyxia-co-shu-nie"]')
         expect(asphyxia).to_be_visible()
         asphyxia.click()
@@ -833,6 +848,19 @@ with sync_playwright() as p:
             assert page.evaluate("CBGame.profile()")==before_practice
             page.locator('#rpbPractice [data-close="rpbPractice"]').click()
             print("PASS full challenge with random lanes, dynamic speed, unranked profile and original audio rate",device,flush=True)
+            # Select English in the song card itself; confirm the actual resource and no ranked reward.
+            gera.click()
+            page.locator("#rpbPracticeLanguage").select_option("en")
+            before_alt=page.evaluate("CBGame.profile()")
+            with page.expect_request(lambda req: "/yokai-gera-gera-po/song-en.mp3" in req.url,timeout=30000):
+                page.locator("#startNormal").click()
+            page.wait_for_function("!music.paused && music.currentTime>.5",timeout=55000)
+            assert page.evaluate("music.playbackRate===1")
+            page.evaluate("music.currentTime=Math.max(0,music.duration-.01)")
+            expect(page.locator("#rpbPracticeRepeat")).to_be_visible(timeout=15000)
+            assert page.evaluate("CBGame.profile()")==before_alt
+            page.locator('#rpbPractice [data-close="rpbPractice"]').click()
+            print("PASS real English track selected from card, no ranked reward",device,flush=True)
         assert page.evaluate("['cherrybeat04.profile','cherrybeat03.profile','cherrybeat02.profile','cherrybeat.profile','cherrybeat04.settings'].every(k=>localStorage.getItem(k)===JSON.stringify({releaseProbe:k,matches:42}))")
         assert not any("firebase" in u or "googleapis" in u for u in external),external
         assert not errors,errors
