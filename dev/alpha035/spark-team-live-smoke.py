@@ -61,9 +61,19 @@ with sync_playwright() as p:
         expect(frame.locator("#enemyStrip .squad-member")).to_have_count(5)
         expect(frame.locator("#allyStrip .local-player")).to_have_count(1)
         expect(frame.locator("#playerName")).to_have_text("TEAM CHERRY" if i==0 else "TEAM NOVA")
-        # During the marked song intro, the team HUD is deliberately hidden.
-        if frame.locator("#music").evaluate("a=>a.currentTime<CBChart.startFor(CHERRY_LEVELS.find(l=>l.id==='aiscream').chart,'easy')"):
-            expect(frame.locator("#teamBonus")).to_be_hidden()
+        # The team HUD may now fade in before chart start to allow the full note approach.
+        # Read time and visibility atomically to avoid crossing the threshold between assertions.
+        opening=frame.locator("#music").evaluate("""a=>{
+            const c=CHERRY_LEVELS.find(l=>l.id==='aiscream').chart;
+            const saved=JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')||'{}');
+            const rate=Math.min(1.5,Math.max(.85,Number(saved.speed)||1));
+            const offset=(Number(saved.offset)||0)/1000;
+            const threshold=Math.max(0,Math.min(CBChart.startFor(c,'easy'),c.charts.easy[0].t+offset-1.25/rate-.60));
+            const bonus=document.getElementById('teamBonus'),hud=document.getElementById('hud');
+            return {time:a.currentTime,threshold,hidden:getComputedStyle(bonus).visibility==='hidden'||getComputedStyle(bonus).display==='none',hudVisible:hud.classList.contains('visible')};
+        }""")
+        if opening["time"]<opening["threshold"]-.15:
+            assert opening["hidden"] and not opening["hudVisible"],opening
         expect(frame.locator("#hud")).to_have_class(re.compile(r"\bvisible\b"),timeout=35000)
         expect(frame.locator("#teamBonus")).to_be_visible(timeout=10000)
         assert frame.locator("html").evaluate("e=>e.scrollWidth<=innerWidth+1")
