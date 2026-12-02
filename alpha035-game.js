@@ -342,7 +342,7 @@ function updateDomNote(note,layer,t,hit,speed,keyFor){
  }
 }
 function hudStart(){return Math.max(0,CBChart.startFor(chart,diff))}
-function draw(raw){window.RPBAdaptiveMotion?.frame();rpbEventPlayer?.update(raw);let cinemaEnabled=!!settings.video&&!video.error;music.volume=clamp((Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.5)*clamp(Number.isFinite(raw)?raw/1.4:0,0,1),0,1);let t=raw-settings.offset/1000;let showAt=hudStart();let showHud=raw>=showAt;$('game').classList.toggle('chart-intro',!showHud);$('hud').classList.toggle('outro',raw>=CBChart.endFor(chart,diff));$('hud').classList.toggle('exit-stage',raw>=chart.duration-2.0);$('hud').classList.toggle('visible',showHud);$('tint').classList.toggle('visible',showHud);advance(t,raw);botAdvance(raw);const runway=$('runway'),receptors=$('verticalTargets');
+function draw(raw){window.RPBAdaptiveMotion?.frame();rpbEventPlayer?.update(raw);let cinemaEnabled=!!settings.video&&!video.error;music.volume=clamp((Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.5)*clamp(Number.isFinite(raw)?raw/1.4:0,0,1),0,1);let t=raw-settings.offset/1000;let showAt=hudStart();const hudView=window.RPBRhythmTools?.hudPresentation({raw,start:showAt,rests:CBChart.cinematicFor(chart,diff),first:chart.charts[diff][0]?.t,next:notes[cursor]?.t,ahead:CBChart.scrollTiming(1,0,settings.speed).ahead,offset:Number(settings.offset)/1000||0,enabled:cinemaEnabled,hold:!!activeHold});let showHud=hudView?.showHud??raw>=showAt;$('game').classList.toggle('chart-intro',!showHud);$('hud').classList.toggle('outro',raw>=CBChart.endFor(chart,diff));$('hud').classList.toggle('exit-stage',raw>=chart.duration-2.0);$('hud').classList.toggle('visible',showHud);$('tint').classList.toggle('visible',showHud);advance(t,raw);botAdvance(raw);const runway=$('runway'),receptors=$('verticalTargets');
  if(!noteGeometry){
   const noteSize=Math.max(16,Math.min(settings.deviceProfile==='pc'?64:96,Math.floor(runway.clientWidth/4-3),Math.floor(runway.clientHeight*.43)));
   const hit=Math.max(noteSize,runway.clientHeight-noteSize/2-8);
@@ -355,8 +355,8 @@ function draw(raw){window.RPBAdaptiveMotion?.frame();rpbEventPlayer?.update(raw)
  // Keep the lane in layout while hidden; its measured width and note clock never change.
  // Return before any note enters the runway (including calibration and the transition).
  const localCard=teamSize>1?teamCards.find(m=>m.stats===p)?.el:null,localCue=turnSignal(localCard||document.querySelector('.player-dancer'),notes,t,true);
- let upcoming=notes[cursor],cinematic=cinemaEnabled&&CBChart.cinematicAt(chart,diff,raw)&&!activeHold&&(!upcoming||upcoming.t-t>Math.max(.85,ahead+.25));
- let returning=cinemaEnabled&&!cinematic&&(CBChart.cinematicAt(chart,diff,raw)||CBChart.cinematicReturning(chart,diff,raw));
+ let upcoming=notes[cursor],cinematic=hudView?.cinematic??(cinemaEnabled&&CBChart.cinematicAt(chart,diff,raw)&&!activeHold&&(!upcoming||upcoming.t-t>Math.max(.85,ahead+.25)));
+ let returning=hudView?.returning??(cinemaEnabled&&!cinematic&&(CBChart.cinematicAt(chart,diff,raw)||CBChart.cinematicReturning(chart,diff,raw)));
  $('hud').classList.toggle('cinematic-rest',cinematic);$('hud').classList.toggle('cinematic-return',returning);$('game').classList.toggle('cinematic-rest',cinematic);
  $('hud').querySelector('.rhythm').inert=cinematic||!showHud;
  if(cinematic&&skill.sources.size)clearSkillInput();
