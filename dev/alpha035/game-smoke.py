@@ -100,6 +100,14 @@ with sync_playwright() as p:
         assert progress and progress["width"]>=width*.85 and progress["y"]>=height*.82,(width,height,progress)
         expect(page.locator("#boot")).to_have_class(__import__("re").compile("hidden"),timeout=65000)
         expect(page.locator("#home")).to_be_visible()
+        notice=page.locator("#rpbRigNotice")
+        expect(notice).to_be_visible(timeout=3000)
+        expect(notice).to_contain_text("no afecta a la jugabilidad")
+        box=notice.bounding_box()
+        assert box and box["x"]>=0 and box["y"]>=0 and box["x"]+box["width"]<=width+1 and box["y"]+box["height"]<=height+1,box
+        page.locator("#rpbRigNoticeClose").click()
+        expect(notice).to_be_hidden()
+        assert page.evaluate("localStorage.getItem('rpb.notice.rig-2026-12.v1')")=="1"
         assert page.locator("#lobbyVolume").input_value()=="35"
         lead=page.evaluate("__rpbLobbyShown-__rpbMusicStart")
         assert 1600<=lead<=2500,lead
@@ -726,6 +734,7 @@ with sync_playwright() as p:
             page.wait_for_function("songProgressLoad.value===100")
             expect(page.locator("#songLoad")).to_have_class(__import__("re").compile("loading-done"),timeout=3000)
             expect(page.locator("#songLoad")).to_be_hidden(timeout=3000)
+            expect(page.locator("#rpbRigNotice")).to_be_hidden()
             print("PASS SOLO replay geometry and results transition",width,height,flush=True)
             expect(page.locator("#home")).to_be_visible()
             print("PASS audio and practice return",width,height,flush=True)
