@@ -125,7 +125,8 @@ function markRush(notes,diff,original){
  let last=-Infinity;
  for(let i=3;i<groups.length-2;i++){
   const g=groups[i],prev=groups[i-1],next=groups[i+1],gap=g.t-Math.max(...prev.notes.map(n=>n.t+(n.hold||0)));
-  if(i%(diff==='hard'?7:17)!==0||g.t-last<(diff==='hard'?2.5:6)||gap<.30||next.t-g.t<.18||g.notes.some(n=>n.hold)||g.notes.length>1)continue;
+  if(i%(diff==='hard'?5:17)!==0||g.t-last<(diff==='hard'?1.8:8)||gap<(diff==='hard'?.16:.30)||next.t-g.t<(diff==='hard'?.15:.20)||g.notes.some(n=>n.hold)||g.notes.length>1)continue;
+  if(groups.slice(i+1).some(q=>q.t-g.t<.45&&q.notes.some(n=>n.d===g.notes[0].d)))continue;
   targets.add(g.t);last=g.t;
  }
  for(const n of notes)if(targets.has(n.t)&&!n.hold)n.rush=diff==='hard'?1.65:1.4;
