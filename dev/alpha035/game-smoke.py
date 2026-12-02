@@ -751,7 +751,7 @@ with sync_playwright() as p:
                     const first=ns[0].t,last=Math.max(...ns.map(n=>n.t+(n.hold||0)));
                     return first+(last-first)*p+Number(JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')||'{}').offset||0)/1000;}""",fraction)
                 page.evaluate("t=>music.currentTime=t",target)
-                page.wait_for_function("""([lo,hi])=>{const rate=Number(document.querySelector('#rpbScrollRate').textContent.match(/\d+/)?.[0]);return rate>=lo&&rate<=hi}""",[minimum,maximum],timeout=4000)
+                page.wait_for_function(r"""([lo,hi])=>{const rate=Number(document.querySelector('#rpbScrollRate').textContent.match(/\d+/)?.[0]);return rate>=lo&&rate<=hi}""",arg=[minimum,maximum],timeout=4000)
                 assert page.evaluate("music.playbackRate===1 && bg.playbackRate===1")
             print("PASS Expert visual flow without audio speed changes",device,flush=True)
             # Reload the song before the following rest checks to avoid seeking backwards through consumed notes.
