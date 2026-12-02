@@ -2,6 +2,8 @@
 (function(root){'use strict';
 const C=root.CBChart,D=C.diffs,types=['note','rest','hud','team'],copy=C.clone;
 const round=C.round;
+// Stable direction order for simultaneous notes, preserving legacy chronological routes.
+const noteOrder=(a,b)=>a.t-b.t||C.dirs.indexOf(a.d)-C.dirs.indexOf(b.d);
 function key(type,v){return type+'|'+JSON.stringify(type==='note'?[v.t,v.d,v.hold]:type==='team'?[v.start,v.end,v.mode,v.slot??null]:[v.start,v.end]);}
 function blank(title='Nueva canción',artist='Artista',duration=180,bpm=120){return {title,artist,duration,bpm,introEnd:0,outroStart:duration,excluded:[],phrases:[[0,duration]],notes:[],charts:{easy:[],normal:[],hard:[]},timing:Object.fromEntries(D.map(d=>[d,{introEnd:0,outroStart:duration,excluded:[],phrases:[[0,duration]],cinematicRests:[]}])),teamSections:Object.fromEntries(D.map(d=>[d,[]]))};}
 function importChart(chart,id='nuevo-nivel',path='assets/levels/'+id+'/'){
@@ -29,7 +31,7 @@ function cloneDifficulty(p,from,to,kinds){if(from===to||!D.includes(from)||!D.in
 function build(p){
  const c=copy(p.base);C.ensureTiming(c);c.charts={};c.teamSections={};
  for(const d of D){
-  const b=p.bounds[d],items=p.items.filter(i=>i.diffs.includes(d)),notes=items.filter(i=>i.type==='note').map(i=>({t:i.t,d:i.d,hold:i.hold})).sort((a,b)=>a.t-b.t);
+  const b=p.bounds[d],items=p.items.filter(i=>i.diffs.includes(d)),notes=items.filter(i=>i.type==='note').map(i=>({t:i.t,d:i.d,hold:i.hold})).sort(noteOrder);
   const rests=C.merge([...items.filter(i=>i.type==='rest').map(i=>[i.start,i.end]),[0,b.start],[b.end,c.duration]]).map(s=>s.map(round));
   const hud=items.filter(i=>i.type==='hud').map(i=>[i.start,i.end]).sort((a,b)=>a[0]-b[0]);
   const old=c.timing[d],oldRests=C.merge(old.excluded||[]).map(s=>s.map(round));

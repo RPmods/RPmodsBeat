@@ -17,14 +17,24 @@ c=S.exportChart(p);assert.equal(c.charts.easy[0].t,1);assert.equal(c.charts.hard
 S.cloneDifficulty(p,'hard','easy',['hud']);c=S.exportChart(p);assert.equal(c.timing.easy.cinematicRests.length,1);assert.equal(c.charts.easy[0].t,1);
 S.upsert(p,{type:'note',t:12,d:'up',hold:0,diffs:['easy']});assert.ok(S.validate(p).errors.some(x=>x.d==='easy'));assert.throws(()=>S.exportChart(p));S.remove(p,p.items.at(-1).id);
 S.upsert(p,{...p.items.find(i=>i.id===hud),start:11});assert.ok(S.validate(p).errors.some(x=>x.msg.includes('cinematográfica')));
-for(const l of C.parse(read('../../levels.js'))){const original=l.chart,project=S.importChart(original,l.id,l.path),v=S.validate(project);assert.equal(v.errors.length,0,l.id);assert.equal(plain(v.chart.charts),plain(original.charts));for(const d of S.D){assert.equal(plain(C.cinematicFor(v.chart,d)),plain(C.cinematicFor(original,d)));assert.equal(plain(C.teamSectionsFor(v.chart,d)),plain(C.teamSectionsFor(original,d)));}console.log('PASS import',l.id);}
+for(const l of C.parse(read('../../levels.js'))){const original=l.chart,project=S.importChart(original,l.id,l.path),v=S.validate(project);assert.equal(v.errors.length,0,l.id);for(const d of S.D){assert.equal(plain(v.chart.charts[d]),plain(original.charts[d]),l.id+" "+d+" legacy notes");assert.equal(plain(C.cinematicFor(v.chart,d)),plain(C.cinematicFor(original,d)));assert.equal(plain(C.teamSectionsFor(v.chart,d)),plain(C.teamSectionsFor(original,d)));}console.log('PASS import',l.id);}
 // Editor can roundtrip an Alpha-only chord route without collapsing lanes.
-const local=C.parse(read('../../levels.js')).find(l=>l.alpha035Chords);
-const chordProject=S.openJSON(local);
-const chordExport=S.exportChart(chordProject);
-assert.ok(chordExport.charts.hard.some((n,i,a)=>i&&n.t===a[i-1].t&&n.d!==a[i-1].d));
-assert.equal(C.validate(chordExport,true).errors.length,0);
-assert.ok(C.validate(chordExport).errors.length>0);
+const canonical=ns=>[...ns].sort((a,b)=>a.t-b.t||C.dirs.indexOf(a.d)-C.dirs.indexOf(b.d));
+for(const local of C.parse(read('../../levels.js')).filter(l=>l.alpha035Chords)){
+ const expected=C.withAlphaChords(local);
+ const chordProject=S.openJSON(local),chordExport=S.exportChart(chordProject);
+ const again=S.exportChart(S.openJSON(chordExport,local.id,local.path));
+ for(const d of S.D){
+  assert.equal(plain(chordExport.charts[d]),plain(canonical(expected.charts[d])),local.id+" "+d+" chord import");
+  assert.equal(plain(again.charts[d]),plain(chordExport.charts[d]),local.id+" "+d+" chord roundtrip");
+  assert.equal(plain(C.teamSectionsFor(again,d)),plain(C.teamSectionsFor(chordExport,d)));
+  assert.equal(plain(C.cinematicFor(again,d)),plain(C.cinematicFor(chordExport,d)));
+ }
+ assert.ok(chordExport.charts.hard.some((n,i,a)=>i&&n.t===a[i-1].t&&n.d!==a[i-1].d));
+ assert.equal(C.validate(chordExport,true).errors.length,0);
+ assert.ok(C.validate(chordExport).errors.length>0);
+ console.log('PASS chord roundtrip',local.id);
+}
 assert.equal(Z.crc(new TextEncoder().encode('123456789')),0xcbf43926);
 const zipped=await Z.pack([['manifest.json','{"format":"rpb-level-package-2"}'],['assets/levels/test/song.mp3',new Uint8Array([1,2,3])]]);
 const bytes=new Uint8Array(await zipped.arrayBuffer()),view=new DataView(bytes.buffer);assert.equal(view.getUint32(0,true),0x04034b50);assert.equal(view.getUint32(bytes.length-22,true),0x06054b50);assert.equal(view.getUint16(bytes.length-12,true),2);await assert.rejects(()=>Z.pack([['../bad','x']]));

@@ -143,7 +143,17 @@ const legacyLink='<a class="secondary" href="alpha035.html" style="display:inlin
 for(const path of ["game.js","motion.js","online.js","team33.js","alpha-notice.js","firebase-config.js"]){
  const normalize=path==="game.js"?withoutViewChanges:v=>v;
  assert.equal(normalize(read(path)),normalize(at(stable,path)),"Stable asset changed: "+path);
- if(path==="team33.js")assert.equal(read("alpha035-"+path),at(alpha,path),"Validated team routing changed");
+ if(path==="team33.js"){
+  // Reverse only the reviewed chord grouping additions before the exact historical comparison.
+  let routing=read("alpha035-"+path);
+  const groupAnchor="if(chunk.length&&note.t!==prev.t&&(section!==lastSection";
+  assert.equal(routing.split(groupAnchor).length,2,"Chord group boundary anchor");
+  routing=routing.replace(groupAnchor,"if(chunk.length&&(section!==lastSection");
+  const splitAnchor="function splitRoutes(base,n){if(base.some((x,i)=>i&&x.t===base[i-1].t)){const units=[];for(const note of base){const last=units.at(-1);if(last&&last[0].t===note.t)last.push(note);else units.push([note]);}const groups=new Map(units.map(u=>[u[0],u]));return splitRoutes(units.map(u=>u[0]),n).map(r=>r.flatMap(x=>groups.get(x)));}";
+  assert.equal(routing.split(splitAnchor).length,2,"Atomic 2-player chord anchor");
+  routing=routing.replace(splitAnchor,"function splitRoutes(base,n){");
+  assert.equal(routing,at(alpha,path),"Validated team routing changed outside reviewed chord additions");
+ }
 }
 assert.equal(withoutLegacyHUD(read("alpha0343.html").replace(legacyLink,"")),withoutLegacyHUD(at(stable,"index.html")));
 let online=at(alpha,"online.js");
@@ -180,10 +190,26 @@ for(const [from,to] of [["music.volume=settings.volume/100;","music.volume=clamp
 for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').click()","$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').focus({preventScroll:true})"],["CBLobby.unlock();button.disabled=true;setLoadingArt('boot');","CBLobby.unlock();button.disabled=true;document.documentElement.dataset.rpbStartup='loading';setLoadingArt('boot');"],["overlay.classList.add('hidden');$('shell').inert=false},450)","overlay.classList.add('hidden');$('shell').inert=false;delete document.documentElement.dataset.rpbStartup},450)"]]){assert.equal(cinematicGame.split(from).length,2);cinematicGame=cinematicGame.replace(from,to);}
 // Reverse exact Spark-only presentation changes before the historical engine comparison.
 let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+// Display-only correction; preserve persisted IDs and historical gameplay comparison.
+assert.equal(isolatedGame.split("guizz:'GizzMurdock'").length,2);
+for(const file of ["index.html","alpha035.html","motion-lab.html"]){const page=read(file);assert.ok(page.includes("GizzMurdock"),file);assert.ok(!page.includes("GuizzMurdock"),file);}
+for(const file of ["index.html","alpha035.html"])assert.match(read(file),/data-char="guizz"[\s\S]*?<h2>GizzMurdock<\/h2>/);
+isolatedGame=isolatedGame.replace("guizz:'GizzMurdock'","guizz:'GuizzMurdock'");
 // Alpha 0.35 chord/scroll additions: test actual behavior before exact historical source normalization.
 const ChordSchema=(await import("../../chart-schema.js")).default;
 const ChordTeam=(await import("../../alpha035-team33.js")).default;
 const chordCatalog=ChordSchema.parse(read("levels.js"));
+// Run the historical module in isolation and prove exact legacy routing and team weights.
+const historicalModule={exports:{}};
+(await import("node:vm")).runInNewContext(at(alpha,"team33.js"),{module:historicalModule});
+const LegacyTeam=historicalModule.exports;
+for(const level of chordCatalog)for(const d of ChordSchema.diffs){
+ const base=level.chart.charts[d],sections=ChordSchema.teamSectionsFor(level.chart,d);
+ for(const seed of ["audit","legacy-compat"])for(let size=1;size<=5;size++){
+  for(let slot=0;slot<size;slot++)assert.equal(JSON.stringify(ChordTeam.assignedRoute(base,size,slot,sections,seed)),JSON.stringify(LegacyTeam.assignedRoute(base,size,slot,sections,seed)),level.id+" "+d+" "+size+"p slot "+slot+" legacy route");
+  if(size>=3)assert.equal(JSON.stringify(ChordTeam.plan(base,size,sections,seed)),JSON.stringify(LegacyTeam.plan(base,size,sections,seed)),level.id+" legacy plan");
+ }
+}
 for(const l of chordCatalog){
  assert.equal(ChordSchema.validate(l.chart).errors.length,0,l.id+" legacy route");
  const playable=ChordSchema.withAlphaChords(l);
@@ -203,7 +229,7 @@ for(const l of chordCatalog){
    assert.equal(cursor,g.length);
   }
   for(let n=2;n<=5;n++){
-   const routes=Array.from({length:n},(_,i)=>ChordTeam.assignedRoute(ns,n,i,playable.teamSections[d],"audit"));
+   const routes=Array.from({length:n},(_,i)=>ChordTeam.assignedRoute(ns,n,i,ChordSchema.teamSectionsFor(playable,d),"audit"));
    for(const route of routes)for(const g of groups.values())if(g.length>1){const count=route.filter(x=>x.t===g[0].t).length;assert.ok(count===0||count===g.length,l.id+" split chord");}
   }
  }
