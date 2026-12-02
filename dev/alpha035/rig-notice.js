@@ -14,8 +14,10 @@
  function refresh(){
   if(boot.classList.contains('boot-done'))entered=true;
   const ready=entered&&hidden(boot)&&!shell.inert&&!hidden(shell)&&home.classList.contains('active')&&hidden(load)&&hidden(game);
-  if(seen){if(!ready)dismiss();return;}
-  if(!ready||document.querySelector('dialog[open]'))return;
+  const dialogOpen=!!document.querySelector('dialog[open]');
+  // A one-time advisory must not linger over the controls when another panel opens.
+  if(seen){if(!ready||dialogOpen)dismiss();return;}
+  if(!ready||dialogOpen)return;
   seen=true;
   try{localStorage.setItem(key,'1')}catch{}
   card.hidden=false;
