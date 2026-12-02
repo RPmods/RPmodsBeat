@@ -42,10 +42,12 @@ with sync_playwright() as p:
                 if url.path=="/users/fixture-user.json" and route.request.method=="PUT":
                     assert route.request.headers.get("if-match")=='"fixture-etag"'
                     record=route.request.post_data_json
-                    assert record["redemptions"]=={"legacy":1}
+                    assert record["redemptions"].get("legacy")==1
+                    assert all(record["redemptions"].get(k,0)>=v for k,v in profile_record["redemptions"].items())
                     profile_writes.append(record)
                     profile_record.update(record)
-                payload=ROOM if url.path=="/rpbSparkV1/"+CODE+".json" else profile_record if url.path=="/users/fixture-user.json" else None
+                codes={"/codes/fixture-gift.json":{"enabled":True,"repeatable":False,"coins":250,"tickets":3},"/codes/fixture-expired.json":{"enabled":True,"repeatable":False,"coins":99,"expiresAt":1},"/codes/fixture-disabled.json":{"enabled":False,"repeatable":False,"coins":100}}
+                payload=ROOM if url.path=="/rpbSparkV1/"+CODE+".json" else profile_record if url.path=="/users/fixture-user.json" else codes.get(url.path)
                 route.fulfill(body=json.dumps(payload),content_type="application/json",headers={"Access-Control-Allow-Origin":"*","Access-Control-Expose-Headers":"ETag","ETag":'"fixture-etag"'})
             else:
                 unexpected.append(route.request.url);route.abort()
@@ -152,6 +154,26 @@ with sync_playwright() as p:
             expect(page.locator("#accountSigned")).to_be_visible(timeout=20000)
             assert page.url.startswith(ORIGIN+"/RPmodsBeat/index.html")
             page.locator("#accountClose").click()
+            page.locator("#settingsBtn").click()
+            page.locator('[data-settings="redeem"]').click()
+            def redeem_code(code,expected):
+                page.locator("#redeemInput").fill(code)
+                page.locator("#redeemBtn").click()
+                expect(page.locator("#redeemStatus")).to_contain_text(expected,timeout=15000)
+                expect(page.locator("#redeemBtn")).to_be_enabled()
+            before=len(profile_writes)
+            redeem_code("  FIXTURE-GIFT  ","Canje sincronizado")
+            assert len(profile_writes)==before+1
+            assert profile_record["redemptions"]=={"legacy":1,"fixture-gift":1}
+            assert profile_record["profile"]["coins"]==7750 and profile_record["profile"]["tickets"]==26
+            assert page.evaluate("CBGame.profile().coins===7750 && CBGame.profile().tickets===26")
+            redeem_code("fixture-gift","Código ya utilizado")
+            redeem_code("fixture-expired","Código no disponible")
+            redeem_code("fixture-disabled","Código no disponible")
+            redeem_code("fixture-missing","Código no disponible")
+            assert len(profile_writes)==before+1
+            page.evaluate("document.getElementById('settings').close()")
+            print("PASS account code redemption, duplicate and invalid codes, existing history and ETag",flush=True)
             page.locator('.sidebar [data-page="versus"]').last.click()
             page.locator("#rpbPrivateEntry").click()
             arena=page.frame_locator("#rpbVersusFrame")
