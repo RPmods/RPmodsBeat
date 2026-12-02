@@ -16,7 +16,7 @@ function syncLanguage(id){
 function clear(){if(!activeKey)return;activeKey='';v.pause();v.removeAttribute('src');v.load();v.classList.remove('preview-ready');}
 function refresh(){
  const id=selected();syncLanguage(id);
- if(window!==window.top||document.hidden||!play.classList.contains('active')||shell.classList.contains('hidden')||shell.inert||!load.classList.contains('hidden')||!boot.classList.contains('hidden')||reduce.matches||navigator.connection?.saveData){clear();return;}
+ if(window!==window.top||document.hidden||!play.classList.contains('active')||shell.classList.contains('hidden')||shell.inert||!load.classList.contains('hidden')||!boot.classList.contains('hidden')||reduce.matches||navigator.connection?.saveData||!$('videoEnabled')?.checked){clear();return;}
  const paths=window.RPBRhythmTools?.songPaths(id),path=paths?.lite,meta=window.RPBMediaManifest?.[path];
  if(!meta){clear();return;}
  const key=path+'?rpbMedia='+meta.version;if(activeKey===key)return;
@@ -31,6 +31,6 @@ lang.addEventListener('change',()=>syncLanguage(selected()));
 const obs=new MutationObserver(refresh);
 for(const el of [play,shell,load,boot])obs.observe(el,{attributes:true,attributeFilter:['class','inert']});
 obs.observe(library,{attributes:true,attributeFilter:['aria-pressed'],subtree:true,childList:true});
-document.addEventListener('visibilitychange',refresh);reduce.addEventListener?.('change',refresh);
+$('settings')?.addEventListener('close',refresh);document.addEventListener('visibilitychange',refresh);reduce.addEventListener?.('change',refresh);
 refresh();
 })();
