@@ -704,6 +704,8 @@ with sync_playwright() as p:
             podium=page.locator("#teamWinner .winner-team-art").bounding_box()
             assert podium and min(podium["width"],podium["height"])>=130,(device,podium)
             expect(page.locator("#resultGradeGrid dd")).to_have_count(4)
+            expect(page.locator("#rpbResultAnalysis summary")).to_be_visible()
+            expect(page.locator("#rpbResultAnalysis .rpb-result-bars span")).to_have_count(16)
             assert page.evaluate("CBGame.profile().matches")==before+1
             page.locator("#resultHome").click()
             print("PASS SOLO replay geometry and results transition",width,height,flush=True)
@@ -753,6 +755,24 @@ with sync_playwright() as p:
             page.locator("#quitBtn").click()
             expect(page.locator("#home")).to_be_visible()
             print("PASS asphyxia expert real media, cinematic rest and board recovery",device,flush=True)
+            # Segment training must never persist rewards, history, or an official record.
+            click_page("play")
+            asphyxia.click()
+            before_practice=page.evaluate("CBGame.profile()")
+            page.locator("#rpbPracticeOpen").click()
+            expect(page.locator("#rpbPractice")).to_be_visible()
+            page.locator("#rpbPracticeFrom").fill("0")
+            page.locator("#rpbPracticeTo").fill("5")
+            page.locator("#rpbPracticeRate").select_option("0.75")
+            page.locator("#rpbPracticeGo").click()
+            page.wait_for_function("!music.paused && music.currentTime>.5 && music.playbackRate===.75",timeout=55000)
+            assert page.evaluate("bg.playbackRate") == .75
+            page.evaluate("music.currentTime=5.42")
+            expect(page.locator("#rpbPracticeRepeat")).to_be_visible(timeout=10000)
+            assert page.evaluate("CBGame.profile()")==before_practice
+            assert page.evaluate("music.playbackRate===1 && bg.playbackRate===1")
+            page.locator('#rpbPractice [data-close="rpbPractice"]').click()
+            print("PASS isolated fragment training, reduced speed, and unchanged profile",device,flush=True)
         assert page.evaluate("['cherrybeat04.profile','cherrybeat03.profile','cherrybeat02.profile','cherrybeat.profile','cherrybeat04.settings'].every(k=>localStorage.getItem(k)===JSON.stringify({releaseProbe:k,matches:42}))")
         assert not any("firebase" in u or "googleapis" in u for u in external),external
         assert not errors,errors
