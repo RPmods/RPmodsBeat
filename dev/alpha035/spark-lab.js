@@ -51,7 +51,7 @@ function arenaReturn(){
  const cover=document.getElementById('rpbArenaReturn');if(!cover)return;
  clearTimeout(arenaReturnTimer);cover.hidden=false;cover.classList.remove('leaving');void cover.offsetWidth;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- arenaReturnTimer=setTimeout(()=>{cover.classList.add('leaving');arenaReturnTimer=setTimeout(()=>{cover.hidden=true;},reduced?140:600);},reduced?120:580);
+ arenaReturnTimer=setTimeout(()=>{cover.classList.add('leaving');arenaReturnTimer=setTimeout(()=>{cover.hidden=true;},reduced?140:600);},5000);
 }
 function closeFrame(){const wasVisible=!overlay.hidden;arenaAudio(false);epoch++;try{frame.contentWindow?.CBGame?.demoAbort()}catch{}showFrame(false);delete overlay.dataset.phase;frame.removeAttribute("src");$("closeFrame").textContent="Salir de partida";$("workspace").inert=false;prepared=running=false;if(wasVisible)arenaReturn();}
 function clear(){stopSearch();publicMatch=false;autoFailed=false;autoLaunchFailed=false;nextCoordinatorAttempt=0;closeFrame();session=room=model=ledger=computed=null;accepted={};sequence=0;finalAck=false;lastWrite=-Infinity;dirty=true;}
