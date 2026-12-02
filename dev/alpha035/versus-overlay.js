@@ -14,7 +14,7 @@
  }
  function close(resume=true){
   if(dialog.open)dialog.close();frame.removeAttribute("src");
-  if(resume)window.CBLobby?.play?.();
+  if(resume){window.CBLobby?.play?.();window.CBGame?.menuHandoff?.();}
   if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});
   previousFocus=null;window.dispatchEvent(new Event("rpb-versus-return"));
  }
