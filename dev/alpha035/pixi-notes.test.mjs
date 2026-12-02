@@ -27,3 +27,8 @@ for(const mode of ["wave","random"]){
  assert.ok(projectAt(89.5).y<projectAt(89.6).y);
 }
 console.log("PASS variable speed GPU hit and hold geometry");
+
+const rush={d:"left",t:3,hold:0,rush:1.65},regular={...rush,rush:1};
+assert.equal(P.project(rush,3,100,30,400,40,false,order).y,100);
+assert.ok(P.project(rush,2.5,100,30,400,40,false,order).y<P.project(regular,2.5,100,30,400,40,false,order).y);
+console.log("PASS rush geometry reaches receptor at original timestamp");
