@@ -320,5 +320,6 @@ for(const name of ["index.html","alpha0343.html"])for(const match of read(name).
 assert.ok(read("dev/alpha035/spark-staging-config.js").includes("window.RPB_SPARK_STAGING=null"));
 const emulator=JSON.parse(read("dev/alpha035/backend/database.emulator.rules.json")).rules;
 const spark=JSON.parse(read("dev/alpha035/backend/database.spark-test.rules.json")).rules;
-assert.deepEqual(spark,{".read":false,".write":false,rpbSparkV1:emulator.rpbSparkV1,rpbSparkQueueV1:emulator.rpbSparkQueueV1});
+assert.ok(emulator.rpbSparkPartyV1,"Party rules must exist in the emulator");
+assert.deepEqual(spark,{".read":false,".write":false,rpbSparkV1:emulator.rpbSparkV1,rpbSparkQueueV1:emulator.rpbSparkQueueV1,rpbSparkPartyV1:emulator.rpbSparkPartyV1});
 console.log("PASS default Alpha 0.35, unchanged legacy accounts, explicit offline status, isolated Spark-only rules and all entrypoint resources");
