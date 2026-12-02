@@ -158,6 +158,9 @@ async function showTrackTitle(id){
  intro.classList.remove('leaving','title-enter');intro.classList.add('local-prelude','visible');intro.setAttribute('aria-hidden','false');
  // Commit the black title surface behind the loading screen before its fade.
  void intro.offsetWidth;
+ // Online participants share a deadline; do not start the title more than 4.8s early.
+ await waitUntil(Math.max(clock(),deadline-4800));
+ if(!valid())return;
  dismissSongLoad();
  // Reveal the title during the loader handoff; leave the rest of the shared time for the title.
  await waitUntil(Math.min(deadline-fade,clock()+Math.min(reduced?140:460,Math.max(0,deadline-fade-clock()))));
