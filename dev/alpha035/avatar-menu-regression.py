@@ -22,6 +22,11 @@ with ThreadingHTTPServer(('127.0.0.1',8103),Quiet) as server:
     page.add_init_script("localStorage.setItem('rpb.resonance.menu-fx.v1',JSON.stringify({pc:false,mobile:false}))")
     page.goto(base);page.locator('#alphaNoticeContinue').click();page.locator('[data-device-choice='+device+']').click();page.locator('#bootStart').click()
     expect(page.locator('#boot')).to_be_hidden(timeout=65000)
+    # A first-time player can dismiss the release notice before using lobby controls.
+    expect(page.locator('#rpbRigNotice')).to_be_visible(timeout=3000)
+    page.locator('#rpbRigNoticeClose').click()
+    expect(page.locator('#rpbRigNotice')).to_be_hidden()
+    assert page.evaluate("localStorage.getItem('rpb.notice.rig-2026-12.v1')")=="1"
     expect(page.locator('#lobbyMotionToggle')).to_have_attribute('aria-pressed','false')
     page.evaluate("""() => {
      window.avatarTrace=[];const update=CherryMotion.update;

@@ -2,7 +2,7 @@
    A real menu entry starts at 0; tab visibility alone preserves the position. */
 (()=>{'use strict';
 const url='assets/audio/lobby-loop.mp3';
-let ctx=null,buffer=null,loading=null,source=null,tail=null,htmlPending=false,wanted=false,volume=.5,offset=0,epoch=0;
+let ctx=null,buffer=null,loading=null,source=null,tail=null,htmlPending=false,wanted=false,volume=.35,offset=0,epoch=0;
 const fallback=new Audio(url);fallback.loop=true;fallback.preload='auto';fallback.volume=volume;
 function ramp(gain,v,seconds=.18){if(!gain||!ctx)return;let p=gain.gain,t=ctx.currentTime;try{if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(t);else{p.cancelScheduledValues(t);p.setValueAtTime(p.value,t)}p.linearRampToValueAtTime(v,t+seconds)}catch{p.value=v}}
 function unlock(){try{if(!ctx){let AC=window.AudioContext||window.webkitAudioContext;if(AC)ctx=new AC()}if(ctx?.state!=='running')ctx?.resume().catch(()=>{})}catch{}return preload()}
@@ -30,7 +30,7 @@ function stop(fade=false,keep=false){
  else if(!keep)offset=0;
  fallback.pause();if(!keep)htmlPosition(0);
 }
-function setVolume(v){volume=Number.isFinite(v)?Math.max(0,Math.min(1,v)):.5;fallback.volume=volume;if(source)ramp(source.gain,volume,.12)}
+function setVolume(v){volume=Number.isFinite(v)?Math.max(0,Math.min(1,v)):.35;fallback.volume=volume;if(source)ramp(source.gain,volume,.12)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(wanted)stop(false,true)}else if(wanted)play()});
 document.addEventListener('pointerdown',()=>{if(wanted&&!source&&!htmlPending&&fallback.paused)play()},{passive:true});
 window.CBLobby={unlock,preload,play,stop,setVolume};

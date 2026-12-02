@@ -106,6 +106,7 @@ with sync_playwright() as p:
     # Wait for the original song to finish, without advancing the media or server clock.
     for page in pages:
         expect(page.locator("#frameOverlay")).to_be_hidden(timeout=330000)
+        expect(page.locator("#rpbArenaReturn")).to_be_hidden(timeout=5000)
         expect(page.locator("#result")).to_be_visible(timeout=20000)
     for peer in peers:
         request(peer,"/scores/"+str(peer["slot"]),{"seq":1,"trace":"","final":True,"at":TS})

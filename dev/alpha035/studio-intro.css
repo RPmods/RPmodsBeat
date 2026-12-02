@@ -555,3 +555,56 @@ html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.leaving {
       url('../../assets/ui/illustrated/opening-portal-portrait.webp');
   }
 }
+
+/* Wide-screen studio presentation: keep the same scene sequence as mobile,
+   with composition scaled for the panoramic artwork instead of stretching the portrait layout. */
+@media (min-width: 900px) and (orientation: landscape) {
+ #rpbStudioIntro .rpb-intro-art img{object-position:center 44%}
+ #rpbStudioIntro .rpb-intro-art::after{background:radial-gradient(ellipse at 50% 44%,#0b0b2010 10%,#0c10274a 58%,#070819c9 100%)}
+ #rpbStudioIntro .rpb-intro-title{transform:translateY(-3vh);max-width:92vw}
+ #rpbStudioIntro .rpb-intro-title strong{font-size:clamp(54px,7vw,126px);line-height:1.08;text-shadow:0 2px 4px #151127,0 8px 36px #0b0920,0 0 46px #c6a3f833}
+ #rpbStudioIntro .rpb-intro-projects .rpb-intro-title strong{font-size:clamp(44px,5.5vw,96px)}
+ #rpbStudioIntro .rpb-intro-title small{font-size:clamp(13px,1.35vw,20px);letter-spacing:.38em}
+ #rpbStudioIntro .rpb-intro-title img{width:clamp(96px,19vmin,190px);margin-bottom:18px}
+ #rpbStudioIntro .rpb-intro-trace{width:68%;height:2px}
+ #rpbStudioIntro .rpb-intro-frame{inset:clamp(18px,3vw,52px);border-color:#b9a8f64d}
+ #rpbStudioIntro .rpb-intro-progress{height:3px}
+}
+@media(min-width:900px) and (orientation:landscape) and (prefers-reduced-motion:no-preference){
+ #rpbStudioIntro[data-scene=projects] .rpb-intro-projects .rpb-intro-title strong{animation:rpbWideSignature 1.3s cubic-bezier(.2,.72,.25,1) both}
+ #rpbStudioIntro[data-scene=studio] .rpb-intro-studio .rpb-intro-title strong{animation:rpbWideSignature 1.2s cubic-bezier(.2,.72,.25,1) both}
+}
+@keyframes rpbWideSignature{from{opacity:0;transform:translateY(10px);letter-spacing:-.015em}to{opacity:1;transform:none;letter-spacing:-.065em}}
+/* Fade the complete loading surface only after the next scene is prepared. */
+html body #songLoad:not(.hidden){opacity:1;transition:opacity 650ms cubic-bezier(.35,0,.32,1)!important}
+html body #songLoad.loading-done:not(.hidden){opacity:0!important;pointer-events:none}
+html body #songLoad.return-loading:not(.hidden):not(.loading-done){animation:none!important}
+html body #songLoad.return-loading .rpb-load-meter::before{transition:transform 450ms cubic-bezier(.2,.7,.25,1)}
+html body #boot.boot-done{opacity:0!important;transition:opacity 720ms cubic-bezier(.38,0,.38,1)!important}
+@media(prefers-reduced-motion:reduce){
+ html body #songLoad:not(.hidden),html body #boot.boot-done{transition:opacity 140ms linear!important}
+ html body #songLoad.return-loading .rpb-load-meter::before{transition:none}
+}
+
+/* Non-modal service notice: compact, readable and dismissible on both screen profiles. */
+#rpbRigNotice[hidden]{display:none!important}
+#rpbRigNotice{
+ position:fixed;z-index:1600;top:max(72px,calc(env(safe-area-inset-top) + 58px));right:max(24px,env(safe-area-inset-right));
+ width:min(350px,calc(100vw - 32px));max-height:calc(100dvh - 96px);overflow:auto;box-sizing:border-box;
+ padding:20px 20px 18px;display:grid;gap:12px;text-align:left;
+ border:1px solid #b89cb654;border-top:3px solid #e56878;border-radius:12px;
+ background:#181522f5;color:#f7eff8;box-shadow:0 12px 40px #08060dc0;
+ font:400 14px/1.5 system-ui,sans-serif;animation:rpbRigNoticeIn .32s ease-out both;
+}
+#rpbRigNotice header{display:flex;align-items:center;gap:10px;padding:0 35px 0 0}
+#rpbRigNotice .rpb-rig-alert{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:8px;background:#53232f;color:#ff8895;font-size:27px;font-weight:850;line-height:1}
+#rpbRigNotice h2{font:750 16px/1.2 system-ui,sans-serif;margin:0;color:#fff3f6}
+#rpbRigNotice .rpb-rig-kicker{font-size:10px;letter-spacing:.12em;color:#f3a1aa;font-weight:700;text-transform:uppercase}
+#rpbRigNotice p{margin:0;color:#e8deeb}
+#rpbRigNotice .rpb-rig-impact{padding-top:10px;border-top:1px solid #ffffff20;color:#f8eefb;font-weight:650;font-size:12px}
+#rpbRigNoticeClose{position:absolute;top:8px;right:8px;width:36px;height:36px;padding:0;display:grid;place-items:center;background:transparent;border:1px solid #ffffff22;border-radius:8px;color:#f8effa;font:500 24px/1 system-ui;cursor:pointer}
+#rpbRigNoticeClose:focus-visible{outline:2px solid #f4b3c0;outline-offset:2px}
+@keyframes rpbRigNoticeIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@media(max-width:700px){#rpbRigNotice{top:max(66px,calc(env(safe-area-inset-top) + 48px));left:50%;right:auto;translate:-50% 0;padding:16px;max-height:calc(100dvh - 140px)}}
+@media(max-height:480px){#rpbRigNotice{top:max(12px,env(safe-area-inset-top));max-height:calc(100dvh - 24px)}}
+@media(prefers-reduced-motion:reduce){#rpbRigNotice{animation:none}}

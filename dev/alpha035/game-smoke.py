@@ -100,6 +100,15 @@ with sync_playwright() as p:
         assert progress and progress["width"]>=width*.85 and progress["y"]>=height*.82,(width,height,progress)
         expect(page.locator("#boot")).to_have_class(__import__("re").compile("hidden"),timeout=65000)
         expect(page.locator("#home")).to_be_visible()
+        notice=page.locator("#rpbRigNotice")
+        expect(notice).to_be_visible(timeout=3000)
+        expect(notice).to_contain_text("no afecta a la jugabilidad")
+        box=notice.bounding_box()
+        assert box and box["x"]>=0 and box["y"]>=0 and box["x"]+box["width"]<=width+1 and box["y"]+box["height"]<=height+1,box
+        page.locator("#rpbRigNoticeClose").click()
+        expect(notice).to_be_hidden()
+        assert page.evaluate("localStorage.getItem('rpb.notice.rig-2026-12.v1')")=="1"
+        assert page.locator("#lobbyVolume").input_value()=="35"
         lead=page.evaluate("__rpbLobbyShown-__rpbMusicStart")
         assert 1600<=lead<=2500,lead
         assert page.locator('link[rel="icon"]').get_attribute("href")=="assets/ui/rpmods-beat-32.png"
@@ -645,10 +654,13 @@ with sync_playwright() as p:
                 assert len({x[1] for x in themes})==4,themes
             page.evaluate("""() => {
                 window.rpbTitleAudio=[];
+                window.rpbTitleStarted=null;
+                const title=document.querySelector("#intro");
+                new MutationObserver(()=>{if(title.classList.contains("local-prelude"))window.rpbTitleStarted??=performance.now()}).observe(title,{attributes:true,attributeFilter:["class"]});
                 document.addEventListener('playing',event=>{
                     if(!['music','bg'].includes(event.target.id))return;
                     const title=document.querySelector('#intro'),a=event.target;
-                    rpbTitleAudio.push({id:a.id,title:title.classList.contains('visible'),opacity:Number(getComputedStyle(title).opacity),time:a.currentTime});
+                    rpbTitleAudio.push({id:a.id,title:title.classList.contains('visible'),opacity:Number(getComputedStyle(title).opacity),time:a.currentTime,at:performance.now()});
                 },true);
             }""")
             page.locator("#startNormal").click()
@@ -674,7 +686,9 @@ with sync_playwright() as p:
             page.wait_for_function("document.getElementById('bg').readyState>=2 && !document.getElementById('bg').paused",timeout=20000)
             trace=page.evaluate("rpbTitleAudio")
             assert {x["id"] for x in trace}=={"music","bg"} and all(not x["title"] and x["opacity"]==0 for x in trace),trace
-            print("PASS distinct title palettes and animations; audio/video start after title disappears",device,flush=True)
+            dwell=page.evaluate("rpbTitleAudio.find(x=>x.id==='music').at-rpbTitleStarted")
+            assert 4400<=dwell<=7500,dwell
+            print("PASS extended title and audio/video start after fade",device,flush=True)
             expected_video="/assets/levels/yokai-watch-ed-1/background"+("-lite" if device=="mobile" else "")+".mp4"
             assert any(u.endswith(expected_video) for u in media_requests),media_requests
             assert page.evaluate("Math.abs(document.getElementById('music').duration-251.69)<0.1")
@@ -716,6 +730,11 @@ with sync_playwright() as p:
             expect(page.locator("#rpbResultAnalysis .rpb-result-bars span")).to_have_count(16)
             assert page.evaluate("CBGame.profile().matches")==before+1
             page.locator("#resultHome").click()
+            expect(page.locator("#songLoad")).to_have_class(__import__("re").compile("return-loading"))
+            page.wait_for_function("songProgressLoad.value===100")
+            expect(page.locator("#songLoad")).to_have_class(__import__("re").compile("loading-done"),timeout=3000)
+            expect(page.locator("#songLoad")).to_be_hidden(timeout=3000)
+            expect(page.locator("#rpbRigNotice")).to_be_hidden()
             print("PASS SOLO replay geometry and results transition",width,height,flush=True)
             expect(page.locator("#home")).to_be_visible()
             print("PASS audio and practice return",width,height,flush=True)
@@ -774,6 +793,10 @@ with sync_playwright() as p:
             page.evaluate("document.getElementById('pauseBtn').click()")
             expect(page.locator("#pauseOverlay")).to_be_visible()
             page.locator("#quitBtn").click()
+            expect(page.locator("#songLoad")).to_have_class(__import__("re").compile("return-loading"))
+            page.wait_for_function("songProgressLoad.value===100")
+            expect(page.locator("#songLoad")).to_have_class(__import__("re").compile("loading-done"),timeout=3000)
+            expect(page.locator("#songLoad")).to_be_hidden(timeout=3000)
             expect(page.locator("#home")).to_be_visible()
             print("PASS asphyxia expert real media, cinematic rest and board recovery",device,flush=True)
             # Segment training must never persist rewards, history, or an official record.

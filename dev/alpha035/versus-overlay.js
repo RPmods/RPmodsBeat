@@ -4,7 +4,7 @@
  const dialog=document.getElementById("rpbVersusOverlay"),frame=document.getElementById("rpbVersusFrame");
  if(!dialog||!frame)return;
  let previousFocus=null;
- if(window.RPB_RESUME_LOBBY){try{const raw=sessionStorage.getItem("rpb.resonance.cpu");sessionStorage.removeItem("rpb.resonance.cpu");history.replaceState(null,"",location.pathname);if(window.CBGame?.resumeLobby?.()&&raw){const config=JSON.parse(raw);window.CBGame.startCpuMatch(config);}}catch{window.CBGame?.resumeLobby?.();}}
+ if(window.RPB_RESUME_LOBBY){try{const raw=sessionStorage.getItem("rpb.resonance.cpu");sessionStorage.removeItem("rpb.resonance.cpu");history.replaceState(null,"",location.pathname);if(window.CBGame?.resumeLobby?.()){if(raw){const config=JSON.parse(raw);window.CBGame.startCpuMatch(config);}else window.CBGame.menuHandoff?.();}}catch{window.CBGame?.resumeLobby?.();}}
  function open(url){
   if(dialog.open)return;
   previousFocus=document.activeElement;
@@ -14,7 +14,7 @@
  }
  function close(resume=true){
   if(dialog.open)dialog.close();frame.removeAttribute("src");
-  if(resume)window.CBLobby?.play?.();
+  if(resume){window.CBLobby?.play?.();window.CBGame?.menuHandoff?.();}
   if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});
   previousFocus=null;window.dispatchEvent(new Event("rpb-versus-return"));
  }
