@@ -30,6 +30,9 @@
   return {rarity,label:labels[rarity],duration,reduced:!!reduced,release:Math.round(sequence*timing.release),reveal:Math.round(sequence*timing.reveal)};
  }
 
+ // Ten-pulls reserve individual cinematics for premium rewards; single pulls retain their reveal.
+ function spotlightIndices(pulls){return pulls.flatMap((pull,i)=>pulls.length===1||['legendary','exotic'].includes(pull.rarity)?[i]:[]);}
+
  function compactArt(){return root.matchMedia?.("(max-width: 820px)").matches||false;}
 
  function warm(){
@@ -189,7 +192,8 @@
     const ray=d.createElement('i');ray.style.setProperty('--ray-angle',j*137.508+'deg');ray.style.setProperty('--ray-delay',j%5*90+'ms');rays.append(ray);
    }
    stage.prepend(rays);
-   let index=-1,metadata=null,startAt=0,token=0,rewardClip='reward-rare';
+   const spotlight=spotlightIndices(pulls);
+   let position=-1,index=-1,metadata=null,startAt=0,token=0,rewardClip='reward-rare';
    const session=active;
    const canvas=scene.querySelector('.rpb-vfx-canvas'),ctx=canvas?.getContext('2d');
    let width=0,height=0,burstAt=0,burstRarity=rarity;
@@ -232,8 +236,9 @@
    }
    function advance(){
     if(active!==session||next.disabled)return;
-    index++;
-    if(index>=pulls.length){onSkip();return;}
+    position++;
+    if(position>=spotlight.length){onSkip();return;}
+    index=spotlight[position];
     const pull=pulls[index],premium=["legendary","exotic"].includes(pull.rarity);
     rewardClip=premium?'reward-elite':'reward-rare';
     const stamp=++token;
@@ -255,9 +260,9 @@
     startAt=performance.now()/1000;
     burstAt=startAt;burstRarity=pull.rarity;
     rewardSound(pull.rarity,arrival*.52);
-    next.textContent=index===pulls.length-1?"Ver colección completa":"Continuar";
+    next.textContent=position===spotlight.length-1?"Ver colección completa":"Continuar";
     next.disabled=!reduced;
-    next.setAttribute('aria-label',index===pulls.length-1?'Ver la colección completa':'Revelar la recompensa '+(index+2)+' de '+pulls.length);
+    next.setAttribute('aria-label',position===spotlight.length-1?'Ver la colección completa':'Revelar la recompensa '+(spotlight[position+1]+1)+' de '+pulls.length);
     stage.style.animation="none";void stage.offsetWidth;stage.style.animation="";
     const unveil=()=>{
      if(active!==session||token!==stamp)return;
@@ -280,6 +285,8 @@
    };
    const reveal=()=>{
     status.hidden=true;rarityLabel.hidden=true;
+    // Ordinary rewards are revealed in their small slots, never as full-screen portraits.
+    if(pulls.length>1)for(let i=0;i<pulls.length;i++)if(!spotlight.includes(i))revealSignals[i]();
     next.disabled=false;advance();
    };
    scene.querySelector(".rpb-resonance-title").append(button);
@@ -312,6 +319,6 @@
    hint.textContent=(left===1?'Próxima invocación: exótico garantizado.':'Exótico en un máximo de '+left+' invocaciones.')+' Épico o superior en '+epic+'.';
   }
  }
- return {plan,begin,end,pity,warm};
+ return {plan,begin,end,pity,warm,spotlightIndices};
 });
 
