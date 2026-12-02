@@ -436,6 +436,7 @@ $('rpbChallengeGo').onclick=()=>{
  if(state!=='menu'||CBOnline.busy||CBOnline.room||!$('songLoad').classList.contains('hidden'))return;
  const config=RPBRhythmTools.practiceSegment(selectedNotes(),0,chart.duration,1,chart.duration);
  if(!config)return;
+ config.fullChallenge=true;
  config.randomLanes=$('rpbRandomLanes').checked;config.scrollMode=$('rpbScrollMode').value;
  mode='normal';$('rpbPractice').close();prepareSong(config);
 };
@@ -443,9 +444,9 @@ function finishPractice(){
  const config=practiceRun,raw=music.currentTime;
  advance(Math.max(raw-settings.offset/1000,config.end+.25),raw);
  const stats=RPBRhythmTools.performanceSummary(p.events,notes.length,chart.duration);
- stop();$('rpbPracticeTitle').textContent='Fragmento completado';
+ stop();$('rpbPracticeTitle').textContent=config.fullChallenge?'Desafío completado':'Fragmento completado';
  $('rpbPracticeStatus').textContent=stats.accuracy.toFixed(2)+'% · '+stats.judged+' / '+notes.length+' notas · '+stats.miss+' fallos'+(stats.award?' · '+stats.award:'')+' · Sin recompensas ni clasificación.';
- $('rpbPracticeGo').hidden=true;$('rpbChallengeGo').hidden=true;$('rpbPracticeRepeat').hidden=false;
+ $('rpbPracticeGo').hidden=true;$('rpbChallengeGo').hidden=true;$('rpbPracticeRepeat').hidden=false;$('rpbPracticeRepeat').textContent=config.fullChallenge?'Repetir desafío':'Repetir fragmento';
  $('rpbPracticeRepeat').onclick=()=>{if(state!=='menu'||CBOnline.busy||CBOnline.room)return;$('rpbPractice').close();mode='normal';prepareSong(config)};
  $('rpbPractice').showModal();
 }$('queueBtn').onclick=()=>prepareLocalQueue(false);$('queue').addEventListener('cancel',e=>{e.preventDefault();cancelLocalQueue()});
