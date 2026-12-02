@@ -61,7 +61,7 @@ function skillHUD(raw){const panel=$('skillPanel');if(!panel)return;if(skill.cha
 window.addEventListener('resize',()=>{noteGeometry=null});
 if(typeof ResizeObserver==='function')new ResizeObserver(()=>{noteGeometry=null}).observe($('runway'));
 
-let practiceRun=null;
+let practiceRun=null,practiceCurve=null;
 let chartMinGap=.19,domNotesActive=false;let diff='normal',botLevel='standard',mode='normal',state='menu',pageId='home',run=0,raf=0,queueTimer=0,notes=[],botEvents=[],cursor=0,spawn=0,botCursor=0,lastSync=0,lastHud=0,p,b,prevPhase='',lastTime=0;
 let sharedPlan=null,sharedCache=null;let teamSize=1,teamNotes=[],teamBots=[],botTeamCursor=0,teamEventList=[],teamCards=[],teamLastPaint=-1,teamReviewFrame=0,spinBusy=false;let reviewRaf=0,reviewToken=0,reviewDone=false,shopFilter='all',slot='all',dressChar=profile.char,shopFocusId='exotic-galaxy',draftMode='classic',draftBindings={},bindingDir=null;const celebration=new Audio();celebration.preload='auto';let celebrationEpoch=0,celebrationRaf=0,celebrationPending=false;const resultLife=CBResult321.create({onMusic:()=>playCelebration(),onReveal:()=>revealWinner(),onCountdown:n=>{$('resultCountdown').textContent='Regreso al lobby en '+n+' s'},onExit:()=>{if(state==='results'){stop();page('home')}}});
 
@@ -128,12 +128,12 @@ video.addEventListener('error',()=>{if(state==='playing'&&settings.video)video.s
 let rpbEventPlayer=null;
 function clearRPBEvents(){rpbEventPlayer?.clear();rpbEventPlayer=null;const box=$('rpbEventCaption');box.hidden=true;box.replaceChildren();delete $('game').dataset.rpbLight;}
 function prepareRPBEvents(){clearRPBEvents();if(!window.RPBEvents||!chart.events)return;try{rpbEventPlayer=RPBEvents.controller(chart,diff,frame=>{const box=$('rpbEventCaption');box.hidden=!frame.text;box.replaceChildren();if(frame.text){if(frame.text.speaker){const speaker=document.createElement('strong');speaker.textContent=frame.text.speaker;box.append(speaker)}const text=document.createElement('span');text.textContent=frame.text.text;box.append(text)}if(frame.light)$('game').dataset.rpbLight=frame.light.tone;else delete $('game').dataset.rpbLight})}catch(e){console.warn('Invalid cosmetic event timeline',e)}}
-function reset(){window.RPBAdaptiveMotion?.reset();RPBRouteIndex.clear();window.RPBPixiNotes?.reset();prepareRPBEvents();forfeitWin=false;endReview();resetSkill();noteGeometry=null;botSeed=demoMatch?.room.id||onlineMatch?.code||pendingBotSeed||String(Math.random())+'|'+Date.now();pendingBotSeed=null;const botRoster=CB31.roster(botSeed);allyNames.splice(0,5,...botRoster.slice(0,5));rivalNames.splice(0,5,...botRoster.slice(5));for(let id of ['pStars','bStars']){let e=$(id);e.dataset.liveCount='0';e.replaceChildren();}$('game').classList.remove('is-paused');$('game').classList.toggle('chart-intro',hudStart()>0);$('hud').classList.remove('outro','exit-stage','cinematic-rest','cinematic-return');$('game').classList.remove('cinematic-rest');$('hud').querySelector('.rhythm').inert=false;$('game').dataset.mode=mode==='normal'?'solo':teamSize>1?'team':'duel';$('game').dataset.teamSize=String(teamSize);$('game').dataset.online=onlineMatch?'yes':'no';$('game').dataset.demo=demoMatch?'yes':'no';$('game').dataset.ffa=isFFA()?'yes':'no';$('game').dataset.quickDuel=onlineMatch?.meta?.quickDuel?'yes':'no';$('game').style.setProperty('--ffa-count',teamSize);$('ffaRanks').classList.toggle('hidden',!isFFA());$('ffaRanks').replaceChildren();$('squadStrip').style.setProperty('--slots',teamSize);$('allyStrip').style.setProperty('--slots',teamSize);$('enemyStrip').style.setProperty('--slots',teamSize);$('teamReview').classList.add('hidden');$('teamWinner').classList.add('hidden');$('reviewStage').classList.remove('hidden');$('winnerStage').classList.remove('team-result');$('resultOverlay').classList.remove('team-mode');document.querySelector('.livebadge').textContent=mode==='normal'?'● PRÁCTICA':teamSize>1?'● '+teamSize+'V'+teamSize+(onlineMatch?' · CO-OP / SIMULADO':' · Simulado'):'● DUELO · SIMULADO';$('intro').classList.remove('leaving');$('winnerStage').classList.add('hidden');$('reviewStage').classList.remove('hidden');sharedPlan=!demoMatch&&mode==='versus'&&teamSize>=3&&!isFFA()?CBTeam33.plan(selectedNotes(),teamSize,CBChart.teamSectionsFor(chart,diff),botSeed):null;sharedCache=null;$('teamBonus').classList.toggle('hidden',!sharedPlan);$('game').dataset.teamSync=sharedPlan?'yes':'no';$('teamBonus').textContent='SINCRONÍA · +0 / +0';notes=(practiceRun?practiceRun.route:matchNotes()).map((n,i)=>({...n,id:i,done:!!demoMatch?.confirmed.has(i),el:null}));chartMinGap=notes.slice(1).reduce((g,n,i)=>Math.min(g,Math.max(.045,n.t-notes[i].t)),Infinity);cursor=spawn=botCursor=0;held.clear();activeHold=null;resumeGrace=0;$('holdStatus').textContent='';$('outroBanner').classList.remove('visible');p=fresh();b=fresh();setupTeams();prevPhase='';lastSync=lastHud=lastTime=0;$('notesLayer').replaceChildren();$('pParticles').replaceChildren();$('bParticles').replaceChildren();for(let id of ['pFeedback','bFeedback','starToast']){const e=$(id);e._gradeAnim?.cancel();e._gradeMove?.cancel();clearTimeout(e._gradeTimer);e.classList.remove('show','grade-fallback')}$('boardTurnCount').dataset.value='';$('boardTurnCount').replaceChildren();$('boardFx').replaceChildren();$('boardTurnCount').classList.remove('count-pop','go');document.querySelectorAll('.player-dancer>.turn-count,.local-player>.turn-count').forEach(e=>e.remove());$('verticalTargets').dataset.dir='none';$('verticalTargets').classList.remove('holding');$('verticalTargets').querySelectorAll('span').forEach(el=>el.classList.remove('hit','bad'));$('timingLabel').textContent='TIMING · —';$('hud').classList.remove('visible');$('tint').classList.remove('visible');$('intro').classList.add('visible');$('pauseOverlay').classList.add('hidden');$('resultOverlay').classList.add('hidden');$('playerName').textContent=mode==='versus'&&teamSize>1?'TEAM CHERRY':profile.name.toUpperCase();document.querySelector('.enemy .scorelabel b').textContent=mode==='versus'&&teamSize>1?'TEAM NOVA':rivalName(0).toUpperCase();$('pTag').textContent=profile.name.toUpperCase();document.querySelector('.bot-dancer b').textContent=rivalName(0);setSprite($('pSprite'),profile.char);setSprite($('bSprite'),other(),false);setFrame($('pSprite'),0,0);setFrame($('bSprite'),0,0);$('restLabel').classList.remove('visible');updateHud(0);applySettings();
+function reset(){practiceCurve=practiceRun?RPBRhythmTools.scrollCurve(practiceRun.scrollMode,practiceRun.end-practiceRun.start):null;window.RPBAdaptiveMotion?.reset();RPBRouteIndex.clear();window.RPBPixiNotes?.reset();prepareRPBEvents();forfeitWin=false;endReview();resetSkill();noteGeometry=null;botSeed=demoMatch?.room.id||onlineMatch?.code||pendingBotSeed||String(Math.random())+'|'+Date.now();pendingBotSeed=null;const botRoster=CB31.roster(botSeed);allyNames.splice(0,5,...botRoster.slice(0,5));rivalNames.splice(0,5,...botRoster.slice(5));for(let id of ['pStars','bStars']){let e=$(id);e.dataset.liveCount='0';e.replaceChildren();}$('game').classList.remove('is-paused');$('game').classList.toggle('chart-intro',hudStart()>0);$('hud').classList.remove('outro','exit-stage','cinematic-rest','cinematic-return');$('game').classList.remove('cinematic-rest');$('hud').querySelector('.rhythm').inert=false;$('game').dataset.mode=mode==='normal'?'solo':teamSize>1?'team':'duel';$('game').dataset.teamSize=String(teamSize);$('game').dataset.online=onlineMatch?'yes':'no';$('game').dataset.demo=demoMatch?'yes':'no';$('game').dataset.ffa=isFFA()?'yes':'no';$('game').dataset.quickDuel=onlineMatch?.meta?.quickDuel?'yes':'no';$('game').style.setProperty('--ffa-count',teamSize);$('ffaRanks').classList.toggle('hidden',!isFFA());$('ffaRanks').replaceChildren();$('squadStrip').style.setProperty('--slots',teamSize);$('allyStrip').style.setProperty('--slots',teamSize);$('enemyStrip').style.setProperty('--slots',teamSize);$('teamReview').classList.add('hidden');$('teamWinner').classList.add('hidden');$('reviewStage').classList.remove('hidden');$('winnerStage').classList.remove('team-result');$('resultOverlay').classList.remove('team-mode');document.querySelector('.livebadge').textContent=mode==='normal'?'● PRÁCTICA':teamSize>1?'● '+teamSize+'V'+teamSize+(onlineMatch?' · CO-OP / SIMULADO':' · Simulado'):'● DUELO · SIMULADO';$('intro').classList.remove('leaving');$('winnerStage').classList.add('hidden');$('reviewStage').classList.remove('hidden');sharedPlan=!demoMatch&&mode==='versus'&&teamSize>=3&&!isFFA()?CBTeam33.plan(selectedNotes(),teamSize,CBChart.teamSectionsFor(chart,diff),botSeed):null;sharedCache=null;$('teamBonus').classList.toggle('hidden',!sharedPlan);$('game').dataset.teamSync=sharedPlan?'yes':'no';$('teamBonus').textContent='SINCRONÍA · +0 / +0';notes=(practiceRun?(practiceRun.randomLanes?RPBRhythmTools.randomRoute(practiceRun.route):practiceRun.route):matchNotes()).map((n,i)=>({...n,id:i,done:!!demoMatch?.confirmed.has(i),el:null}));chartMinGap=notes.slice(1).reduce((g,n,i)=>Math.min(g,Math.max(.045,n.t-notes[i].t)),Infinity);cursor=spawn=botCursor=0;held.clear();activeHold=null;resumeGrace=0;$('holdStatus').textContent='';$('outroBanner').classList.remove('visible');p=fresh();b=fresh();setupTeams();prevPhase='';lastSync=lastHud=lastTime=0;$('notesLayer').replaceChildren();$('pParticles').replaceChildren();$('bParticles').replaceChildren();for(let id of ['pFeedback','bFeedback','starToast']){const e=$(id);e._gradeAnim?.cancel();e._gradeMove?.cancel();clearTimeout(e._gradeTimer);e.classList.remove('show','grade-fallback')}$('boardTurnCount').dataset.value='';$('boardTurnCount').replaceChildren();$('boardFx').replaceChildren();$('boardTurnCount').classList.remove('count-pop','go');document.querySelectorAll('.player-dancer>.turn-count,.local-player>.turn-count').forEach(e=>e.remove());$('verticalTargets').dataset.dir='none';$('verticalTargets').classList.remove('holding');$('verticalTargets').querySelectorAll('span').forEach(el=>el.classList.remove('hit','bad'));$('timingLabel').textContent='TIMING · —';$('hud').classList.remove('visible');$('tint').classList.remove('visible');$('intro').classList.add('visible');$('pauseOverlay').classList.add('hidden');$('resultOverlay').classList.add('hidden');$('playerName').textContent=mode==='versus'&&teamSize>1?'TEAM CHERRY':profile.name.toUpperCase();document.querySelector('.enemy .scorelabel b').textContent=mode==='versus'&&teamSize>1?'TEAM NOVA':rivalName(0).toUpperCase();$('pTag').textContent=profile.name.toUpperCase();document.querySelector('.bot-dancer b').textContent=rivalName(0);setSprite($('pSprite'),profile.char);setSprite($('bSprite'),other(),false);setFrame($('pSprite'),0,0);setFrame($('bSprite'),0,0);$('restLabel').classList.remove('visible');updateHud(0);applySettings();
  // Deterministic bot timing errors, never based on player input or score. Same judgement function as player.
  botEvents=(!demoMatch&&mode==='versus'&&teamSize===1?notes:[]).map((n,i)=>{const w=windows[diff],delta=CB31.botDelta(botSeed,botLevel,1,0,i,w);return {n,delta,at:n.t+(n.hold||0)+Math.max(0,delta)}}).sort((a,b)=>a.at-b.at);
 
 }
-function stop(){practiceRun=null;music.playbackRate=1;video.playbackRate=1;if(demoMatch){const current=demoMatch;abortDemo();current.hooks.exit("exit");return;}window.RPBPixiNotes?.reset();clearRPBEvents();window.RPBPerf?.reset();clearTimeout(onlineTimer);if(onlineMatch||onlinePreparing){window.CBOnline.leave();onlineMatch=null;onlinePreparing=false;}finishWaiting=false;clearSkillInput();endReview();run++;cancelAnimationFrame(raf);music.pause();video.pause();state='menu';$('game').classList.remove('cinematic-rest','chart-intro');$('hud').querySelector('.rhythm').inert=false;$('hud').classList.remove('cinematic-rest','cinematic-return');CBLobby.play();try{music.currentTime=0;video.currentTime=0}catch{};$('intro').classList.remove('local-prelude','leaving','visible');$('game').classList.add('hidden');$('shell').classList.remove('hidden')}
+function stop(){practiceRun=null;practiceCurve=null;music.playbackRate=1;video.playbackRate=1;if(demoMatch){const current=demoMatch;abortDemo();current.hooks.exit("exit");return;}window.RPBPixiNotes?.reset();clearRPBEvents();window.RPBPerf?.reset();clearTimeout(onlineTimer);if(onlineMatch||onlinePreparing){window.CBOnline.leave();onlineMatch=null;onlinePreparing=false;}finishWaiting=false;clearSkillInput();endReview();run++;cancelAnimationFrame(raf);music.pause();video.pause();state='menu';$('game').classList.remove('cinematic-rest','chart-intro');$('hud').querySelector('.rhythm').inert=false;$('hud').classList.remove('cinematic-rest','cinematic-return');CBLobby.play();try{music.currentTime=0;video.currentTime=0}catch{};$('intro').classList.remove('local-prelude','leaving','visible');$('game').classList.add('hidden');$('shell').classList.remove('hidden')}
 let rpbRunId='';
 
 async function showTrackTitle(id){
@@ -146,6 +146,7 @@ async function showTrackTitle(id){
  const waitUntil=async time=>{while(valid()&&clock()<time)await new Promise(resolve=>setTimeout(resolve,Math.min(50,Math.max(1,time-clock()))));};
  const finish=()=>{intro.classList.remove('local-prelude','leaving','visible');intro.setAttribute('aria-hidden','true');};
  intro.dataset.song=songId;
+ window.RPBEvolution?.prepareTitle(intro);
  intro.dataset.mode=mode==='normal'?'solo':'versus';
  $('game').dataset.rpbMotion=String(settings.effects&&(mobile?settings.mobileHudEffects:settings.pcHudEffects!==false));
  $('soloNowMode').textContent={easy:'Fácil',normal:'Difícil',hard:'Experto'}[diff]+' · '+Math.round(chart.bpm)+' BPM';
@@ -321,7 +322,7 @@ function updateHud(t){let ps=score(p),bs=score(b);$('pScore').textContent=pad(ps
 function clearDomNote(note){
  note.el?.remove();note.tail?.remove();note.el=null;note.tail=null;
 }
-function updateDomNote(note,layer,t,hit,speed,keyFor){
+function updateDomNote(note,layer,t,hit,speed,keyFor,distance=null){
  if(!note.el){
   const column=(CB31.directions.indexOf(note.d)+.5)*25+'%';
   const el=document.createElement('span'),arrow=document.createElement('strong'),label=document.createElement('small');
@@ -335,16 +336,16 @@ function updateDomNote(note,layer,t,hit,speed,keyFor){
   note.el=el;layer.append(el);
  }
  domNotesActive=true;
- const held=activeHold?.n===note,y=held?hit:hit-(note.t-t)*speed;
+ const held=activeHold?.n===note,y=held?hit:hit-(distance?distance(note.t):(note.t-t)*speed);
  note.el.style.setProperty('--note-y',y+'px');
  if(note.tail){
-  const end=hit-(note.t+note.hold-t)*speed;
+  const end=hit-(distance?distance(note.t+note.hold):(note.t+note.hold-t)*speed);
   note.tail.style.top=end+'px';note.tail.style.height=Math.max(0,y-end)+'px';
   note.tail.classList.toggle('held',held);note.el.classList.toggle('held',held);
  }
 }
 function hudStart(){return Math.max(0,CBChart.startFor(chart,diff))}
-function draw(raw){window.RPBAdaptiveMotion?.frame();rpbEventPlayer?.update(raw);let cinemaEnabled=!!settings.video&&!video.error;music.volume=clamp((Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.5)*clamp(Number.isFinite(raw)?raw/1.4:0,0,1),0,1);let t=raw-settings.offset/1000;let showAt=hudStart();const hudView=window.RPBRhythmTools?.hudPresentation({raw,start:showAt,rests:CBChart.cinematicFor(chart,diff),first:chart.charts[diff][0]?.t,next:notes[cursor]?.t,ahead:CBChart.scrollTiming(1,0,settings.speed).ahead,offset:Number(settings.offset)/1000||0,enabled:cinemaEnabled,hold:!!activeHold});let showHud=hudView?.showHud??raw>=showAt;$('game').classList.toggle('chart-intro',!showHud);$('hud').classList.toggle('outro',raw>=CBChart.endFor(chart,diff));$('hud').classList.toggle('exit-stage',raw>=chart.duration-2.0);$('hud').classList.toggle('visible',showHud);$('tint').classList.toggle('visible',showHud);advance(t,raw);botAdvance(raw);const runway=$('runway'),receptors=$('verticalTargets');
+function draw(raw){window.RPBAdaptiveMotion?.frame();rpbEventPlayer?.update(raw);let cinemaEnabled=!!settings.video&&!video.error;music.volume=clamp((Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.5)*clamp(Number.isFinite(raw)?raw/1.4:0,0,1),0,1);let t=raw-settings.offset/1000;let showAt=hudStart();const hudView=window.RPBRhythmTools?.hudPresentation({raw,start:showAt,rests:CBChart.cinematicFor(chart,diff),first:chart.charts[diff][0]?.t,next:notes[cursor]?.t,ahead:CBChart.scrollTiming(1,0,settings.speed).ahead/(practiceCurve?.min||1),offset:Number(settings.offset)/1000||0,enabled:cinemaEnabled,hold:!!activeHold});let showHud=hudView?.showHud??raw>=showAt;$('game').classList.toggle('chart-intro',!showHud);$('hud').classList.toggle('outro',raw>=CBChart.endFor(chart,diff));$('hud').classList.toggle('exit-stage',raw>=chart.duration-2.0);$('hud').classList.toggle('visible',showHud);$('tint').classList.toggle('visible',showHud);advance(t,raw);botAdvance(raw);const runway=$('runway'),receptors=$('verticalTargets');
  if(!noteGeometry){
   const noteSize=Math.max(16,Math.floor(Math.min(settings.deviceProfile==='pc'?64:96,Math.floor(runway.clientWidth/4-3),Math.floor(runway.clientHeight*.43))*(window.RPBEvolution?.boardScale()||1)));
   const hit=Math.max(noteSize,runway.clientHeight-noteSize/2-8);
@@ -354,6 +355,12 @@ function draw(raw){window.RPBAdaptiveMotion?.frame();rpbEventPlayer?.update(raw)
  let {hit,space,noteSize}=noteGeometry;
  // A constant-speed strip, independent of FPS. Minimum speed keeps the closest notes separated even on smaller screens.
  let {speed,ahead}=CBChart.scrollTiming(space,noteSize,settings.speed);
+ const curve=practiceCurve,origin=practiceRun?.start||0;
+ const position=curve?curve.position(t-origin):0;
+ const distance=curve?when=>(curve.position(when-origin)-position)*speed:null;
+ if(curve)ahead/=curve.min;
+ const speedLabel=curve?' · '+Math.round(curve.rate(t-origin)*100)+'%':'';
+ const speedOutput=$('rpbScrollRate');if(speedOutput&&speedOutput.textContent!==speedLabel)speedOutput.textContent=speedLabel;
  // Keep the lane in layout while hidden; its measured width and note clock never change.
  // Return before any note enters the runway (including calibration and the transition).
  const localCard=teamSize>1?teamCards.find(m=>m.stats===p)?.el:null,localCue=turnSignal(localCard||document.querySelector('.player-dancer'),notes,t,true);
@@ -364,12 +371,12 @@ function draw(raw){window.RPBAdaptiveMotion?.frame();rpbEventPlayer?.update(raw)
  if(cinematic&&skill.sources.size)clearSkillInput();
  while(spawn<notes.length&&notes[spawn].t-t<=ahead)spawn++;
  const keyFor=d=>settings.controlMode==='classic'?'':keyLabel(settings.bindings[d]);
- const gpuNotes=window.RPBPixiNotes?.draw(notes,cursor,spawn,t,hit,speed,noteSize,activeHold,CB31.directions,keyFor);
+ const gpuNotes=window.RPBPixiNotes?.draw(notes,cursor,spawn,t,hit,speed,noteSize,activeHold,CB31.directions,keyFor,distance);
  if(!gpuNotes){
   const layer=$('notesLayer');
   for(let i=cursor;i<spawn;i++){
    const n=notes[i];
-   if(!n.done)updateDomNote(n,layer,t,hit,speed,keyFor);
+   if(!n.done)updateDomNote(n,layer,t,hit,speed,keyFor,distance);
   }
  }else if(domNotesActive){
   for(let i=cursor;i<spawn;i++)clearDomNote(notes[i]);
@@ -415,13 +422,21 @@ function openPractice(){
  for(const id of ['rpbPracticeFrom','rpbPracticeTo'])$(id).max=String(Math.floor(chart.duration));
  $('rpbPracticeFrom').value=begin;$('rpbPracticeTo').value=Math.min(end,begin+30);
  $('rpbPracticeStatus').textContent='Sin monedas, experiencia, récords ni clasificación.';
- $('rpbPracticeGo').hidden=false;$('rpbPracticeRepeat').hidden=true;d.showModal();
+ $('rpbPracticeGo').hidden=false;$('rpbChallengeGo').hidden=false;$('rpbPracticeRepeat').hidden=true;d.showModal();
 }
 $('rpbPracticeOpen').onclick=openPractice;
 $('rpbPracticeGo').onclick=()=>{
  if(state!=='menu'||CBOnline.busy||CBOnline.room||!$('songLoad').classList.contains('hidden'))return;
  const config=RPBRhythmTools.practiceSegment(selectedNotes(),Number($('rpbPracticeFrom').value),Number($('rpbPracticeTo').value),Number($('rpbPracticeRate').value),chart.duration);
  if(!config){$('rpbPracticeStatus').textContent='Elige al menos 3 segundos que contengan notas completas.';return;}
+ config.randomLanes=$('rpbRandomLanes').checked;config.scrollMode=$('rpbScrollMode').value;
+ mode='normal';$('rpbPractice').close();prepareSong(config);
+};
+$('rpbChallengeGo').onclick=()=>{
+ if(state!=='menu'||CBOnline.busy||CBOnline.room||!$('songLoad').classList.contains('hidden'))return;
+ const config=RPBRhythmTools.practiceSegment(selectedNotes(),0,chart.duration,1,chart.duration);
+ if(!config)return;
+ config.randomLanes=$('rpbRandomLanes').checked;config.scrollMode=$('rpbScrollMode').value;
  mode='normal';$('rpbPractice').close();prepareSong(config);
 };
 function finishPractice(){
@@ -430,7 +445,7 @@ function finishPractice(){
  const stats=RPBRhythmTools.performanceSummary(p.events,notes.length,chart.duration);
  stop();$('rpbPracticeTitle').textContent='Fragmento completado';
  $('rpbPracticeStatus').textContent=stats.accuracy.toFixed(2)+'% · '+stats.judged+' / '+notes.length+' notas · '+stats.miss+' fallos'+(stats.award?' · '+stats.award:'')+' · Sin recompensas ni clasificación.';
- $('rpbPracticeGo').hidden=true;$('rpbPracticeRepeat').hidden=false;
+ $('rpbPracticeGo').hidden=true;$('rpbChallengeGo').hidden=true;$('rpbPracticeRepeat').hidden=false;
  $('rpbPracticeRepeat').onclick=()=>{if(state!=='menu'||CBOnline.busy||CBOnline.room)return;$('rpbPractice').close();mode='normal';prepareSong(config)};
  $('rpbPractice').showModal();
 }$('queueBtn').onclick=()=>prepareLocalQueue(false);$('queue').addEventListener('cancel',e=>{e.preventDefault();cancelLocalQueue()});
