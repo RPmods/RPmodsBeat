@@ -92,12 +92,17 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
      assert page.evaluate("(()=>{const c=document.querySelector('.rpb-vfx-canvas');return c.width<=1920 && c.height<=1080})()"), '4K VFX exceeds its backing surface budget'
      page.set_viewport_size({'width':w,'height':h});page.wait_for_timeout(100)
     page.screenshot(path=str(out/f'{device}-charge.png'))
+    tiers=page.locator('.rpb-pull-signals li').evaluate_all("nodes=>nodes.map(n=>n.dataset.rarity)")
+    assert len(tiers)==10
+    premium=[i for i,r in enumerate(tiers) if r in ('legendary','exotic')]
+    assert premium, 'Pity fixture must include a premium reward'
     expect(page.locator('.rpb-prize-stage')).to_be_visible(timeout=15000)
-    for index in range(10):
+    for step,index in enumerate(premium):
      expect(page.locator('.rpb-prize-counter')).to_have_text(f'RECOMPENSA {index+1} / 10')
      expect(page.locator('.rpb-pull-signals li[aria-current=step]')).to_have_count(1)
      expect(page.locator('.rpb-prize-next')).to_be_enabled(timeout=7000)
-     expect(page.locator('.rpb-pull-signals li[data-revealed=yes]')).to_have_count(index+1)
+     expect(page.locator('.rpb-pull-signals li[data-revealed=yes]')).to_have_count(10-len(premium)+step+1)
+     expect(page.locator('.rpb-resonance')).to_have_attribute('data-rarity',tiers[index])
      visible_bounds(page,['.rpb-prize-art','.rpb-prize-stage h2','.rpb-prize-next','.rpb-pull-signals'])
      if index<2:page.screenshot(path=str(out/f'{device}-prize-{index}.png'))
      page.locator('.rpb-prize-next').click()

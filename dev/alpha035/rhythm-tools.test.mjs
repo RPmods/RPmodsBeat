@@ -51,3 +51,58 @@ for(const d of ['easy','normal','hard']){
  const first=ai.charts[d][0].t,ahead=1.25/.85,offset=-.2;
  assert.equal(T.hudPresentation({raw:first+offset-ahead-.55,start:ai.timing[d].introEnd,rests:[],first,next:first,ahead,offset,enabled:true}).showHud,true,d);
 }
+
+const testNotes=[{t:2,d:'left'},{t:4,d:'up',hold:2},{t:5,d:'right'},{t:8,d:'down'}];
+assert.equal(T.practiceSegment(testNotes,3,5,.75,10),null); // segment too short
+const segment=T.practiceSegment(testNotes,3,7,.75,10);
+assert.deepEqual(segment.route.map(n=>n.t),[4,5]);assert.equal(segment.playFrom,1.6);assert.equal(segment.playUntil,7.45);
+assert.equal(T.practiceSegment(testNotes,0,10,2,10),null);
+assert.equal(T.practiceSegment(testNotes,0,11,1,10),null);
+assert.equal(T.practiceSegment(testNotes,4.5,7.5,1,10).route.length,1);
+const stats=T.performanceSummary([{t:1,g:'perfect',delta:-.02},{t:2,g:'great',delta:.03},{t:3,g:'perfect',delta:0}],3,16);
+assert.equal(stats.award,'FULL COMBO');assert.equal(stats.early,1);assert.equal(stats.late,1);assert.equal(stats.center,1);assert.equal(stats.median,0);
+assert.equal(T.performanceSummary([{t:1,g:'perfect',delta:0}],1,2).award,'ALL PERFECT');
+assert.equal(T.performanceSummary([{t:1,g:'perfect',assisted:true,delta:0}],1,2).award,'');
+assert.equal(T.performanceSummary([{t:1,g:'perfect'}],2,2).award,'');
+console.log('PASS practice range isolation and performance analysis');
+
+assert.match(html,/data-release="0.36"/);
+for(const id of ['rpbRandomLanes','rpbScrollMode','rpbChallengeGo','rpbScrollRate'])assert.equal(html.split('id="'+id+'"').length,2,id);
+const rng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+const schema=require('../../chart-schema.js');
+for(const level of levels)for(const d of ['easy','normal','hard']){
+ const {id}=level,chart=schema.withAlphaChords(level);
+ const original=chart.charts[d],before=JSON.stringify(original);
+ for(const seed of [1,42,7331]){
+  const changed=T.randomRoute(original,rng(seed));
+  assert.equal(changed.length,original.length,id);
+  assert.deepEqual(changed.map(({d,...rest})=>rest),original.map(({d,...rest})=>rest),id);
+  assert.ok(changed.some((n,i)=>n.d!==original[i].d),id);
+  const byTime=new Map(),active=[];
+  for(let i=0;i<changed.length;i++){
+   const n=changed[i],o=original[i];
+   assert.ok(['left','up','down','right'].includes(n.d));
+   if(!byTime.has(n.t))byTime.set(n.t,new Set());
+   assert.ok(!byTime.get(n.t).has(n.d),id+' chord collision');
+   byTime.get(n.t).add(n.d);
+   for(const h of active)if(h.end>=n.t-.001&&h.original!==o.d)assert.notEqual(n.d,h.lane,id+' hold lane collision');
+   if(n.hold>0)active.push({end:n.t+n.hold,lane:n.d,original:o.d});
+  }
+ }
+ assert.equal(JSON.stringify(original),before);
+}
+for(const mode of ['wave','random'])for(const duration of [3,30,250]){
+ const curve=T.scrollCurve(mode,duration,rng(42));assert.equal(curve.rate(0),1);
+ assert.equal(curve.position(0),0);
+ for(let t=0;t<duration;t+=.07){
+  assert.ok(curve.rate(t)>=.88-1e-8&&curve.rate(t)<=1.24+1e-8);
+  assert.ok(curve.position(t+.001)>curve.position(t));
+  assert.ok(Math.abs((curve.position(t+.0001)-curve.position(t))/.0001-curve.rate(t))<.001);
+ }
+}
+assert.equal(T.scrollCurve('fixed',100),null);
+const title='Because It Was You',letters=T.titleLetters(title,rng(7));
+assert.equal(letters.map(p=>p.space||p.chars.map(x=>x.ch).join('')).join(''),title);
+assert.ok(new Set(letters.flatMap(p=>p.chars?.map(c=>c.delay)||[])).size>1);
+assert.ok(letters.flatMap(p=>p.chars?.map(c=>c.delay)||[]).every(x=>x>=0&&x<=420));
+console.log('PASS all songs, original timestamps, chord/hold safety, continuous speed and title letters');

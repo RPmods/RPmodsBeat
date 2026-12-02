@@ -537,3 +537,58 @@ html body[data-rpb-layout=stage] #game #intro[data-song=asphyxia-co-shu-nie]{
 }
 
 @keyframes rpbTitleAsphyxia{0%{opacity:0;transform:translateY(8px) scale(.97);clip-path:inset(48% 0 48% 0)}100%{opacity:1;transform:none;clip-path:inset(0)}}
+
+/* Kinetic typography: pure type on black, centered, no ornamental shapes. */
+html body[data-rpb-layout=stage] #game #intro .song-intro-content{
+ display:grid!important;place-items:center!important;justify-items:center!important;text-align:center!important;
+ border:0!important;background:none!important;box-shadow:none!important;transform:none!important;
+ width:min(100%,1100px)!important;padding:clamp(12px,4vmin,38px)!important;
+ gap:clamp(10px,2vmin,20px)!important;
+}
+html body[data-rpb-layout=stage] #game #intro :is(.song-intro-motif,.introline),
+html body[data-rpb-layout=stage] #game #intro::before,
+html body[data-rpb-layout=stage] #game #intro::after,
+html body[data-rpb-layout=stage] #game #intro .song-intro-content::before,
+html body[data-rpb-layout=stage] #game #intro .song-intro-content::after{display:none!important;content:none!important}
+html body[data-rpb-layout=stage] #game #intro.local-prelude h1{
+ font-family:system-ui,sans-serif;font-size:clamp(26px,7.4vw,104px)!important;line-height:1.09!important;
+ max-width:100%;margin:0!important;text-align:center!important;text-transform:none!important;letter-spacing:-.045em;
+ text-shadow:0 0 24px color-mix(in srgb,var(--title-accent) 30%,transparent);
+}
+html body[data-rpb-layout=stage] #game #intro.local-prelude p{
+ font-size:clamp(12px,2.3vmin,20px)!important;text-align:center!important;letter-spacing:.19em;
+ color:#f4eff8!important;font-weight:500;
+}
+html body[data-rpb-layout=stage] #game #intro[data-song=aiscream]{--title-main:#ffacd9;--title-accent:#fc5596;--letter-motion:rpbTypePop}
+html body[data-rpb-layout=stage] #game #intro[data-song=nakano]{--title-main:#c9eaff;--title-accent:#b6a5ff;--letter-motion:rpbTypeSilk}
+html body[data-rpb-layout=stage] #game #intro[data-song=yokai-watch-ed-1]{--title-main:#ffe29b;--title-accent:#fda65a;--letter-motion:rpbTypeBounce}
+html body[data-rpb-layout=stage] #game #intro[data-song=asphyxia-co-shu-nie]{--title-main:#f1eef7;--title-accent:#dc5874;--letter-motion:rpbTypeFocus}
+html body[data-rpb-layout=stage] #game #intro.local-prelude[data-song=nakano] h1{
+ font-family:Georgia,"Times New Roman",serif!important;font-weight:600!important;letter-spacing:-.035em!important;
+}
+html body[data-rpb-layout=stage] #game #intro.local-prelude[data-song=yokai-watch-ed-1] h1{font-weight:900!important;letter-spacing:-.035em!important}
+html body[data-rpb-layout=stage] #game #intro.local-prelude[data-song=asphyxia-co-shu-nie] h1{font-family:Georgia,serif!important;font-style:italic;font-weight:400!important;letter-spacing:.015em!important}
+#game #intro .rpb-title-word{display:inline-block;white-space:nowrap;max-width:100%;font:inherit;color:inherit}
+#game #intro .rpb-title-letter{display:inline-block;font:inherit;color:inherit;transform-origin:50% 75%}
+@media(prefers-reduced-motion:no-preference){
+ html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.title-enter .rpb-title-letter{
+  animation:var(--letter-motion,rpbTypeSilk) .5s cubic-bezier(.16,.75,.25,1) both;
+  animation-delay:var(--letter-delay,0ms);
+ }
+ html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.title-enter[data-song=aiscream] h1{animation:rpbTypeFloat .95s ease-out both!important}
+ html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.title-enter[data-song=nakano] h1{animation:rpbTypeSpread .95s ease-out both!important}
+ html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.title-enter[data-song=yokai-watch-ed-1] h1{animation:rpbTypeSettle .95s ease-out both!important}
+ html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.title-enter[data-song=asphyxia-co-shu-nie] h1{animation:rpbTypeBreathe .95s ease-out both!important}
+ html body[data-rpb-layout=stage] #game #intro.local-prelude.visible.title-enter p{animation:rpbTypeCredit .55s .26s ease-out both!important}
+}
+@keyframes rpbTypePop{0%{opacity:0;transform:translateY(14px) scale(.78)}70%{opacity:1;transform:translateY(-2px) scale(1.04)}100%{opacity:1;transform:none}}
+@keyframes rpbTypeSilk{0%{opacity:0;transform:translateY(9px);filter:blur(2px)}100%{opacity:1;transform:none;filter:none}}
+@keyframes rpbTypeBounce{0%{opacity:0;transform:translateY(-15px) rotate(-7deg)}72%{opacity:1;transform:translateY(2px) rotate(1deg)}100%{opacity:1;transform:none}}
+@keyframes rpbTypeFocus{0%{opacity:0;filter:blur(5px);transform:scale(.92)}100%{opacity:1;filter:none;transform:none}}
+@keyframes rpbTypeFloat{0%{transform:translateY(5px)}100%{transform:none}}
+@keyframes rpbTypeSpread{0%{letter-spacing:.015em}100%{letter-spacing:-.035em}}
+@keyframes rpbTypeSettle{0%{transform:scale(.98)}100%{transform:none}}
+@keyframes rpbTypeBreathe{0%{transform:scale(1.025)}100%{transform:none}}
+@keyframes rpbTypeCredit{0%{opacity:0;transform:translateY(5px)}100%{opacity:1;transform:none}}
+@media(max-height:440px) and (orientation:landscape){html body[data-rpb-layout=stage] #game #intro.local-prelude h1{font-size:clamp(24px,8vh,64px)!important}}
+@media(prefers-reduced-motion:reduce){#game #intro .rpb-title-letter{animation:none!important;opacity:1!important;transform:none!important}}

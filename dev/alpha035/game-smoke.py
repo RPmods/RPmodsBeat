@@ -103,9 +103,9 @@ with sync_playwright() as p:
         lead=page.evaluate("__rpbLobbyShown-__rpbMusicStart")
         assert 1600<=lead<=2500,lead
         assert page.locator('link[rel="icon"]').get_attribute("href")=="assets/ui/rpmods-beat-32.png"
-        expect(page.locator("#boot .rpb-load-brand strong")).to_have_text("Alpha 0.35")
+        expect(page.locator("#boot .rpb-load-brand strong")).to_have_text("Alpha 0.36")
         expect(page.locator("a[href='alpha0343.html']")).to_have_count(0)
-        assert page.title()=="RPmods Beat — Alpha 0.35"
+        assert page.title()=="RPmods Beat — Alpha 0.36"
         expect(page.locator("#rpbCrystalBalance")).to_have_text("0")
         expect(page.locator("#rpbShardBalance")).to_have_text("0")
         expect(page.locator("#rpbLobbyLevel")).to_have_text("Nivel 1")
@@ -380,10 +380,14 @@ with sync_playwright() as p:
             expect(page.locator("dialog.rpb-resonance")).to_be_visible()
             if device=="mobile": page.keyboard.press("Escape")
             else:
-                for index in range(10):
+                tiers=page.locator('.rpb-pull-signals li').evaluate_all("nodes=>nodes.map(n=>n.dataset.rarity)")
+                assert len(tiers)==10
+                premium=[i for i,r in enumerate(tiers) if r in ('legendary','exotic')]
+                for step,index in enumerate(premium):
                     expect(page.locator('.rpb-prize-counter')).to_have_text(f'RECOMPENSA {index+1} / 10')
                     expect(page.locator('.rpb-prize-next')).to_be_enabled(timeout=6500)
-                    expect(page.locator('.rpb-pull-signals li[data-revealed=yes]')).to_have_count(index+1)
+                    expect(page.locator('.rpb-pull-signals li[data-revealed=yes]')).to_have_count(10-len(premium)+step+1)
+                    expect(page.locator('.rpb-resonance')).to_have_attribute('data-rarity',tiers[index])
                     page.locator('.rpb-prize-next').click()
             expect(page.locator("dialog.rpb-resonance")).to_have_count(0,timeout=10000)
             expect(page.locator("#gachaReveal .pull-grid .gacha-item")).to_have_count(10)
@@ -396,7 +400,8 @@ with sync_playwright() as p:
                 expect(page.locator(".gacha-reward-pager span")).to_have_text("9–10 / 10")
             else:
                 expect(page.locator("#gachaReveal .gacha-item:visible")).to_have_count(10)
-                assert "charge" in page.evaluate("rpbPhaseTrace") and "prize" in page.evaluate("rpbPhaseTrace")
+                assert "charge" in page.evaluate("rpbPhaseTrace")
+                assert ("prize" in page.evaluate("rpbPhaseTrace"))==bool(premium)
             assert page.evaluate("CBGame.profile().tickets")==0
             assert page.evaluate("CBGame.profile().gachaHistory.length")==11
             page.locator("#gachaReveal .close-rewards").click()
@@ -647,6 +652,12 @@ with sync_playwright() as p:
             page.locator("#startNormal").click()
             expect(page.locator("#intro")).to_have_class(__import__("re").compile("local-prelude"),timeout=55000)
             expect(page.locator("#intro h1")).to_have_text("Yokai Watch ED 1")
+            expect(page.locator("#intro .song-intro-motif")).to_be_hidden()
+            expect(page.locator("#intro .introline")).to_be_hidden()
+            if not page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches"):
+                expect(page.locator("#intro .rpb-title-letter")).to_have_count(len("Yokai Watch ED 1".replace(" ","")))
+                assert page.locator("#intro h1").get_attribute("aria-label")=="Yokai Watch ED 1"
+            assert page.locator("#intro .song-intro-content").evaluate("e=>getComputedStyle(e).textAlign==='center'")
             assert page.evaluate("""() => {
                 const a=document.querySelector('#music'),v=document.querySelector('#bg');
                 return a.paused&&v.paused&&a.currentTime<.05&&v.currentTime<.05;
@@ -699,6 +710,8 @@ with sync_playwright() as p:
             podium=page.locator("#teamWinner .winner-team-art").bounding_box()
             assert podium and min(podium["width"],podium["height"])>=130,(device,podium)
             expect(page.locator("#resultGradeGrid dd")).to_have_count(4)
+            expect(page.locator("#rpbResultAnalysis summary")).to_be_visible()
+            expect(page.locator("#rpbResultAnalysis .rpb-result-bars span")).to_have_count(16)
             assert page.evaluate("CBGame.profile().matches")==before+1
             page.locator("#resultHome").click()
             print("PASS SOLO replay geometry and results transition",width,height,flush=True)
@@ -748,6 +761,40 @@ with sync_playwright() as p:
             page.locator("#quitBtn").click()
             expect(page.locator("#home")).to_be_visible()
             print("PASS asphyxia expert real media, cinematic rest and board recovery",device,flush=True)
+            # Segment training must never persist rewards, history, or an official record.
+            click_page("play")
+            asphyxia.click()
+            before_practice=page.evaluate("CBGame.profile()")
+            page.locator("#rpbPracticeOpen").click()
+            expect(page.locator("#rpbPractice")).to_be_visible()
+            page.locator("#rpbPracticeFrom").fill("0")
+            page.locator("#rpbPracticeTo").fill("5")
+            page.locator("#rpbPracticeRate").select_option("0.75")
+            page.locator("#rpbRandomLanes").check()
+            page.locator("#rpbScrollMode").select_option("wave")
+            page.locator("#rpbPracticeGo").click()
+            page.wait_for_function("!music.paused && music.currentTime>.5 && music.playbackRate===.75",timeout=55000)
+            assert page.evaluate("bg.playbackRate") == .75
+            expect(page.locator("#rpbScrollRate")).to_contain_text("%")
+            assert page.evaluate("music.playbackRate===.75"),"Visual curve must not change audio rate"
+            page.evaluate("music.currentTime=5.42")
+            expect(page.locator("#rpbPracticeRepeat")).to_be_visible(timeout=10000)
+            assert page.evaluate("CBGame.profile()")==before_practice
+            assert page.evaluate("music.playbackRate===1 && bg.playbackRate===1")
+            page.locator('#rpbPractice [data-close="rpbPractice"]').click()
+            print("PASS isolated fragment training, reduced speed, and unchanged profile",device,flush=True)
+            # Full-song challenge takes the original chart duration and leaves ranked profile unchanged.
+            page.locator("#rpbPracticeOpen").click()
+            page.locator("#rpbRandomLanes").check()
+            page.locator("#rpbScrollMode").select_option("random")
+            page.locator("#rpbChallengeGo").click()
+            page.wait_for_function("!music.paused && music.currentTime>.5 && music.playbackRate===1",timeout=55000)
+            expect(page.locator("#rpbScrollRate")).to_contain_text("%")
+            page.evaluate("music.currentTime=Math.max(0,music.duration-.01)")
+            expect(page.locator("#rpbPracticeRepeat")).to_be_visible(timeout=10000)
+            assert page.evaluate("CBGame.profile()")==before_practice
+            page.locator('#rpbPractice [data-close="rpbPractice"]').click()
+            print("PASS full challenge with random lanes, dynamic speed, unranked profile and original audio rate",device,flush=True)
         assert page.evaluate("['cherrybeat04.profile','cherrybeat03.profile','cherrybeat02.profile','cherrybeat.profile','cherrybeat04.settings'].every(k=>localStorage.getItem(k)===JSON.stringify({releaseProbe:k,matches:42}))")
         assert not any("firebase" in u or "googleapis" in u for u in external),external
         assert not errors,errors
