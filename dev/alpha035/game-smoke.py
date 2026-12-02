@@ -732,8 +732,16 @@ with sync_playwright() as p:
             print("PASS three-note chord in reverse direction order",device,flush=True)
             page.evaluate("music.currentTime=94")
             page.wait_for_function("game.classList.contains('cinematic-rest')",timeout=10000)
-            page.evaluate("music.currentTime=107.0")
+            # Return before the rest ends, and retain the measured board geometry.
+            board=page.locator("#runway")
+            width_before=board.evaluate("e=>e.clientWidth")
+            page.evaluate("music.currentTime=106.55")
             page.wait_for_function("!game.classList.contains('cinematic-rest') && getComputedStyle(document.querySelector('#hud .rhythm')).visibility==='visible'",timeout=10000)
+            assert board.evaluate("e=>e.clientWidth")==width_before
+            page.wait_for_function("Number(getComputedStyle(document.querySelector('#hud .rhythm')).opacity)>.95",timeout=3000)
+            page.evaluate("music.currentTime=133")
+            page.wait_for_function("music.currentTime>=133.05")
+            assert not page.locator("#game").evaluate("e=>e.classList.contains('cinematic-rest')"),"Short rest must keep board visible"
             page.wait_for_function("Math.abs(bg.currentTime-music.currentTime)<.5",timeout=12000)
             page.evaluate("document.getElementById('pauseBtn').click()")
             expect(page.locator("#pauseOverlay")).to_be_visible()
