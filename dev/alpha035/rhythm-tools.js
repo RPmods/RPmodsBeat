@@ -73,9 +73,48 @@ function performanceSummary(events,noteCount,duration){
  const complete=noteCount>0&&judged===noteCount,accuracy=judged?total/judged*100:0;
  return {early,late,center,miss,perfect,assisted,judged,accuracy,median:deltas.length?Math.round(median(deltas)):null,award:complete&&!assisted&&!miss?(perfect===noteCount?'ALL PERFECT':'FULL COMBO'):'',rank:!complete?'—':accuracy>=99?'S+':accuracy>=95?'S':accuracy>=90?'A':accuracy>=80?'B':accuracy>=70?'C':'D',bins:bins.map(b=>b.count?Math.round(b.value/b.count*100):null)};
 }
+// Change lane assignment only at safe boundaries. Preserve times, holds and simultaneous chords.
+function randomRoute(notes,random=Math.random){
+ const lanes=['left','up','down','right'];let map=lanes,until=-Infinity;
+ return notes.map((n,i)=>{
+  if((i===0||n.t!==notes[i-1].t)&&n.t>until+.001){
+   const next=[...lanes];for(let j=next.length-1;j>0;j--){const k=Math.min(j,Math.floor(random()*(j+1)));[next[j],next[k]]=[next[k],next[j]];}
+   if(next.every((d,j)=>d===map[j]))next.push(next.shift());
+   map=next;
+  }
+  if(n.hold>0)until=Math.max(until,n.t+n.hold);
+  return {...n,d:map[lanes.indexOf(n.d)]||n.d};
+ });
+}
+// Piecewise-linear speed curve with a continuous integrated visual clock.
+// Positive velocity keeps every note moving forward and crossing its original timestamp.
+function scrollCurve(mode,duration,random=Math.random){
+ if(!['wave','random'].includes(mode)||!(duration>0))return null;
+ const points=[{t:0,v:1,a:0}];
+ if(mode==='wave'){
+  for(const [p,v] of [[.25,1],[.48,.90],[.66,1.08],[.82,1.24],[1,1.18]])points.push({t:duration*p,v});
+ }else{
+  for(let t=12;t<duration;t+=12+random()*9)points.push({t,v:.88+random()*.36});
+  points.push({t:duration,v:.88+random()*.36});
+ }
+ for(let i=1;i<points.length;i++){const p=points[i-1],q=points[i];q.a=p.a+(q.t-p.t)*(p.v+q.v)/2;}
+ function sample(t){
+  if(t<=0)return {a:t,v:1};
+  let i=1;while(i<points.length&&t>points[i].t)i++;
+  if(i===points.length){const p=points.at(-1);return {a:p.a+(t-p.t)*p.v,v:p.v};}
+  const p=points[i-1],q=points[i],d=t-p.t,slope=(q.v-p.v)/(q.t-p.t);
+  return {a:p.a+p.v*d+slope*d*d/2,v:p.v+slope*d};
+ }
+ return {position:t=>sample(t).a,rate:t=>sample(t).v,min:.88,max:1.24};
+}
+function titleLetters(text,random=Math.random){
+ const words=text.split(/(\s+)/u),count=words.reduce((n,w)=>n+(/^\s+$/u.test(w)?0:Array.from(w).length),0),order=Array.from({length:count},(_,i)=>i);
+ for(let i=order.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+ let cursor=0;return words.map(word=>/^\s+$/u.test(word)?{space:word}:{chars:Array.from(word,ch=>({ch,delay:order[cursor++]*Math.min(28,420/Math.max(1,count-1))}))});
+}
 function songPaths(id){const prefix=id==='aiscream'||id==='nakano'?'assets/'+id+'/':'assets/levels/'+id+'/';return {audio:prefix+'song.mp3',lite:prefix+'background-lite.mp4',hd:prefix+'background.mp4'};}
 function cacheLabel(id,files){const p=songPaths(id),paths=new Set(files.map(f=>f.path));return !paths.has(p.audio)?'Sin audio guardado':paths.has(p.lite)&&paths.has(p.hd)?'Audio · Lite · HD':paths.has(p.hd)?'Audio · HD':paths.has(p.lite)?'Audio · Lite':'Solo audio';}
-const api={median,calibration,beat,tapAt,wav,createAdaptive,songPaths,cacheLabel,hudPresentation,practiceSegment,performanceSummary};
+const api={median,calibration,beat,tapAt,wav,createAdaptive,songPaths,cacheLabel,hudPresentation,practiceSegment,performanceSummary,randomRoute,scrollCurve,titleLetters};
 if(typeof module==='object'&&module.exports){module.exports=api;return;}
 root.RPBRhythmTools=api;
 
@@ -87,7 +126,16 @@ const boardValue=()=>{const p=boardPrefs[boardDevice()]||{};return {size:clamp(N
 function syncBoard(){const v=boardValue(),game=document.getElementById('game'),size=document.getElementById('rpbBoardSize'),opacity=document.getElementById('rpbBoardOpacity');if(!game||!size||!opacity)return;size.value=v.size;opacity.value=v.opacity;game.style.setProperty('--rpb-board-opacity',v.opacity+'%');game.dataset.rpbBoardCustom=String(v.opacity!==100);}
 for(const [id,key] of [['rpbBoardSize','size'],['rpbBoardOpacity','opacity']])document.getElementById(id)?.addEventListener('input',e=>{boardPrefs[boardDevice()]={...boardValue(),[key]:Number(e.target.value)};try{localStorage.setItem(boardKey,JSON.stringify(boardPrefs));}catch{}syncBoard();});
 new MutationObserver(syncBoard).observe(document.documentElement,{attributes:true,attributeFilter:['data-device']});syncBoard();
-root.RPBEvolution={boardScale:()=>boardValue().size/100,renderResult(events,noteCount,duration){
+root.RPBEvolution={boardScale:()=>boardValue().size/100,prepareTitle(intro){
+ const h=intro.querySelector('h1'),name=h.textContent;h.replaceChildren();h.setAttribute('aria-label',name);
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){h.textContent=name;return;}
+ for(const part of titleLetters(name)){
+  if(part.space){h.append(document.createTextNode(part.space));continue;}
+  const word=document.createElement('span');word.className='rpb-title-word';word.setAttribute('aria-hidden','true');
+  for(const {ch,delay} of part.chars){const letter=document.createElement('span');letter.className='rpb-title-letter';letter.textContent=ch;letter.style.setProperty('--letter-delay',delay+'ms');word.append(letter);}
+  h.append(word);
+ }
+},renderResult(events,noteCount,duration){
  const box=document.getElementById('rpbResultAnalysis');if(!box)return;
  const stats=performanceSummary(events,noteCount,duration);
  box.replaceChildren();box.open=false;
