@@ -43,5 +43,5 @@ assert.equal(T.hudPresentation({...hud,raw:12.95}).returning,true);
 assert.equal(T.hudPresentation({...hud,raw:10.2,hold:true}).cinematic,false);
 assert.equal(T.hudPresentation({...hud,raw:10.2,enabled:false}).cinematic,false);
 assert.equal(T.hudPresentation({...hud,raw:20,next:20.3}).cinematic,false);
-assert.equal(T.hudPresentation({...hud,raw:22.6,next:25,offset:-.2}).cinematic,false);
+assert.equal(T.hudPresentation({...hud,raw:22.8,next:25,offset:-.2}).cinematic,false);
 console.log('PASS cinematic HUD opening, short rests and safe return lead');
