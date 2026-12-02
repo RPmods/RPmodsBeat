@@ -33,8 +33,8 @@
     "bytes": 18607946
   },
   "assets/levels/yokai-gera-gera-po/song-en.mp3": {
-    "version": "34a856e480cd30ac579dde026e3fa5d2412a8819",
-    "bytes": 1710112
+    "version": "d3b21426b92ffc3de6a978c6c40e6679964c740b",
+    "bytes": 2052106
   },
   "assets/levels/yokai-gera-gera-po/song-es.mp3": {
     "version": "39eb87ee53db9bb5bfbed92464e4cb49e83777d3",
