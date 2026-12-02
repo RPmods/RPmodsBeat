@@ -17,7 +17,7 @@ with sync_playwright() as p:
         def route_request(route):
             url=route.request.url
             if url.startswith(BASE+"/"):
-                if url.endswith(".mp4"): media_requests.append(url)
+                if url.split("?")[0].endswith(".mp4"): media_requests.append(url.split("?")[0])
                 route.continue_()
             else:
                 external.append(url)

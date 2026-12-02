@@ -7,6 +7,9 @@ on:
       - 'alpha035*'
       - 'game.js'
       - 'index.html'
+      - 'assets/**/song.mp3'
+      - 'assets/**/background*.mp4'
+      - 'tools/media-manifest.mjs'
       - 'motion.js'
       - 'online.js'
       - '.github/workflows/rpb-dev-checks.yml'
@@ -31,6 +34,8 @@ jobs:
         run: |
           node dev/alpha035/release-isolation.test.mjs
           node dev/alpha035/loading-progress.test.mjs
+          node tools/media-manifest.mjs
+          node dev/alpha035/media-cache.test.mjs
           node dev/alpha035/spark-core.test.cjs
           node dev/alpha035/core.test.mjs
           node dev/alpha035/local-integration.test.mjs

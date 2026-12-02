@@ -15,7 +15,7 @@ with sync_playwright() as p:
         page=ctx.new_page();pages.append(page)
         page.on("pageerror",lambda error:errors.append(str(error)))
         page.on("request",lambda req,i=i:writes[i].append(time.monotonic()) if req.method=="PUT" and "/scores/" in req.url else None)
-        page.on("request",lambda req,i=i:media[i].append(req.url) if req.url.endswith(".mp4") else None)
+        page.on("request",lambda req,i=i:media[i].append(req.url.split("?")[0]) if req.url.split("?")[0].endswith(".mp4") else None)
         page.goto(URL)
         page.locator("#email").fill("arena-"+("pc" if i==0 else "mobile")+"@example.invalid")
         page.locator("#password").fill("TestOnly-12345")
