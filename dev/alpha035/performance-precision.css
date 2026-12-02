@@ -74,3 +74,12 @@ html body #shell #play .song-stage :is(.trackimage,.song-title){position:relativ
 #shell #play #rpbPracticeAudio small{font-size:11px}
 #notesLayer .note.rpb-rush-note strong{color:#ffe4a1!important;text-shadow:0 0 8px #ffb13d,0 0 16px #ffb13d}
 @media(prefers-reduced-motion:reduce){#rpbSongPreview{display:none!important}}
+
+/* Keep the moving image visible across the entire banner; shade only behind the title. */
+html body[data-rpb-layout=stage] #shell #play .song-stage.rpb-preview-playing{background:#151426!important}
+html body[data-rpb-layout=stage] #shell #play .song-stage #rpbSongPreview.preview-ready{display:block!important;visibility:visible!important;opacity:1!important;z-index:0!important}
+html body[data-rpb-layout=stage] #shell #play .song-stage.rpb-preview-playing::after{background:linear-gradient(90deg,#101020bd 0%,#111027a0 35%,#11102740 65%,#11102714 100%)!important}
+html body[data-rpb-layout=stage] #shell #play .song-stage .song-title{text-shadow:0 2px 8px #080713}
+@media(max-width:700px){html body[data-rpb-layout=stage] #shell #play .song-stage.rpb-preview-playing::after{background:linear-gradient(90deg,#10102065,#1110279c)!important}}
+@media(prefers-reduced-motion:no-preference){#resultOverlay:not(.hidden){animation:rpbSceneReveal .55s ease-out both}#winnerStage:not(.hidden).winner-enter{animation:rpbSceneReveal .6s ease-out both}#game.rpb-return-fade{opacity:0!important;transition:opacity .55s ease!important;pointer-events:none!important}}
+@keyframes rpbSceneReveal{from{opacity:0}to{opacity:1}}
