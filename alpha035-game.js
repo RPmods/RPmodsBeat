@@ -345,7 +345,7 @@ function updateDomNote(note,layer,t,hit,speed,keyFor){
 function hudStart(){return Math.max(0,CBChart.startFor(chart,diff))}
 function draw(raw){window.RPBAdaptiveMotion?.frame();rpbEventPlayer?.update(raw);let cinemaEnabled=!!settings.video&&!video.error;music.volume=clamp((Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.5)*clamp(Number.isFinite(raw)?raw/1.4:0,0,1),0,1);let t=raw-settings.offset/1000;let showAt=hudStart();const hudView=window.RPBRhythmTools?.hudPresentation({raw,start:showAt,rests:CBChart.cinematicFor(chart,diff),first:chart.charts[diff][0]?.t,next:notes[cursor]?.t,ahead:CBChart.scrollTiming(1,0,settings.speed).ahead,offset:Number(settings.offset)/1000||0,enabled:cinemaEnabled,hold:!!activeHold});let showHud=hudView?.showHud??raw>=showAt;$('game').classList.toggle('chart-intro',!showHud);$('hud').classList.toggle('outro',raw>=CBChart.endFor(chart,diff));$('hud').classList.toggle('exit-stage',raw>=chart.duration-2.0);$('hud').classList.toggle('visible',showHud);$('tint').classList.toggle('visible',showHud);advance(t,raw);botAdvance(raw);const runway=$('runway'),receptors=$('verticalTargets');
  if(!noteGeometry){
-  const noteSize=Math.max(16,Math.min(settings.deviceProfile==='pc'?64:96,Math.floor(runway.clientWidth/4-3),Math.floor(runway.clientHeight*.43)));
+  const noteSize=Math.max(16,Math.floor(Math.min(settings.deviceProfile==='pc'?64:96,Math.floor(runway.clientWidth/4-3),Math.floor(runway.clientHeight*.43))*(window.RPBEvolution?.boardScale()||1)));
   const hit=Math.max(noteSize,runway.clientHeight-noteSize/2-8);
   noteGeometry={noteSize,hit,space:Math.max(1,hit)};
   runway.style.setProperty('--vertical-note-size',noteSize+'px');
