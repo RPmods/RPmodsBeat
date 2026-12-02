@@ -652,6 +652,12 @@ with sync_playwright() as p:
             page.locator("#startNormal").click()
             expect(page.locator("#intro")).to_have_class(__import__("re").compile("local-prelude"),timeout=55000)
             expect(page.locator("#intro h1")).to_have_text("Yokai Watch ED 1")
+            expect(page.locator("#intro .song-intro-motif")).to_be_hidden()
+            expect(page.locator("#intro .introline")).to_be_hidden()
+            if not page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches"):
+                expect(page.locator("#intro .rpb-title-letter")).to_have_count(12)
+                assert page.locator("#intro h1").get_attribute("aria-label")=="Yokai Watch ED 1"
+            assert page.locator("#intro .song-intro-content").evaluate("e=>getComputedStyle(e).textAlign==='center'")
             assert page.evaluate("""() => {
                 const a=document.querySelector('#music'),v=document.querySelector('#bg');
                 return a.paused&&v.paused&&a.currentTime<.05&&v.currentTime<.05;
@@ -764,15 +770,31 @@ with sync_playwright() as p:
             page.locator("#rpbPracticeFrom").fill("0")
             page.locator("#rpbPracticeTo").fill("5")
             page.locator("#rpbPracticeRate").select_option("0.75")
+            page.locator("#rpbRandomLanes").check()
+            page.locator("#rpbScrollMode").select_option("wave")
             page.locator("#rpbPracticeGo").click()
             page.wait_for_function("!music.paused && music.currentTime>.5 && music.playbackRate===.75",timeout=55000)
             assert page.evaluate("bg.playbackRate") == .75
+            expect(page.locator("#rpbScrollRate")).to_contain_text("%")
+            assert page.evaluate("music.playbackRate===.75"),"Visual curve must not change audio rate"
             page.evaluate("music.currentTime=5.42")
             expect(page.locator("#rpbPracticeRepeat")).to_be_visible(timeout=10000)
             assert page.evaluate("CBGame.profile()")==before_practice
             assert page.evaluate("music.playbackRate===1 && bg.playbackRate===1")
             page.locator('#rpbPractice [data-close="rpbPractice"]').click()
             print("PASS isolated fragment training, reduced speed, and unchanged profile",device,flush=True)
+            # Full-song challenge takes the original chart duration and leaves ranked profile unchanged.
+            page.locator("#rpbPracticeOpen").click()
+            page.locator("#rpbRandomLanes").check()
+            page.locator("#rpbScrollMode").select_option("random")
+            page.locator("#rpbChallengeGo").click()
+            page.wait_for_function("!music.paused && music.currentTime>.5 && music.playbackRate===1",timeout=55000)
+            expect(page.locator("#rpbScrollRate")).to_contain_text("%")
+            page.evaluate("music.currentTime=Math.max(0,music.duration-.01)")
+            expect(page.locator("#rpbPracticeRepeat")).to_be_visible(timeout=10000)
+            assert page.evaluate("CBGame.profile()")==before_practice
+            page.locator('#rpbPractice [data-close="rpbPractice"]').click()
+            print("PASS full challenge with random lanes, dynamic speed, unranked profile and original audio rate",device,flush=True)
         assert page.evaluate("['cherrybeat04.profile','cherrybeat03.profile','cherrybeat02.profile','cherrybeat.profile','cherrybeat04.settings'].every(k=>localStorage.getItem(k)===JSON.stringify({releaseProbe:k,matches:42}))")
         assert not any("firebase" in u or "googleapis" in u for u in external),external
         assert not errors,errors
