@@ -78,6 +78,23 @@ function cacheLabel(id,files){const p=songPaths(id),paths=new Set(files.map(f=>f
 const api={median,calibration,beat,tapAt,wav,createAdaptive,songPaths,cacheLabel,hudPresentation,practiceSegment,performanceSummary};
 if(typeof module==='object'&&module.exports){module.exports=api;return;}
 root.RPBRhythmTools=api;
+
+// Personal result report, independent of economy and official leaderboards.
+root.RPBEvolution={renderResult(events,noteCount,duration){
+ const box=document.getElementById('rpbResultAnalysis');if(!box)return;
+ const stats=performanceSummary(events,noteCount,duration);
+ box.replaceChildren();box.open=false;
+ const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
+ box.append(make('summary','Análisis personal'+(stats.award?' · '+stats.award:'')));
+ const row=make('div',undefined,'rpb-result-stats');
+ const data=[['Rango',stats.rank],['Temprano',stats.early],['A tiempo',stats.center],['Tarde',stats.late],['Desvío típico',stats.median===null?'Sin datos':(stats.median>0?'+':'')+stats.median+' ms']];
+ for(const [label,value] of data){const item=make('div');item.append(make('small',label),make('strong',String(value)));row.append(item);}
+ box.append(row);
+ const graph=make('div',undefined,'rpb-result-bars');graph.setAttribute('role','img');graph.setAttribute('aria-label','Precisión por tramo de canción');
+ for(const [i,value] of stats.bins.entries()){const b=make('span');b.style.setProperty('--accuracy',String(value??0)+'%');b.dataset.empty=String(value===null);b.title='Tramo '+(i+1)+': '+(value===null?'sin notas':value+'%');graph.append(b);}
+ box.append(graph,make('small',stats.median===null?'No hay tiempos de pulsación disponibles para este resultado.':'Desvíos menores o iguales a 15 ms cuentan como a tiempo. Las notas asistidas no otorgan distintivos.'));
+}};
+
 const controller=createAdaptive(),key='rpb.adaptive.secondary.v1',box=document.getElementById('rpbAdaptiveMotion');
 let prefs={};try{prefs=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch{}
 const device=()=>document.documentElement.dataset.device==='mobile'?'mobile':'pc';
