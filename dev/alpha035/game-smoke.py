@@ -380,10 +380,14 @@ with sync_playwright() as p:
             expect(page.locator("dialog.rpb-resonance")).to_be_visible()
             if device=="mobile": page.keyboard.press("Escape")
             else:
-                for index in range(10):
+                tiers=page.locator('.rpb-pull-signals li').evaluate_all("nodes=>nodes.map(n=>n.dataset.rarity)")
+                assert len(tiers)==10
+                premium=[i for i,r in enumerate(tiers) if r in ('legendary','exotic')]
+                for step,index in enumerate(premium):
                     expect(page.locator('.rpb-prize-counter')).to_have_text(f'RECOMPENSA {index+1} / 10')
                     expect(page.locator('.rpb-prize-next')).to_be_enabled(timeout=6500)
-                    expect(page.locator('.rpb-pull-signals li[data-revealed=yes]')).to_have_count(index+1)
+                    expect(page.locator('.rpb-pull-signals li[data-revealed=yes]')).to_have_count(10-len(premium)+step+1)
+                    expect(page.locator('.rpb-resonance')).to_have_attribute('data-rarity',tiers[index])
                     page.locator('.rpb-prize-next').click()
             expect(page.locator("dialog.rpb-resonance")).to_have_count(0,timeout=10000)
             expect(page.locator("#gachaReveal .pull-grid .gacha-item")).to_have_count(10)
@@ -396,7 +400,8 @@ with sync_playwright() as p:
                 expect(page.locator(".gacha-reward-pager span")).to_have_text("9–10 / 10")
             else:
                 expect(page.locator("#gachaReveal .gacha-item:visible")).to_have_count(10)
-                assert "charge" in page.evaluate("rpbPhaseTrace") and "prize" in page.evaluate("rpbPhaseTrace")
+                assert "charge" in page.evaluate("rpbPhaseTrace")
+                assert ("prize" in page.evaluate("rpbPhaseTrace"))==bool(premium)
             assert page.evaluate("CBGame.profile().tickets")==0
             assert page.evaluate("CBGame.profile().gachaHistory.length")==11
             page.locator("#gachaReveal .close-rewards").click()
