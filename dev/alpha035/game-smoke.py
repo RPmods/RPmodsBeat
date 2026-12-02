@@ -655,7 +655,7 @@ with sync_playwright() as p:
             expect(page.locator("#intro .song-intro-motif")).to_be_hidden()
             expect(page.locator("#intro .introline")).to_be_hidden()
             if not page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches"):
-                expect(page.locator("#intro .rpb-title-letter")).to_have_count(12)
+                expect(page.locator("#intro .rpb-title-letter")).to_have_count(len("Yokai Watch ED 1".replace(" ","")))
                 assert page.locator("#intro h1").get_attribute("aria-label")=="Yokai Watch ED 1"
             assert page.locator("#intro .song-intro-content").evaluate("e=>getComputedStyle(e).textAlign==='center'")
             assert page.evaluate("""() => {
