@@ -81,7 +81,7 @@ root.RPBRhythmTools=api;
 
 // Personal result report, independent of economy and official leaderboards.
 const boardKey='rpb.board.preferences.v1';let boardPrefs={};
-try{boardPrefs=JSON.parse(localStorage.getItem(boardKey)||'{}')||{};}catch{}
+try{const stored=JSON.parse(localStorage.getItem(boardKey)||'{}');if(stored&&typeof stored==='object'&&!Array.isArray(stored))boardPrefs=stored;}catch{}
 const boardDevice=()=>document.documentElement.dataset.device==='mobile'?'mobile':'pc';
 const boardValue=()=>{const p=boardPrefs[boardDevice()]||{};return {size:clamp(Number(p.size)||100,70,100),opacity:clamp(Number(p.opacity)||100,55,100)};};
 function syncBoard(){const v=boardValue(),game=document.getElementById('game'),size=document.getElementById('rpbBoardSize'),opacity=document.getElementById('rpbBoardOpacity');if(!game||!size||!opacity)return;size.value=v.size;opacity.value=v.opacity;game.style.setProperty('--rpb-board-opacity',v.opacity+'%');game.dataset.rpbBoardCustom=String(v.opacity!==100);}
