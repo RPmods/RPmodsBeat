@@ -9,10 +9,11 @@
  let seen=false;try{seen=localStorage.getItem(key)==='1'}catch{}
  if(seen)return;
  const hidden=e=>e.classList.contains('hidden')||e.hidden;
- let observer;
+ let observer,entered=Boolean(window.RPB_RESUME_LOBBY)||boot.classList.contains('boot-done');
  function dismiss(){card.hidden=true;observer?.disconnect();}
  function refresh(){
-  const ready=hidden(boot)&&!shell.inert&&!hidden(shell)&&home.classList.contains('active')&&hidden(load)&&hidden(game);
+  if(boot.classList.contains('boot-done'))entered=true;
+  const ready=entered&&hidden(boot)&&!shell.inert&&!hidden(shell)&&home.classList.contains('active')&&hidden(load)&&hidden(game);
   if(seen){if(!ready)dismiss();return;}
   if(!ready||document.querySelector('dialog[open]'))return;
   seen=true;
