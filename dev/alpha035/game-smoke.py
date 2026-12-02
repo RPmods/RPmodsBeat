@@ -491,7 +491,7 @@ with sync_playwright() as p:
         expect(asphyxia).to_be_visible()
         asphyxia.click()
         expect(page.locator(".song-title h2")).to_have_text("asphyxia")
-        for difficulty, count in [("easy","162"),("normal","257"),("hard","578")]:
+        for difficulty, count in [("easy","162"),("normal","262"),("hard","590")]:
             page.locator('#difficulty [data-diff="'+difficulty+'"]').click()
             expect(page.locator("#songNoteCount")).to_have_text(count)
         page.locator('#difficulty [data-diff=normal]').click()
@@ -597,7 +597,7 @@ with sync_playwright() as p:
             yokai.click()
             expect(page.locator(".song-title h2")).to_have_text("Yokai Watch ED 1")
             expect(page.locator("#songTempo")).to_have_text("125 BPM")
-            for diff,notes in [("easy","211"),("normal","314"),("hard","620")]:
+            for diff,notes in [("easy","211"),("normal","319"),("hard","632")]:
                 page.locator('#difficulty [data-diff="'+diff+'"]').click()
                 expect(page.locator("#songNoteCount")).to_have_text(notes)
             page.locator('#difficulty [data-diff="normal"]').click()
@@ -693,6 +693,20 @@ with sync_playwright() as p:
             assert abs(page.locator("#music").evaluate("a=>a.duration")-212.193)<.1
             assert any(u.endswith("/assets/levels/asphyxia-co-shu-nie/background"+("-lite" if device=="mobile" else "")+".mp4") for u in media_requests)
             expect(page.locator("#hud")).to_have_class(__import__("re").compile("visible"))
+            # Real engine accepts an entire 3-key chord in reverse chart order.
+            page.evaluate("""() => {
+                const c=CBChart.withAlphaChords(CHERRY_LEVELS.find(l=>l.id==='asphyxia-co-shu-nie'));
+                const ns=c.charts.hard,first=ns.find(n=>n.t<89 && ns.filter(q=>q.t===n.t).length===3);
+                if(!first)throw Error('No test chord');
+                const saved=JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')||'{}');
+                const keys=saved.bindings||{left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown'};
+                music.currentTime=first.t+(Number(saved.offset)||0)/1000;
+                const group=ns.filter(n=>n.t===first.t).reverse();
+                for(const n of group)window.dispatchEvent(new KeyboardEvent('keydown',{key:keys[n.d],bubbles:true,cancelable:true}));
+                for(const n of group)window.dispatchEvent(new KeyboardEvent('keyup',{key:keys[n.d],bubbles:true,cancelable:true}));
+            }""")
+            page.wait_for_function("Number(document.getElementById('pScore').textContent)>=30",timeout=5000)
+            print("PASS three-note chord in reverse direction order",device,flush=True)
             page.evaluate("music.currentTime=94")
             page.wait_for_function("game.classList.contains('cinematic-rest')",timeout=10000)
             page.evaluate("music.currentTime=107.0")

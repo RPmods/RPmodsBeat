@@ -2,6 +2,8 @@
 (function(root){'use strict';
 const C=root.CBChart,D=C.diffs,types=['note','rest','hud','team'],copy=C.clone;
 const round=C.round;
+// Stable direction order for simultaneous notes, preserving legacy chronological routes.
+const noteOrder=(a,b)=>a.t-b.t||C.dirs.indexOf(a.d)-C.dirs.indexOf(b.d);
 function key(type,v){return type+'|'+JSON.stringify(type==='note'?[v.t,v.d,v.hold]:type==='team'?[v.start,v.end,v.mode,v.slot??null]:[v.start,v.end]);}
 function blank(title='Nueva canción',artist='Artista',duration=180,bpm=120){return {title,artist,duration,bpm,introEnd:0,outroStart:duration,excluded:[],phrases:[[0,duration]],notes:[],charts:{easy:[],normal:[],hard:[]},timing:Object.fromEntries(D.map(d=>[d,{introEnd:0,outroStart:duration,excluded:[],phrases:[[0,duration]],cinematicRests:[]}])),teamSections:Object.fromEntries(D.map(d=>[d,[]]))};}
 function importChart(chart,id='nuevo-nivel',path='assets/levels/'+id+'/'){
@@ -29,7 +31,7 @@ function cloneDifficulty(p,from,to,kinds){if(from===to||!D.includes(from)||!D.in
 function build(p){
  const c=copy(p.base);C.ensureTiming(c);c.charts={};c.teamSections={};
  for(const d of D){
-  const b=p.bounds[d],items=p.items.filter(i=>i.diffs.includes(d)),notes=items.filter(i=>i.type==='note').map(i=>({t:i.t,d:i.d,hold:i.hold})).sort((a,b)=>a.t-b.t);
+  const b=p.bounds[d],items=p.items.filter(i=>i.diffs.includes(d)),notes=items.filter(i=>i.type==='note').map(i=>({t:i.t,d:i.d,hold:i.hold})).sort(noteOrder);
   const rests=C.merge([...items.filter(i=>i.type==='rest').map(i=>[i.start,i.end]),[0,b.start],[b.end,c.duration]]).map(s=>s.map(round));
   const hud=items.filter(i=>i.type==='hud').map(i=>[i.start,i.end]).sort((a,b)=>a[0]-b[0]);
   const old=c.timing[d],oldRests=C.merge(old.excluded||[]).map(s=>s.map(round));
@@ -41,8 +43,8 @@ function build(p){
  c.introEnd=c.timing.normal.introEnd;c.outroStart=c.timing.normal.outroStart;c.excluded=copy(c.timing.normal.excluded);c.phrases=copy(c.timing.normal.phrases);c.notes=copy(c.charts.normal);return c;
 }
 function validate(p){const extra=[];if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.id))extra.push({msg:'ID inválido: usa minúsculas, números y guiones.'});if(!/^assets\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\/$/.test(p.path))extra.push({msg:'Ruta de recursos inválida.'});for(const i of p.items){if(!i.diffs.length)extra.push({msg:'Elemento sin dificultad'});if(i.type!=='note'&&i.end>p.base.duration)extra.push({msg:'Intervalo fuera de la canción',t:i.start});}
- const c=build(p),v=C.validate(c);return {chart:c,errors:[...extra,...v.errors],warnings:v.warnings};}
-function exportChart(p){const v=validate(p);if(v.errors.length)throw Error(v.errors[0].msg);const c=C.compile(v.chart);const check=C.validate(c);if(check.errors.length)throw Error(check.errors[0].msg);return c;}
-function openJSON(value,id,path){if(value?.format==='rpb-level-studio-2'){if(!Array.isArray(value.items)||!value.base||!value.bounds||!Number.isInteger(value.nextId))throw Error('Proyecto inválido');return copy(value);}if(value?.chart)return importChart(value.chart,value.id||id,value.path||path);return importChart(value,id,path);}
+ const c=build(p),v=C.validate(c,true);return {chart:c,errors:[...extra,...v.errors],warnings:v.warnings};}
+function exportChart(p){const v=validate(p);if(v.errors.length)throw Error(v.errors[0].msg);const c=C.compile(v.chart);const check=C.validate(c,true);if(check.errors.length)throw Error(check.errors[0].msg);return c;}
+function openJSON(value,id,path){if(value?.format==='rpb-level-studio-2'){if(!Array.isArray(value.items)||!value.base||!value.bounds||!Number.isInteger(value.nextId))throw Error('Proyecto inválido');return copy(value);}if(value?.chart)return importChart(C.withAlphaChords(value),value.id||id,value.path||path);return importChart(value,id,path);}
 root.RPBStudio={D,types,blank,importChart,openJSON,upsert,split,remove,cloneDifficulty,build,validate,exportChart};
 })(globalThis);
