@@ -611,12 +611,19 @@ for(let [id,m] of [['classicMode','classic'],['advancedMode','advanced'],['custo
 function fadeCelebration(token){const start=performance.now();cancelAnimationFrame(celebrationRaf);function f(now){if(token!==celebrationEpoch||state!=='results'||celebration.paused)return;const q=clamp((now-start)/1000,0,1);celebration.volume=clamp((Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.5)*.65*q,0,1);if(q<1)celebrationRaf=requestAnimationFrame(f)}celebrationRaf=requestAnimationFrame(f)}
 function stopCelebration(){celebrationEpoch++;celebrationPending=false;cancelAnimationFrame(celebrationRaf);celebration.pause();try{celebration.currentTime=0}catch{};celebration.volume=0;}
 async function playCelebration(){if(state!=='results'||celebrationPending||!celebration.paused)return;const token=++celebrationEpoch;celebrationPending=true;celebration.volume=0;try{celebration.currentTime=0}catch{};const button=$('resultMusic');button.textContent='♪ Silenciar celebración';try{await celebration.play();if(token!==celebrationEpoch||state!=='results')return;celebrationPending=false;fadeCelebration(token)}catch{if(token!==celebrationEpoch)return;celebrationPending=false;button.textContent='♪ Reproducir celebración'}}
-function endReview(){reviewToken++;cancelAnimationFrame(reviewRaf);resultLife.clear();stopCelebration();reviewDone=false;}
+let reviewTransitioning=false;
+function endReview(){reviewToken++;cancelAnimationFrame(reviewRaf);resultLife.clear();stopCelebration();reviewDone=false;reviewTransitioning=false;$('teamReview').classList.remove('rpb-review-leaving');$('reviewStage').classList.remove('rpb-review-leaving');}
 function startReview(){let token=++reviewToken;reviewDone=false;const g=$('reviewGraph');g.replaceChildren();let bins=Array.from({length:32},()=>({good:0,total:0,bot:0,bt:0}));for(let e of p.events){let i=Math.min(31,Math.floor(e.t/CBChart.endFor(chart,diff)*32));bins[i].good+=weights[e.g];bins[i].total++}for(let e of b.events){let i=Math.min(31,Math.floor(e.t/CBChart.endFor(chart,diff)*32));bins[i].bot+=weights[e.g];bins[i].bt++}for(let bin of bins){let cell=document.createElement('div');cell.className='review-bin';let a=document.createElement('i'),z=document.createElement('b');a.style.height=(bin.total?bin.good/bin.total*100:0)+'%';z.style.height=(bin.bt?bin.bot/bin.bt*100:0)+'%';cell.append(a,z);g.append(cell)}
  let start=performance.now(),last=[-1,-1],poses=['',''];$('reviewPName').textContent=profile.name;paint($('pReviewArt'),profile.char,'idle');function summarize(s,limit,side,i){let ev=s.events.filter(e=>e.t<=limit),sum=0,cur=0,max=0,miss=0;for(let e of ev){sum+=weights[e.g];if(e.g==='miss'){cur=0;miss++}else cur++;max=Math.max(max,cur)}let partial=Math.round(13000*sum/notes.length),starsN=thresholds.filter(x=>partial>=x).length;$(side+'ReviewScore').textContent=num(partial);$(side+'ReviewStars').textContent=stars(starsN);$(side+'ReviewStats').textContent=`${miss} fallos · ${max} combo máx.`;$(side+'ReviewAcc').textContent=`${ev.length?Math.round(sum/ev.length*100):100}% precisión`;let bucket=Math.floor(limit/12);if(bucket!==last[i]){last[i]=bucket;let recent=ev.filter(e=>e.t>=limit-15);let quality=recent.length?recent.reduce((n,e)=>n+weights[e.g],0)/recent.length:1;let pose=recent.length===0?'idle':quality<.48?'miss':quality>.83?'perfect':'ready';if(pose!==poses[i]){poses[i]=pose;paint($(side+'ReviewArt'),i?other():profile.char,pose,!i);retrigger($(side+'ReviewArt'),'review-react')}$(side+'ReviewReaction').textContent=pose==='miss'?'¡A recuperar!':pose==='perfect'?'¡Gran racha!':pose==='ready'?'¡Buen ritmo!':'Preparación';}}
  function tick(now){if(token!==reviewToken||state!=='results')return;let f=Math.min(1,(now-start)/9200),limit=f*CBChart.endFor(chart,diff);$('reviewProgress').firstElementChild.style.width=f*100+'%';[...g.children].forEach((e,i)=>e.classList.toggle('revealed',i/32<=f));summarize(p,limit,'p',0);summarize(b,limit,'b',1);$('reviewStats').textContent=`${fmt(limit)} / ${fmt(CBChart.endFor(chart,diff))} · recorrido de la canción`;if(now-start<10200)reviewRaf=requestAnimationFrame(tick)}resultLife.start(10200);reviewRaf=requestAnimationFrame(tick)}
 function fullReplayMotion(){return settings.deviceProfile==='mobile'?settings.mobileReplayMotion===true:settings.pcReplayMotion!==false}
 function revealWinner(){
+ if(reviewDone||reviewTransitioning||state!=='results')return;
+ reviewTransitioning=true;cancelAnimationFrame(reviewRaf);const token=reviewToken;
+ for(const id of ['teamReview','reviewStage'])$(id).classList.add('rpb-review-leaving');
+ setTimeout(()=>{if(state!=='results'||token!==reviewToken)return;reviewTransitioning=false;for(const id of ['teamReview','reviewStage'])$(id).classList.remove('rpb-review-leaving');showWinnerScene();},menuReducedMotion.matches?140:360);
+}
+function showWinnerScene(){
  if(reviewDone||state!=='results')return;
  $('teamReview').classList.add('hidden');reviewDone=true;cancelAnimationFrame(reviewRaf);
  $('reviewStage').classList.add('hidden');$('winnerStage').classList.remove('hidden');retrigger($('winnerStage'),'winner-enter');
@@ -794,15 +801,15 @@ async function preloadImage(url,retain=true){
  }catch{return false}finally{clearTimeout(timeout);img.onload=null;img.onerror=null}
 }
 // Smooth final transition after real resource preparation. Abortable; no countdown labels.
-function finishLoadingProgress(bar,signal,duration=5000){
+function finishLoadingProgress(bar,signal,duration=5000,onProgress=null){
  return new Promise(resolve=>{
   if(signal?.aborted)return resolve(false);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const from=Math.min(99,Math.max(0,Number(bar.value)||0)), began=performance.now();
   let frame=0,timer=0,ended=false;
-  function complete(ok){if(ended)return;ended=true;cancelAnimationFrame(frame);clearTimeout(timer);signal?.removeEventListener('abort',abort);bar.classList.remove('finalizing');if(ok)bar.value=100;resolve(ok)}
+  function complete(ok){if(ended)return;ended=true;cancelAnimationFrame(frame);clearTimeout(timer);signal?.removeEventListener('abort',abort);bar.classList.remove('finalizing');if(ok){bar.value=100;onProgress?.(100);}resolve(ok)}
   function abort(){complete(false)}
-  function tick(){if(signal?.aborted)return abort();const ratio=Math.min(1,Math.max(0,(performance.now()-began)/duration));bar.value=from+(100-from)*ratio;if(ratio>=1)complete(true);else frame=requestAnimationFrame(tick)}
+  function tick(){if(signal?.aborted)return abort();const ratio=Math.min(1,Math.max(0,(performance.now()-began)/duration));bar.value=from+(100-from)*ratio;onProgress?.(bar.value);if(ratio>=1)complete(true);else frame=requestAnimationFrame(tick)}
   function deadline(){if(signal?.aborted)return abort();const left=duration-(performance.now()-began);if(left>0){timer=setTimeout(deadline,Math.ceil(left));return;}complete(true)}
   bar.classList.add('finalizing');signal?.addEventListener('abort',abort,{once:true});timer=setTimeout(deadline,duration);
   frame=requestAnimationFrame(tick);
@@ -826,7 +833,7 @@ function dismissSongLoad(after){
 // Menu return uses existing cached artwork; never download media or delay online departure.
 function returnToMenu(target,after){
  if(returningScene||$('songLoad').classList.contains('return-loading'))return;
- returningScene=true;const token=run,fade=menuReducedMotion.matches?140:550,scene=$('game');
+ returningScene=true;state='returning';const token=run,fade=menuReducedMotion.matches?140:550,scene=$('game');
  clearSkillInput();cancelAnimationFrame(raf);cancelAnimationFrame(reviewRaf);cancelAnimationFrame(celebrationRaf);
  const volumes=[music.volume,celebration.volume],began=performance.now();scene.classList.add('rpb-return-fade');
  function step(now){if(token!==run){scene.classList.remove('rpb-return-fade');returningScene=false;return;}const q=Math.min(1,(now-began)/fade);music.volume=volumes[0]*(1-q);celebration.volume=volumes[1]*(1-q);if(q<1){requestAnimationFrame(step);return;}loadAbort?.abort();const embedded=!!demoMatch;stop(true);scene.classList.remove('rpb-return-fade');returningScene=false;if(embedded)return;if(target)page(target);menuHandoff(after);}
@@ -842,8 +849,9 @@ function menuHandoff(after){
  $('songLoadStatus').textContent='Preparando interfaz…';bar.value=0;
  const token=run;void overlay.offsetWidth;
  const ac=new AbortController();loadAbort?.abort();loadAbort=ac;
- const lobbyTimer=setTimeout(()=>{if(run===token&&!ac.signal.aborted&&state==='menu')CBLobby.play();},4250);ac.signal.addEventListener('abort',()=>clearTimeout(lobbyTimer),{once:true});
- finishLoadingProgress(bar,ac.signal,5000).then(ok=>{if(!ok||run!==token||!overlay.classList.contains('return-loading'))return;$('songLoadStatus').textContent='Todo listo';dismissSongLoad(()=>{if(run===token&&state==='menu')after?.();});});
+ let lobbyStarted=false;CBLobby.stop(true);
+ const progress=value=>{if(!lobbyStarted&&value>=85&&run===token&&!ac.signal.aborted&&state==='menu'){lobbyStarted=true;CBLobby.play();}};
+ finishLoadingProgress(bar,ac.signal,5000,progress).then(ok=>{if(!ok||run!==token||!overlay.classList.contains('return-loading'))return;$('songLoadStatus').textContent='Todo listo';dismissSongLoad(()=>{if(run===token&&state==='menu')after?.();});});
 }
 $('bootStart').onclick=async()=>{
  const button=$('bootStart'), overlay=$('boot');if(button.disabled)return;
