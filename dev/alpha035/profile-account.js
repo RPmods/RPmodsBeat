@@ -62,6 +62,46 @@
   }).catch(e=>{conflict=true;msg("No se guardó el progreso: "+e.message);}).finally(()=>{pending--;render();});
   return true;
  }
+ // Redeem against the existing legacy account record with one conditional write.
+ async function redeem(code){
+  if(!/^[a-z0-9_-]{3,40}$/.test(code))throw Error("Código inválido.");
+  if(busy||!transport?.uid||!loadedUid||loadedUid!==transport.uid||phase!=="ready"||conflict||!game()?.canSwitch())throw Error("Sincroniza tu cuenta antes de canjear.");
+  const uid=loadedUid,settings=$("settings"),wasInert=settings.inert;
+  const sessionValid=()=>uid===loadedUid&&uid===transport?.uid&&sameSession(uid);
+  const preventCancel=e=>e.preventDefault();
+  busy=true;settings.inert=true;settings.addEventListener("cancel",preventCancel);render();
+  let attempted=false;
+  try{
+   await saveChain;
+   if(!sessionValid()||conflict||!game().canSwitch())throw Error("La sesión cambió. Recarga tu cuenta.");
+   const cfg=await transport.request(code,"GET",undefined,"codes");
+   const coins=cfg?.coins??0,tickets=cfg?.tickets??0;
+   if(cfg?.enabled!==true||typeof cfg.repeatable!=="boolean"||!Number.isInteger(coins)||coins<0||coins>100000||!Number.isInteger(tickets)||tickets<0||tickets>100||!(coins||tickets)||(cfg.expiresAt!=null&&(!Number.isFinite(cfg.expiresAt)||cfg.expiresAt<transport.now())))throw Error("Código no disponible.");
+   if(code==="rpmodswelcome"&&(coins!==1000||tickets!==0||cfg.repeatable!==false))throw Error("Configuración incorrecta del código de bienvenida.");
+   const r=await transport.readProfile();
+   if(!sessionValid()||!game().canSwitch())throw Error("La sesión cambió. Recarga tu cuenta.");
+   if(!valid(r.value?.profile)||!same(r.value.profile,baseline)){conflict=true;throw Error("Tu progreso cambió. Recarga tu cuenta antes de canjear.");}
+   const redemptions=r.value.redemptions??{};
+   if(typeof redemptions!=="object"||Array.isArray(redemptions))throw Error("No se pudo verificar el historial de canjes.");
+   const used=Object.hasOwn(redemptions,code)?redemptions[code]:0;
+   if(!Number.isSafeInteger(used)||used<0||used>=Number.MAX_SAFE_INTEGER)throw Error("No se pudo verificar el historial de canjes.");
+   if(!cfg.repeatable&&used)throw Error("Código ya utilizado.");
+   const profile={...r.value.profile,coins:r.value.profile.coins+coins,tickets:r.value.profile.tickets+tickets};
+   if(!valid(profile))throw Error("El saldo excede el límite de la cuenta.");
+   attempted=true;
+   await transport.writeProfile({...r.value,profile,redemptions:{...redemptions,[code]:used+1},updatedAt:{".sv":"timestamp"}},r.etag);
+   attempted=false;
+   if(!sessionValid()||!game().canSwitch()){conflict=true;throw Error("Canje registrado. Recarga tu cuenta para ver el saldo.");}
+   baseline=copy(profile);
+   const display=copy(profile);
+   for(const k of ["owned","history","gachaHistory"])if(display[k]&&typeof display[k]==="object"&&!Array.isArray(display[k]))display[k]=Object.keys(display[k]).sort((a,b)=>Number(a)-Number(b)).map(i=>display[k][i]);
+   game().useProfile(display);
+   return {coins,tickets};
+  }catch(e){
+   if(attempted){conflict=true;throw Error(e.status===412?"Tu cuenta cambió en otro dispositivo. Recarga antes de canjear.":e.status===401||e.status===403?"Firebase no autorizó el canje. Recarga tu cuenta y comprueba los permisos.":"No se pudo confirmar el canje. Recarga tu cuenta antes de volver a intentarlo.");}
+   throw e;
+  }finally{settings.inert=wasInert;settings.removeEventListener("cancel",preventCancel);busy=false;render();if(syncPending){syncPending=false;queueMicrotask(sync);}}
+ }
  async function rankList(song,diff,hash){if(!transport?.uid)throw Error("Inicia sesión con RPmods ID para consultar el Top 10.");return transport.rankList(song,diff,hash);}
  async function rankSubmit(song,diff,hash,accuracy,notes){const uid=loadedUid;if(!uid||uid!==transport?.uid)return false;await saveChain;if(uid!==loadedUid||uid!==transport.uid||conflict||!sameSession(uid))throw Error("El récord no se guardó: revisa la sincronización de tu cuenta.");const saved=await transport.rankSubmit(song,diff,hash,accuracy,notes);try{const p=game().profile();if(uid===transport.uid)await transport.request(uid,"PUT",{name:p.name,char:p.char},"publicProfiles");}catch(e){console.warn("Directorio Top 10:",e.message);}return saved;}
  window.RPBAccountProfile={rankList,rankSubmit,save,guard(){if(!transport?.uid||loadedUid===transport.uid&&phase==="ready"&&!conflict)return true;screen("menu");msg("Recupera o recarga el perfil de tu cuenta antes de modificar el progreso.");if(!dialog.open)dialog.showModal();return false;},get signed(){return !!transport?.uid;},get loaded(){return !!loadedUid;},get writable(){return !!loadedUid&&!conflict&&phase==="ready";}};
@@ -79,6 +119,17 @@
  }
  function bind(){
   $("friendsOpen").onclick=()=>{if(!transport?.uid){$("accountOpen").click();return;}document.querySelector('.sidebar [data-page="versus"]')?.click();const link=$("rpbOnlineMain"),original=link.getAttribute("href"),url=new URL(link.href);url.searchParams.set("social","1");link.href=url.href;try{link.click();}finally{link.setAttribute("href",original);}};
+  // Capture the current-account path before the obsolete Cherry ID handler.
+  $("redeemBtn").addEventListener("click",async e=>{
+   if(!transport?.uid&&phase!=="starting")return;
+   e.preventDefault();e.stopImmediatePropagation();
+   const button=$("redeemBtn"),out=$("redeemStatus"),code=$("redeemInput").value.trim().toLowerCase();
+   if(button.disabled)return;
+   button.disabled=true;out.textContent="Verificando código…";
+   try{const r=await redeem(code);out.textContent=[r.coins?"+"+r.coins+" Beat Coins":"",r.tickets?"+"+r.tickets+" BCR":""].filter(Boolean).join(" · ")+" · Canje sincronizado";$("redeemInput").value="";}
+   catch(err){out.textContent=err.message;}
+   finally{button.disabled=false;}
+  },true);
   $("accountOpen").onclick=()=>{screen("menu");if(!dialog.open)dialog.showModal();};
   document.querySelectorAll("#accountDialog [data-auth-view]").forEach(b=>b.onclick=()=>{if(!busy)screen(b.dataset.authView);});
   $("accountLogin").onclick=()=>act(async()=>{if(!game().canSwitch())throw Error("Termina la partida antes de iniciar sesión.");try{await transport.signIn($("accountMail").value.trim(),$("accountPass").value);await hydrate();if(phase==="ready")msg("¡Bienvenido de nuevo, "+game().profile().name+"!");}finally{$("accountPass").value="";}});
