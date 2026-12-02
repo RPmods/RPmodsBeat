@@ -106,3 +106,30 @@ assert.equal(letters.map(p=>p.space||p.chars.map(x=>x.ch).join('')).join(''),tit
 assert.ok(new Set(letters.flatMap(p=>p.chars?.map(c=>c.delay)||[])).size>1);
 assert.ok(letters.flatMap(p=>p.chars?.map(c=>c.delay)||[]).every(x=>x>=0&&x<=420));
 console.log('PASS all songs, original timestamps, chord/hold safety, continuous speed and title letters');
+
+for(const level of levels){
+ const notes=schema.withAlphaChords(level).charts.hard,before=JSON.stringify(notes);
+ const end=notes.reduce((v,n)=>Math.max(v,n.t+(n.hold||0)),0);
+ for(const mode of ['wave','random']){
+  const {curve,origin}=T.expertFlow(notes,mode,rng(42)),span=end-origin;
+  assert.equal(origin,notes[0].t);assert.equal(curve.rate(0),1);
+  assert.ok(curve.rate(span*.66)<.94);
+  assert.ok(curve.rate(span*.77)>1.35);
+  assert.ok(curve.rate(span*.81)<.95);
+  assert.ok(curve.rate(span*.90)>1.49);
+  assert.ok(curve.rate(span)>1.55);
+  for(const n of notes){
+   const hit=n.t-origin,position=curve.position(hit);
+   assert.ok(curve.position(hit-.001)<position);
+   assert.ok(curve.position(hit+.001)>position);
+   if(n.hold)assert.ok(curve.position(hit+n.hold)>position);
+  }
+  for(let t=0;t<span;t+=.13){
+   assert.ok(curve.rate(t)>=.84-1e-8&&curve.rate(t)<=1.68+1e-8);
+   assert.ok(Math.abs((curve.position(t+.0001)-curve.position(t))/.0001-curve.rate(t))<.001);
+  }
+ }
+ assert.equal(JSON.stringify(notes),before);
+ assert.equal(T.expertFlow(notes,'fixed').curve,null);
+}
+console.log('PASS Expert final playable third, original note/hold times and smooth positive motion');
