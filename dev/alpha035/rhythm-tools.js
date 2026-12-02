@@ -54,9 +54,28 @@ function hudPresentation({raw,start,rests,first,next,ahead,offset=0,enabled,hold
  }
  return {showHud,cinematic:false,returning:false};
 }
+// Practice uses a private route; no chart, rank, or wallet mutation.
+function practiceSegment(notes,start,end,rate,duration){
+ if(![.75,.85,1].includes(rate)||![start,end,duration].every(Number.isFinite)||start<0||end>duration||end-start<3)return null;
+ const route=notes.filter(n=>n.t>=start&&n.t+(n.hold||0)<=end);
+ if(!route.length)return null;
+ return {start,end,rate,route,playFrom:Math.max(0,Math.min(start,route[0].t-2.4)),playUntil:Math.min(duration,end+.45)};
+}
+function performanceSummary(events,noteCount,duration){
+ const weights={perfect:1,great:.8,good:.5,miss:0},bins=Array.from({length:16},()=>({count:0,value:0}));
+ let early=0,late=0,center=0,miss=0,perfect=0,assisted=0,judged=0,total=0;
+ const deltas=[];
+ for(const e of events){
+  if(!Object.hasOwn(weights,e.g))continue;judged++;total+=weights[e.g];if(e.g==='miss')miss++;if(e.g==='perfect')perfect++;if(e.assisted)assisted++;
+  if(Number.isFinite(e.t)&&duration>0){const b=bins[clamp(Math.floor(e.t/duration*bins.length),0,bins.length-1)];b.count++;b.value+=weights[e.g];}
+  if(!e.assisted&&e.g!=='miss'&&Number.isFinite(e.delta)){const ms=e.delta*1000;deltas.push(ms);if(ms< -15)early++;else if(ms>15)late++;else center++;}
+ }
+ const complete=noteCount>0&&judged===noteCount,accuracy=judged?total/judged*100:0;
+ return {early,late,center,miss,perfect,assisted,judged,accuracy,median:deltas.length?Math.round(median(deltas)):null,award:complete&&!assisted&&!miss?(perfect===noteCount?'ALL PERFECT':'FULL COMBO'):'',rank:!complete?'—':accuracy>=99?'S+':accuracy>=95?'S':accuracy>=90?'A':accuracy>=80?'B':accuracy>=70?'C':'D',bins:bins.map(b=>b.count?Math.round(b.value/b.count*100):null)};
+}
 function songPaths(id){const prefix=id==='aiscream'||id==='nakano'?'assets/'+id+'/':'assets/levels/'+id+'/';return {audio:prefix+'song.mp3',lite:prefix+'background-lite.mp4',hd:prefix+'background.mp4'};}
 function cacheLabel(id,files){const p=songPaths(id),paths=new Set(files.map(f=>f.path));return !paths.has(p.audio)?'Sin audio guardado':paths.has(p.lite)&&paths.has(p.hd)?'Audio · Lite · HD':paths.has(p.hd)?'Audio · HD':paths.has(p.lite)?'Audio · Lite':'Solo audio';}
-const api={median,calibration,beat,tapAt,wav,createAdaptive,songPaths,cacheLabel,hudPresentation};
+const api={median,calibration,beat,tapAt,wav,createAdaptive,songPaths,cacheLabel,hudPresentation,practiceSegment,performanceSummary};
 if(typeof module==='object'&&module.exports){module.exports=api;return;}
 root.RPBRhythmTools=api;
 const controller=createAdaptive(),key='rpb.adaptive.secondary.v1',box=document.getElementById('rpbAdaptiveMotion');
