@@ -49,3 +49,5 @@ html body #game .hud:not(.outro) .center-hud{transition:opacity .36s ease-out!im
 .rpb-result-bars span[data-empty=true]{opacity:.18}
 #shell #play .track-actions{flex-wrap:wrap}
 #shell #play .track-actions #rpbPracticeOpen{min-width:0;font-size:11px}
+
+html body[data-rpb-layout=stage] #game[data-rpb-board-custom=true] .hud .rhythm{background:color-mix(in srgb,#11192ded var(--rpb-board-opacity),transparent)!important}
