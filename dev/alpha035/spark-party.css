@@ -17,3 +17,13 @@
 #rpbPartyStart:not(:disabled){background:#d1ed75;color:#172109;font-weight:800}
 #rpbPartyState{font-size:12px;color:#ddd2ee;margin:8px 0}
 @media(max-width:620px){.rpb-party-slots{grid-template-columns:repeat(3,minmax(0,1fr))}.rpb-party-seat img,.rpb-party-empty{max-height:96px}.rpb-party-actions button{flex-basis:105px}.rpb-party-seat small{font-size:9px}}
+
+/* Full-width staging area above match selection; compact, touch-friendly mobile layout. */
+body[data-rpb-public=yes] main{max-width:1800px;width:100%;padding-inline:clamp(12px,2vw,36px)}
+#workspace > .rpb-party{grid-column:1/-1;margin:0;padding:clamp(14px,2vw,28px)}
+#workspace > .rpb-party .rpb-party-slots{gap:clamp(8px,1.2vw,20px)}
+#workspace > .rpb-party .rpb-party-seat img,#workspace > .rpb-party .rpb-party-empty{height:clamp(100px,15vh,200px);max-height:none;aspect-ratio:auto}
+.rpb-party-seat[data-occupied=yes]{border-color:#d9a4ef;background:linear-gradient(155deg,#63477c99,#20243a)}
+.rpb-party-invite{min-height:36px;width:100%;font-size:12px;padding:4px 8px}
+#openGuest{background:#d1ed75;color:#172109;font-weight:700}
+@media(max-width:620px){#workspace > .rpb-party{padding:12px}#workspace > .rpb-party .rpb-party-slots{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#workspace > .rpb-party .rpb-party-seat img,#workspace > .rpb-party .rpb-party-empty{height:85px}.rpb-party-invite{min-height:40px}}
