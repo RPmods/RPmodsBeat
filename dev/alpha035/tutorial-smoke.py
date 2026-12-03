@@ -1,0 +1,65 @@
+"""Browser test of the standalone tutorial. Synthetic local audio, no real Firebase or licensed media needed."""
+import io, wave, sys, re
+from playwright.sync_api import sync_playwright, expect
+BASE=(sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:8000").rstrip("/")
+buf=io.BytesIO()
+with wave.open(buf,"wb") as w:
+    w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(b"\0\0"*(8000*91))
+sound=buf.getvalue()
+with sync_playwright() as p:
+    browser=p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+    for width,height in [(1366,768),(360,640)]:
+        context=browser.new_context(viewport={"width":width,"height":height},has_touch=width<700)
+        page=context.new_page();errors=[]
+        page.on("pageerror",lambda e:errors.append(str(e)))
+        def mock(route):
+            url=route.request.url
+            if "/assets/tutorial/song.mp3" in url: route.fulfill(status=200,body=sound,content_type="audio/wav")
+            elif "/assets/tutorial/background" in url: route.fulfill(status=404,body="")
+            elif url.startswith(BASE+"/"): route.continue_()
+            else: route.abort()
+        page.route("**/*",mock)
+        page.goto(BASE+"/",wait_until="domcontentloaded")
+        page.wait_for_function("!!window.CBGame?.tutorialPreferences")
+        # Invoke the real boot entry in the browser without waiting for studio animation.
+        page.evaluate("document.getElementById('bootStart').click()")
+        expect(page.locator("#rpbTutorialOffer")).to_be_visible()
+        if width<700:
+            # Decline once, then verify the event remains available.
+            page.locator("#tutOfferNo").click()
+            expect(page.locator("#rpbTutorialOffer")).to_be_hidden()
+            assert page.evaluate("localStorage.getItem('rpb.firstBeat.offer.v1')")=="declined"
+            expect(page.locator("#boot")).to_have_class(re.compile("hidden"),timeout=70000)
+            page.locator("#event01Open").click()
+            page.locator("#tutEventPlay").click()
+        else: page.locator("#tutOfferYes").click()
+        expect(page.locator("#rpbTutorial")).to_be_visible()
+        expect(page.locator("#tutDialogueTitle")).to_contain_text("Soy Wizz",timeout=22000)
+        assert page.evaluate("document.getElementById('rpbTutorial').scrollWidth<=innerWidth+1")
+        assert page.evaluate("!CBGame.songs().some(s=>s.id==='tutorial')")
+        page.locator("#tutActions button").first.click()
+        page.wait_for_function("!document.getElementById('tutAudio').paused")
+        page.evaluate("document.getElementById('tutAudio').currentTime=6.32")
+        page.wait_for_function("Math.abs(document.getElementById('tutAudio').currentTime-6.32)<.23")
+        page.keyboard.press("ArrowLeft")
+        page.evaluate("document.getElementById('tutAudio').currentTime=15.13")
+        expect(page.locator("#tutDialogueTitle")).to_have_text("¿Qué tal te fue?")
+        assert page.evaluate("Number(document.getElementById('tutHits').textContent)+Number(document.getElementById('tutMisses').textContent)") == 10
+        page.locator("#tutActions button").nth(1).click()
+        expect(page.locator("#tutDialogueTitle")).to_contain_text("cómodo")
+        if width>=700: page.locator("#tutControls select").first.select_option("advanced")
+        page.locator("#tutActions button").first.click()
+        if width>=700: assert page.evaluate("CBGame.tutorialPreferences().bindings.left")=="a"
+        expect(page.locator("#tutDialogueTitle")).to_have_text("¡Muy bien!")
+        for end, title in [(33.21,"¡Subimos un poquito!"),(55.11,"¿Listo para el desafío?"),(90.13,"¡Lo lograste! ♡")]:
+            page.locator("#tutActions button").first.click()
+            page.wait_for_function("!document.getElementById('tutAudio').paused")
+            page.evaluate("(t)=>document.getElementById('tutAudio').currentTime=t",end)
+            expect(page.locator("#tutDialogueTitle")).to_have_text(title)
+        page.locator("#tutActions button").first.click()
+        expect(page.locator("#rpbTutorial")).to_be_hidden()
+        assert page.evaluate("localStorage.getItem('rpb.firstBeat.offer.v1')")=="completed"
+        assert not errors,errors
+        print("PASS tutorial onboarding, staged practice, saved controls, no catalog entry",width,height,flush=True)
+        context.close()
+    browser.close()
