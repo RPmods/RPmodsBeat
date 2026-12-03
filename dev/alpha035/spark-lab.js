@@ -7,7 +7,7 @@ if(environment.kind==="production"){document.title="RPmods Beat · Versus";$("on
 const transport=RPBSparkTransport.create({allowGuest:true}),Core=RPBSparkCore,Team=CBTeam33;
 let partyController=null;
 const catalog={aiscream:{title:"AI♡SCREAM！",hash:"4b09400d",durationMs:261991},nakano:{title:"Because It Was You",hash:"7ff4e961",durationMs:275342}};
-let leavingMatch=false,departureRetry=false;const announcedDepartures=new Set(),peerActions=new Map();let lastPeerRender="",departureNoticeTimer=0;
+let leavingMatch=false,departureRetry=false;const announcedDepartures=new Set();let lastPeerRender="",departureNoticeTimer=0;
 let session=null,room=null,model=null,ledger=null,computed=null,dirty=true,accepted={},sequence=0,finalAck=false,writeBusy=false,lastWrite=-Infinity,busy=false,prepared=false,running=false,epoch=0;
 const frame=$("frame"),overlay=$("frameOverlay");let audioHeld=false;
 function arenaAudio(playing){if(audioHeld===playing)return;audioHeld=playing;if(embedded)parent.postMessage({type:"rpb-versus-audio",playing},location.origin);}
@@ -98,7 +98,7 @@ $("verifyCheck").onclick=()=>act(async()=>{await transport.verifyAgain();notice(
 $("guestForm").onsubmit=e=>{e.preventDefault();authAction(async()=>{await transport.signGuest($("guestName").value);finishAuth();notice("Invitado conectado. Ya puedes buscar partidas.","success");});};
 function requireAccess(fn){if(!transport.uid){authView("warning");return;}if(transport.accessState!=="ready"){notice("Completa la comprobación de tu cuenta antes de jugar.");$("accessNotice").scrollIntoView({block:"nearest"});return;}return act(fn);}
 if(environment.kind!=="production")authView("login");else{const initialAuth=new URLSearchParams(location.search).get("auth");busy=true;transport.restore().then(restored=>{if(restored){finishAuth();if(!saved()?.id)notice("Bienvenido de nuevo a Resonance.","success");if(new URLSearchParams(location.search).get("social")==="1")setTimeout(()=>{$("arenaSocialOpen").click();},0);}else if(["login","register"].includes(initialAuth))authView(initialAuth);}).catch(()=>notice("No se pudo recuperar la sesión. Inténtalo nuevamente.","error")).finally(()=>{busy=false;render();});}
-$("signOut").onclick=()=>act(async()=>{if(session)await transport.leave(session.slot);forget();clear();transport.signOut();});
+$("signOut").onclick=()=>act(async()=>{if(session&&production&&room?.start){await exitMatch();if(session)return;}else if(session)await transport.leave(session.slot);forget();clear();transport.signOut();});
 function updateSongPreview(){const song=$("songChoice").value;const item=catalog[song];if(!item)return;const path="../../assets/"+song+"/cover.jpg";if($("arenaSongCover").getAttribute("src")!==path)$("arenaSongCover").src=path;text("arenaSongTitle",item.title);text("arenaSongLength",Math.floor(item.durationMs/60000)+":"+String(Math.floor(item.durationMs/1000)%60).padStart(2,"0"));}
 $("songChoice").addEventListener("change",updateSongPreview);updateSongPreview();if(!production)$("privateOptions").open=true;
 function selectedConfig(){const song=$("songChoice").value,e=catalog[song];return {song,hash:e.hash,durationMs:e.durationMs,revision:Team.revision,size:Number($("size").value),difficulty:$("difficulty").value};}
