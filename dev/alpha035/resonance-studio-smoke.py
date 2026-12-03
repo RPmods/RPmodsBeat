@@ -37,6 +37,7 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
     page.goto(base)
     page.locator('#alphaNoticeContinue').click()
     page.locator('[data-device-choice='+device+']').click();page.locator('#bootStart').click()
+    if page.locator('#rpbTutorialOffer').is_visible(): page.locator('#tutOfferNo').click()
     expect(page.locator('#boot')).to_be_hidden(timeout=65000)
     # A first-time player can dismiss the release notice before using lobby controls.
     expect(page.locator('#rpbRigNotice')).to_be_visible(timeout=3000)
