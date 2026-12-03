@@ -45,6 +45,18 @@ async function call(who,path,method="GET",value,ok=true){const r=await fetch("ht
   await call(peer,path+"/done/"+host.m.uid,"PUT",room,false);
   await call(peer,path+"/done/"+peer.m.uid,"PUT",room);
   await call(host,path+"/launch","DELETE",null);
+  const gamePath="rpbSparkV1/"+room;
+  await db.ref(gamePath+"/meta").update({createdAt:Date.now()-8000,durationMs:260000});
+  await db.ref(gamePath+"/slots/0").set({uid:host.m.uid,ready:true,at:Date.now()});
+  await db.ref(gamePath+"/slots/1").set({uid:peer.m.uid,ready:true,at:Date.now()});
+  await db.ref(gamePath+"/start").set(Date.now()-8000);
+  await call(peer,gamePath+"/departures/0","PUT",TS,false);
+  await call(host,gamePath+"/departures/0","PUT",TS);
+  await call(host,gamePath+"/departures/0","PUT",TS,false);
+  await call(host,gamePath+"/departures/0","DELETE",null,false);
+  await call(host,gamePath+"/scores/0","PUT",{seq:1,trace:"",final:false,at:TS},false);
+  await call(peer,gamePath+"/scores/1","PUT",{seq:1,trace:"",final:false,at:TS});
+  assert.equal((await call(peer,gamePath)).slots[1].uid,peer.m.uid);
   await call(host,path+"/blocked/"+peer.m.uid,"PUT",true);
   await call(host,path+"/members/1","DELETE",null);
   await call(peer,path+"/members/1","PUT",peer.m,false);
