@@ -99,6 +99,7 @@ with sync_playwright() as p:
         page.locator("#tutActions button").first.click()
         if width>=700: assert page.evaluate("CBGame.tutorialPreferences().bindings.left")=="a"
         expect(page.locator("#tutDialogueTitle")).to_have_text("¡Muy bien!")
+        expect(page.locator("#tutControls .tut-goal")).to_contain_text("pulso")
         for end, title in [(33.21,"¡Subimos un poquito!"),(55.11,"¿Listo para el desafío?"),(90.13,"¡Lo lograste! ♡")]:
             page.locator("#tutActions button").first.click()
             page.wait_for_function("!document.getElementById('tutAudio').paused")
@@ -106,6 +107,11 @@ with sync_playwright() as p:
             # to settle and verify the actual next dialogue and pause.
             page.evaluate("(t)=>document.getElementById('tutAudio').currentTime=t",end)
             expect(page.locator("#tutDialogueTitle")).to_have_text(title,timeout=40000)
+            if title=="¡Subimos un poquito!":
+                expect(page.locator("#tutActions button").nth(1)).to_have_text("Repetir Fácil")
+            if title=="¡Lo lograste! ♡":
+                expect(page.locator(".tut-result-row")).to_have_count(4)
+                expect(page.locator("#tutActions button").nth(1)).to_have_text("Repetir Experto")
             expect(page.locator("#tutCover")).to_be_visible()
             assert page.evaluate("document.getElementById('tutAudio').paused")
         page.locator("#tutActions button").first.click()
