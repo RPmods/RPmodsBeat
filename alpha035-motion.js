@@ -490,7 +490,7 @@ window.CherryMotion=(()=>{
  function applySpriteHead(ctx,m,a){ctx.translate(...m.neck);ctx.rotate(rad(spriteAngle(a)));ctx.translate(-m.neck[0],-m.neck[1]);}
  function eyeState(c,t,action,elapsed,subtle=false){
   if(subtle)return 'open';
-  if((action==='greet'||action==='wardrobe-wave')&&elapsed>=.54&&elapsed<.76)return c==='guizz'||c==='zomby'?'wink-right':'wink-left';
+  if((action==='greet'||action==='wardrobe-wave')&&elapsed>=.54&&elapsed<.76)return Math.floor(Math.max(0,t-elapsed))%2===0?'wink-left':'wink-right';
   const phase=((t+({ruby:1.1,neko:2.4,guizz:3.7,meli:.2,zomby:4.5}[c]||0))%5.6+5.6)%5.6;
   if(phase<.05||phase>=.14&&phase<.19)return 'half';
   if(phase<.14)return 'closed';
