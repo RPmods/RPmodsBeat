@@ -1,18 +1,75 @@
-/* Authored tutorial route: timestamps derived from onset analysis of the supplied 90.12 s recording. */
+/* WizzSv First Beat — authored musical phrases on the original 90.12 s track.
+   Audio onset analysis: 130 BPM, beat phase ~0.318 s, subdivisions of 0.23077 s.
+   Each tuple explicitly defines time, lane(s), hold seconds, and optional rush. */
 (function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;else root.RPBFirstBeatRoute=api;})(globalThis,()=>{
-const lanes=[0,1,2,3],pattern=[0,3,1,2,0,2,3,1];
+const bpm=130, beat=60/bpm;
 const stages=[
- {name:"Primeros pasos",from:0,to:15.12,times:[6.32,7.24,8.16,9.08,10,10.93,11.85,12.78,13.7,14.62]},
- {name:"Fácil",from:15.12,to:33.2,times:[16.47,17.39,18.31,19.23,20.16,21.08,22.01,22.93,23.85,24.78,25.69,26.63,27.55,28.47,29.39,30.31,31.24,32.16]},
- {name:"Difícil",from:33.2,to:55.1,times:[34.47,34.93,35.39,36.54,37.24,37.7,38.16,38.62,39.08,39.54,40,40.46,41.39,41.86,42.31,42.77,43.24,43.7,44.16,44.63,45.55,46.01,46.47,46.93,47.85,48.32,48.78,49.24,49.7,50.16,50.62,51.09,51.55,52.47,52.93,53.39,53.85]},
- {name:"Experto",from:55.1,to:90.12,times:[56.16,56.39,56.62,57.09,57.55,58,58.24,58.47,58.93,59.37,60.31,60.78,61.01,61.47,61.7,61.94,62.39,62.86,63.32,63.54,63.78,64.25,64.71,65.17,65.39,65.84,66.55,67.23,67.7,68.16,68.4,68.62,69.08,69.54,70.01,70.24,70.47,70.93,71.39,71.85,72.09,72.31,72.77,73.24,73.47,73.7,74.16,74.62,75.08,75.55,75.78,76.01,76.47,76.93,77.16,77.39,77.85,78.31,78.55,78.78,79.24,79.7,79.93,80.39,80.86,81.55,82,82.47,82.71,82.93,83.39,83.85,84.31,84.78,85.02,85.24,85.7,86.16,86.63,86.85]}
+ {name:"Primeros pasos",from:0,to:15.12,lead:2.1,window:[.075,.135,.24],goal:"Pulsa las cuatro direcciones a tiempo."},
+ {name:"Fácil",from:15.12,to:33.2,lead:1.95,window:[.07,.125,.21],goal:"Sigue el pulso y reconoce los cambios de ritmo."},
+ {name:"Difícil",from:33.2,to:55.1,lead:1.7,window:[.06,.105,.18],goal:"Mantén las notas largas y toca los acordes."},
+ {name:"Experto",from:55.1,to:90.12,lead:1.35,window:[.05,.09,.15],goal:"Combina las mecánicas y supera las ráfagas."}
 ];
-const notes=stages.flatMap((s,stage)=>s.times.flatMap((t,i)=>{
- let lane=pattern[i%pattern.length];const hold=stage===2&&[3,12,20,24].includes(i)?.46:stage===3&&[10,27,47,65].includes(i)?.46:0;
- const primary={t,lane,hold,stage,rush:stage===3&&i%8===5};
- return stage>=2&&i%9===5?[primary,{t,lane:(lane+2)%4,hold:0,stage,rush:primary.rush}]:[primary];
-})).map((n,id)=>({...n,id}));
-function grade(delta){const a=Math.abs(delta);return a<=.075?"Perfect":a<=.135?"Great":a<=.24?"Good":null;}
-function validate(){if(stages[0].times.length!==10)throw Error("first ten");for(const n of notes){if(!lanes.includes(n.lane)||n.t<stages[n.stage].from||n.t+n.hold+.24>=stages[n.stage].to)throw Error("tutorial route bounds");if(n.hold&&notes.some(m=>m.id!==n.id&&m.lane===n.lane&&m.t>n.t&&m.t<n.t+n.hold+.15))throw Error("overlapping hold");}return true;}
-return {stages,notes,grade,validate};
+// 0=izquierda, 1=arriba, 2=abajo, 3=derecha. Pairs and rests are intentional.
+const phrases=[
+ [
+  [6.32,0],[7.24,0],[8.16,3],[9.08,3],[10,1],[10.93,1],[11.85,2],[12.78,2],[13.7,0],[14.62,3]
+ ],
+ [
+  [16.47,0],[17.39,3],[18.31,1],[19.24,2],
+  [20.16,0],[20.63,3],[21.08,0],[22.01,3],
+  [22.94,1],[23.86,2],[24.78,1],[25.24,2],[25.70,3],
+  [26.63,0],[27.55,3],[28.47,1],[28.93,2],[29.39,3],
+  [30.31,0],[30.78,1],[31.24,2],[31.70,3],[32.16,0]
+ ],
+ [
+  // Long notes are introduced alone, then short sequences; chords are later.
+  [34.48,0],[35.39,1,.92],[37.24,3],[37.70,0],[38.62,2,.92],
+  [40.01,0],[40.47,3],[41.39,0,.92],[42.78,2],[43.24,1],[43.71,3],
+  [44.63,[0,3]],[45.55,1],[46.47,[1,2]],[47.85,0],[48.32,3],
+  [48.78,[0,3]],[49.70,2,.46],[50.62,1],[51.09,2],[51.55,[0,3]],
+  [52.47,1],[52.93,2],[53.85,[1,2]]
+ ],
+ [
+  // Begin at a manageable beat; burst patterns and late-spawn notes come later.
+  [56.16,0],[56.62,3],[57.09,1],[57.55,2],[58.01,0],[58.47,3],[58.93,[1,2]],
+  [60.32,0],[60.78,1],[61.24,2],[61.70,3],[62.16,2],[62.63,1],[63.09,[0,3]],
+  [64.01,0],[64.24,1],[64.47,2],[64.70,3],[65.39,0,.46],
+  [66.78,3],[67.24,2],[67.70,1],[68.16,[0,3]],[69.09,1],[69.55,2],
+  [70.01,0],[70.24,3],[70.47,1],[70.93,2,0,true],[71.39,0],[71.86,[0,3]],
+  [72.78,1],[73.01,2],[73.24,3],[73.47,0],[73.70,1,0,true],[74.63,3],
+  [75.09,2],[75.55,0,0,true],[75.78,3],[76.01,1],[76.47,[1,2]],
+  [77.39,0],[77.63,1],[77.86,2],[78.09,3],[78.32,0],[78.78,3,0,true],
+  [79.24,[0,3]],[79.70,1],[79.93,2],[80.16,3],[80.40,0],[80.63,2,0,true],
+  [81.55,1,.92],[82.93,3],[83.39,0],[83.86,2],[84.32,1],
+  [84.78,[0,3]],[85.24,1],[85.70,2],[86.16,3],[86.63,0],[87.09,1],[87.55,2],[88.01,[0,3]]
+ ]
+];
+const notes=phrases.flatMap((rows,stage)=>rows.flatMap(([t,lanes,hold=0,rush=false])=>(Array.isArray(lanes)?lanes:[lanes]).map(lane=>({t,lane,hold,stage,rush})))).map((n,id)=>({...n,id}));
+const cues=[
+ {stage:0,at:5.0,lane:0,title:"Mira el receptor",body:"Pulsa cuando ambas flechas coincidan."},
+ {stage:1,at:19.7,title:"Escucha el pulso",body:"Ahora alternamos dos notas más juntas."},
+ {stage:2,at:34.55,lane:1,title:"Una nota larga",body:"Mantén pulsado hasta que termine la barra."},
+ {stage:2,at:43.8,title:"Dos notas juntas",body:"Pulsa las dos direcciones al mismo tiempo."},
+ {stage:3,at:63.0,title:"Una pequeña ráfaga",body:"Alterna los dedos; no hace falta ir por delante."},
+ {stage:3,at:69.85,title:"¡Nota dorada!",body:"Aparece tarde, pero se toca en el mismo receptor."},
+ {stage:3,at:84.35,title:"¡Última frase!",body:"Termina con calma, ya casi lo tenemos."}
+];
+function windowFor(stage=0){return stages[stage]?.window||stages[0].window;}
+function grade(delta,stage=0){const a=Math.abs(delta),w=windowFor(stage);return a<=w[0]?"Perfect":a<=w[1]?"Great":a<=w[2]?"Good":null;}
+function leadFor(n){return n.rush?.78:stages[n.stage].lead;}
+function validate(){
+ if(phrases[0].length!==10||new Set(notes.filter(n=>n.stage===0).map(n=>n.lane)).size!==4)throw Error("first ten");
+ for(let i=1;i<stages.length;i++)if(stages[i-1].to!==stages[i].from)throw Error("stage boundary");
+ for(const n of notes){
+  if(!Number.isInteger(n.lane)||n.lane<0||n.lane>3||!Number.isFinite(n.t)||n.t<stages[n.stage].from||n.t+n.hold+.24>=stages[n.stage].to)throw Error("tutorial route bounds");
+  if(n.rush&&(n.stage!==3||n.t<70))throw Error("premature rush");
+  if(notes.some(m=>m.id!==n.id&&m.lane===n.lane&&m.stage===n.stage&&m.t>=n.t&&m.t<n.t+Math.max(.15,n.hold+.15)))throw Error("overlapping lane");
+  if(notes.filter(m=>m.stage===n.stage&&m.t===n.t).length>2)throw Error("chord too large");
+  const grid=(n.t-.318)/(beat/2);if(Math.abs(grid-Math.round(grid))*(beat/2)>.04)throw Error("off-grid note");
+ }
+ const hard=notes.filter(n=>n.stage===2),firstHold=hard.find(n=>n.hold),firstChord=hard.find(n=>hard.some(m=>m.id!==n.id&&m.t===n.t));
+ if(!firstHold||!firstChord||firstHold.t+firstHold.hold>=firstChord.t)throw Error("teach holds before chords");
+ return true;
+}
+return {bpm,beat,stages,notes,cues,grade,windowFor,leadFor,validate};
 });

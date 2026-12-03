@@ -2,10 +2,13 @@
 No production Firebase requests; uses existing game assets on localhost.
 Run with a checkout served over HTTP. Does not prove hardware FPS or full-song scores.
 """
-import sys
+import sys, os
 from playwright.sync_api import sync_playwright, expect
 BASE=(sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:8000").rstrip("/")
 SIZES=[(360,640,"mobile"),(393,873,"mobile"),(1366,768,"pc"),(1920,1080,"pc")]
+SHARD=os.environ.get("RPB_GAME_SMOKE_SHARD","all")
+if SHARD not in ("all","mobile","pc"): raise ValueError("Invalid game smoke shard: "+SHARD)
+SIZES=[s for s in SIZES if SHARD=="all" or s[2]==SHARD]
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
     for width,height,device in SIZES:

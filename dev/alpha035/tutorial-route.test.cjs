@@ -11,3 +11,15 @@ assert.ok(T.notes.some(n=>T.notes.some(m=>m.id!==n.id&&m.t===n.t&&m.lane!==n.lan
 assert.equal(T.grade(.03),"Perfect");assert.equal(T.grade(-.12),"Great");assert.equal(T.grade(.20),"Good");assert.equal(T.grade(.3),null);
 assert.equal(new Set(T.notes.map(n=>n.id)).size,T.notes.length);
 console.log("PASS Wizz tutorial route, stages, grades, unique notes, chords and holds");
+
+assert.equal(T.bpm,130);
+assert.deepEqual(T.stages.map((s,i)=>T.notes.filter(n=>n.stage===i).length),[10,23,29,75]);
+assert.ok(T.stages.every((s,i)=>!i||s.window[2]<T.stages[i-1].window[2]));
+assert.equal(T.grade(.20,3),null);
+assert.equal(T.grade(.20,0),"Good");
+assert.ok(T.notes.filter(n=>n.rush).every(n=>n.t>=70&&T.leadFor(n)<T.stages[3].lead));
+const firstLong=T.notes.find(n=>n.hold),firstPair=T.notes.find(n=>T.notes.some(m=>m.id!==n.id&&m.t===n.t));
+assert.ok(firstLong.t+firstLong.hold<firstPair.t);
+assert.ok(T.cues.every(c=>c.at>=T.stages[c.stage].from&&c.at<T.stages[c.stage].to));
+assert.ok(T.notes.every(n=>Math.abs((n.t-.318)/(T.beat/2)-Math.round((n.t-.318)/(T.beat/2)))<.18));
+console.log("PASS authored musical phrases, staged accuracy and teaching order");

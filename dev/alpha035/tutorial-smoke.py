@@ -99,13 +99,51 @@ with sync_playwright() as p:
         page.locator("#tutActions button").first.click()
         if width>=700: assert page.evaluate("CBGame.tutorialPreferences().bindings.left")=="a"
         expect(page.locator("#tutDialogueTitle")).to_have_text("¡Muy bien!")
+        expect(page.locator("#tutControls .tut-goal")).to_contain_text("pulso")
         for end, title in [(33.21,"¡Subimos un poquito!"),(55.11,"¿Listo para el desafío?"),(90.13,"¡Lo lograste! ♡")]:
             page.locator("#tutActions button").first.click()
-            page.wait_for_function("!document.getElementById('tutAudio').paused")
+            expect(page.locator("#rpbTutorial")).to_have_attribute("data-scene","playing")
+            page.wait_for_function("!document.getElementById('tutAudio').paused && !document.getElementById('tutAudio').seeking")
+            if width>=700 and end==55.11:
+                # Play the first authored sustained note and first chord at
+                # their real timestamps, instead of only seeking across them.
+                hits_before=int(page.locator("#tutHits").text_content())
+                page.wait_for_function("document.getElementById('tutAudio').currentTime>=35.33",timeout=8000,polling="raf")
+                page.keyboard.down("w")
+                expect(page.locator("#tutHoldHint")).to_be_visible()
+                page.wait_for_function("document.getElementById('tutAudio').currentTime>=36.35",timeout=5000,polling="raf")
+                page.keyboard.up("w")
+                expect(page.locator("#tutHits")).to_have_text(str(hits_before+1))
+                page.wait_for_function("document.getElementById('tutAudio').currentTime>=44.57",timeout=12000,polling="raf")
+                page.keyboard.down("a")
+                page.keyboard.down("d")
+                page.keyboard.up("a")
+                page.keyboard.up("d")
+                expect(page.locator("#tutHits")).to_have_text(str(hits_before+3))
             # The fixture now supports real seeking; wait for the media clock
             # to settle and verify the actual next dialogue and pause.
             page.evaluate("(t)=>document.getElementById('tutAudio').currentTime=t",end)
             expect(page.locator("#tutDialogueTitle")).to_have_text(title,timeout=40000)
+            if title=="¡Subimos un poquito!":
+                expect(page.locator("#tutActions button").nth(1)).to_have_text("Repetir Fácil")
+                if width>=700:
+                    before=page.evaluate("Number(document.getElementById('tutHits').textContent)+Number(document.getElementById('tutMisses').textContent)")
+                    assert before==33
+                    page.locator("#tutActions button").nth(1).click()
+                    expect(page.locator("#tutPhase")).to_have_text("Fácil")
+                    expect(page.locator("#tutCover")).to_be_hidden()
+                    expect(page.locator("#rpbTutorial")).to_have_attribute("data-scene","playing")
+                    page.wait_for_function("!document.getElementById('tutAudio').paused && !document.getElementById('tutAudio').seeking")
+                    assert page.evaluate("Number(document.getElementById('tutHits').textContent)+Number(document.getElementById('tutMisses').textContent)")==10
+                    page.evaluate("document.getElementById('tutAudio').currentTime=33.21")
+                    expect(page.locator("#tutCover")).to_be_visible(timeout=40000)
+                    expect(page.locator("#rpbTutorial")).to_have_attribute("data-scene","dialogue")
+                    expect(page.locator("#tutDialogueTitle")).to_have_text("¡Subimos un poquito!")
+                    after=page.evaluate("Number(document.getElementById('tutHits').textContent)+Number(document.getElementById('tutMisses').textContent)")
+                    assert after==before,(before,after)
+            if title=="¡Lo lograste! ♡":
+                expect(page.locator(".tut-result-row")).to_have_count(4)
+                expect(page.locator("#tutActions button").nth(1)).to_have_text("Repetir Experto")
             expect(page.locator("#tutCover")).to_be_visible()
             assert page.evaluate("document.getElementById('tutAudio').paused")
         page.locator("#tutActions button").first.click()
