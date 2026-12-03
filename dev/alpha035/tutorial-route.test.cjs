@@ -11,3 +11,18 @@ assert.ok(T.notes.some(n=>T.notes.some(m=>m.id!==n.id&&m.t===n.t&&m.lane!==n.lan
 assert.equal(T.grade(.03),"Perfect");assert.equal(T.grade(-.12),"Great");assert.equal(T.grade(.20),"Good");assert.equal(T.grade(.3),null);
 assert.equal(new Set(T.notes.map(n=>n.id)).size,T.notes.length);
 console.log("PASS Wizz tutorial route, stages, grades, unique notes, chords and holds");
+
+assert.equal(T.BPM,130);
+assert.equal(T.phase,.318);
+assert.deepEqual(T.stages.map((_,i)=>T.notes.filter(n=>n.stage===i).length),[10,22,29,72]);
+assert.equal(T.notes.length,133);
+assert.ok(T.notes.every(n=>Math.abs((n.t-T.phase)*T.BPM/60*2-Math.round((n.t-T.phase)*T.BPM/60*2))<.003));
+for(const n of T.notes)assert.ok(T.notes.filter(m=>m.t===n.t).length<=2);
+assert.ok(T.notes.filter(n=>n.stage<2).every(n=>!n.hold&&!n.rush&&T.notes.filter(m=>m.t===n.t).length===1));
+const firstHold=T.notes.find(n=>n.hold),firstChord=T.notes.find(n=>T.notes.some(m=>m.id!==n.id&&m.t===n.t));
+assert.ok(firstHold.t<firstChord.t);
+assert.ok(T.cues.find(c=>c.skill==="hold").at<firstHold.t);
+assert.ok(T.cues.find(c=>c.skill==="chord").at<firstChord.t);
+assert.ok(T.cues.find(c=>c.skill==="rush").at<T.notes.find(n=>n.rush).t);
+assert.deepEqual(T.stats([{status:"hit"},{status:"miss"},{status:"pending"}]),{total:3,played:2,hits:1,misses:1,accuracy:1/3});
+console.log("PASS authored teaching phrases, beat grid, mechanic order, two-finger play and stage stats");
