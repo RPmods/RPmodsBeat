@@ -275,7 +275,7 @@ function advance(t,raw){skillTick(raw);let offset=settings.offset/1000;
  skillHUD(raw);
 }
 function botAdvance(t){if(demoMatch){updateDemoPeers(t);return;}advanceTeam(t);while(botCursor<botEvents.length&&botEvents[botCursor].at<=t){let ev=botEvents[botCursor++];judge(b,'b',ev.n,grade(ev.delta),t,ev.delta)}}
-function press(d){if(state!=='playing'||music.paused||music.currentTime<hudStart()||$('hud').classList.contains('cinematic-rest'))return;if(!held.has(d))boardBurst(d);held.add(d);let raw=music.currentTime,t=raw-settings.offset/1000;advance(t,raw);if(skillActive(raw)||activeHold?.assisted)return;if(p.pose?.action==='miss')p.pose={action:d,start:raw,duration:.85};if(activeHold)return;const chord=CBChart.chordTarget(notes,cursor,d,t,windows[diff][3]);if(chord){if(chord.note){const delta=t-chord.note.t,g=grade(delta);if(demoMatch&&g!=='miss')demoInput(chord.note,'press');mark(chord.note,g,raw,delta);advance(t,raw);}return;}let n=notes[cursor],next=notes[cursor+1];if(next&&!next.done&&notes[cursor+2]?.t!==next.t&&next.d===d&&Math.abs(next.t-t)<Math.abs((n?.t??-10)-t)&&Math.abs(next.t-t)<=windows[diff][2]){if(n&&!n.done)mark(n,'miss',raw,null);cursor++;n=next;}if(!n||Math.abs(n.t-t)>windows[diff][3])return;let delta=t-n.t,g=n.d===d?grade(delta):'miss';if(demoMatch&&g!=='miss')demoInput(n,'press');if(n.hold&&g!=='miss'){activeHold={n,g,delta};p.pose={action:d,start:raw,duration:n.hold};$('verticalTargets').classList.add('holding');$('holdStatus').textContent='MANTÉN '+glyph[d];return}mark(n,g,raw,delta);advance(t,raw)}
+function press(d){if(state!=='playing'||music.paused||music.currentTime<hudStart()||$('hud').classList.contains('cinematic-rest'))return;const fresh=!held.has(d);if(fresh)boardBurst(d);held.add(d);let raw=music.currentTime,t=raw-settings.offset/1000;advance(t,raw);if(fresh&&!activeHold)p.inputPose={action:d,start:raw};if(skillActive(raw)||activeHold?.assisted)return;if(p.pose?.action==='miss')p.pose={action:d,start:raw,duration:.85};if(activeHold)return;const chord=CBChart.chordTarget(notes,cursor,d,t,windows[diff][3]);if(chord){if(chord.note){const delta=t-chord.note.t,g=grade(delta);if(demoMatch&&g!=='miss')demoInput(chord.note,'press');mark(chord.note,g,raw,delta);advance(t,raw);}return;}let n=notes[cursor],next=notes[cursor+1];if(next&&!next.done&&notes[cursor+2]?.t!==next.t&&next.d===d&&Math.abs(next.t-t)<Math.abs((n?.t??-10)-t)&&Math.abs(next.t-t)<=windows[diff][2]){if(n&&!n.done)mark(n,'miss',raw,null);cursor++;n=next;}if(!n||Math.abs(n.t-t)>windows[diff][3])return;let delta=t-n.t,g=n.d===d?grade(delta):'miss';if(demoMatch&&g!=='miss')demoInput(n,'press');if(n.hold&&g!=='miss'){activeHold={n,g,delta};p.pose={action:d,start:raw,duration:n.hold};$('verticalTargets').classList.add('holding');$('holdStatus').textContent='MANTÉN '+glyph[d];return}mark(n,g,raw,delta);advance(t,raw)}
 function release(d){held.delete(d);if(state!=='playing'||!activeHold||activeHold.assisted||activeHold.n.d!==d)return;let raw=music.currentTime,t=raw-settings.offset/1000;resolveHold(t>=activeHold.n.t+activeHold.n.hold-.075,raw);advance(t,raw)}
 function setFrame(el,row,frame){let action=typeof row==='string'?row:({0:'idle',7:'victory'}[row]||'idle');setPose(el,action)}
 function setPose(el,action){if(el.dataset.pose===action)return;el.dataset.pose=action;paint(el,el.dataset.character||'ruby',action,el.dataset.custom!=='no');}
@@ -311,6 +311,8 @@ function animate(s,el,t,member=null){
   }else{let n=Math.floor((t+side*1.7)/6.8);action=['idle-breathe','idle-tired','idle-dance','idle-excited'][(n+side)%4];stamp=action+n;}
  }else if(s===p&&activeHold){
   action='sustain-'+activeHold.n.d;cue.start=s.pose?.start??t;stamp='hold'+activeHold.n.t;
+ }else if(s===p&&s.inputPose&&t>=s.inputPose.start&&t-s.inputPose.start<.46){
+  action='strike-'+s.inputPose.action;cue.start=s.inputPose.start;stamp='input-'+s.inputPose.start;
  }else if(s.pose&&t>=s.pose.start){
   const {reaction,start,duration}=s.pose,age=t-start;
   const strike=CB31.directions.includes(s.pose.action)?'strike-'+s.pose.action:'recovery';
@@ -1100,35 +1102,16 @@ const originalPage=page;page=function(id){originalPage(id);if(id==='home')refres
 let lastMenuFrame=0,lastLobbyMotion=null,lobbyGreetingAt=-Infinity,lastAvatarControlState='';
 const revealedMotion=new WeakMap();
 const menuReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-let avatarMotionOverride=null;
-try{const saved=localStorage.getItem('rpb.avatar-motion.v1');if(['on','off'].includes(saved))avatarMotionOverride=saved}catch{}
+// Always animate by default; retain explicit device settings and OS reduced motion.
+const avatarMotionOverride=null;
 function menuActorMotion(){
- const enabled=settings.deviceProfile==='mobile'?settings.mobileMainMotion:settings.pcMainMotion!==false;
- return avatarMotionOverride==='on'||avatarMotionOverride!=='off'&&!menuReducedMotion.matches&&enabled;
+ return settings.deviceProfile==='mobile'?settings.mobileMainMotion!==false:settings.pcMainMotion!==false;
 }
-const avatarMotionButtons=[];
-for(const [parent,id] of [[$('lobbyGreeting').parentElement,'lobbyMotionToggle'],[$('motionLabel').parentElement,'wardrobeMotionToggle']]){
- const controls=document.createElement('div');controls.className='avatar-motion-controls';
- const toggle=document.createElement('button');toggle.id=id;toggle.type='button';toggle.className='secondary avatar-motion-toggle';
- const status=document.createElement('small');status.className='avatar-motion-status';status.setAttribute('role','status');
- toggle.onclick=()=>{avatarMotionOverride=menuActorMotion()?'off':'on';try{localStorage.setItem('rpb.avatar-motion.v1',avatarMotionOverride)}catch{}syncAvatarMotionControls()};
- controls.append(toggle,status);
- if(id==='wardrobeMotionToggle'){
-  const replay=document.createElement('button');replay.type='button';replay.className='secondary';replay.id='wardrobeReplay';replay.textContent='↻ Repetir pose';replay.onclick=()=>wardrobeStep(0);
-  controls.insertBefore(replay,status);
-  const progress=document.createElement('progress');progress.id='wardrobeClipProgress';progress.max=4700;progress.value=0;progress.setAttribute('aria-label','Progreso de la pose');controls.append(progress);
- }
- parent.append(controls);avatarMotionButtons.push({toggle,status});
-}
-function syncAvatarMotionControls(){
- const playing=menuActorMotion(),reduced=menuReducedMotion.matches;
- for(const {toggle,status} of avatarMotionButtons){
-  toggle.textContent=playing?'Ⅱ Pausar movimiento':'▶ Activar movimiento';toggle.setAttribute('aria-pressed',String(playing));
-  const manual=toggle.id==='wardrobeMotionToggle'&&performance.now()<wardrobeManualUntil;
-  const greeting=toggle.id==='lobbyMotionToggle'&&performance.now()-lobbyGreetingAt<2000;
-  status.textContent=greeting?'SALUDO EN CURSO':manual&&!playing?'VISTA PREVIA · '+wardrobeLabels[wardrobeIndex].toUpperCase():playing?'PERSONAJE EN VIVO':reduced&&avatarMotionOverride!=='off'?'Sistema: movimiento reducido · puedes activar la vista previa':'MOVIMIENTO EN PAUSA';
- }
-}
+const wardrobeControls=document.createElement('div');wardrobeControls.className='avatar-motion-controls';
+const replay=document.createElement('button');replay.type='button';replay.className='secondary';replay.id='wardrobeReplay';replay.textContent='↻ Repetir pose';replay.onclick=()=>wardrobeStep(0);
+const progress=document.createElement('progress');progress.id='wardrobeClipProgress';progress.max=4700;progress.value=0;progress.setAttribute('aria-label','Progreso de la pose');
+wardrobeControls.append(replay,progress);$('motionLabel').parentElement.append(wardrobeControls);
+function syncAvatarMotionControls(){}
 $('lobbyGreeting').onclick=()=>{lobbyGreetingAt=performance.now();$('lobbyGreeting').dataset.playing='yes';};
 menuReducedMotion.addEventListener?.('change',syncAvatarMotionControls);
 syncAvatarMotionControls();
