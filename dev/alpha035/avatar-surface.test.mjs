@@ -58,7 +58,7 @@ for(const c of Object.keys(window.CBRigData)){
   }
  }
  assert.equal(motion.eyeState(c,10,'greet',.6,true),'open');
- assert.ok(motion.eyeState(c,10,'greet',.6).startsWith('wink-'));
+ assert.notEqual(motion.eyeState(c,10,'greet',.6),motion.eyeState(c,11,'greet',.6));
  const states=new Set(Array.from({length:600},(_,i)=>motion.eyeState(c,i/100,'idle-lobby',0)));
  for(const state of ['open','half','closed'])assert.ok(states.has(state));
 }
