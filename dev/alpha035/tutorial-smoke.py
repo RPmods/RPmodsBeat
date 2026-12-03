@@ -1,5 +1,5 @@
 """Browser test of the standalone tutorial. Synthetic local audio, no real Firebase or licensed media needed."""
-import io, wave, sys, re
+import io, wave, sys, re, os
 from playwright.sync_api import sync_playwright, expect
 BASE=(sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:8000").rstrip("/")
 buf=io.BytesIO()
@@ -8,7 +8,10 @@ with wave.open(buf,"wb") as w:
 sound=buf.getvalue()
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
-    for width,height in [(1366,768),(360,640)]:
+    shard=os.environ.get('RPB_TUTORIAL_SMOKE_SHARD','all')
+    assert shard in ('all','pc','mobile'),shard
+    sizes=[(1366,768),(360,640)]
+    for width,height in [(w,h) for w,h in sizes if shard=='all' or (w>=700)==(shard=='pc')]:
         context=browser.new_context(viewport={"width":width,"height":height},has_touch=width<700)
         page=context.new_page();errors=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
@@ -55,6 +58,9 @@ with sync_playwright() as p:
         assert page.evaluate("!CBGame.songs().some(s=>s.id==='tutorial')")
         expect(page.locator("#tutDialoguePortrait")).to_be_visible()
         assert page.locator("#tutDialoguePortrait .tut-base").evaluate("e=>e.complete && e.naturalWidth>0")
+        expect(page.locator("#tutDialoguePortrait")).to_have_attribute("data-expression","happy")
+        if width>=1001:
+            assert page.evaluate("""()=>{const d=document.querySelector(".tut-dialogue").getBoundingClientRect(),b=document.querySelector("#tutBoard").getBoundingClientRect();return d.right<=b.left+1 && d.left>=0 && d.bottom<=innerHeight+1}"""),"Dialogue overlaps desktop board"
         if width>=700:
             # A browser can leave play() pending forever when media is stalled.
             page.evaluate("""() => {
