@@ -5,6 +5,7 @@ const ROOT="rpbSparkPartyV1",INBOX="rpbPartyInvitesV1",TS={".sv":"timestamp"},KE
 function mount(opts){
  const {transport:t,assign,getSession,getRoom,config,notice,leaveMatch}=opts,$=id=>document.getElementById(id),panel=$("rpbParty");
  if(!panel)return null;
+ let completedLocally="";
  let id="",party=null,uid="",busy=false,polling=false,holdUntil=0,published="",pending=false,lastRender="",own=null,ownUid="";
  const canAccess=()=>!!t.uid&&(t.accessState===undefined||t.accessState==="ready");
  const members=()=>Object.entries(party?.members||{}).filter(([,p])=>p?.uid).sort((a,b)=>Number(a[0])-Number(b[0]));
@@ -53,7 +54,8 @@ function mount(opts){
  }
  $("rpbPartyJoin").onclick=()=>act(()=>joinGroup($("rpbPartyInput").value.trim().toUpperCase()));
  $("rpbPartyInvites").onclick=()=>act(async()=>{if(!canAccess()){opts.requestAccess?.();return;}if(id||getSession())return;const list=$("rpbPartyInviteList");list.replaceChildren();const entries=Object.entries(await t.request(t.uid,"GET",undefined,INBOX)||{});for(const [code,from] of entries){if(!codePattern.test(code))continue;const row=document.createElement("div"),label=document.createElement("span"),accept=document.createElement("button"),reject=document.createElement("button");const profile=await t.publicProfile(from).catch(()=>null);label.textContent="Invitación de "+(profile?.name||"un amigo");accept.textContent="Aceptar";accept.onclick=()=>act(async()=>{await joinGroup(code,true);list.replaceChildren();});reject.textContent="Rechazar";reject.onclick=()=>act(async()=>{await t.request(t.uid+"/"+code,"DELETE",null,INBOX);list.replaceChildren();notice("Invitación rechazada.");});row.append(label,accept,reject);list.append(row);}if(!entries.length)notice("No tienes invitaciones pendientes.");});
- $("rpbPartyCopy").onclick=()=>{if(id&&opened())navigator.clipboard.writeText(id).then(()=>notice("Código de grupo copiado.")).catch(()=>notice("Selecciona y copia el código del grupo."));};
+ let copyTimer=0;
+ $("rpbPartyCopy").onclick=async()=>{if(!id||!opened())return;const code=id,button=$("rpbPartyCopy");clearTimeout(copyTimer);try{await navigator.clipboard.writeText(code);if(id!==code||!opened())return;button.textContent="✓ Código copiado";button.dataset.copied="yes";$("rpbPartyCopyStatus").textContent="Código copiado al portapapeles.";notice("Código de grupo copiado.","success");}catch{if(id!==code||!opened())return;$("rpbPartyCopyStatus").textContent="No se pudo copiar. Selecciona el código y cópialo manualmente.";button.textContent="Copiar código";delete button.dataset.copied;}copyTimer=setTimeout(()=>{button.textContent="Copiar código";delete button.dataset.copied;$("rpbPartyCopyStatus").textContent="";},3000);};
  $("rpbPartyLeave").onclick=()=>act(async()=>{if(!id||active()||getSession())return;if(host())await req(id,"DELETE",null);else await req(id+"/members/"+mine()[0],"DELETE",null);reset();});
  $("rpbPartyStart").onclick=()=>act(async()=>{
   if(!host()||active()||getSession()||members().length<2)return;
@@ -75,9 +77,9 @@ function mount(opts){
    if(!launch){pending=false;published="";holdUntil=0;return;}
    const group=members(),done=party.done||{},finished=group.every(([,m])=>done[m.uid]===launch.room);
    if(host()&&(finished||done[uid]===launch.room&&t.now()-launch.at>1800000)){await req(id+"/launch","DELETE",null);pending=false;published="";return;}
-   if(done[uid]===launch.room)return;
+   if(done[uid]===launch.room)return;if(completedLocally===launch.room){await complete(launch.room);return;}
    if(!getSession()){
-    const remote=await t.request(launch.room);
+    const remote=await t.request(launch.room);const ownSeat=Object.entries(remote?.slots||{}).find(([,m])=>m?.uid===uid)?.[0];if(ownSeat!==undefined&&Number.isFinite(remote?.departures?.[ownSeat])){await complete(launch.room);return;}
     if(!remote?.meta||remote.start&&t.now()>=remote.start+7000+remote.meta.durationMs){await complete(launch.room);return;}
     const slot=group.findIndex(([,m])=>m.uid===uid);
     if(slot>=0){if(slot===0)pending=true;const s=await t.join(launch.room,slot===0?null:slot);assign(s,launch.mode==="public");}
@@ -90,7 +92,7 @@ function mount(opts){
    }
   }catch(e){notice("Grupo: "+e.message,"error");}finally{polling=false;render();}
  }
- async function complete(room){if(!id||!valid()||party?.launch?.room!==room)return;try{await req(id+"/done/"+uid,"PUT",room);}catch(e){notice("No se pudo confirmar el regreso del grupo.","error");}}
+ async function complete(room){if(!id||!valid()||party?.launch?.room!==room)return;completedLocally=room;try{await req(id+"/done/"+uid,"PUT",room);}catch(e){notice("No se pudo confirmar el regreso del grupo.","error");}}
  const timer=setInterval(tick,2500);window.addEventListener("pagehide",()=>clearInterval(timer),{once:true});render();
  return {tick,complete,render,inviteFriend,has:()=>!!id,active,blocks:()=>pending||t.now()<holdUntil,leader:host,reset};
 }

@@ -72,3 +72,5 @@ console.log("PASS Spark staging opt-in, production rejection and correct emulato
 
 for(const level of levels){const route=level.chart.charts.hard,before=JSON.stringify(route),a=Core.roomLanes(route,"AB12CD34EF56"),b=Core.roomLanes(route,"AB12CD34EF56");assert.deepEqual(a,b);assert.deepEqual(a.map(({d,...n})=>n),route.map(({d,...n})=>n));assert.equal(JSON.stringify(route),before);assert.ok(a.some((n,i)=>n.d!==route[i].d));}
 console.log("PASS room lane identity, same timestamps and holds, deterministic remap");
+
+{const route=[{t:1,d:"left"},{t:2,d:"up"},{t:3,d:"right"},{t:4,d:"down"}];const result=Core.takeoverTrace(route,"room",1,4000,2500,"p");assert.equal(result.slice(0,2),"pm");assert.equal(result.slice(2),Core.botTrace(route,"room",1,4000).slice(2));assert.equal(Core.takeoverTrace(route,"room",1,3000,2500,"p"),result.slice(0,3));console.log("PASS bot takeover preserves published grades and does not retroactively award hits");}
