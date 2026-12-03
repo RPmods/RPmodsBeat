@@ -55,8 +55,26 @@ with sync_playwright() as p:
         assert page.evaluate("!CBGame.songs().some(s=>s.id==='tutorial')")
         expect(page.locator("#tutDialoguePortrait")).to_be_visible()
         assert page.locator("#tutDialoguePortrait .tut-base").evaluate("e=>e.complete && e.naturalWidth>0")
+        if width>=700:
+            # A browser can leave play() pending forever when media is stalled.
+            page.evaluate("""() => {
+                const a=document.getElementById('tutAudio'), play=a.play.bind(a);
+                a.play=()=>{a.play=play;return new Promise(()=>{});};
+            }""")
+            page.locator("#tutActions button").first.click()
+            expect(page.locator("#tutExit")).to_have_text("Cancelar / Salir")
+            expect(page.locator("#tutDialogueTitle")).to_have_text("¡Uy, un pequeño problema!",timeout=14000)
+            expect(page.locator("#tutActions button").last).to_have_text("Salir al lobby")
         page.locator("#tutActions button").first.click()
         page.wait_for_function("!document.getElementById('tutAudio').paused")
+        if width>=700:
+            # Simulate the playback clock stopping after a successful start.
+            expect(page.locator("#rpbTutorial")).to_have_attribute("data-scene","playing")
+            page.evaluate("document.getElementById('tutAudio').pause()")
+            expect(page.locator("#tutCover")).to_be_visible(timeout=14000)
+            expect(page.locator("#tutDialogueTitle")).to_have_text("¡Uy, un pequeño problema!")
+            page.locator("#tutActions button").first.click()
+            page.wait_for_function("!document.getElementById('tutAudio').paused")
         expect(page.locator("#tutGuideBubble")).to_be_visible()
         assert page.locator(".tut-receptor svg").count()==4
         assert page.locator(".tut-receptor").first.evaluate("e=>Math.abs(e.clientWidth-e.clientHeight)<2")
@@ -93,6 +111,20 @@ with sync_playwright() as p:
         page.locator("#tutActions button").first.click()
         expect(page.locator("#rpbTutorial")).to_be_hidden()
         assert page.evaluate("localStorage.getItem('rpb.firstBeat.offer.v1')")=="completed"
+        if width>=700:
+            expect(page.locator("#boot")).to_have_class(re.compile("hidden"),timeout=70000)
+            page.locator("#event01Open").click()
+            page.locator("#tutEventPlay").click()
+            expect(page.locator("#tutDialogueTitle")).to_contain_text("Soy Wizz",timeout=22000)
+            page.evaluate("""() => {
+                const a=document.getElementById('tutAudio'), play=a.play.bind(a);
+                a.play=()=>{a.play=play;return new Promise(()=>{});};
+            }""")
+            page.locator("#tutActions button").first.click()
+            expect(page.locator("#tutExit")).to_have_text("Cancelar / Salir")
+            page.locator("#tutExit").click()
+            expect(page.locator("#rpbTutorial")).to_be_hidden()
+            assert page.evaluate("!RPBTutorial.active && document.getElementById('tutAudio').paused")
         assert not errors,errors
         print("PASS tutorial onboarding, staged practice, saved controls, no catalog entry",width,height,flush=True)
         context.close()
