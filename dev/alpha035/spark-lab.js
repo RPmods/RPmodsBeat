@@ -80,6 +80,7 @@ const authDialog=$("authDialog");
 function authView(view){for(const [id,v] of [["authWarning","warning"],["login","login"],["register","register"],["recover","recover"]])$(id).hidden=view!==v; text("authTitle",view==="register"?"Crear RPmods ID":view==="recover"?"Recuperar contraseña":"RPmods ID");text("authStatus","");if(!authDialog.open)authDialog.showModal();}
 function closeAuth(){if(busy)return;for(const id of ["password","registerPassword","registerConfirm"])$(id).value="";if(authDialog.open)authDialog.close();}
 $("authClose").onclick=$("warningCancel").onclick=closeAuth;
+$("openGuest").onclick=()=>authView("warning");
 authDialog.addEventListener("cancel",e=>{e.preventDefault();closeAuth();});
 for(const id of ["openLogin","warningLogin","registerBack","recoverBack"])$(id).onclick=()=>authView("login");
 for(const id of ["openRegister","warningRegister","loginRegister"])$(id).onclick=()=>authView("register");
@@ -167,7 +168,7 @@ $("shareRoomCode").onclick=async()=>{if(!session||publicMatch)return;const code=
 function render(){
  const signed=!!transport.uid,m=room?.meta,start=room?.start?room.start+7000:0,end=start+(m?.durationMs||0),now=transport.now(),finished=!!start&&now>=end;
  $("workspace").dataset.signed=signed?"yes":"no";$("workspace").dataset.inRoom=session?"yes":"no";$("roomPanel").hidden=false;$("roomSetup").hidden=!!session;
- const access=transport.accessState,ready=access==="ready";text("accountState",!signed?"Invitado":ready?(transport.guest?"Invitado online":"RPmods ID conectado"):"Sesión iniciada");$("openLogin").hidden=$("openRegister").hidden=signed;$("signOut").hidden=!signed;$("accessNotice").hidden=!signed||ready;
+ const access=transport.accessState,ready=access==="ready";text("accountState",!signed?"Invitado · elige tu nombre":ready?(transport.guest?"Invitado online":"RPmods ID conectado"):"Sesión iniciada");$("openGuest").hidden=!production||signed;$("openGuest").disabled=busy;$("openLogin").hidden=$("openRegister").hidden=signed;$("signOut").hidden=!signed;$("accessNotice").hidden=!signed||ready;
  $("verifySend").hidden=access!=="verification";$("verifyCheck").disabled=$("verifySend").disabled=busy;
  const messages={verification:"Verifica tu correo electrónico antes de participar. Después pulsa Volver a comprobar.",rules:"Tu cuenta está conectada, pero el servidor aún no permite acceder a Versus. El administrador debe actualizar las reglas de partidas.",connection:"No se pudo comprobar el acceso al servidor. Revisa tu conexión e inténtalo nuevamente.",checking:"Comprobando el acceso…"};text("accessText",messages[access]||"");
  for(const id of ["loginSubmit","registerSubmit","recoverSubmit","authClose","openLogin","openRegister","warningLogin","warningRegister","warningCancel","loginRegister","loginRecover","registerBack","recoverBack"])$(id).disabled=busy;
@@ -216,6 +217,6 @@ function render(){
  $("result").hidden=!finished;if(finished){const count=Object.values(accepted).filter(x=>x.final).length+preview,total=m.size*2;$("result").textContent=(count===total?"Resultado final":"Esperando resultados · "+count+"/"+total)+" · "+(s.teamScores.cherry.total===s.teamScores.nova.total?"Empate":s.teamScores.cherry.total>s.teamScores.nova.total?"Cherry gana":"Nova gana");}
 }
 window.addEventListener("storage",e=>{if(!production||e.key!=="rpb.resonance.auth.session.v1"||e.newValue!==null||transport.guest)return;clear();transport.signOut();notice("Tu sesión se ha cerrado.","info");render();});
-if(production){$("rpbParty").hidden=false;partyController=window.RPBSparkParty?.mount({transport,getSession:()=>session,getRoom:()=>room,assign:(s,isPublic)=>{assign(s);publicMatch=isPublic;render();},config:(mode,size)=>{if(mode==="private")return {...selectedConfig(),size};const ids=Object.keys(catalog),song=ids[Math.floor(Math.random()*ids.length)],e=catalog[song];return {song,hash:e.hash,durationMs:e.durationMs,revision:Team.revision,size,difficulty:"hard",publicMatch:true};},notice,leaveMatch:async()=>{if(session)await transport.leave(session.slot);forget();clear();}});}
+if(production){$("workspace").prepend($("rpbParty"));$("rpbParty").hidden=false;partyController=window.RPBSparkParty?.mount({transport,requestAccess:()=>{if(!transport.uid)authView("warning");else if(transport.accessState!=="ready")notice("Comprueba tu conexión y el acceso a Versus.","error");},getSession:()=>session,getRoom:()=>room,assign:(s,isPublic)=>{assign(s);publicMatch=isPublic;render();},config:(mode,size)=>{if(mode==="private")return {...selectedConfig(),size};const ids=Object.keys(catalog),song=ids[Math.floor(Math.random()*ids.length)],e=catalog[song];return {song,hash:e.hash,durationMs:e.durationMs,revision:Team.revision,size,difficulty:"hard",publicMatch:true};},notice,leaveMatch:async()=>{if(session)await transport.leave(session.slot);forget();clear();}});}
 setInterval(render,200);setInterval(coordinate,350);setInterval(()=>{save();flush();},2000);render();
 })();
