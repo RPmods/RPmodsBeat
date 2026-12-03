@@ -22,3 +22,9 @@ await scenario(false,false);await scenario(true,false);await scenario(false,true
 assert.match(src,/if\(demoMatch\)\{if\(demoMatch\.room\.status==='loading'&&!/);
 await scenario(false,false,undefined,180);await scenario(true,true,undefined,700);
 console.log("PASS loading: 5 seconds, reduced motion, suspended frames, cancellation, synchronized recovery guard");
+
+// Only the five illustrated loading scenes introduced together may rotate.
+const poolStart=src.indexOf("const newLoadingArt=["),poolEnd=src.indexOf("let loadingIndex=0;",poolStart);
+const rotation=vm.runInNewContext(src.slice(poolStart,poolEnd)+";loadingRotation.map(x=>x.id)");
+assert.deepEqual([...rotation].sort(),["astral-raven","guizz-cyberstage","keey-neon","meli-sakura","neon-duel"]);
+console.log("PASS exclusive new loading art rotation");
