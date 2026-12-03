@@ -109,6 +109,15 @@ with sync_playwright() as p:
             expect(page.locator("#tutDialogueTitle")).to_have_text(title,timeout=40000)
             if title=="¡Subimos un poquito!":
                 expect(page.locator("#tutActions button").nth(1)).to_have_text("Repetir Fácil")
+                if width>=700:
+                    before=page.evaluate("Number(document.getElementById('tutHits').textContent)+Number(document.getElementById('tutMisses').textContent)")
+                    assert before==33
+                    page.locator("#tutActions button").nth(1).click()
+                    expect(page.locator("#tutPhase")).to_have_text("Fácil")
+                    page.wait_for_function("!document.getElementById('tutAudio').paused")
+                    page.evaluate("document.getElementById('tutAudio').currentTime=33.21")
+                    expect(page.locator("#tutDialogueTitle")).to_have_text("¡Subimos un poquito!",timeout=40000)
+                    assert page.evaluate("Number(document.getElementById('tutHits').textContent)+Number(document.getElementById('tutMisses').textContent)")==before
             if title=="¡Lo lograste! ♡":
                 expect(page.locator(".tut-result-row")).to_have_count(4)
                 expect(page.locator("#tutActions button").nth(1)).to_have_text("Repetir Experto")
