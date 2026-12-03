@@ -103,6 +103,22 @@ with sync_playwright() as p:
         for end, title in [(33.21,"¡Subimos un poquito!"),(55.11,"¿Listo para el desafío?"),(90.13,"¡Lo lograste! ♡")]:
             page.locator("#tutActions button").first.click()
             page.wait_for_function("!document.getElementById('tutAudio').paused")
+            if width>=700 and end==55.11:
+                # Play the first authored sustained note and first chord at
+                # their real timestamps, instead of only seeking across them.
+                hits_before=int(page.locator("#tutHits").text_content())
+                page.wait_for_function("document.getElementById('tutAudio').currentTime>=35.33",timeout=8000,polling="raf")
+                page.keyboard.down("w")
+                expect(page.locator("#tutHoldHint")).to_be_visible()
+                page.wait_for_function("document.getElementById('tutAudio').currentTime>=36.35",timeout=5000,polling="raf")
+                page.keyboard.up("w")
+                expect(page.locator("#tutHits")).to_have_text(str(hits_before+1))
+                page.wait_for_function("document.getElementById('tutAudio').currentTime>=44.57",timeout=12000,polling="raf")
+                page.keyboard.down("a")
+                page.keyboard.down("d")
+                page.keyboard.up("a")
+                page.keyboard.up("d")
+                expect(page.locator("#tutHits")).to_have_text(str(hits_before+3))
             # The fixture now supports real seeking; wait for the media clock
             # to settle and verify the actual next dialogue and pause.
             page.evaluate("(t)=>document.getElementById('tutAudio').currentTime=t",end)
