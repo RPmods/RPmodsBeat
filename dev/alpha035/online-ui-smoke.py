@@ -56,6 +56,12 @@ with sync_playwright() as p:
         expect(page.locator("#onlineHeading")).to_have_text("Versus Arena")
         expect(page.locator("#authDialog")).to_be_hidden()
         expect(page.locator("#roomPanel")).to_be_visible()
+        expect(page.locator("#rpbPartySlots .rpb-party-seat")).to_have_count(5)
+        expect(page.locator("#rpbPartySlots [data-self=yes]")).to_have_count(1)
+        expect(page.locator("#rpbPartyShare")).to_be_hidden()
+        expect(page.locator("#rpbPartyJoinBox")).to_be_visible()
+        expect(page.locator("#rpbPartyStart")).to_be_hidden()
+        expect(page.locator("#rpbPartyLeave")).to_be_hidden()
         page.locator("#match").click()
         expect(page.locator("#authWarning")).to_be_visible()
         page.locator("#warningRegister").click()
@@ -68,7 +74,7 @@ with sync_playwright() as p:
             report=page.evaluate("""() => {
                 const rect=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height}};
                 const visible=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
-                const selectors=["#setupPanel","#roomPanel","#loginSubmit","#roomCode","#copyRoomCode","#roster .team","#roster .slot","#match","#create","#join"];
+                const selectors=["#rpbParty","#rpbPartyJoinBox","#rpbPartyInput","#rpbPartyCreate","#rpbPartyFriends","#rpbPartyInvites","#setupPanel","#roomPanel","#loginSubmit","#roomCode","#copyRoomCode","#roster .team","#roster .slot","#match","#create","#join"];
                 return {width:document.documentElement.scrollWidth,inner:innerWidth,
                     boxes:selectors.flatMap(s=>Array.from(document.querySelectorAll(s)).filter(visible).map(e=>({selector:s,...rect(e)}))),
                     panels:["#setupPanel","#roomPanel"].map(s=>document.querySelector(s)).filter(visible).map(rect)};
