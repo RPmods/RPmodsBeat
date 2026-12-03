@@ -64,7 +64,7 @@
         },
         "scores": {
           "$slot": {
-            ".write": "auth != null && data.parent().parent().child('slots/'+$slot+'/uid').val() === auth.uid && data.parent().parent().child('start').isNumber() && data.parent().parent().child('start').val()+7000 <= now && data.parent().parent().child('meta/createdAt').val()+1800000 > now && newData.exists() && (!data.exists() || (data.child('final').val() === false && newData.child('seq').val() === data.child('seq').val()+1 && now >= data.child('at').val()+1500))",
+            ".write": "auth != null && data.parent().parent().child('slots/'+$slot+'/uid').val() === auth.uid && data.parent().parent().child('start').isNumber() && data.parent().parent().child('start').val()+7000 <= now && data.parent().parent().child('meta/createdAt').val()+1800000 > now && newData.exists() && (!data.exists() || (data.child('final').val() === false && newData.child('seq').val() === data.child('seq').val()+1 && now >= data.child('at').val()+1500)) && !data.parent().parent().child('departures/'+$slot).exists()",
             ".validate": "newData.hasChildren(['seq','trace','at','final']) && (data.exists() || newData.child('seq').val() === 1) && (newData.child('final').val() === false || now >= data.parent().parent().child('start').val()+7000+data.parent().parent().child('meta/durationMs').val())",
             "seq": {
               ".validate": "newData.isNumber() && newData.val()%1 === 0 && newData.val() >= 1 && newData.val() <= 256"
@@ -86,6 +86,12 @@
         "prepareAt": {
           ".write": "auth != null && !data.exists() && newData.exists() && !data.parent().child('start').exists() && data.parent().child('meta/host').val() === auth.uid && data.parent().child('meta/createdAt').val() + 1800000 > now && ((((data.parent().child('meta/size').val() === 1 && data.parent().child('slots/0').exists() && data.parent().child('slots/1').exists()) || (data.parent().child('meta/size').val() === 2 && data.parent().child('slots/0').exists() && data.parent().child('slots/1').exists() && data.parent().child('slots/2').exists() && data.parent().child('slots/3').exists()) || (data.parent().child('meta/size').val() === 3 && data.parent().child('slots/0').exists() && data.parent().child('slots/1').exists() && data.parent().child('slots/2').exists() && data.parent().child('slots/3').exists() && data.parent().child('slots/4').exists() && data.parent().child('slots/5').exists()) || (data.parent().child('meta/size').val() === 4 && data.parent().child('slots/0').exists() && data.parent().child('slots/1').exists() && data.parent().child('slots/2').exists() && data.parent().child('slots/3').exists() && data.parent().child('slots/4').exists() && data.parent().child('slots/5').exists() && data.parent().child('slots/6').exists() && data.parent().child('slots/7').exists()) || (data.parent().child('meta/size').val() === 5 && data.parent().child('slots/0').exists() && data.parent().child('slots/1').exists() && data.parent().child('slots/2').exists() && data.parent().child('slots/3').exists() && data.parent().child('slots/4').exists() && data.parent().child('slots/5').exists() && data.parent().child('slots/6').exists() && data.parent().child('slots/7').exists() && data.parent().child('slots/8').exists() && data.parent().child('slots/9').exists()))) || (data.parent().child('meta/publicMatch').val() === true && data.parent().child('slots/0').exists() && data.parent().child('meta/createdAt').val()+3500 <= now))",
           ".validate": "newData.val() === now"
+        },
+        "departures": {
+          "$slot": {
+            ".write": "auth != null && !data.exists() && newData.exists() && data.parent().parent().child('slots/'+$slot+'/uid').val() === auth.uid && data.parent().parent().child('start').isNumber() && now < data.parent().parent().child('start').val()+7000+data.parent().parent().child('meta/durationMs').val()",
+            ".validate": "newData.val() === now"
+          }
         }
       }
     },
