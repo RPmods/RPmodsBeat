@@ -5,7 +5,8 @@ const ROOT="rpbSparkPartyV1",TS={".sv":"timestamp"},KEY="rpb.spark.party.v1",cod
 function mount(opts){
  const {transport:t,assign,getSession,getRoom,config,notice,leaveMatch}=opts,$=id=>document.getElementById(id),panel=$("rpbParty");
  if(!panel)return null;
- let id="",party=null,uid="",busy=false,polling=false,holdUntil=0,published="",pending=false,lastRender="";
+ let id="",party=null,uid="",busy=false,polling=false,holdUntil=0,published="",pending=false,lastRender="",own=null,ownUid="";
+ const canAccess=()=>!!t.uid&&(t.accessState===undefined||t.accessState==="ready");
  const members=()=>Object.entries(party?.members||{}).filter(([,p])=>p?.uid).sort((a,b)=>Number(a[0])-Number(b[0]));
  const mine=()=>members().find(([,p])=>p.uid===t.uid),host=()=>party?.meta?.host===t.uid;
  const active=()=>!!party?.launch,valid=()=>t.uid&&t.uid===uid;
@@ -13,17 +14,17 @@ function mount(opts){
  const reset=()=>{id="";party=null;pending=false;published="";holdUntil=0;store();render()};
  const req=(path,method="GET",value,options={})=>t.request(path,method,value,ROOT,options);
  function render(){
-  const list=$("rpbPartySlots"),group=members(),leader=host(),key=JSON.stringify([id,group,t.uid,party?.launch,party?.done]);
+  const list=$("rpbPartySlots"),group=members(),leader=host(),display=id?group:[[0,ownUid===t.uid&&own?own:{uid:t.uid||"local",name:t.uid?"Tu jugador":"Tú · Invitado",char:"ruby"}]],key=JSON.stringify([id,display,t.uid,party?.launch,party?.done,!!getSession()]);
   if(key!==lastRender){lastRender=key;list.replaceChildren();for(let i=0;i<5;i++){
-   const card=document.createElement("article"),m=group[i]?.[1];card.className="rpb-party-seat";card.dataset.occupied=m?"yes":"no";
+   const card=document.createElement("article"),m=display[i]?.[1];card.className="rpb-party-seat";card.dataset.occupied=m?"yes":"no";
    if(m){const img=document.createElement("img");img.src="../../assets/rig/"+m.char+"/base.png";img.alt="";card.append(img);}
    else{const empty=document.createElement("span");empty.className="rpb-party-empty";empty.textContent="＋";card.append(empty);}
    const label=document.createElement("strong");label.textContent=m?m.name:"Plaza libre";card.append(label);
-   const role=document.createElement("small");role.textContent=m?(m.uid===party.meta.host?"Líder":m.uid===t.uid?"Tú":"Integrante"):"Invita a un amigo";card.append(role);list.append(card);
+   const role=document.createElement("small");role.textContent=m?(!id?(t.uid?"Tú · Líder":"Elige tu nombre"):m.uid===party?.meta?.host?(m.uid===t.uid?"Tú · Líder":"Líder"):m.uid===t.uid?"Tú":"Integrante"):"Invita a un amigo";card.append(role);if(!m){const invite=document.createElement("button");invite.type="button";invite.className="rpb-party-invite";invite.textContent="Invitar";invite.disabled=!!getSession();invite.onclick=()=>{if(id)$("rpbPartyCopy").onclick();else $("rpbPartyCreate").onclick();};card.append(invite);}list.append(card);
   }}
-  $("rpbPartyCode").textContent=id||"Sin grupo";
-  $("rpbPartyCreate").disabled=busy||!!id||!t.uid||!!getSession();
-  $("rpbPartyJoin").disabled=busy||!!id||!t.uid||!!getSession();
+  $("rpbPartyCode").textContent=id||"1 / 5 · Equipo local";
+  $("rpbPartyCreate").disabled=busy||!!id||!!getSession();
+  $("rpbPartyJoin").disabled=busy||!!id||!!getSession();
   $("rpbPartyCopy").disabled=!id;
   $("rpbPartyLeave").disabled=busy||!id||active()||!!getSession();
   $("rpbPartyStart").disabled=busy||!id||!leader||group.length<2||active()||!!getSession();
@@ -34,13 +35,13 @@ function mount(opts){
  async function identity(){const p=(await t.readProfile()).value?.profile;if(!p?.name||!["ruby","neko","guizz","meli","zomby"].includes(p.char))throw Error("Completa tu perfil o entra como invitado.");return {uid:t.uid,name:p.name,char:p.char};}
  async function refresh(){party=await req(id);if(!party?.meta||!mine()){reset();return false;}render();return true;}
  $("rpbPartyCreate").onclick=()=>act(async()=>{
-  if(!t.uid||id||getSession())return;uid=t.uid;const who=await identity(),next=Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>n.toString(16).padStart(2,"0")).join("").toUpperCase();
+  if(!canAccess()){opts.requestAccess?.();return;}if(id||getSession())return;uid=t.uid;const who=await identity(),next=Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>n.toString(16).padStart(2,"0")).join("").toUpperCase();
   await req(next+"/meta","PUT",{host:uid,createdAt:TS});
   try{await req(next+"/members/0","PUT",who);}catch(e){try{await req(next,"DELETE",null);}catch{}throw e;}
   id=next;store();await refresh();notice("Grupo creado. Comparte el código con tus amigos.");
  });
  $("rpbPartyJoin").onclick=()=>act(async()=>{
-  if(!t.uid||id||getSession())return;const next=$("rpbPartyInput").value.trim().toUpperCase();
+  if(!canAccess()){opts.requestAccess?.();return;}if(id||getSession())return;const next=$("rpbPartyInput").value.trim().toUpperCase();
   if(!codePattern.test(next))throw Error("Introduce un código de grupo válido.");
   const who=await identity(),p=await req(next);if(!p?.meta||p.launch)throw Error("Grupo no disponible.");
   const existing=Object.entries(p.members||{}).find(([,m])=>m?.uid===t.uid);
@@ -60,8 +61,9 @@ function mount(opts){
  $("rpbPartyCancel").onclick=()=>act(async()=>{if(!host()||!active()||getRoom()?.start)return;if(getSession())await leaveMatch();await req(id+"/launch","DELETE",null);pending=false;published="";holdUntil=0;await refresh();});
  async function tick(){
   if(busy||polling)return;
-  if(!t.uid){if(uid)reset();uid='';render();return;}
+  if(!t.uid){own=null;ownUid="";if(uid)reset();uid='';render();return;}
   if(uid&&uid!==t.uid)reset();uid=t.uid;
+  if(canAccess()&&ownUid!==uid){const current=uid;polling=true;try{const profile=await identity();if(t.uid===current){own=profile;ownUid=current;}}catch{}finally{polling=false;}if(t.uid!==current)return;render();}
   if(!id){try{const saved=JSON.parse(sessionStorage.getItem(KEY)||"null");if(saved?.uid===uid&&codePattern.test(saved.id))id=saved.id;}catch{}if(!id){render();return;}}
   polling=true;try{
    if(!await refresh()||!valid())return;const launch=party.launch;
