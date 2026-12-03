@@ -23,14 +23,14 @@ function client(uid){
 }
 (async()=>{
  const a=client("Host"),b=client("Peer");
- assert.equal(a.$("rpbPartySlots").children[0].dataset.occupied,"yes");
+ assert.equal(a.$("rpbPartySlots").children[0].dataset.occupied,"yes");assert.equal(a.controller.count(),1);assert.equal(a.$("rpbPartyShare").hidden,true);assert.equal(a.$("rpbPartyJoinBox").hidden,false);
  assert.equal(a.$("rpbPartySlots").children[1].dataset.occupied,"no");
  await a.controller.tick();assert.equal(a.$("rpbPartySlots").children[0].children[1].textContent,"Host");
  await a.controller.inviteFriend("Peer");assert.ok(a.controller.has());const privateId=Object.keys(db)[0];assert.equal(invites.Peer[privateId],"Host");assert.match(a.$("rpbPartyCode").textContent,/Solo amigos/);
  b.$("rpbPartyInput").value=privateId;await b.$("rpbPartyJoin").onclick();assert.equal(b.controller.has(),false);
- await a.$("rpbPartyCreate").onclick();const id=a.$("rpbPartyCode").textContent;assert.equal(id,privateId);assert.match(id,/^[A-F0-9]{12}$/);
+ await a.$("rpbPartyCreate").onclick();const id=a.$("rpbPartyCode").textContent;assert.equal(id,privateId);assert.match(id,/^[A-F0-9]{12}$/);assert.equal(a.$("rpbPartyShare").hidden,false);assert.equal(a.$("rpbPartyJoinBox").hidden,true);
  b.$("rpbPartyInput").value=id;await b.$("rpbPartyJoin").onclick();assert.ok(b.controller.has());await a.controller.tick();
- assert.equal(a.$("rpbPartySlots").children.length,5);
+ assert.equal(a.$("rpbPartySlots").children.length,5);assert.equal(a.controller.count(),2);assert.equal(b.controller.count(),2);assert.equal(b.$("rpbPartyFriends").disabled,true);
  await a.$("rpbPartyStart").onclick();assert.ok(a.session);assert.ok(a.controller.blocks());
  await a.controller.tick();assert.equal(published,null);
  await b.controller.tick();assert.equal(b.joinedSlot,1);assert.equal(b.session.id,a.session.id);
