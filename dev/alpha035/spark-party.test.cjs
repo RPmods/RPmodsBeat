@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
 const src=fs.readFileSync(path.join(__dirname,"spark-party.js"),"utf8");
 let clock=10000,sequence=0,published=null;
-const db={},rooms={};
+const db={},rooms={},invites={};
 const copy=v=>v==null?null:JSON.parse(JSON.stringify(v));
 function get(base,parts){return parts.reduce((o,k)=>o?.[k],base);}
 function put(base,parts,value){const key=parts.pop();let o=base;for(const k of parts)o=o[k]??={};if(value===null)delete o[key];else o[key]=copy(value);}
@@ -11,7 +11,7 @@ function client(uid){
  const $=id=>elements[id]??=node();$("roomSetup").dataset.mode="public";
  let session=null,groupError="",joinedSlot=null;
  const t={uid,now:()=>clock,readProfile:async()=>({value:{profile:{name:uid,char:"ruby"}}}),request:async(p,m="GET",v,root="rpbSparkV1",opts={})=>{
-  const base=root==="rpbSparkPartyV1"?db:rooms,parts=p.split("/");
+  const base=root==="rpbSparkPartyV1"?db:root==="rpbPartyInvitesV1"?invites:rooms,parts=p.split("/");
   if(m==="GET"){const value=copy(get(base,parts));return opts.versioned?{value,etag:"fixture"}:value;}
   if(v&&typeof v==="object"){v=copy(v);if(v.at?.[".sv"])v.at=clock;if(v.createdAt?.[".sv"])v.createdAt=clock;}
   put(base,parts,v);return v;
@@ -26,7 +26,9 @@ function client(uid){
  assert.equal(a.$("rpbPartySlots").children[0].dataset.occupied,"yes");
  assert.equal(a.$("rpbPartySlots").children[1].dataset.occupied,"no");
  await a.controller.tick();assert.equal(a.$("rpbPartySlots").children[0].children[1].textContent,"Host");
- await a.$("rpbPartyCreate").onclick();assert.ok(a.controller.has());const id=a.$("rpbPartyCode").textContent;assert.match(id,/^[A-F0-9]{12}$/);
+ await a.controller.inviteFriend("Peer");assert.ok(a.controller.has());const privateId=Object.keys(db)[0];assert.equal(invites.Peer[privateId],"Host");assert.match(a.$("rpbPartyCode").textContent,/Solo amigos/);
+ b.$("rpbPartyInput").value=privateId;await b.$("rpbPartyJoin").onclick();assert.equal(b.controller.has(),false);
+ await a.$("rpbPartyCreate").onclick();const id=a.$("rpbPartyCode").textContent;assert.equal(id,privateId);assert.match(id,/^[A-F0-9]{12}$/);
  b.$("rpbPartyInput").value=id;await b.$("rpbPartyJoin").onclick();assert.ok(b.controller.has());await a.controller.tick();
  assert.equal(a.$("rpbPartySlots").children.length,5);
  await a.$("rpbPartyStart").onclick();assert.ok(a.session);assert.ok(a.controller.blocks());

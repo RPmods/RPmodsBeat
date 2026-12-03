@@ -1,7 +1,7 @@
 /* Persistent casual party, independent of the current Spark match.
    All seat claims and queue publication use conditional writes; the party is never an auth bypass. */
 (()=>{"use strict";
-const ROOT="rpbSparkPartyV1",TS={".sv":"timestamp"},KEY="rpb.spark.party.v1",codePattern=/^[A-F0-9]{12}$/;
+const ROOT="rpbSparkPartyV1",INBOX="rpbPartyInvitesV1",TS={".sv":"timestamp"},KEY="rpb.spark.party.v1",codePattern=/^[A-F0-9]{12}$/;
 function mount(opts){
  const {transport:t,assign,getSession,getRoom,config,notice,leaveMatch}=opts,$=id=>document.getElementById(id),panel=$("rpbParty");
  if(!panel)return null;
@@ -9,46 +9,51 @@ function mount(opts){
  const canAccess=()=>!!t.uid&&(t.accessState===undefined||t.accessState==="ready");
  const members=()=>Object.entries(party?.members||{}).filter(([,p])=>p?.uid).sort((a,b)=>Number(a[0])-Number(b[0]));
  const mine=()=>members().find(([,p])=>p.uid===t.uid),host=()=>party?.meta?.host===t.uid;
+ const opened=()=>party?.open===true;
  const active=()=>!!party?.launch,valid=()=>t.uid&&t.uid===uid;
  const store=()=>{try{if(id)sessionStorage.setItem(KEY,JSON.stringify({id,uid}));else sessionStorage.removeItem(KEY);}catch{}};
  const reset=()=>{id="";party=null;pending=false;published="";holdUntil=0;store();render()};
  const req=(path,method="GET",value,options={})=>t.request(path,method,value,ROOT,options);
  function render(){
-  const list=$("rpbPartySlots"),group=members(),leader=host(),display=id?group:[[0,ownUid===t.uid&&own?own:{uid:t.uid||"local",name:t.uid?"Tu jugador":"Tú · Invitado",char:"ruby"}]],key=JSON.stringify([id,display,t.uid,party?.launch,party?.done,!!getSession()]);
+  const list=$("rpbPartySlots"),group=members(),leader=host(),display=id?group:[[0,ownUid===t.uid&&own?own:{uid:t.uid||"local",name:t.uid?"Tu jugador":"Tú · Invitado",char:"ruby"}]],key=JSON.stringify([id,display,t.uid,party?.launch,party?.done,party?.open,!!getSession()]);
   if(key!==lastRender){lastRender=key;list.replaceChildren();for(let i=0;i<5;i++){
    const card=document.createElement("article"),m=display[i]?.[1];card.className="rpb-party-seat";card.dataset.occupied=m?"yes":"no";
    if(m){const img=document.createElement("img");img.src="../../assets/rig/"+m.char+"/base.png";img.alt="";card.append(img);}
    else{const empty=document.createElement("span");empty.className="rpb-party-empty";empty.textContent="＋";card.append(empty);}
    const label=document.createElement("strong");label.textContent=m?m.name:"Plaza libre";card.append(label);
-   const role=document.createElement("small");role.textContent=m?(!id?(t.uid?"Tú · Líder":"Elige tu nombre"):m.uid===party?.meta?.host?(m.uid===t.uid?"Tú · Líder":"Líder"):m.uid===t.uid?"Tú":"Integrante"):"Invita a un amigo";card.append(role);if(!m){const invite=document.createElement("button");invite.type="button";invite.className="rpb-party-invite";invite.textContent="Invitar";invite.disabled=!!getSession();invite.onclick=()=>{if(id)$("rpbPartyCopy").onclick();else $("rpbPartyCreate").onclick();};card.append(invite);}list.append(card);
+   const role=document.createElement("small");role.textContent=m?(!id?(t.uid?"Tú · Líder":"Elige tu nombre"):m.uid===party?.meta?.host?(m.uid===t.uid?"Tú · Líder":"Líder"):m.uid===t.uid?"Tú":"Integrante"):"Invita a un amigo";card.append(role);if(!m){const invite=document.createElement("button");invite.type="button";invite.className="rpb-party-invite";invite.textContent="Invitar";invite.disabled=!!getSession();invite.onclick=()=>{if(!canAccess())opts.requestAccess?.();else opts.openFriends?.();};card.append(invite);}else if(id&&leader&&m.uid!==t.uid&&!active()&&!getSession()){const kick=document.createElement("button");kick.type="button";kick.className="rpb-party-kick";kick.textContent="Expulsar";kick.onclick=()=>act(async()=>{if(!host()||active()||getSession()||!members().some(([slot,v])=>slot===display[i][0]&&v.uid===m.uid))return;if(opts.confirm&&!await opts.confirm("Expulsar integrante","¿Expulsar a "+m.name+" del grupo?","Expulsar"))return;await req(id+"/blocked/"+m.uid,"PUT",true);await req(id+"/members/"+display[i][0],"DELETE",null);await refresh();notice("Integrante expulsado.");});card.append(kick);}list.append(card);
   }}
-  $("rpbPartyCode").textContent=id||"1 / 5 · Equipo local";
-  $("rpbPartyCreate").disabled=busy||!!id||!!getSession();
+  $("rpbPartyCode").textContent=opened()?id:"Solo amigos · "+(id?group.length:1)+"/5";
+  $("rpbPartyCreate").textContent=opened()?"Cerrar acceso por código":"Crear grupo";$("rpbPartyCreate").disabled=busy||!!getSession()||active()||!!id&&!leader;
   $("rpbPartyJoin").disabled=busy||!!id||!!getSession();
-  $("rpbPartyCopy").disabled=!id;
+  $("rpbPartyCopy").disabled=!id||!opened();$("rpbPartyCopy").hidden=!opened();$("rpbPartyInvites").disabled=busy||!!id||!!getSession();$("rpbPartyLeave").textContent=leader?"Disolver grupo":"Salir del grupo";
   $("rpbPartyLeave").disabled=busy||!id||active()||!!getSession();
   $("rpbPartyStart").disabled=busy||!id||!leader||group.length<2||active()||!!getSession();
   $("rpbPartyCancel").disabled=busy||!leader||!active()||!!getRoom()?.start;
-  $("rpbPartyState").textContent=!id?"Crea un grupo o únete mediante un código.":active()?(pending?"Reuniendo al equipo para la partida…":"Grupo vinculado a la partida actual"):leader?"Eres el líder · "+group.length+"/5 integrantes":"En el grupo · esperando al líder";
+  $("rpbPartyState").textContent=!id?"Invita amigos o crea un grupo para compartir un código.":active()?(pending?"Reuniendo al equipo para la partida…":"Grupo vinculado a la partida actual"):leader?"Eres el líder · "+group.length+"/5 integrantes":"En el grupo · esperando al líder";
  }
  async function act(fn){if(busy||polling)return;busy=true;render();try{await fn();}catch(e){notice(e.message,"error");}finally{busy=false;render();}}
  async function identity(){const p=(await t.readProfile()).value?.profile;if(!p?.name||!["ruby","neko","guizz","meli","zomby"].includes(p.char))throw Error("Completa tu perfil o entra como invitado.");return {uid:t.uid,name:p.name,char:p.char};}
- async function refresh(){party=await req(id);if(!party?.meta||!mine()){reset();return false;}render();return true;}
- $("rpbPartyCreate").onclick=()=>act(async()=>{
-  if(!canAccess()){opts.requestAccess?.();return;}if(id||getSession())return;uid=t.uid;const who=await identity(),next=Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>n.toString(16).padStart(2,"0")).join("").toUpperCase();
+ async function refresh(){try{party=await req(id);}catch(e){if(e.status===401||e.status===403){reset();notice("Ya no perteneces a este grupo.");return false;}throw e;}if(!party?.meta||!mine()){reset();notice("Ya no perteneces a este grupo.");return false;}render();return true;}
+ async function ensureGroup(){
+  if(id)return;uid=t.uid;const who=await identity(),next=Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>n.toString(16).padStart(2,"0")).join("").toUpperCase();
   await req(next+"/meta","PUT",{host:uid,createdAt:TS});
   try{await req(next+"/members/0","PUT",who);}catch(e){try{await req(next,"DELETE",null);}catch{}throw e;}
-  id=next;store();await refresh();notice("Grupo creado. Comparte el código con tus amigos.");
- });
- $("rpbPartyJoin").onclick=()=>act(async()=>{
-  if(!canAccess()){opts.requestAccess?.();return;}if(id||getSession())return;const next=$("rpbPartyInput").value.trim().toUpperCase();
+  id=next;store();await refresh();
+ }
+ $("rpbPartyCreate").onclick=()=>act(async()=>{if(!canAccess()){opts.requestAccess?.();return;}if(getSession()||active()||id&&!host())return;await ensureGroup();await req(id+"/open","PUT",!opened());await refresh();notice(opened()?"Grupo abierto por código.":"Acceso por código cerrado.");});
+ async function inviteFriend(other){return act(async()=>{if(!canAccess()){opts.requestAccess?.();return;}if(getSession()||active()||id&&!host())throw Error("Solo el líder puede invitar.");await ensureGroup();await t.request(other+"/"+id,"PUT",t.uid,INBOX);notice("Invitación enviada al amigo.");});}
+ async function joinGroup(next,invited=false){
+  if(!canAccess()){opts.requestAccess?.();return;}if(id||getSession())return;
   if(!codePattern.test(next))throw Error("Introduce un código de grupo válido.");
-  const who=await identity(),p=await req(next);if(!p?.meta||p.launch)throw Error("Grupo no disponible.");
+  const who=await identity(),p=await req(next);if(!p?.meta||p.launch||p.blocked?.[t.uid]||(!invited&&p.open!==true))throw Error("Grupo no disponible o cerrado.");
   const existing=Object.entries(p.members||{}).find(([,m])=>m?.uid===t.uid);
   if(!existing){let joined=false;for(let i=1;i<5;i++){if(p.members?.[i])continue;const path=next+"/members/"+i,v=await req(path,"GET",undefined,{versioned:true});if(v.value!==null)continue;try{await req(path,"PUT",who,{etag:v.etag});joined=true;break;}catch(e){if(![401,403,412].includes(e.status))throw e;}}if(!joined)throw Error("Grupo lleno o acceso no autorizado.");}
-  uid=t.uid;id=next;store();await refresh();notice("Te uniste al grupo.");
- });
- $("rpbPartyCopy").onclick=()=>{if(id)navigator.clipboard.writeText(id).then(()=>notice("Código de grupo copiado.")).catch(()=>notice("Selecciona y copia el código del grupo."));};
+  uid=t.uid;id=next;store();await refresh();if(invited)await t.request(t.uid+"/"+next,"DELETE",null,INBOX);notice("Te uniste al grupo.");
+ }
+ $("rpbPartyJoin").onclick=()=>act(()=>joinGroup($("rpbPartyInput").value.trim().toUpperCase()));
+ $("rpbPartyInvites").onclick=()=>act(async()=>{if(!canAccess()){opts.requestAccess?.();return;}if(id||getSession())return;const list=$("rpbPartyInviteList");list.replaceChildren();const entries=Object.entries(await t.request(t.uid,"GET",undefined,INBOX)||{});for(const [code,from] of entries){if(!codePattern.test(code))continue;const row=document.createElement("div"),label=document.createElement("span"),accept=document.createElement("button"),reject=document.createElement("button");const profile=await t.publicProfile(from).catch(()=>null);label.textContent="Invitación de "+(profile?.name||"un amigo");accept.textContent="Aceptar";accept.onclick=()=>act(async()=>{await joinGroup(code,true);list.replaceChildren();});reject.textContent="Rechazar";reject.onclick=()=>act(async()=>{await t.request(t.uid+"/"+code,"DELETE",null,INBOX);list.replaceChildren();notice("Invitación rechazada.");});row.append(label,accept,reject);list.append(row);}if(!entries.length)notice("No tienes invitaciones pendientes.");});
+ $("rpbPartyCopy").onclick=()=>{if(id&&opened())navigator.clipboard.writeText(id).then(()=>notice("Código de grupo copiado.")).catch(()=>notice("Selecciona y copia el código del grupo."));};
  $("rpbPartyLeave").onclick=()=>act(async()=>{if(!id||active()||getSession())return;if(host())await req(id,"DELETE",null);else await req(id+"/members/"+mine()[0],"DELETE",null);reset();});
  $("rpbPartyStart").onclick=()=>act(async()=>{
   if(!host()||active()||getSession()||members().length<2)return;
@@ -87,7 +92,7 @@ function mount(opts){
  }
  async function complete(room){if(!id||!valid()||party?.launch?.room!==room)return;try{await req(id+"/done/"+uid,"PUT",room);}catch(e){notice("No se pudo confirmar el regreso del grupo.","error");}}
  const timer=setInterval(tick,2500);window.addEventListener("pagehide",()=>clearInterval(timer),{once:true});render();
- return {tick,complete,render,has:()=>!!id,active,blocks:()=>pending||t.now()<holdUntil,leader:host,reset};
+ return {tick,complete,render,inviteFriend,has:()=>!!id,active,blocks:()=>pending||t.now()<holdUntil,leader:host,reset};
 }
 window.RPBSparkParty={mount};
 })();

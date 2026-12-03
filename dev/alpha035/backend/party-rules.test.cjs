@@ -13,6 +13,21 @@ async function call(who,path,method="GET",value,ok=true){const r=await fetch("ht
   await call(host,path+"/meta","PUT",{host:host.m.uid,createdAt:TS});
   await call(peer,path+"/members/0","PUT",peer.m,false);
   await call(host,path+"/members/0","PUT",host.m);
+  await call(peer,path,"GET",undefined,false);
+  await call(peer,path+"/members/1","PUT",peer.m,false);
+  await call(peer,path+"/open","PUT",true,false);
+  await db.ref("friendLinks/"+host.m.uid+"/"+peer.m.uid).set({status:"accepted"});
+  await db.ref("friendLinks/"+peer.m.uid+"/"+host.m.uid).set({status:"accepted"});
+  const invitePath="rpbPartyInvitesV1/"+peer.m.uid+"/"+party;
+  await call(extra,invitePath,"PUT",extra.m.uid,false);
+  await call(host,invitePath,"PUT",host.m.uid);
+  await call(extra,"rpbPartyInvitesV1/"+peer.m.uid,"GET",undefined,false);
+  await call(peer,invitePath);
+  await call(peer,path,"GET");
+  await call(peer,path+"/members/1","PUT",peer.m);
+  await call(peer,invitePath,"DELETE",null);
+  await call(peer,path+"/members/1","DELETE",null);
+  await call(host,path+"/open","PUT",true);
   await call(peer,path+"/members/1","PUT",{...peer.m,name:"Fake"},false);
   await call(peer,path+"/members/1","PUT",peer.m);
   await call(peer,path+"/members/2","PUT",peer.m,false);
@@ -30,8 +45,10 @@ async function call(who,path,method="GET",value,ok=true){const r=await fetch("ht
   await call(peer,path+"/done/"+host.m.uid,"PUT",room,false);
   await call(peer,path+"/done/"+peer.m.uid,"PUT",room);
   await call(host,path+"/launch","DELETE",null);
-  await call(peer,path+"/members/1","DELETE",null);
+  await call(host,path+"/blocked/"+peer.m.uid,"PUT",true);
+  await call(host,path+"/members/1","DELETE",null);
+  await call(peer,path+"/members/1","PUT",peer.m,false);
   await call(host,path,"DELETE",null);
   console.log("PASS anonymous identities, party ownership, membership, max 5, launch and completion rules");
- }finally{await db.ref(path).remove();await db.ref("rpbSparkV1/"+room).remove();for(const u of users)await db.ref("users/"+u.m.uid).remove();}
+ }finally{await db.ref(path).remove();await db.ref("rpbSparkV1/"+room).remove();for(const u of users){await db.ref("users/"+u.m.uid).remove();await db.ref("friendLinks/"+u.m.uid).remove();await db.ref("rpbPartyInvitesV1/"+u.m.uid).remove();}}
 })().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)});

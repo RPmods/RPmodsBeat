@@ -27,3 +27,5 @@ body[data-rpb-public=yes] main{max-width:1800px;width:100%;padding-inline:clamp(
 .rpb-party-invite{min-height:36px;width:100%;font-size:12px;padding:4px 8px}
 #openGuest{background:#d1ed75;color:#172109;font-weight:700}
 @media(max-width:620px){#workspace > .rpb-party{padding:12px}#workspace > .rpb-party .rpb-party-slots{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#workspace > .rpb-party .rpb-party-seat img,#workspace > .rpb-party .rpb-party-empty{height:85px}.rpb-party-invite{min-height:40px}}
+
+.rpb-party-kick{width:100%;min-height:36px;color:#ffc1d0;border-color:#c7788866;font-size:12px}#rpbPartyInviteList:not(:empty){display:grid;gap:8px;margin-top:12px}#rpbPartyInviteList>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;border:1px solid #a78bda55;border-radius:8px}#rpbPartyInviteList span{flex:1;min-width:120px}
