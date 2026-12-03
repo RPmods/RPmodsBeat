@@ -10,6 +10,8 @@ on:
       - 'index.html'
       - 'assets/**/song.mp3'
       - 'assets/**/background*.mp4'
+      - 'assets/tutorial/wizz/**'
+      - 'assets/ui/loading/**'
       - 'tools/media-manifest.mjs'
       - 'motion.js'
       - 'online.js'
@@ -43,7 +45,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, subprocess
-          full = ["tutorial", "game-mobile", "game-pc", "arena", "renderer"]
+          full = ["tutorial-pc", "tutorial-mobile", "game-mobile", "game-pc", "arena", "renderer"]
           allowed = {
               "dev/alpha035/tutorial.js",
               "dev/alpha035/tutorial.css",
@@ -56,8 +58,8 @@ jobs:
               try:
                   raw = subprocess.check_output(["git","diff","--no-renames","--name-only","-z",os.environ["BASE_SHA"],"HEAD"])
                   changed = {p.decode("utf-8") for p in raw.split(b"\0") if p}
-                  if changed and changed <= allowed:
-                      selected = ["tutorial"]
+                  if changed and all(p in allowed or p.startswith("assets/tutorial/wizz/") for p in changed):
+                      selected = ["tutorial-pc", "tutorial-mobile"]
               except (subprocess.CalledProcessError, UnicodeError):
                   pass
           print("Browser suites:", ", ".join(selected))
@@ -136,8 +138,10 @@ jobs:
           for i in $(seq 1 20); do curl --fail --silent http://127.0.0.1:8000/dev/alpha035/ > /dev/null && break; sleep 1; done
           curl --fail --silent http://127.0.0.1:8000/dev/alpha035/ > /dev/null
           case "$SUITE" in
-            tutorial)
-              python dev/alpha035/tutorial-smoke.py ;;
+            tutorial-pc)
+              RPB_TUTORIAL_SMOKE_SHARD=pc python dev/alpha035/tutorial-smoke.py ;;
+            tutorial-mobile)
+              RPB_TUTORIAL_SMOKE_SHARD=mobile python dev/alpha035/tutorial-smoke.py ;;
             game-mobile)
               RPB_GAME_SMOKE_SHARD=mobile python dev/alpha035/game-smoke.py ;;
             game-pc)
