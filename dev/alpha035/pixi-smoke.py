@@ -42,6 +42,9 @@ with sync_playwright() as p:
             control.check()
         page.locator("#saveSettings").click()
         assert page.evaluate("RPBRenderPreferences.enabled('notes') && RPBRenderPreferences.enabled('characters')")
+        # This test exercises the retained mesh with a non-Wizz artist.
+        # Wizz's own sprite renderer is verified independently by the avatar suites.
+        page.evaluate("CBGame.useProfile({...CBGame.profile(),char:'neko'})")
         page.locator("#home .lobby-bottom [data-page=play]").click()
         page.locator("#startNormal").click()
         expect(page.locator("#songLoad")).to_be_visible()
