@@ -80,3 +80,6 @@
 /* Keep board geometry constant as coaching copy changes. */
 #rpbTutorial .tut-guide-bubble{height:120px;min-height:120px;overflow:visible;display:flex;flex-direction:column;justify-content:center}#rpbTutorial .tut-guide-bubble p{overflow-wrap:anywhere}#rpbTutorial .tut-main{min-height:0}#rpbTutorial .tut-board{min-height:0}#rpbTutorial .tut-note .tut-arrow,#rpbTutorial .tut-receptor .tut-arrow{position:absolute;inset:17.5%;width:65%;height:65%}
 @media(max-width:760px){#rpbTutorial .tut-guide-bubble{height:64px;min-height:64px}}@media(max-height:460px) and (max-width:1000px){#rpbTutorial .tut-guide-bubble{height:68px;min-height:68px}}
+
+/* Masterclass review: compact, optional, and legible on narrow screens. */
+#rpbTutorial .tut-review{margin:10px 0 4px;padding:10px 12px;border:1px solid #9e82c45c;border-radius:10px;background:#141d31b8;color:#e9d6f4}#rpbTutorial .tut-review strong{display:block;color:#f3c8ed;font-size:14px}#rpbTutorial .tut-review p{font-size:12px;line-height:1.35;margin:4px 0}#rpbTutorial .tut-review small{display:block;color:#b9c5dd;font-size:11px;margin-top:6px}#rpbTutorial .tut-dialogue .tut-review+*{margin-top:8px}#rpbTutorial .tut-dialogue select{white-space:normal;max-width:100%}#rpbTutorial .tut-actions button{min-width:0;overflow-wrap:anywhere}
