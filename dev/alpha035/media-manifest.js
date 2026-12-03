@@ -67,5 +67,17 @@
   "assets/nakano/song.mp3": {
     "version": "9e88503d0ee633b9ef53528fd1bb6048d82d19ac",
     "bytes": 5508326
+  },
+  "assets/tutorial/background-lite.mp4": {
+    "version": "7d794a83ceaa36fad0ed20b4c62ee69797d6f272",
+    "bytes": 6090594
+  },
+  "assets/tutorial/background.mp4": {
+    "version": "52a24848f24776ef0e10757c9d5b9d213a6e654f",
+    "bytes": 23374919
+  },
+  "assets/tutorial/song.mp3": {
+    "version": "a8ea7e78aa8b18dfb9ea3abba76533a734be5adc",
+    "bytes": 1403949
   }
 };if(typeof module==='object'&&module.exports)module.exports=manifest;else root.RPBMediaManifest=manifest;})(globalThis);
