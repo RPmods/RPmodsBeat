@@ -44,7 +44,7 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          import json, os, subprocess
+          import json, os, re, subprocess
           full = ["tutorial-pc", "tutorial-mobile", "game-mobile", "game-pc", "arena", "renderer"]
           allowed = {
               "dev/alpha035/tutorial.js",
@@ -58,6 +58,15 @@ jobs:
               try:
                   raw = subprocess.check_output(["git","diff","--no-renames","--name-only","-z",os.environ["BASE_SHA"],"HEAD"])
                   changed = {p.decode("utf-8") for p in raw.split(b"\0") if p}
+                  # Ignore only tutorial cache-busting query changes in both entrypoints.
+                  # Any structural HTML or changelog edit still requests full coverage.
+                  version_pattern = rb"(dev/alpha035/tutorial(?:-route)?\.(?:js|css)\?v=)[a-zA-Z0-9._-]+"
+                  for entry in ("index.html", "alpha035.html"):
+                      if entry in changed:
+                          before = subprocess.check_output(["git","show",os.environ["BASE_SHA"]+":"+entry])
+                          after = subprocess.check_output(["git","show","HEAD:"+entry])
+                          if re.sub(version_pattern,rb"\g<1>VERSION",before) == re.sub(version_pattern,rb"\g<1>VERSION",after):
+                              changed.remove(entry)
                   if changed and all(p in allowed or p.startswith("assets/tutorial/wizz/") for p in changed):
                       selected = ["tutorial-pc", "tutorial-mobile"]
               except (subprocess.CalledProcessError, UnicodeError):
