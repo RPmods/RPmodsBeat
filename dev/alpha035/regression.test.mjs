@@ -93,6 +93,6 @@ await import("./rank-transport.test.mjs");
  callback(1200);assert.ok(Math.abs(volumes.at(-1)-.4225)<1e-9);
  settings.volume=-30;vm.runInNewContext("fadeCelebration(1)",context);callback(1200);assert.equal(volumes.at(-1),0);
  settings.volume=500;vm.runInNewContext("fadeCelebration(1)",context);callback(1200);assert.equal(volumes.at(-1),1);
- settings.volume=NaN;vm.runInNewContext("fadeCelebration(1)",context);callback(1200);assert.equal(volumes.at(-1),.325);
+ settings.volume=NaN;vm.runInNewContext("fadeCelebration(1)",context);callback(1200);assert.equal(volumes.at(-1),.26);
  console.log("PASS actual celebration fade: early timestamp and invalid volume preferences");
  }
