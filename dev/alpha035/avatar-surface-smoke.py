@@ -42,7 +42,7 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
      for(const [x,y] of sourceSamples.get(c)){
       const col=xs.findIndex(n=>n>x)-1,row=ys.findIndex(n=>n>y)-1,fx=(x-xs[col])/(xs[col+1]-xs[col]),fy=(y-ys[row])/(ys[row+1]-ys[row]),i=row*xs.length+col;
       const ids=fx+fy<=1?[i,i+1,i+xs.length]:[i+1,i+xs.length+1,i+xs.length],weights=fx+fy<=1?[1-fx-fy,fx,fy]:[1-fy,fx+fy-1,1-fx];
-      const point=c==='ruby'?CherryMotion.wizzPoint(pose,x,y):[ids.reduce((s,id,j)=>s+v[id*2]*weights[j],0),ids.reduce((s,id,j)=>s+v[id*2+1]*weights[j],0)];
+      const point=live.dataset.motionRenderer.endsWith('-sprites')?CherryMotion.spritePoint(c,pose,x,y):[ids.reduce((s,id,j)=>s+v[id*2]*weights[j],0),ids.reduce((s,id,j)=>s+v[id*2+1]*weights[j],0)];
       const px=Math.round(point[0]),py=Math.round(point[1]);
       let alpha=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)alpha=Math.max(alpha,rgba[((py+dy)*480+px+dx)*4+3]||0);
       if(alpha<210*pose.alpha)missing.push([x,y,px,py,alpha]);
@@ -56,6 +56,7 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
    for backend in ['canvas','webgl']:
     page.evaluate("backend=>RPBRenderPreferences.apply({pcPixiCharacters:backend==='webgl'},'pc')",backend)
     if backend=='webgl':
+     page.evaluate('CherryMotion.setLegacyDiagnostics(true)')
      assert page.evaluate('CherryMotion.warmRenderer()'),'WebGL initialization failed'
     for c in ['ruby','neko','guizz','meli','zomby']:
      for look_index,look in enumerate([{},dict(hair='ocean',cloth='mint',eyes='aqua'),dict(hair='silver',cloth='gold',eyes='violet'),dict(hair='plum',cloth='stage-regalia',accessory='fx-legend-solar-arc'),dict(hair='ocean',cloth='lunar-brocade',accessory='fx-exotic-aurora-pulse')]):
@@ -65,7 +66,7 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
         page.screenshot(path=str(out/f'FAIL-{backend}-{c}-{clip}.png'))
        assert result['samples']>200,result
        assert not result['missing'],(backend,c,look,clip,result)
-       assert result['renderer']==('wizz-sprites' if c=='ruby' else 'pixi' if backend=='webgl' else 'rigid'),result
+       assert result['renderer']==('wizz-sprites' if c=='ruby' else 'cast-sprites') if backend=='canvas' else result['renderer']=='pixi',result
        if look_index==1 and clip in ['idle-lobby','greet','strike-left','victory']:
         page.screenshot(path=str(out/f'{backend}-{c}-{clip}.png'))
        cases+=1
