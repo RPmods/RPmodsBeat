@@ -23,6 +23,9 @@ function client(uid){
 }
 (async()=>{
  const a=client("Host"),b=client("Peer");
+ assert.equal(a.$("rpbPartySlots").children[0].dataset.occupied,"yes");
+ assert.equal(a.$("rpbPartySlots").children[1].dataset.occupied,"no");
+ await a.controller.tick();assert.equal(a.$("rpbPartySlots").children[0].children[1].textContent,"Host");
  await a.$("rpbPartyCreate").onclick();assert.ok(a.controller.has());const id=a.$("rpbPartyCode").textContent;assert.match(id,/^[A-F0-9]{12}$/);
  b.$("rpbPartyInput").value=id;await b.$("rpbPartyJoin").onclick();assert.ok(b.controller.has());await a.controller.tick();
  assert.equal(a.$("rpbPartySlots").children.length,5);
