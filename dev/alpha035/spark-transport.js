@@ -164,6 +164,7 @@ function create({allowGuest=false}={}){
  async start(){return request(code+"/start","PUT",TS);},
  async send(slot,snapshot){return request(code+"/scores/"+slot,"PUT",{...snapshot,at:TS});},
  async abandonSolo(id){if(!code||code!==id)return false;const r=await request(id,"GET",undefined,"rpbSparkV1",{versioned:true});if(r.value?.meta?.host!==uid||r.value.start||Object.values(r.value.slots||{}).filter(Boolean).length!==1)return false;try{await request(id,"DELETE",null,"rpbSparkV1",{etag:r.etag});stop();return true;}catch(e){if([401,403,412].includes(e.status))return false;throw e;}},
+ async depart(slot){if(!code||!data?.start)throw Error("Partida no iniciada.");const path=code+"/departures/"+slot;try{await request(path,"PUT",TS);}catch(e){if(!Number.isFinite(await request(path)))throw e;}},
  async leave(slot){if(code&&!data?.start){if(data?.meta?.host===uid)await request(code,"DELETE",null);else await request(code+"/slots/"+slot,"DELETE",null);}stop();},
  signOut(){authEpoch++;eraseSession();stop();token=null;uid=null;refreshToken=null;email="";guest=false;expiresAt=0;clockReady=false;offset=0;accessState='signed-out';}
  };
