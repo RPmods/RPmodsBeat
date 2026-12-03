@@ -1,0 +1,13 @@
+const assert=require("node:assert/strict");
+const T=require("./tutorial-route.js");
+assert.equal(T.validate(),true);
+assert.equal(T.notes.filter(n=>n.stage===0).length,10);
+assert.equal(T.stages.length,4);
+assert.equal(T.stages.at(-1).to,90.12);
+for(let i=1;i<T.stages.length;i++)assert.equal(T.stages[i-1].to,T.stages[i].from);
+assert.ok(T.notes.some(n=>n.hold>0&&n.stage===2));
+assert.ok(T.notes.some(n=>n.rush&&n.stage===3));
+assert.ok(T.notes.some(n=>T.notes.some(m=>m.id!==n.id&&m.t===n.t&&m.lane!==n.lane)));
+assert.equal(T.grade(.03),"Perfect");assert.equal(T.grade(-.12),"Great");assert.equal(T.grade(.20),"Good");assert.equal(T.grade(.3),null);
+assert.equal(new Set(T.notes.map(n=>n.id)).size,T.notes.length);
+console.log("PASS Wizz tutorial route, stages, grades, unique notes, chords and holds");
