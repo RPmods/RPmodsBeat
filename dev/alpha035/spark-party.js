@@ -79,7 +79,7 @@ function mount(opts){
    if(host()&&(finished||done[uid]===launch.room&&t.now()-launch.at>1800000)){await req(id+"/launch","DELETE",null);pending=false;published="";return;}
    if(done[uid]===launch.room)return;if(completedLocally===launch.room){await complete(launch.room);return;}
    if(!getSession()){
-    const remote=await t.request(launch.room);
+    const remote=await t.request(launch.room);const ownSeat=Object.entries(remote?.slots||{}).find(([,m])=>m?.uid===uid)?.[0];if(ownSeat!==undefined&&Number.isFinite(remote?.departures?.[ownSeat])){await complete(launch.room);return;}
     if(!remote?.meta||remote.start&&t.now()>=remote.start+7000+remote.meta.durationMs){await complete(launch.room);return;}
     const slot=group.findIndex(([,m])=>m.uid===uid);
     if(slot>=0){if(slot===0)pending=true;const s=await t.join(launch.room,slot===0?null:slot);assign(s,launch.mode==="public");}
