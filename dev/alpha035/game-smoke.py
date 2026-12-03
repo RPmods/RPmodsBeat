@@ -108,7 +108,8 @@ with sync_playwright() as p:
         page.locator("#rpbRigNoticeClose").click()
         expect(notice).to_be_hidden()
         assert page.evaluate("localStorage.getItem('rpb.notice.rig-2026-12.v1')")=="1"
-        assert page.locator("#lobbyVolume").input_value()=="35"
+        assert page.locator("#lobbyVolume").input_value()=="15"
+        assert page.locator("#volume").input_value()=="40"
         lead=page.evaluate("__rpbLobbyShown-__rpbMusicStart")
         assert 1600<=lead<=2500,lead
         assert page.locator('link[rel="icon"]').get_attribute("href")=="assets/ui/rpmods-beat-32.png"
