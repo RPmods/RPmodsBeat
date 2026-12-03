@@ -454,7 +454,7 @@ window.CherryMotion=(()=>{
   if(!parts||state==='open')return parts?.head.cv;
   if(parts.frames.has(state))return parts.frames.get(state);
   const cv=document.createElement('canvas'),base=parts.head.cv;cv.width=base.width;cv.height=base.height;
-  const ctx=cv.getContext('2d'),scale=cv.width/480;ctx.drawImage(base,0,0);ctx.scale(scale,scale);
+  const ctx=cv.getContext('2d'),scale=cv.width/480;ctx.drawImage(base,0,0);ctx.scale(scale,scale);ctx.globalCompositeOperation='source-atop';
   const design=eyelids[c],half=state==='half';
   design.eyes.forEach((poly,index)=>{
    if(state==='wink-left'&&index!==0||state==='wink-right'&&index!==1)return;
@@ -594,7 +594,7 @@ window.CherryMotion=(()=>{
 
  function mount(el,c,l={}){
   c=data[c]?c:'ruby';
-  const hd=hdFor(el),key=c+hd+JSON.stringify(l),old=instances.get(el);
+  const hd=hdFor(el),key=c+hd+spriteMode()+JSON.stringify(l),old=instances.get(el);
   const dpr=devicePixelRatio||1,preview=el.matches(heroSelector),mobile=onMobile();
   const scale=Math.min(Math.max(dpr,hd?1.65:1),mobile?1.5:2);
   const size=Math.min(hd?1536:768,Math.max(144,Math.round(Math.min(el.clientWidth,el.clientHeight)*scale)));
@@ -676,7 +676,7 @@ window.CherryMotion=(()=>{
   const soft=action.startsWith('idle-')||action.startsWith('wardrobe-');
   const blend=smooth((t-i.transition)/(soft?.23:.055));
   for(const axis of Object.keys(a))a[axis]=(i.from?.[axis]??a[axis])*(1-blend)+a[axis]*blend;
-  if(spriteMode())spritePose(a);i.subtle=!!cue.subtle;
+  if(spriteMode())spritePose(a);i.subtle=!!cue.subtle||!!cue.gentle;
   i.last=a;i.lastTime=t;
   const mobile=document.documentElement.dataset.device==='mobile';
   const interval=1/(mobile?(cue.secondary?20:30):cue.secondary?30:60)-.001;
