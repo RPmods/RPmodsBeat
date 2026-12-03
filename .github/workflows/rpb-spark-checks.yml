@@ -44,6 +44,13 @@ jobs:
         run: |
           python -m pip install playwright==1.65.2
           python -m playwright install --with-deps chromium
+      - name: Cache npm downloads and Firebase emulator binaries
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/firebase/emulators
+          key: rpb-firebase-${{ runner.os }}-${{ runner.arch }}-14.12.0-${{ hashFiles('dev/alpha035/backend/package.json') }}
       - working-directory: dev/alpha035/backend
         run: npm install --no-audit --no-fund
       - name: Spark only — Auth and Realtime Database
