@@ -25,8 +25,17 @@ function summarize(trace,route){
  for(let i=0;i<trace.length;i++){const g=DECODE[trace[i]];if(!g)continue;const n=route[i];judged++;if(g!=="miss")hits++;value+=WEIGHTS[g];events.push({t:n.t,teamIndex:n.teamIndex,g});lastAction={note:i,direction:n.d,grade:g,t:n.t+(n.hold||0)};}
  return {hits,judged,notes:route.length,points:Math.round(13000*value/Math.max(1,route.length)),lastAction,events};
 }
+// A room-wide lane permutation preserves note IDs, chords, holds and relay allocation.
+function roomLanes(notes,id){
+ const lanes=['left','up','down','right'],mapped=[...lanes];let seed=2166136261;
+ for(const ch of String(id))seed=Math.imul(seed^ch.charCodeAt(0),16777619)>>>0;
+ for(let i=3;i>0;i--){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const j=seed%(i+1);[mapped[i],mapped[j]]=[mapped[j],mapped[i]];}
+ if(mapped.every((d,i)=>d===lanes[i]))mapped.push(mapped.shift());
+ return notes.map(n=>({...n,d:mapped[lanes.indexOf(n.d)]||n.d}));
+}
 function buildRoom(chart,config,id,Team){
- const base=chart.charts[config.difficulty],size=config.size,sections=chart.teamSections?.[config.difficulty]||[];
+ const source=chart.charts[config.difficulty],size=config.size,sections=chart.teamSections?.[config.difficulty]||[];
+ const base=Array.isArray(source)&&config.difficulty==='hard'?roomLanes(source,id):source;
  if(!Array.isArray(base)||!Number.isInteger(size)||size<1||size>5)throw Error("Configuración inválida");
  const plan=size>=3?Team.plan(base,size,sections,id):null;
  const routes=size===1?[base]:size===2?Team.splitRoutes(base,2):plan.routes;
@@ -56,5 +65,5 @@ function botTrace(route,seed,slot,elapsedMs){
  let state=2166136261;for(const c of seed+":"+slot){state=Math.imul(state^c.charCodeAt(0),16777619)>>>0;}
  let out="";for(const n of route){if((n.t+(n.hold||0))*1000>elapsedMs)break;state=(Math.imul(state,1664525)+1013904223)>>>0;const p=state/4294967296;out+=p<.58?"p":p<.83?"g":p<.94?"o":"m";}return out;
 }
-return {createLedger,validTrace,extendsTrace,recoverTrace,summarize,buildRoom,calculate,checkPlausible,filledSlots,botTrace,MAX_NOTES};
+return {roomLanes,createLedger,validTrace,extendsTrace,recoverTrace,summarize,buildRoom,calculate,checkPlausible,filledSlots,botTrace,MAX_NOTES};
 });

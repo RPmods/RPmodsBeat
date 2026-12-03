@@ -1,0 +1,38 @@
+/* Party orchestration regression, using isolated fake transports and DOM. */
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
+const src=fs.readFileSync(path.join(__dirname,"spark-party.js"),"utf8");
+let clock=10000,sequence=0,published=null;
+const db={},rooms={};
+const copy=v=>v==null?null:JSON.parse(JSON.stringify(v));
+function get(base,parts){return parts.reduce((o,k)=>o?.[k],base);}
+function put(base,parts,value){const key=parts.pop();let o=base;for(const k of parts)o=o[k]??={};if(value===null)delete o[key];else o[key]=copy(value);}
+function client(uid){
+ const elements={},storage={},node=()=>({children:[],dataset:{},textContent:"",value:"5",hidden:false,disabled:false,append(...c){this.children.push(...c)},replaceChildren(...c){this.children=c}});
+ const $=id=>elements[id]??=node();$("roomSetup").dataset.mode="public";
+ let session=null,groupError="",joinedSlot=null;
+ const t={uid,now:()=>clock,readProfile:async()=>({value:{profile:{name:uid,char:"ruby"}}}),request:async(p,m="GET",v,root="rpbSparkV1",opts={})=>{
+  const base=root==="rpbSparkPartyV1"?db:rooms,parts=p.split("/");
+  if(m==="GET"){const value=copy(get(base,parts));return opts.versioned?{value,etag:"fixture"}:value;}
+  if(v&&typeof v==="object"){v=copy(v);if(v.at?.[".sv"])v.at=clock;if(v.createdAt?.[".sv"])v.createdAt=clock;}
+  put(base,parts,v);return v;
+ },create:async(meta)=>{const id="ABCDEF000001";rooms[id]={meta:{...meta,host:uid},slots:{0:{uid}}};return {id,slot:0}},join:async(id,slot)=>{assert.ok(!rooms[id].slots[slot]);rooms[id].slots[slot]={uid};joinedSlot=slot;return {id,slot}},publishPartyMatch:async(id,size)=>{assert.equal(size,5);assert.equal(rooms[id].slots[1].uid,"Peer");published=id;return true}};
+ const window={addEventListener(){}};
+ vm.runInNewContext(src,{window,document:{getElementById:$,createElement:node},sessionStorage:{setItem:(k,v)=>storage[k]=v,getItem:k=>storage[k]||null,removeItem:k=>delete storage[k]},crypto:{getRandomValues:a=>{a.fill(++sequence);return a}},setInterval:()=>1,clearInterval(){},navigator:{clipboard:{writeText:async()=>{}}},JSON,Object,Array,Number,String,Math,Error});
+ const controller=window.RPBSparkParty.mount({transport:t,assign:s=>session=s,getSession:()=>session,getRoom:()=>session?rooms[session.id]:null,config:(mode,size)=>({mode,size,publicMatch:mode==="public",difficulty:"hard"}),notice:s=>groupError=s,leaveMatch:async()=>{if(session)delete rooms[session.id];session=null}});
+ return {$,controller,t,get session(){return session},get joinedSlot(){return joinedSlot},get error(){return groupError},returned:()=>{session=null}};
+}
+(async()=>{
+ const a=client("Host"),b=client("Peer");
+ await a.$("rpbPartyCreate").onclick();assert.ok(a.controller.has());const id=a.$("rpbPartyCode").textContent;assert.match(id,/^[A-F0-9]{12}$/);
+ b.$("rpbPartyInput").value=id;await b.$("rpbPartyJoin").onclick();assert.ok(b.controller.has());await a.controller.tick();
+ assert.equal(a.$("rpbPartySlots").children.length,5);
+ await a.$("rpbPartyStart").onclick();assert.ok(a.session);assert.ok(a.controller.blocks());
+ await a.controller.tick();assert.equal(published,null);
+ await b.controller.tick();assert.equal(b.joinedSlot,1);assert.equal(b.session.id,a.session.id);
+ await a.controller.tick();assert.equal(published,a.session.id);assert.ok(a.controller.blocks());
+ clock+=9000;await a.controller.tick();assert.equal(a.controller.blocks(),false);
+ const room=a.session.id;rooms[room].start=clock;await a.controller.complete(room);await b.controller.complete(room);a.returned();b.returned();await a.controller.tick();await a.controller.tick();await b.controller.tick();
+ assert.ok(a.controller.has()&&b.controller.has());assert.equal(a.controller.active(),false);assert.equal(b.controller.active(),false);
+ await b.$("rpbPartyLeave").onclick();assert.equal(b.controller.has(),false);await a.controller.tick();assert.equal(a.$("rpbPartyStart").disabled,true);
+ console.log("PASS party creation, invite join, same-team seat, public queue publication, retained group and departure");
+})().catch(e=>{console.error(e);process.exit(1)});

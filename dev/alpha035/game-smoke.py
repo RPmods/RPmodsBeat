@@ -517,6 +517,7 @@ with sync_playwright() as p:
         expect(page.locator("#startNormal")).to_contain_text("Jugar canción")
         expect(page.locator("#rpbSongPreview")).to_have_js_property("muted",True)
         page.wait_for_function("document.querySelector('#rpbSongPreview').getAttribute('src')?.includes('yokai-gera-gera-po/background-lite.mp4') || document.querySelector('#rpbSongPreview').src.startsWith('blob:')",timeout=10000)
+        page.wait_for_function("""()=>{const v=document.querySelector("#rpbSongPreview");return v.readyState>=2&&!v.paused&&v.currentTime>0&&v.classList.contains("preview-ready")&&getComputedStyle(v).opacity==="1"}""",timeout=25000)
         print("PASS song card language and muted Lite preview",device,flush=True)
         asphyxia=page.locator('#soloTracks [data-song="asphyxia-co-shu-nie"]')
         expect(asphyxia).to_be_visible()
@@ -751,7 +752,7 @@ with sync_playwright() as p:
             expect(page.locator("#songLoad")).to_be_hidden(timeout=3000)
             expect(page.locator("#rpbRigNotice")).to_be_hidden()
             print("PASS SOLO replay geometry and results transition",width,height,flush=True)
-            expect(page.locator("#home")).to_be_visible()
+            expect(page.locator("#play")).to_be_visible()
             print("PASS audio and practice return",width,height,flush=True)
             # Exercise the new song on real media at both viewport profiles.
             click_page("play")
@@ -812,7 +813,7 @@ with sync_playwright() as p:
             page.wait_for_function("songProgressLoad.value===100")
             expect(page.locator("#songLoad")).to_have_class(__import__("re").compile("loading-done"),timeout=3000)
             expect(page.locator("#songLoad")).to_be_hidden(timeout=3000)
-            expect(page.locator("#home")).to_be_visible()
+            expect(page.locator("#play")).to_be_visible()
             print("PASS asphyxia expert real media, cinematic rest and board recovery",device,flush=True)
             # Segment training must never persist rewards, history, or an official record.
             click_page("play")

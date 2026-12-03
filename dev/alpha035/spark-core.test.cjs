@@ -4,7 +4,7 @@ let cases=0;
 for(const level of levels.filter(l=>["aiscream","nakano"].includes(l.id)))for(const difficulty of ["easy","normal","hard"])for(let size=1;size<=5;size++){
  const model=Core.buildRoom(level.chart,{difficulty,size},"ROOMTEST",Team),traces={};
  for(let slot=0;slot<size;slot++){
-  const route=model.routes[slot];assert.deepEqual(route,Team.assignedRoute(level.chart.charts[difficulty],size,slot,level.chart.teamSections?.[difficulty]||[],"ROOMTEST"));
+  const route=model.routes[slot];assert.deepEqual(route,Team.assignedRoute(difficulty==="hard"?Core.roomLanes(level.chart.charts[difficulty],"ROOMTEST"):level.chart.charts[difficulty],size,slot,level.chart.teamSections?.[difficulty]||[],"ROOMTEST"));
   const ledger=Core.createLedger(route);for(let i=0;i<route.length;i++){assert.ok(ledger.record(i,"perfect"));assert.equal(ledger.record(i,"miss"),false);}
   const trace=ledger.snapshot();assert.equal(trace.length,route.length);assert.ok(Core.checkPlausible(trace,route,level.chart.duration*1000));assert.equal(Core.checkPlausible(trace,route,0),false);
   traces[slot]=trace;ledger.ack(trace);assert.equal(ledger.dirty,false);
@@ -69,3 +69,6 @@ console.log("PASS Spark staging opt-in, production rejection and correct emulato
  assert.equal(a.length,7);assert.equal(b.length,24);assert.ok(Core.extendsTrace(a,b));assert.equal(b,Core.botTrace(notes,"ROOMTEST",2,24000));assert.ok(Core.checkPlausible(b,notes,24000));assert.notEqual(b,Core.botTrace(notes,"ROOMTEST",3,24000));
  console.log("PASS mixed public roster prioritizes humans; deterministic virtual score traces");
 }
+
+for(const level of levels){const route=level.chart.charts.hard,before=JSON.stringify(route),a=Core.roomLanes(route,"AB12CD34EF56"),b=Core.roomLanes(route,"AB12CD34EF56");assert.deepEqual(a,b);assert.deepEqual(a.map(({d,...n})=>n),route.map(({d,...n})=>n));assert.equal(JSON.stringify(route),before);assert.ok(a.some((n,i)=>n.d!==route[i].d));}
+console.log("PASS room lane identity, same timestamps and holds, deterministic remap");

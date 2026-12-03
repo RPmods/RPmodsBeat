@@ -3,21 +3,22 @@
 const environment=window.RPBSparkEnvironment?.resolve(location,window.RPB_SPARK_STAGING,window.CB_FIREBASE)||window.RPBSparkEnvironment?.resolveAccount(location,window.RPB_ACCOUNT_FIREBASE);
 const TS={".sv":"timestamp"};
 function rankPath(song,diff,hash){if(!/^[a-z0-9-]{1,60}$/.test(song)||!["easy","normal","hard"].includes(diff)||!/^[a-f0-9]{1,8}$/.test(hash))throw Error("Clasificación inválida");return [song,diff,hash].join("/");}
-function create(){
+function create({allowGuest=false}={}){
  if(!environment)throw Error("Entorno de pruebas no autorizado");
  let token=null,uid=null,stream=null,code=null,data=null,offset=0,base=performance.now(),wall=Date.now(),clockReady=false,refreshToken=null,expiresAt=0,refreshing=null,authEpoch=0,accessState='signed-out',email="";
  const listeners=new Set();let online=false,writes=0;
- const sessionKey="rpb.resonance.auth.session.v1";
- function persist(){if(environment.kind!=="production"||!uid||!refreshToken)return;try{localStorage.setItem(sessionKey,JSON.stringify({uid,refreshToken,email}));sessionStorage.removeItem(sessionKey);}catch{try{sessionStorage.setItem(sessionKey,JSON.stringify({uid,refreshToken,email}));}catch{}}}
- function eraseSession(){if(environment.kind==="production"){try{localStorage.removeItem(sessionKey);}catch{}try{sessionStorage.removeItem(sessionKey);}catch{}}}
+ const sessionKey="rpb.resonance.auth.session.v1",guestKey="rpb.resonance.guest.session.v1";let guest=false;
+ function storedSession(){try{const account=JSON.parse(localStorage.getItem(sessionKey)||sessionStorage.getItem(sessionKey)||"null");return account|| (allowGuest?JSON.parse(sessionStorage.getItem(guestKey)||"null"):null);}catch{return null;}}
+ function persist(){if(environment.kind!=="production"||!uid||!refreshToken)return;if(guest){try{sessionStorage.setItem(guestKey,JSON.stringify({uid,refreshToken,email:"",guest:true}));}catch{}return;}try{localStorage.setItem(sessionKey,JSON.stringify({uid,refreshToken,email}));sessionStorage.removeItem(sessionKey);if(allowGuest)sessionStorage.removeItem(guestKey);}catch{try{sessionStorage.setItem(sessionKey,JSON.stringify({uid,refreshToken,email}));}catch{}}}
+ function eraseSession(){if(environment.kind==="production"){if(guest){try{sessionStorage.removeItem(guestKey);}catch{}return;}try{localStorage.removeItem(sessionKey);}catch{}try{sessionStorage.removeItem(sessionKey);}catch{}}}
  async function restore(){
   if(environment.kind!=="production"||uid)return false;
-  let saved;try{saved=JSON.parse(localStorage.getItem(sessionKey)||sessionStorage.getItem(sessionKey)||"null");}catch{return false;}
+  const saved=storedSession();
   if(!saved||typeof saved.uid!=="string"||typeof saved.refreshToken!=="string")return false;
-  uid=saved.uid;email=typeof saved.email==="string"?saved.email:"";refreshToken=saved.refreshToken;expiresAt=0;authEpoch++;accessState="checking";
+  guest=allowGuest&&saved.guest===true;uid=saved.uid;email=typeof saved.email==="string"?saved.email:"";refreshToken=saved.refreshToken;expiresAt=0;authEpoch++;accessState="checking";
   try{await refreshAuth();await checkAccess();return true;}catch(e){if(e.status===400||e.status===401||e.status===403){eraseSession();uid=refreshToken=token=null;accessState="signed-out";return false;}accessState="connection";return true;}
  }
- function adopt(p,address){email=String(p.email||address||"");if(!p.idToken||!p.localId)throw Error("No se pudo establecer la sesión.");authEpoch++;token=p.idToken;uid=p.localId;refreshToken=p.refreshToken||null;expiresAt=Date.now()+Number(p.expiresIn||3600)*1000;accessState="checking";persist();}
+ function adopt(p,address,isGuest=false){guest=isGuest;email=String(p.email||address||"");if(!p.idToken||!p.localId)throw Error("No se pudo establecer la sesión.");authEpoch++;token=p.idToken;uid=p.localId;refreshToken=p.refreshToken||null;expiresAt=Date.now()+Number(p.expiresIn||3600)*1000;accessState="checking";persist();}
  async function authCall(action,payload){
   const endpoint=new URL(environment.auth);endpoint.pathname=endpoint.pathname.replace(/accounts:[^/]+$/,"accounts:"+action);
   const res=await fetch(endpoint.toString(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(10000)});
@@ -41,7 +42,7 @@ function create(){
   refreshing=(async()=>{const key=new URL(environment.auth).searchParams.get("key");
    const response=await fetch("https://securetoken.googleapis.com/v1/token?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"refresh_token",refresh_token:refreshToken}),signal:AbortSignal.timeout(10000)});
    const p=await response.json();if(!response.ok||!p.id_token||p.user_id!==uid||epoch!==authEpoch){const e=Error("No se pudo renovar la sesión.");e.status=response.status;throw e;}
-   if(environment.kind==="production"){let current;try{current=JSON.parse(localStorage.getItem(sessionKey)||sessionStorage.getItem(sessionKey)||"null");}catch{}if(!current||current.uid!==uid){const e=Error("La sesión se cerró en otra pestaña.");e.status=401;throw e;}if(current.refreshToken&&current.refreshToken!==previousRefresh){refreshToken=current.refreshToken;}else refreshToken=p.refresh_token||refreshToken;}else refreshToken=p.refresh_token||refreshToken;token=p.id_token;expiresAt=Date.now()+Number(p.expires_in||3600)*1000;persist();
+   if(environment.kind==="production"){let current;try{current=guest?JSON.parse(sessionStorage.getItem(guestKey)||"null"):JSON.parse(localStorage.getItem(sessionKey)||sessionStorage.getItem(sessionKey)||"null");}catch{}if(!current||current.uid!==uid){const e=Error("La sesión se cerró en otra pestaña.");e.status=401;throw e;}if(current.refreshToken&&current.refreshToken!==previousRefresh){refreshToken=current.refreshToken;}else refreshToken=p.refresh_token||refreshToken;}else refreshToken=p.refresh_token||refreshToken;token=p.id_token;expiresAt=Date.now()+Number(p.expires_in||3600)*1000;persist();
    if(code)watch(code,true);
   })();try{await refreshing;}finally{refreshing=null;}
  }
@@ -66,8 +67,8 @@ function create(){
  }
  function stop(){stream?.close();stream=null;code=null;data=null;online=false;}
  async function provision(meta){const bytes=crypto.getRandomValues(new Uint8Array(6)),id=Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();await request(id+"/meta","PUT",{...meta,host:uid,createdAt:TS});try{await request(id+"/slots/0","PUT",{uid,ready:false,at:TS});}catch(e){try{await request(id,"DELETE",null);}catch{}throw e;}return id;}
- async function join(id){if(!/^[A-F0-9]{12}$/.test(id))throw Error("Código inválido");const room=await request(id);if(!room?.meta)throw Error("Sala inexistente");if(room.meta.createdAt+1800000<=now())throw Error("La sala caducó");const own=Object.entries(room.slots||{}).find(([,s])=>s?.uid===uid);if(own){if(!room.start){try{await request(id+"/slots/"+own[0],"PUT",{uid,ready:false,at:TS});}catch(e){const updated=await request(id);if(!updated?.start||updated.slots?.[own[0]]?.uid!==uid)throw e;}}watch(id);return {id,slot:Number(own[0])};}if(room.start||room.meta.publicMatch&&room.prepareAt)throw Error("La partida ya comenzó");const order=room.meta.publicMatch?[...Array.from({length:room.meta.size},(_,i)=>room.meta.size+i),...Array.from({length:room.meta.size-1},(_,i)=>i+1)]:Array.from({length:room.meta.size*2-1},(_,i)=>i+1);if(room.meta.publicMatch)order.sort((a,b)=>{const ac=Object.keys(room.slots||{}).filter(k=>room.slots[k]&&(Number(k)<room.meta.size)===(a<room.meta.size)).length,bc=Object.keys(room.slots||{}).filter(k=>room.slots[k]&&(Number(k)<room.meta.size)===(b<room.meta.size)).length;return ac-bc||a-b;});for(const i of order){if(room.slots?.[i])continue;try{const key=id+"/slots/"+i,version=await request(key,"GET",undefined,"rpbSparkV1",{versioned:true});if(version.value!==null)continue;await request(key,"PUT",{uid,ready:false,at:TS},"rpbSparkV1",{etag:version.etag});watch(id);return {id,slot:i};}catch(e){if(![401,403,412].includes(e.status))throw e;}}const updated=await request(id);const claimed=Object.entries(updated?.slots||{}).find(([,s])=>s?.uid===uid);if(claimed){watch(id);return {id,slot:Number(claimed[0])};}throw Error("Sala llena o acceso no autorizado");}
- return {get uid(){return uid;},get email(){return email;},get accessState(){return accessState;},get connected(){return online;},get writes(){return writes;},get data(){return data;},now,request,watch,stop,
+ async function join(id,preferred=null){if(!/^[A-F0-9]{12}$/.test(id))throw Error("Código inválido");const room=await request(id);if(!room?.meta)throw Error("Sala inexistente");if(room.meta.createdAt+1800000<=now())throw Error("La sala caducó");const own=Object.entries(room.slots||{}).find(([,s])=>s?.uid===uid);if(own){if(!room.start){try{await request(id+"/slots/"+own[0],"PUT",{uid,ready:false,at:TS});}catch(e){const updated=await request(id);if(!updated?.start||updated.slots?.[own[0]]?.uid!==uid)throw e;}}watch(id);return {id,slot:Number(own[0])};}if(room.start||room.meta.publicMatch&&room.prepareAt)throw Error("La partida ya comenzó");const order=room.meta.publicMatch?[...Array.from({length:room.meta.size},(_,i)=>room.meta.size+i),...Array.from({length:room.meta.size-1},(_,i)=>i+1)]:Array.from({length:room.meta.size*2-1},(_,i)=>i+1);if(preferred!==null){if(!Number.isInteger(preferred)||preferred<1||preferred>=room.meta.size)throw Error('Puesto de grupo inválido');order.splice(0,order.length,preferred);}else if(room.meta.publicMatch)order.sort((a,b)=>{const ac=Object.keys(room.slots||{}).filter(k=>room.slots[k]&&(Number(k)<room.meta.size)===(a<room.meta.size)).length,bc=Object.keys(room.slots||{}).filter(k=>room.slots[k]&&(Number(k)<room.meta.size)===(b<room.meta.size)).length;return ac-bc||a-b;});for(const i of order){if(room.slots?.[i])continue;try{const key=id+"/slots/"+i,version=await request(key,"GET",undefined,"rpbSparkV1",{versioned:true});if(version.value!==null)continue;await request(key,"PUT",{uid,ready:false,at:TS},"rpbSparkV1",{etag:version.etag});watch(id);return {id,slot:i};}catch(e){if(![401,403,412].includes(e.status))throw e;}}const updated=await request(id);const claimed=Object.entries(updated?.slots||{}).find(([,s])=>s?.uid===uid);if(claimed){watch(id);return {id,slot:Number(claimed[0])};}throw Error("Sala llena o acceso no autorizado");}
+ return {get uid(){return uid;},get guest(){return guest;},get email(){return email;},get accessState(){return accessState;},get connected(){return online;},get writes(){return writes;},get data(){return data;},now,request,watch,stop,
  subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},
  async readProfile(){if(!uid)throw Error("Sesión requerida");return request(uid,"GET",undefined,"users",{versioned:true});},
  async writeProfile(record,etag){if(!uid||!etag)throw Error("Sesión requerida");return request(uid,"PUT",record,"users",{etag});},
@@ -103,17 +104,37 @@ function create(){
   if(environment.kind!=="production"){accessState="ready";return accessState;}
   return checkAccess();
  },
+ async signGuest(name){
+  name=String(name||"").trim();
+  if(!allowGuest||environment.kind!=="production"||uid||name.length<2||name.length>24||/[\x00-\x1f\x7f]/.test(name))throw Error("Introduce un nombre de 2 a 24 caracteres.");
+  const p=await authCall("signUp",{returnSecureToken:true});adopt(p,"",true);
+  try{
+   const profile={name,char:"ruby",coins:0,tickets:0,matches:0,wins:0,chartVersion:5};
+   const current=await request(uid,"GET",undefined,"users",{versioned:true});
+   if(!current.value)await request(uid,"PUT",{profile,updatedAt:TS},"users",{etag:current.etag});
+   await request(uid,"PUT",{name,char:"ruby"},"publicProfiles");
+   if(await checkAccess()!=="ready")throw Error("Firebase todavía no autoriza partidas de invitados.");
+   return accessState;
+  }catch(e){eraseSession();authEpoch++;stop();uid=token=refreshToken=null;guest=false;expiresAt=0;accessState="signed-out";throw e;}
+ },
  async register(email,password){
   if(environment.kind!=="production")throw Error("Registro disponible en el sitio oficial.");
   const p=await authCall("signUp",{email,password,returnSecureToken:true});adopt(p,email);await checkAccess();return {sent:false};
  },
  async restore(){return restore();},
- async syncSession(){if(environment.kind!=="production")return false;let saved;try{saved=JSON.parse(localStorage.getItem(sessionKey)||sessionStorage.getItem(sessionKey)||"null");}catch{return false;}if(saved?.uid===uid&&token)return true;authEpoch++;stop();uid=token=refreshToken=null;email="";expiresAt=0;accessState="signed-out";return restore();},
+ async syncSession(){if(environment.kind!=="production")return false;const saved=storedSession();if(saved?.uid===uid&&token)return true;authEpoch++;stop();uid=token=refreshToken=null;email="";expiresAt=0;accessState="signed-out";return restore();},
  async verifyAgain(){if(!uid)throw Error("Inicia sesión primero.");await refreshAuth();return checkAccess();},
  async resendVerification(){if(!token)throw Error("Inicia sesión primero.");await refreshAuth();await authCall("sendOobCode",{requestType:"VERIFY_EMAIL",idToken:token});},
  async resetPassword(email){await authCall("sendOobCode",{requestType:"PASSWORD_RESET",email});},
  async create(meta){const id=await provision(meta);watch(id);return {id,slot:0};},
- async join(id){return join(id);},
+ async join(id,preferred=null){return join(id,preferred);},
+ async publishPartyMatch(id,size){
+  if(!/^[A-F0-9]{12}$/.test(id)||!Number.isInteger(size)||size<2||size>5)throw Error('Partida de grupo inválida');
+  const bucket=size+'_public_hard',root='rpbSparkQueueV1',candidate=await request(id);
+  if(candidate?.meta?.host!==uid||candidate.meta.publicMatch!==true||candidate.meta.size!==size||candidate.start||candidate.prepareAt)throw Error('La partida de grupo cambió.');
+  const current=await request(bucket,'GET',undefined,root,{versioned:true});if(current.value===id)return true;
+  try{await request(bucket,'PUT',id,root,{etag:current.etag});return true;}catch(e){if(![401,403,412].includes(e.status))throw e;return (await request(bucket,'GET',undefined,root))===id;}
+ },
  async match(meta){
   const bucket=meta.publicMatch?meta.size+"_public_hard":meta.size+"_"+meta.song+"_"+meta.difficulty,root="rpbSparkQueueV1";
   if(!/^[1-5]_((aiscream|nakano)_(easy|normal|hard)|public_hard)$/.test(bucket))throw Error("Formato inválido");
@@ -144,7 +165,7 @@ function create(){
  async send(slot,snapshot){return request(code+"/scores/"+slot,"PUT",{...snapshot,at:TS});},
  async abandonSolo(id){if(!code||code!==id)return false;const r=await request(id,"GET",undefined,"rpbSparkV1",{versioned:true});if(r.value?.meta?.host!==uid||r.value.start||Object.values(r.value.slots||{}).filter(Boolean).length!==1)return false;try{await request(id,"DELETE",null,"rpbSparkV1",{etag:r.etag});stop();return true;}catch(e){if([401,403,412].includes(e.status))return false;throw e;}},
  async leave(slot){if(code&&!data?.start){if(data?.meta?.host===uid)await request(code,"DELETE",null);else await request(code+"/slots/"+slot,"DELETE",null);}stop();},
- signOut(){authEpoch++;eraseSession();stop();token=null;uid=null;refreshToken=null;email="";expiresAt=0;clockReady=false;offset=0;accessState='signed-out';}
+ signOut(){authEpoch++;eraseSession();stop();token=null;uid=null;refreshToken=null;email="";guest=false;expiresAt=0;clockReady=false;offset=0;accessState='signed-out';}
  };
 }
 window.RPBSparkTransport={create};

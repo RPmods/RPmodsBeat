@@ -123,9 +123,11 @@ function markRush(notes,diff,original){
  const targets=new Set(),groups=[];
  for(const n of original){const g=groups.at(-1);if(g&&g.t===n.t)g.notes.push(n);else groups.push({t:n.t,notes:[n]});}
  let last=-Infinity;
+ const first=groups[0]?.t||0,span=Math.max(1,(groups.at(-1)?.t||first)-first);
  for(let i=3;i<groups.length-2;i++){
   const g=groups[i],prev=groups[i-1],next=groups[i+1],gap=g.t-Math.max(...prev.notes.map(n=>n.t+(n.hold||0)));
-  if(i%(diff==='hard'?5:17)!==0||g.t-last<(diff==='hard'?1.8:8)||gap<(diff==='hard'?.16:.30)||next.t-g.t<(diff==='hard'?.15:.20)||g.notes.some(n=>n.hold)||g.notes.length>1)continue;
+  const progress=(g.t-first)/span,expert=diff==='hard',stride=expert?(progress<.25?13:progress<.5?9:progress<.75?6:4):17,spacing=expert?(progress<.25?4.5:progress<.5?3.2:progress<.75?2.4:1.65):8;
+  if(i%stride!==0||g.t-last<spacing||gap<(expert?.16:.30)||next.t-g.t<(expert?.15:.20)||g.notes.some(n=>n.hold)||g.notes.length>1)continue;
   if(groups.slice(i+1).some(q=>q.t-g.t<.45&&q.notes.some(n=>n.d===g.notes[0].d)))continue;
   targets.add(g.t);last=g.t;
  }

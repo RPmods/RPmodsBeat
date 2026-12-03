@@ -27,3 +27,6 @@ for(const [d,count] of Object.entries({easy:129,normal:199,hard:310})){
 }
 assert.equal(G.level.serverMatchmaking,false);
 console.log('PASS GERA GERA PO chart bounds, note counts, language isolation and media activation');
+
+for(const [d,holds] of Object.entries({easy:11,normal:12,hard:4}))assert.equal(playable.charts[d].filter(n=>n.hold>0).length,holds);
+console.log("PASS sustained notes in all three difficulties");

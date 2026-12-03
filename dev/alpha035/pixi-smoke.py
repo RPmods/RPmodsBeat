@@ -135,7 +135,8 @@ with sync_playwright() as p:
         page.evaluate("document.getElementById('pauseBtn').click()")
         expect(page.locator("#pauseOverlay")).to_be_visible(timeout=10000)
         page.evaluate("document.getElementById('quitBtn').click()")
-        expect(page.locator("#home")).to_be_visible()
+        expect(page.locator("#songLoad")).to_be_hidden(timeout=10000)
+        expect(page.locator("#play")).to_be_visible()
         assert not errors,errors
         print("PASS local PixiJS, device defaults and fallback",device,width,height,flush=True)
         browser.close()

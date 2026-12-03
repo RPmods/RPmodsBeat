@@ -1,0 +1,37 @@
+/* Isolated Firebase rules regression for real anonymous identities and parties. */
+const assert=require("node:assert/strict");
+const {initializeApp}=require("firebase-admin/app");
+const {getDatabase}=require("firebase-admin/database");
+if(process.env.FIREBASE_AUTH_EMULATOR_HOST!=="127.0.0.1:9099"||process.env.FIREBASE_DATABASE_EMULATOR_HOST!=="127.0.0.1:9000"||process.env.GCLOUD_PROJECT!=="demo-rpb-alpha035")throw Error("Local emulator only");
+const namespace="demo-rpb-alpha035-default-rtdb",app=initializeApp({projectId:"demo-rpb-alpha035",databaseURL:"http://127.0.0.1:9000?ns="+namespace}),db=getDatabase(app),party="FACE1234ABCD",room="FACE1234ABCE",root="rpbSparkPartyV1",TS={".sv":"timestamp"};
+async function guest(i){const r=await fetch("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({returnSecureToken:true})});assert.ok(r.ok);const p=await r.json(),m={uid:p.localId,name:"Guest "+i,char:"ruby"};await db.ref("users/"+m.uid).set({profile:{name:m.name,char:m.char},updatedAt:Date.now()});return {token:p.idToken,m};}
+async function call(who,path,method="GET",value,ok=true){const r=await fetch("http://127.0.0.1:9000/"+path+".json?ns="+namespace+(who?"&auth="+encodeURIComponent(who.token):""),{method,headers:{"content-type":"application/json"},...(method==="GET"?{}:{body:JSON.stringify(value)})});const data=await r.text();assert.equal(r.ok,ok,method+" "+path+" "+r.status+" "+data);return data?JSON.parse(data):null;}
+(async()=>{const users=await Promise.all(Array.from({length:6},(_,i)=>guest(i))),[host,peer,third,fourth,fifth,extra]=users,path=root+"/"+party;
+ try{
+  await call(null,path,"GET",undefined,false);
+  await call(host,root,"GET",undefined,false);
+  await call(host,path+"/meta","PUT",{host:host.m.uid,createdAt:TS});
+  await call(peer,path+"/members/0","PUT",peer.m,false);
+  await call(host,path+"/members/0","PUT",host.m);
+  await call(peer,path+"/members/1","PUT",{...peer.m,name:"Fake"},false);
+  await call(peer,path+"/members/1","PUT",peer.m);
+  await call(peer,path+"/members/2","PUT",peer.m,false);
+  await call(third,path+"/members/2","PUT",third.m);
+  await call(fourth,path+"/members/3","PUT",fourth.m);
+  await call(fifth,path+"/members/4","PUT",fifth.m);
+  await call(extra,path+"/members/5","PUT",extra.m,false);
+  await call(extra,path+"/members/1","PUT",extra.m,false);
+  await db.ref("rpbSparkV1/"+room+"/meta").set({host:host.m.uid,size:5});
+  const launch={room,size:5,mode:"public",at:TS};
+  await call(peer,path+"/launch","PUT",launch,false);
+  await call(host,path+"/launch","PUT",launch);
+  await call(peer,path+"/members/1","DELETE",null,false);
+  await call(extra,path+"/done/"+extra.m.uid,"PUT",room,false);
+  await call(peer,path+"/done/"+host.m.uid,"PUT",room,false);
+  await call(peer,path+"/done/"+peer.m.uid,"PUT",room);
+  await call(host,path+"/launch","DELETE",null);
+  await call(peer,path+"/members/1","DELETE",null);
+  await call(host,path,"DELETE",null);
+  console.log("PASS anonymous identities, party ownership, membership, max 5, launch and completion rules");
+ }finally{await db.ref(path).remove();await db.ref("rpbSparkV1/"+room).remove();for(const u of users)await db.ref("users/"+u.m.uid).remove();}
+})().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)});

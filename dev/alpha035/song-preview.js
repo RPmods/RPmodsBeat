@@ -13,11 +13,11 @@ function syncLanguage(id){
  start.textContent=alt?'▶ Entrenar canción':'▶ Jugar canción';
  $('rpbLanguageHint').textContent=alt?'Esta pista usa la ruta japonesa y no concede recompensas ni récords.':'Audio original · válido para SOLO normal. Versus siempre usa japonés.';
 }
-function clear(){if(!activeKey)return;activeKey='';clearTimeout(previewTimer);v.pause();v.removeAttribute('src');v.load();if(objectURL){URL.revokeObjectURL(objectURL);objectURL='';}v.classList.remove('preview-ready');}
+function clear(){if(!activeKey)return;activeKey='';clearTimeout(previewTimer);v.pause();v.removeAttribute('src');v.load();if(objectURL){URL.revokeObjectURL(objectURL);objectURL='';}v.classList.remove('preview-ready');v.parentElement.classList.remove('rpb-preview-playing');}
 function refresh(){
  const id=selected();syncLanguage(id);
- if(window!==window.top||document.hidden||!play.classList.contains('active')||shell.classList.contains('hidden')||shell.inert||!load.classList.contains('hidden')||!boot.classList.contains('hidden')||reduce.matches||navigator.connection?.saveData||!$('videoEnabled')?.checked){clear();return;}
- const paths=window.RPBRhythmTools?.songPaths(id),path=paths?.lite,meta=window.RPBMediaManifest?.[path];
+ if(window!==window.top||document.hidden||!play.classList.contains('active')||shell.classList.contains('hidden')||shell.inert||!load.classList.contains('hidden')||!boot.classList.contains('hidden')||reduce.matches||navigator.connection?.saveData){clear();return;}
+ const paths=window.RPBRhythmTools?.songPaths(id),manifest=window.RPBMediaManifest,path=manifest?.[paths?.lite]?paths.lite:paths?.hd,meta=manifest?.[path];
  if(!meta){clear();return;}
  const key=path+'?rpbMedia='+meta.version;if(activeKey===key)return;
  clear();activeKey=key;const level=window.CHERRY_LEVELS?.find(l=>l.id===id);startAt=Math.max(0,level?.chart?.introEnd||0);endAt=startAt+12;
@@ -31,9 +31,10 @@ function refresh(){
  },180);
 }
 v.addEventListener('loadedmetadata',()=>{if(!activeKey)return;endAt=Math.min(endAt,v.duration||endAt);startAt=Math.min(startAt,Math.max(0,endAt-1));try{v.currentTime=startAt;}catch{}});
-v.addEventListener('playing',()=>{if(activeKey)v.classList.add('preview-ready')});
+const showFrame=()=>{if(activeKey&&v.readyState>=2&&!v.paused){v.classList.add('preview-ready');v.parentElement.classList.add('rpb-preview-playing');}};
+v.addEventListener('playing',showFrame);v.addEventListener('timeupdate',showFrame);
 v.addEventListener('timeupdate',()=>{if(activeKey&&v.currentTime>=endAt)try{v.currentTime=startAt;}catch{}});
-v.addEventListener('error',()=>v.classList.remove('preview-ready'));
+v.addEventListener('error',()=>{v.classList.remove('preview-ready');v.parentElement.classList.remove('rpb-preview-playing');});
 lang.addEventListener('change',()=>syncLanguage(selected()));
 const obs=new MutationObserver(refresh);
 for(const el of [play,shell,load,boot])obs.observe(el,{attributes:true,attributeFilter:['class','inert']});
