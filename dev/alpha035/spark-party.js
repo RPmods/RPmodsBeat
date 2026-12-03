@@ -5,6 +5,7 @@ const ROOT="rpbSparkPartyV1",INBOX="rpbPartyInvitesV1",TS={".sv":"timestamp"},KE
 function mount(opts){
  const {transport:t,assign,getSession,getRoom,config,notice,leaveMatch}=opts,$=id=>document.getElementById(id),panel=$("rpbParty");
  if(!panel)return null;
+ let completedLocally="";
  let id="",party=null,uid="",busy=false,polling=false,holdUntil=0,published="",pending=false,lastRender="",own=null,ownUid="";
  const canAccess=()=>!!t.uid&&(t.accessState===undefined||t.accessState==="ready");
  const members=()=>Object.entries(party?.members||{}).filter(([,p])=>p?.uid).sort((a,b)=>Number(a[0])-Number(b[0]));
@@ -76,7 +77,7 @@ function mount(opts){
    if(!launch){pending=false;published="";holdUntil=0;return;}
    const group=members(),done=party.done||{},finished=group.every(([,m])=>done[m.uid]===launch.room);
    if(host()&&(finished||done[uid]===launch.room&&t.now()-launch.at>1800000)){await req(id+"/launch","DELETE",null);pending=false;published="";return;}
-   if(done[uid]===launch.room)return;
+   if(done[uid]===launch.room)return;if(completedLocally===launch.room){await complete(launch.room);return;}
    if(!getSession()){
     const remote=await t.request(launch.room);
     if(!remote?.meta||remote.start&&t.now()>=remote.start+7000+remote.meta.durationMs){await complete(launch.room);return;}
@@ -91,7 +92,7 @@ function mount(opts){
    }
   }catch(e){notice("Grupo: "+e.message,"error");}finally{polling=false;render();}
  }
- async function complete(room){if(!id||!valid()||party?.launch?.room!==room)return;try{await req(id+"/done/"+uid,"PUT",room);}catch(e){notice("No se pudo confirmar el regreso del grupo.","error");}}
+ async function complete(room){if(!id||!valid()||party?.launch?.room!==room)return;completedLocally=room;try{await req(id+"/done/"+uid,"PUT",room);}catch(e){notice("No se pudo confirmar el regreso del grupo.","error");}}
  const timer=setInterval(tick,2500);window.addEventListener("pagehide",()=>clearInterval(timer),{once:true});render();
  return {tick,complete,render,inviteFriend,has:()=>!!id,active,blocks:()=>pending||t.now()<holdUntil,leader:host,reset};
 }
