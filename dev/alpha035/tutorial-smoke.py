@@ -14,7 +14,21 @@ with sync_playwright() as p:
         page.on("pageerror",lambda e:errors.append(str(e)))
         def mock(route):
             url=route.request.url
-            if "/assets/tutorial/song.mp3" in url: route.fulfill(status=200,body=sound,content_type="audio/wav")
+            if "/assets/tutorial/song.mp3" in url:
+                # Chromium seeks via byte ranges. Returning 200 with the whole
+                # WAV to a range request can silently restart its media clock.
+                headers={"Accept-Ranges":"bytes","Cache-Control":"no-store"}
+                requested=route.request.headers.get("range","")
+                match=re.fullmatch(r"bytes=(\d+)-(\d*)",requested)
+                if match:
+                    start=int(match.group(1))
+                    end=min(int(match.group(2)) if match.group(2) else len(sound)-1,len(sound)-1)
+                    if start>end:
+                        route.fulfill(status=416,headers={**headers,"Content-Range":f"bytes */{len(sound)}"},body="")
+                    else:
+                        route.fulfill(status=206,headers={**headers,"Content-Range":f"bytes {start}-{end}/{len(sound)}"},body=sound[start:end+1],content_type="audio/wav")
+                else:
+                    route.fulfill(status=200,headers=headers,body=sound,content_type="audio/wav")
             elif "/assets/tutorial/background" in url: route.fulfill(status=404,body="")
             elif url.startswith(BASE+"/"): route.continue_()
             else: route.abort()
@@ -41,11 +55,14 @@ with sync_playwright() as p:
         assert page.evaluate("!CBGame.songs().some(s=>s.id==='tutorial')")
         page.locator("#tutActions button").first.click()
         page.wait_for_function("!document.getElementById('tutAudio').paused")
-        page.evaluate("document.getElementById('tutAudio').currentTime=6.32")
-        page.wait_for_function("Math.abs(document.getElementById('tutAudio').currentTime-6.32)<.23")
+        # Let the first ten notes run on the real media clock, including the
+        # first hit. This tests normal gameplay rather than two racing seeks.
+        page.wait_for_function("document.getElementById('tutAudio').currentTime>=6.25",timeout=12000,polling="raf")
         page.keyboard.press("ArrowLeft")
-        page.evaluate("document.getElementById('tutAudio').currentTime=15.13")
-        expect(page.locator("#tutDialogueTitle")).to_have_text("¿Qué tal te fue?")
+        expect(page.locator("#tutHits")).to_have_text("1")
+        expect(page.locator("#tutDialogueTitle")).to_have_text("¿Qué tal te fue?",timeout=18000)
+        expect(page.locator("#tutCover")).to_be_visible()
+        assert page.evaluate("document.getElementById('tutAudio').paused")
         assert page.evaluate("Number(document.getElementById('tutHits').textContent)+Number(document.getElementById('tutMisses').textContent)") == 10
         page.locator("#tutActions button").nth(1).click()
         expect(page.locator("#tutDialogueTitle")).to_contain_text("cómodo")
@@ -56,8 +73,12 @@ with sync_playwright() as p:
         for end, title in [(33.21,"¡Subimos un poquito!"),(55.11,"¿Listo para el desafío?"),(90.13,"¡Lo lograste! ♡")]:
             page.locator("#tutActions button").first.click()
             page.wait_for_function("!document.getElementById('tutAudio').paused")
+            # The fixture now supports real seeking; wait for the media clock
+            # to settle and verify the actual next dialogue and pause.
             page.evaluate("(t)=>document.getElementById('tutAudio').currentTime=t",end)
-            expect(page.locator("#tutDialogueTitle")).to_have_text(title)
+            expect(page.locator("#tutDialogueTitle")).to_have_text(title,timeout=40000)
+            expect(page.locator("#tutCover")).to_be_visible()
+            assert page.evaluate("document.getElementById('tutAudio').paused")
         page.locator("#tutActions button").first.click()
         expect(page.locator("#rpbTutorial")).to_be_hidden()
         assert page.evaluate("localStorage.getItem('rpb.firstBeat.offer.v1')")=="completed"
