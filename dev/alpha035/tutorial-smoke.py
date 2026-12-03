@@ -21,8 +21,10 @@ with sync_playwright() as p:
         page.route("**/*",mock)
         page.goto(BASE+"/",wait_until="domcontentloaded")
         page.wait_for_function("!!window.CBGame?.tutorialPreferences")
-        # Invoke the real boot entry in the browser without waiting for studio animation.
-        page.evaluate("document.getElementById('bootStart').click()")
+        expect(page.locator("#alphaNoticeContinue")).to_be_visible(timeout=25000)
+        page.locator("#alphaNoticeContinue").click()
+        page.locator('[data-device-choice="'+("pc" if width>=700 else "mobile")+'"]').click()
+        page.locator("#bootStart").click()
         expect(page.locator("#rpbTutorialOffer")).to_be_visible()
         if width<700:
             # Decline once, then verify the event remains available.
