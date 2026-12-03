@@ -80,3 +80,17 @@
 /* Keep board geometry constant as coaching copy changes. */
 #rpbTutorial .tut-guide-bubble{height:120px;min-height:120px;overflow:visible;display:flex;flex-direction:column;justify-content:center}#rpbTutorial .tut-guide-bubble p{overflow-wrap:anywhere}#rpbTutorial .tut-main{min-height:0}#rpbTutorial .tut-board{min-height:0}#rpbTutorial .tut-note .tut-arrow,#rpbTutorial .tut-receptor .tut-arrow{position:absolute;inset:17.5%;width:65%;height:65%}
 @media(max-width:760px){#rpbTutorial .tut-guide-bubble{height:64px;min-height:64px}}@media(max-height:460px) and (max-width:1000px){#rpbTutorial .tut-guide-bubble{height:68px;min-height:68px}}
+
+/* Mastery: anticipatory guidance and compact lesson reviews. */
+#rpbTutorial .tut-timing{position:absolute;top:54%;left:0;right:0;text-align:center;font-size:clamp(12px,1.4vw,16px);font-weight:800;letter-spacing:.08em;color:#f9dcac;z-index:4;pointer-events:none;text-shadow:0 2px 4px #000}
+#rpbTutorial .tut-lane[data-guide=yes]{background:linear-gradient(0deg,color-mix(in srgb,var(--lane-color),transparent 75%),transparent 80%)}
+#rpbTutorial .tut-lane[data-guide=yes] .tut-receptor{outline:2px solid #fff2bd;outline-offset:3px;box-shadow:0 0 20px var(--lane-color)}
+#rpbTutorial .tut-lesson{display:grid;gap:6px;padding:10px 12px;border:1px solid #ae98d44a;border-radius:9px;background:#151d31aa}
+#rpbTutorial .tut-lesson p{margin:0;font-size:13px;line-height:1.35}#rpbTutorial .tut-goal{font-weight:700;color:#eed5ff}#rpbTutorial .tut-review{color:#bfe6d7}
+#rpbTutorial .tut-demo{display:flex;align-items:center;justify-content:center;gap:14px;color:#e2addc;font-weight:900}
+#rpbTutorial .tut-demo svg{width:37px;height:37px;padding:7px;border:1px solid #ed75bc;border-radius:7px;background:#ed75bc44;color:#fce8f6}
+#rpbTutorial .tut-demo svg:last-child{background:#151c30;color:#ed75bc}
+#rpbTutorial .tut-lesson small{font-size:11px;color:#c4c3db}
+#rpbTutorial .tut-result-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid #bda7e121;font-size:13px}
+#rpbTutorial .tut-result-row b{color:#e6c8f6;font-variant-numeric:tabular-nums}
+@media(max-height:460px){#rpbTutorial .tut-lesson{padding:7px;gap:3px}#rpbTutorial .tut-demo svg{width:27px;height:27px;padding:4px}}
