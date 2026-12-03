@@ -43,6 +43,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Cache npm downloads and Firebase emulator binaries
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/firebase/emulators
+          key: rpb-firebase-${{ runner.os }}-${{ runner.arch }}-14.12.0-${{ hashFiles('dev/alpha035/backend/package.json') }}
       - name: Install isolated backend dependencies
         run: npm install --no-audit --no-fund
       - uses: actions/setup-python@v5

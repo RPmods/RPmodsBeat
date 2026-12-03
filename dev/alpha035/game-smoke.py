@@ -522,6 +522,9 @@ with sync_playwright() as p:
         expect(page.locator("#rpbSongPreview")).to_have_js_property("muted",True)
         page.wait_for_function("document.querySelector('#rpbSongPreview').getAttribute('src')?.includes('yokai-gera-gera-po/background-lite.mp4') || document.querySelector('#rpbSongPreview').src.startsWith('blob:')",timeout=10000)
         page.wait_for_function("""()=>{const v=document.querySelector("#rpbSongPreview");return v.readyState>=2&&!v.paused&&v.currentTime>0&&v.classList.contains("preview-ready")&&getComputedStyle(v).opacity==="1"}""",timeout=25000)
+        if device=="pc":
+            # Desktop layouts without the stage flag must still show the banner.
+            assert page.evaluate("""()=>{const b=document.body,old=b.getAttribute("data-rpb-layout"),v=document.getElementById("rpbSongPreview");b.removeAttribute("data-rpb-layout");try{return getComputedStyle(v).display!=="none"&&getComputedStyle(v).visibility==="visible"&&v.getBoundingClientRect().width>0;}finally{if(old!==null)b.setAttribute("data-rpb-layout",old);}}""")
         print("PASS song card language and muted Lite preview",device,flush=True)
         asphyxia=page.locator('#soloTracks [data-song="asphyxia-co-shu-nie"]')
         expect(asphyxia).to_be_visible()

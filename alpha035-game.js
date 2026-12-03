@@ -999,23 +999,19 @@ const newLoadingArt=[
 ];
 const firstLoadingArt=Math.floor(Math.random()*newLoadingArt.length);
 const loadingRotation=[
- ...newLoadingArt.slice(firstLoadingArt),...newLoadingArt.slice(0,firstLoadingArt),
- 'crimson','night','orbit','ensemble'
+ ...newLoadingArt.slice(firstLoadingArt),...newLoadingArt.slice(0,firstLoadingArt)
 ];
 let loadingIndex=0;
 function updateLoadingWall(wall){
  const portrait=innerHeight>innerWidth;
  const mobile=portrait||settings.deviceProfile==='mobile'||innerWidth<=1024||matchMedia('(pointer:coarse)').matches;
  const id=wall.dataset.wall;
- const scene=newLoadingArt.find(art=>art.id===id);
- const oldLandscape={night:'ensemble',orbit:'observatory'};
- const url=scene
-  ?'assets/ui/loading/'+id+(mobile?'-mobile':'')+'.webp'
-  :'assets/ui/scene-'+(portrait?id+'-portrait':oldLandscape[id]||id)+'.webp';
- const focus=scene?(portrait?scene.portrait:mobile?scene.landscape:'center'):'center';
+ const scene=newLoadingArt.find(art=>art.id===id)||newLoadingArt[0];
+ const url='assets/ui/loading/'+scene.id+(mobile?'-mobile':'')+'.webp';
+ const focus=portrait?scene.portrait:mobile?scene.landscape:'center';
  const changed=wall.dataset.wallUrl!==url;
  wall.dataset.wallUrl=url;
- wall.toggleAttribute('data-loading-cover',!!scene);
+ wall.toggleAttribute('data-loading-cover',true);
  wall.style.setProperty('--loading-focus',focus);
  if(changed||wall.style.backgroundImage==='none')wall.style.backgroundImage='url("'+url+'")';
  return url;
@@ -1023,7 +1019,7 @@ function updateLoadingWall(wall){
 function setLoadingArt(id){
  const overlay=$(id),wall=overlay.querySelector('.loading-wall');
  const scene=loadingRotation[loadingIndex++%loadingRotation.length];
- wall.dataset.wall=typeof scene==='string'?scene:scene.id;
+ wall.dataset.wall=scene.id;
  const url=updateLoadingWall(wall);
  overlay.classList.add('art-loading');
  return url;
