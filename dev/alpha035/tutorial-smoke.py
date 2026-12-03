@@ -59,6 +59,8 @@ with sync_playwright() as p:
         expect(page.locator("#tutDialoguePortrait")).to_be_visible()
         assert page.locator("#tutDialoguePortrait .tut-base").evaluate("e=>e.complete && e.naturalWidth>0")
         expect(page.locator("#tutDialoguePortrait")).to_have_attribute("data-expression","happy")
+        if page.locator("#rpbTutorial").get_attribute("data-effects")=="on":
+            assert page.locator("#tutDialoguePortrait").evaluate("e=>getComputedStyle(e).animationName")== "wizz-happy-talk"
         if width>=1001:
             assert page.evaluate("""()=>{const d=document.querySelector(".tut-dialogue").getBoundingClientRect(),b=document.querySelector("#tutBoard").getBoundingClientRect();return d.right<=b.left+1 && d.left>=0 && d.bottom<=innerHeight+1}"""),"Dialogue overlaps desktop board"
         if width>=700:
@@ -85,6 +87,21 @@ with sync_playwright() as p:
         assert page.locator(".tut-receptor svg").count()==4
         assert page.locator(".tut-receptor").first.evaluate("e=>Math.abs(e.clientWidth-e.clientHeight)<2")
         assert page.locator(".tut-receptor").evaluate_all("es=>new Set(es.map(e=>getComputedStyle(e).borderTopColor)).size===4")
+        # A window switch can blur the browser without changing document.hidden.
+        page.wait_for_function("document.getElementById('tutAudio').currentTime>=5.35",timeout=12000,polling="raf")
+        page.evaluate("window.dispatchEvent(new Event('blur'))")
+        expect(page.locator("#tutDialogueTitle")).to_have_text("¡Te estaba esperando!")
+        expect(page.locator("#tutCover")).to_be_visible()
+        assert page.evaluate("document.getElementById('tutAudio').paused")
+        expect(page.locator("#tutMisses")).to_have_text("0")
+        frozen=page.evaluate("document.getElementById('tutAudio').currentTime")
+        page.wait_for_timeout(400)
+        assert abs(page.evaluate("document.getElementById('tutAudio').currentTime")-frozen)<.05
+        page.evaluate("window.dispatchEvent(new Event('focus'))")
+        assert page.evaluate("document.getElementById('tutAudio').paused")
+        page.locator("#tutActions button").first.click()
+        expect(page.locator("#rpbTutorial")).to_have_attribute("data-scene","playing")
+        expect(page.locator("#tutLane0 .tut-note:visible").first).to_be_visible(timeout=3000)
         # Let the first ten notes run on the real media clock, including the
         # first hit. This tests normal gameplay rather than two racing seeks.
         page.wait_for_function("document.getElementById('tutAudio').currentTime>=6.25",timeout=12000,polling="raf")
@@ -114,6 +131,19 @@ with sync_playwright() as p:
                 # Play the first authored sustained note and first chord at
                 # their real timestamps, instead of only seeking across them.
                 hits_before=int(page.locator("#tutHits").text_content())
+                page.wait_for_function("document.getElementById('tutAudio').currentTime>=35.33",timeout=8000,polling="raf")
+                page.keyboard.down("w")
+                expect(page.locator("#tutHoldHint")).to_be_visible()
+                # Interrupt an active sustained note: it must be playable again,
+                # not silently lost or counted as a miss when a key is released.
+                misses_before=int(page.locator("#tutMisses").text_content())
+                page.evaluate("window.dispatchEvent(new Event('blur'))")
+                page.keyboard.up("w")
+                expect(page.locator("#tutDialogueTitle")).to_have_text("¡Te estaba esperando!")
+                expect(page.locator("#tutMisses")).to_have_text(str(misses_before))
+                expect(page.locator("#tutHits")).to_have_text(str(hits_before))
+                page.locator("#tutActions button").first.click()
+                expect(page.locator("#rpbTutorial")).to_have_attribute("data-scene","playing")
                 page.wait_for_function("document.getElementById('tutAudio').currentTime>=35.33",timeout=8000,polling="raf")
                 page.keyboard.down("w")
                 expect(page.locator("#tutHoldHint")).to_be_visible()
