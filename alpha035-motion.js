@@ -514,7 +514,11 @@ window.CherryMotion=(()=>{
   if(i.iconImage){
    ctx.globalAlpha=1;
    const crown=i.icon==='crown',sz=crown?42:32;
-   ctx.drawImage(i.iconImage,crown?219:322,crown?26:i.c==='ruby'?85:85+4*Math.sin(t*2.8),sz,sz);
+   if(i.c==='ruby'){
+    // Use exactly the same placement as the static wardrobe composite.
+    const sticker=480*.11;
+    ctx.drawImage(i.iconImage,(480-sticker)*(crown?.5:.77),(480-sticker)*(crown?.03:.25),sticker,sticker);
+   }else ctx.drawImage(i.iconImage,crown?219:322,crown?26:85+4*Math.sin(t*2.8),sz,sz);
   }
   ctx.restore();
   if(i.c==='zomby'){
