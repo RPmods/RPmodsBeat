@@ -69,8 +69,10 @@ with sync_playwright() as p:
         page.wait_for_function("!document.getElementById('tutAudio').paused")
         if width>=700:
             # Simulate the playback clock stopping after a successful start.
+            expect(page.locator("#rpbTutorial")).to_have_attribute("data-scene","playing")
             page.evaluate("document.getElementById('tutAudio').pause()")
-            expect(page.locator("#tutDialogueTitle")).to_have_text("¡Uy, un pequeño problema!",timeout=14000)
+            expect(page.locator("#tutCover")).to_be_visible(timeout=14000)
+            expect(page.locator("#tutDialogueTitle")).to_have_text("¡Uy, un pequeño problema!")
             page.locator("#tutActions button").first.click()
             page.wait_for_function("!document.getElementById('tutAudio').paused")
         expect(page.locator("#tutGuideBubble")).to_be_visible()
