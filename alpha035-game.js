@@ -298,7 +298,7 @@ function animate(s,el,t,member=null){
  if(outro){action=t>=chart.duration-1.6?'exit':'idle-breathe';stamp=action;}
  else if(t<intro){action='idle-breathe';stamp='intro-wait';}
  else if(t<Math.min(intro+1.8,selectedNotes()[0]?.t??intro)){action='entry';stamp=action;}
- else if(s===p&&wait>.10&&wait<=5&&next.t-previousEnd>1.5&&!activeHold){
+ else if(s===p&&wait>.10&&wait<=5&&next.t-previousEnd>1.5&&!activeHold&&!(s.inputPose&&t>=s.inputPose.start&&t-s.inputPose.start<.46)){
   const beats=Math.ceil(wait);
   action='ready-beat';cue.start=t+wait-beats;stamp=action+next.t+':'+beats;
  }
