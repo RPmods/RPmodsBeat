@@ -15,7 +15,7 @@ function mount(opts){
  const reset=()=>{id="";party=null;pending=false;published="";holdUntil=0;store();render()};
  const req=(path,method="GET",value,options={})=>t.request(path,method,value,ROOT,options);
  function render(){
-  const list=$("rpbPartySlots"),group=members(),leader=host(),display=id?group:[[0,ownUid===t.uid&&own?own:{uid:t.uid||"local",name:t.uid?"Tu jugador":"Tú · Invitado",char:"ruby"}]],key=JSON.stringify([id,display,t.uid,party?.launch,party?.done,!!getSession()]);
+  const list=$("rpbPartySlots"),group=members(),leader=host(),display=id?group:[[0,ownUid===t.uid&&own?own:{uid:t.uid||"local",name:t.uid?"Tu jugador":"Tú · Invitado",char:"ruby"}]],key=JSON.stringify([id,display,t.uid,party?.launch,party?.done,party?.open,!!getSession()]);
   if(key!==lastRender){lastRender=key;list.replaceChildren();for(let i=0;i<5;i++){
    const card=document.createElement("article"),m=display[i]?.[1];card.className="rpb-party-seat";card.dataset.occupied=m?"yes":"no";
    if(m){const img=document.createElement("img");img.src="../../assets/rig/"+m.char+"/base.png";img.alt="";card.append(img);}
