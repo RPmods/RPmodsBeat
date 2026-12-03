@@ -65,5 +65,8 @@ function botTrace(route,seed,slot,elapsedMs){
  let state=2166136261;for(const c of seed+":"+slot){state=Math.imul(state^c.charCodeAt(0),16777619)>>>0;}
  let out="";for(const n of route){if((n.t+(n.hold||0))*1000>elapsedMs)break;state=(Math.imul(state,1664525)+1013904223)>>>0;const p=state/4294967296;out+=p<.58?"p":p<.83?"g":p<.94?"o":"m";}return out;
 }
-return {roomLanes,createLedger,validTrace,extendsTrace,recoverTrace,summarize,buildRoom,calculate,checkPlausible,filledSlots,botTrace,MAX_NOTES};
+function takeoverTrace(route,seed,slot,elapsedMs,departureMs,human=''){
+ const bot=botTrace(route,seed,slot,elapsedMs),out=Array.from(bot);for(let i=0;i<out.length;i++){const end=(route[i].t+(route[i].hold||0))*1000;if(end<=departureMs)out[i]=human[i]&&human[i]!=='-'?human[i]:'m';}return out.join('');
+}
+return {takeoverTrace,roomLanes,createLedger,validTrace,extendsTrace,recoverTrace,summarize,buildRoom,calculate,checkPlausible,filledSlots,botTrace,MAX_NOTES};
 });
