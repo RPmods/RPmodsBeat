@@ -52,6 +52,22 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
      return {missing,samples:sourceSamples.get(c).length,renderer:live.dataset.motionRenderer};
     };
    }""")
+   # Verify the actual composited head switches through both winks and blink frames.
+   for c in ['ruby','neko','guizz','meli','zomby']:
+    states=page.evaluate("""async c=>{
+     const el=document.getElementById('actor'),look={hair:'ocean',cloth:'mint',eyes:'aqua'};
+     CherryMotion.mount(el,c,look);
+     for(let i=0;i<180;i++){const cv=el.querySelector('.motion-canvas');if(cv?.dataset.character===c&&JSON.parse(cv.dataset.motionLook).hair==='ocean')break;await new Promise(requestAnimationFrame);}
+     const results=[];let t=20;
+     for(const state of ['open','half','closed','wink-left','wink-right']){
+      const greeting=state.startsWith('wink'),action=greeting?'greet':'idle-lobby';
+      while(CherryMotion.eyeState(c,t,action,greeting?.6:0)!==state&&t<100)t+=.01;
+      CherryMotion.update(el,c,look,action,t,state,1,{start:greeting?t-.6:t,final:true});
+      const cv=el.querySelector('.motion-canvas');results.push(cv?.dataset.eyeFrame);t+=.3;
+     }
+     return results;
+    }""",c)
+    assert states==['open','half','closed','wink-left','wink-right'],(c,states)
    cases=0
    for backend in ['canvas','webgl']:
     page.evaluate("backend=>RPBRenderPreferences.apply({pcPixiCharacters:backend==='webgl'},'pc')",backend)
