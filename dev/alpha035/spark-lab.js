@@ -77,7 +77,7 @@ transport.subscribe((data)=>consume(data));
 async function act(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){notice(e.message,"error");}finally{busy=false;render();}}
 function assign(s){clear();session=s;consume(transport.data);}
 const authDialog=$("authDialog");
-function authView(view){for(const [id,v] of [["authWarning","warning"],["login","login"],["register","register"],["recover","recover"]])$(id).hidden=view!==v; text("authTitle",view==="register"?"Crear RPmods ID":view==="recover"?"Recuperar contraseña":"RPmods ID");text("authStatus","");if(!authDialog.open)authDialog.showModal();}
+function authView(view){for(const [id,v] of [["authWarning","warning"],["login","login"],["register","register"],["recover","recover"]])$(id).hidden=view!==v; text("authTitle",view==="warning"?"Acceso a Versus":view==="register"?"Crear RPmods ID":view==="recover"?"Recuperar contraseña":"RPmods ID");text("authStatus","");if(!authDialog.open)authDialog.showModal();}
 function closeAuth(){if(busy)return;for(const id of ["password","registerPassword","registerConfirm"])$(id).value="";if(authDialog.open)authDialog.close();}
 $("authClose").onclick=$("warningCancel").onclick=closeAuth;
 $("openGuest").onclick=()=>authView("warning");
@@ -173,7 +173,7 @@ function render(){
  const messages={verification:"Verifica tu correo electrónico antes de participar. Después pulsa Volver a comprobar.",rules:"Tu cuenta está conectada, pero el servidor aún no permite acceder a Versus. El administrador debe actualizar las reglas de partidas.",connection:"No se pudo comprobar el acceso al servidor. Revisa tu conexión e inténtalo nuevamente.",checking:"Comprobando el acceso…"};text("accessText",messages[access]||"");
  for(const id of ["loginSubmit","registerSubmit","recoverSubmit","authClose","openLogin","openRegister","warningLogin","warningRegister","warningCancel","loginRegister","loginRecover","registerBack","recoverBack"])$(id).disabled=busy;
  for(const id of ["create","match","join","size","songChoice","difficulty"])$(id).disabled=busy||!!session||(["create","match","join"].includes(id)&&!!partyController?.has())||(["size","songChoice","difficulty"].includes(id)&&partyController?.has()&&!partyController.leader());
- $("signOut").disabled=busy;$("guestSubmit").disabled=busy;$("guestForm").hidden=!production;if(production){updateFormats();for(const b of $("arenaModes").children)b.disabled=busy||!!session;$("arenaSocialOpen").disabled=busy||running;}
+ $("signOut").disabled=busy;$("guestSubmit").disabled=busy;text("guestSubmit",busy?"Conectando…":"Jugar como invitado");$("guestForm").hidden=!production;if(production){updateFormats();for(const b of $("arenaModes").children)b.disabled=busy||!!session;$("arenaSocialOpen").disabled=busy||running;}
  if(socialDialog.open&&(!signed||$("arenaSocialUID").textContent!==transport.uid))socialDialog.close();
  $("status").textContent=!signed?"Elige una modalidad":!ready?"Acceso pendiente":!session?"Listo para jugar":!room?"Conectando sala…":finished?"Partida finalizada":start?now<start?"Inicio en "+Math.ceil((start-now)/1000)+" s":"Partida en curso":room?.prepareAt?"Preparando escenario":publicMatch?"Buscando jugadores":"Esperando jugadores";
  text("roomCode",session&&(!publicMatch||!production)?"Código: "+session.id:"");$("copyRoomCode").hidden=!session||(publicMatch&&production);$("shareRoomCode").hidden=!production||!session||publicMatch||!!room?.start;
