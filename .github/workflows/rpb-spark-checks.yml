@@ -35,7 +35,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: |
+      - name: Cache pinned Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: rpb-playwright-${{ runner.os }}-${{ runner.arch }}-1.65.2-chromium
+      - name: Install browser dependencies
+        run: |
           python -m pip install playwright==1.65.2
           python -m playwright install --with-deps chromium
       - working-directory: dev/alpha035/backend
