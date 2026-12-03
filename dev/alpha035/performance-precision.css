@@ -90,3 +90,7 @@ html body[data-rpb-layout=stage] #game[data-mode=solo] #teamReview .cin-rows.sol
 html body[data-rpb-layout=stage] #game[data-mode=solo] #teamReview .cin-rows.solo .cin-player{width:100%;box-sizing:border-box;margin-inline:auto;min-width:0}
 html body[data-rpb-layout=stage] #game[data-mode=solo] #teamReview .cin-art{object-position:center bottom;min-width:0}
 @media(prefers-reduced-motion:reduce){#game #teamReview.rpb-review-leaving,#game #reviewStage.rpb-review-leaving{transition-duration:.14s!important}#game.rpb-return-fade{opacity:0!important;transition:opacity .14s linear!important;pointer-events:none!important}}
+
+/* The catalog preview must not depend on a particular device layout flag. */
+@media(prefers-reduced-motion:no-preference){html body #shell #play .song-stage.rpb-preview-playing{background:#151426!important}html body #shell #play .song-stage #rpbSongPreview.preview-ready{display:block!important;visibility:visible!important;opacity:1!important;z-index:0!important}html body #shell #play .song-stage.rpb-preview-playing::after{background:linear-gradient(90deg,#101020ba 0%,#1110278a 36%,#11102735 64%,#11102712 100%)!important}html body #shell #play .song-stage .song-title{text-shadow:0 2px 8px #080713}}
+@media(max-width:700px) and (prefers-reduced-motion:no-preference){html body #shell #play .song-stage.rpb-preview-playing::after{background:linear-gradient(90deg,#10102065,#1110279c)!important}}
