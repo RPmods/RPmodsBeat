@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
 import vm from 'node:vm';
 import {createRequire} from 'node:module';
 const root=new URL('../../',import.meta.url),read=p=>readFileSync(new URL(p,root),'utf8');
@@ -24,3 +24,25 @@ const edges=new Map();
 for(let k=0;k<indices.length;k+=3){const tri=Array.from(indices.slice(k,k+3));for(let i=0;i<3;i++){const pair=[tri[i],tri[(i+1)%3]].sort((a,b)=>a-b).join(':');edges.set(pair,(edges.get(pair)||0)+1);}}
 for(const [edge,count] of edges){assert.ok(count===1||count===2);if(count===1){const [a,b]=edge.split(':').map(Number);assert.ok(uv[a*2]===uv[b*2]&&(uv[a*2]===0||uv[a*2]===1)||uv[a*2+1]===uv[b*2+1]&&(uv[a*2+1]===0||uv[a*2+1]===1),'internal open edge '+edge);}}
 console.log('PASS connected avatar topology and',poses,'non-folding poses across all five artists');
+
+// Wizz's rendered pose is rigid within each of its two image layers.
+const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const pairs=[[[210,170],[270,170]],[[205,300],[275,300]],[[240,280],[240,400]]];
+for(const clip of clips)for(let frame=0;frame<=60;frame++){
+ const t=frame/15,base=choreography.sample(clip,t)||motion.sample(clip,t);
+ const pose=motion.wizzPose(choreography.artist(clip,'ruby',t,t,base));
+ for(const key of ['blink','hair','la','ra','le','re','legs'])assert.equal(pose[key],0);
+ assert.ok(Math.abs(motion.wizzAngle(pose))<=2.2);
+ for(const [a,b] of pairs)assert.ok(Math.abs(distance(motion.wizzPoint(pose,...a),motion.wizzPoint(pose,...b))-.94*distance(a,b))<1e-6,'Wizz image stretched');
+}
+const game=read('alpha035-game.js');
+const catalog=new Function('charNames',game.slice(game.indexOf('const catalog='),game.indexOf('function migrateCosmetics'))+';return catalog;')({ruby:'WizzSv',neko:'Keeylongas',guizz:'GuizzMurdock',meli:'Meli Meli',zomby:'Zombyexx'});
+const available=catalog.filter(i=>!i.character||i.character==='ruby');
+const byId=new Map(catalog.map(i=>[i.id,i]));
+for(const item of available){
+ const look={};for(const part of item.parts?item.parts.map(id=>byId.get(id)):[item])if(part?.value)look[part.slot]=part.value;
+ for(const hd of [false,true])for(const url of motion.assets('ruby',look,hd))assert.ok(existsSync(new URL(url.split('?')[0],root)),item.id+' missing '+url);
+ const v=motion.appearance('ruby',look);
+ if(v.fx)assert.ok(existsSync(new URL(v.fx,root)),item.id+' missing effect '+v.fx);
+}
+console.log('PASS Wizz rigid head/body geometry, no legacy blink, and '+available.length+' catalog entries at both texture tiers');
