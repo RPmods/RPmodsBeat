@@ -93,9 +93,20 @@ with sync_playwright() as p:
         expect(page.locator("#tutCover")).to_be_visible()
         assert page.evaluate("document.getElementById('tutAudio').paused")
         assert page.evaluate("Number(document.getElementById('tutHits').textContent)+Number(document.getElementById('tutMisses').textContent)") == 10
+        expect(page.locator(".tut-review")).to_contain_text("/10 aciertos")
+        if width>=700:
+            page.locator("#tutActions button").nth(2).click()
+            expect(page.locator("#rpbTutorial")).to_have_attribute("data-scene","playing")
+            expect(page.locator("#tutHits")).to_have_text("0")
+            expect(page.locator("#tutMisses")).to_have_text("0")
+            page.evaluate("document.getElementById('tutAudio').currentTime=15.13")
+            expect(page.locator("#tutCover")).to_be_visible(timeout=18000)
+            expect(page.locator("#tutDialogueTitle")).to_have_text("¿Qué tal te fue?")
+            assert page.evaluate("Number(document.getElementById('tutHits').textContent)+Number(document.getElementById('tutMisses').textContent)") == 10
         page.locator("#tutActions button").nth(1).click()
         expect(page.locator("#tutDialogueTitle")).to_contain_text("cómodo")
         if width>=700: page.locator("#tutControls select").first.select_option("advanced")
+        page.locator("#tutControls select").last.select_option("1.3")
         page.locator("#tutActions button").first.click()
         if width>=700: assert page.evaluate("CBGame.tutorialPreferences().bindings.left")=="a"
         expect(page.locator("#tutDialogueTitle")).to_have_text("¡Muy bien!")
@@ -108,6 +119,8 @@ with sync_playwright() as p:
             expect(page.locator("#tutDialogueTitle")).to_have_text(title,timeout=40000)
             expect(page.locator("#tutCover")).to_be_visible()
             assert page.evaluate("document.getElementById('tutAudio').paused")
+        expect(page.locator(".tut-review")).to_contain_text("Experto:")
+        assert page.evaluate("Number(document.getElementById('tutHits').textContent)+Number(document.getElementById('tutMisses').textContent)") == 133
         page.locator("#tutActions button").first.click()
         expect(page.locator("#rpbTutorial")).to_be_hidden()
         assert page.evaluate("localStorage.getItem('rpb.firstBeat.offer.v1')")=="completed"
