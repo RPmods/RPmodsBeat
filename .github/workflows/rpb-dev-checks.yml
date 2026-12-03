@@ -37,6 +37,7 @@ jobs:
           node tools/media-manifest.mjs
           node dev/alpha035/media-cache.test.mjs
           node dev/alpha035/rhythm-tools.test.mjs
+          node dev/alpha035/tutorial-route.test.cjs
           node dev/alpha035/gera-po.test.mjs
           node dev/alpha035/spark-core.test.cjs
           node dev/alpha035/spark-party.test.cjs
@@ -74,6 +75,7 @@ jobs:
           python dev/alpha035/browser-smoke.py
           python dev/alpha035/matchmaking-lab-smoke.py
           python dev/alpha035/game-smoke.py
+          python dev/alpha035/tutorial-smoke.py
           python dev/alpha035/online-ui-smoke.py
           python dev/alpha035/pixi-smoke.py
           python dev/alpha035/character-performance-smoke.py

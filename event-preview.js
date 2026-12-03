@@ -18,6 +18,6 @@
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open)audio.pause();});
  dialog.addEventListener('close',()=>{
   audio.pause();audio.removeAttribute('src');audio.load();
-  if($('home')?.classList.contains('active')&&!$('shell')?.classList.contains('hidden')&&$('game')?.classList.contains('hidden'))window.CBLobby?.play();
+  if(!window.RPBTutorial?.active&&$('home')?.classList.contains('active')&&!$('shell')?.classList.contains('hidden')&&$('game')?.classList.contains('hidden'))window.CBLobby?.play();
  });
 })();
