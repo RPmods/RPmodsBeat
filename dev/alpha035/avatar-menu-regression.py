@@ -31,12 +31,12 @@ with ThreadingHTTPServer(('127.0.0.1',8103),Quiet) as server:
     expect(page.locator('#lobbyMotionToggle')).to_have_attribute('aria-pressed','false')
     page.evaluate("""() => {
      window.avatarTrace=[];const update=CherryMotion.update;
-     CherryMotion.update=function(...args){const pose=update(...args);if(['lobbyDancer','wardrobeSprite'].includes(args[0].id))avatarTrace.push({id:args[0].id,clip:args[3],ra:pose.ra,la:pose.la,y:pose.y});return pose;};
+     CherryMotion.update=function(...args){const pose=update(...args);if(['lobbyDancer','wardrobeSprite'].includes(args[0].id))avatarTrace.push({id:args[0].id,clip:args[3],ra:pose.ra,la:pose.la,y:pose.y,head:pose.head});return pose;};
      document.getElementById('settingsBtn').click();
     }""")
     page.locator('#effectsEnabled').uncheck();page.locator('#saveSettings').click()
     page.locator('#lobbyGreeting').click()
-    page.wait_for_function("avatarTrace.some(x=>x.id==='lobbyDancer'&&x.clip==='greet'&&Math.abs(x.ra)>4)",timeout=12000)
+    page.wait_for_function("avatarTrace.some(x=>x.id==='lobbyDancer'&&x.clip==='greet'&&Math.abs(x.head)>1&&Math.abs(x.y)>1)",timeout=12000)
     page.locator('#lobbyMotionToggle').click()
     expect(page.locator('#lobbyMotionToggle')).to_have_attribute('aria-pressed','true')
     page.wait_for_function("avatarTrace.some(x=>x.id==='lobbyDancer'&&x.clip==='idle-lobby')",timeout=6000)
@@ -47,7 +47,7 @@ with ThreadingHTTPServer(('127.0.0.1',8103),Quiet) as server:
     expect(page.locator('#wardrobeMotionToggle')).to_have_attribute('aria-pressed','false')
     for button,clip in [('#nextMotion','wardrobe-bow'),('#prevMotion','wardrobe-wave'),('#wardrobeReplay','wardrobe-wave')]:
      page.evaluate('avatarTrace=[]');page.locator(button).click()
-     page.wait_for_function("clip=>avatarTrace.some(x=>x.id==='wardrobeSprite'&&x.clip===clip&&(Math.abs(x.ra)+Math.abs(x.la)+Math.abs(x.y)>2))",arg=clip,timeout=10000)
+     page.wait_for_function("clip=>avatarTrace.some(x=>x.id==='wardrobeSprite'&&x.clip===clip&&(Math.abs(x.head)+Math.abs(x.y)>2))",arg=clip,timeout=10000)
     page.screenshot(path=str(out/f'wardrobe-controls-{device}.png'))
     if device=='pc':
      assert page.evaluate("""() => {const a=document.getElementById('wardrobeSprite').getBoundingClientRect(),b=document.getElementById('equipCharacter').getBoundingClientRect();return a.height>=250&&a.top+a.height*.95<=b.top+12;}"""),'actor is tiny or feet are hidden behind transport'

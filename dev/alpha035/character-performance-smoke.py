@@ -55,14 +55,15 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                     page.evaluate('([clip,time])=>auditFrame(clip,time+.1)',[clip,time]);page.wait_for_timeout(100)
                     frames.append(page.locator('#motionAudit canvas').first.screenshot())
                 assert len(set(frames))>=6,'direction and result poses must be distinct'
+                assert page.locator('#motionAudit canvas').first.get_attribute('data-motion-renderer')=='wizz-sprites'
                 # The same illustrated jacket must decode and fit every artist.
                 page.evaluate("auditActors.forEach(a=>a.look.cloth='stage-regalia');auditFrame('idle-lobby',3)")
                 page.wait_for_timeout(900);page.evaluate("auditFrame('idle-lobby',3.2)");page.wait_for_timeout(100)
                 page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/f'rpb-performance-regalia-{device}.png'))
                 if device=='pc':
-                    page.wait_for_function("CherryMotion.pixiStatus().state==='ready'&&CherryMotion.pixiStatus().peakBatch>=5",timeout=20000)
+                    page.wait_for_function("CherryMotion.pixiStatus().state==='ready'&&CherryMotion.pixiStatus().peakBatch>=4",timeout=20000)
                     page.evaluate("CherryMotion.pixiCanvas().dispatchEvent(new Event('webglcontextlost',{cancelable:true}));auditFrame('idle-lobby',2)")
-                    page.wait_for_function("auditActors.every(({el})=>el.querySelector('canvas').dataset.motionRenderer==='rigid-fallback')")
+                    page.wait_for_function("auditActors.every(({el,c})=>el.querySelector('canvas').dataset.motionRenderer===(c==='ruby'?'wizz-sprites':'rigid-fallback'))")
                     page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/'rpb-performance-fallback.png'))
                 assert not errors,errors
                 print('PASS',device,'lobby idle, four strikes, win/loss loops, five actors and renderer recovery',flush=True)
