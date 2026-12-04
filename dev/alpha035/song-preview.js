@@ -7,7 +7,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)'),connection=navigator
 const selected=()=>library.querySelector('[aria-pressed="true"]')?.dataset.song||library.querySelector('.selected')?.dataset.song;
 const button=document.createElement('button');button.type='button';button.className='secondary rpb-preview-action';button.hidden=true;v.parentElement.append(button);
 let lastSong='',activeKey='',startAt=0,endAt=0,previewTimer=0,retryTimer=0,retryKey='',objectURL='',generation=0,manual=false,manualId='';
-let prefetchJob=null,prefetchTimer=0,prefetchChecking=false,started=false;
+let prefetchJob=null,prefetchTimer=0,prefetchChecking=false,started=document.documentElement.dataset.rpbStartup==='loading';
 const attempted=new Set(),saved=new Set();
 const manifest=window.RPBMediaManifest||{};
 const lite=id=>window.RPBRhythmTools?.songPaths(id)?.lite;
@@ -42,7 +42,7 @@ async function prefetchNext(){
  prefetchChecking=true;
  try{
   const status=await RPBMediaCache.status();if(!status.available||!canPrefetch())return;
-  for(const f of status.files)saved.add(f.path);
+  saved.clear();for(const f of status.files)saved.add(f.path);
   const ids=[selected(),...(window.CBGame?.songs?.()||[]).map(s=>s.id)];
   const paths=[...new Set(ids.map(lite).filter(p=>p&&manifest[p]&&p.endsWith('/background-lite.mp4')))];
   const path=paths.find(p=>!saved.has(p)&&!attempted.has(p)&&status.bytes+manifest[p].bytes<=450*1024*1024);
@@ -97,6 +97,7 @@ function attemptPlay(key=activeKey,run=generation){
 v.addEventListener('loadedmetadata',()=>{if(!activeKey)return;endAt=Math.min(endAt,v.duration||endAt);startAt=Math.min(startAt,Math.max(0,endAt-1));try{if(Math.abs(v.currentTime-startAt)>.2)v.currentTime=startAt;}catch{}});
 function showFrame(){if(activeKey&&v.readyState>=2&&!v.paused){v.classList.add('preview-ready');v.parentElement.classList.add('rpb-preview-playing');button.hidden=true;}}
 v.addEventListener('playing',showFrame);
+v.addEventListener('stalled',()=>{if(activeKey&&!v.classList.contains('preview-ready'))offer('Reintentar vídeo');});
 v.addEventListener('timeupdate',()=>{showFrame();if(activeKey&&v.currentTime>=endAt&&!v.seeking)try{v.currentTime=startAt;}catch{}});
 v.addEventListener('error',()=>{
  hideVideo();const key=activeKey,run=generation;if(!key)return;offer('Reintentar vídeo');
@@ -105,7 +106,7 @@ v.addEventListener('error',()=>{
 });
 button.addEventListener('click',()=>{
  const id=selected();manual=true;manualId=id;
- if(activeKey&&!v.error&&v.getAttribute('src')){v.dataset.previewManual='yes';attemptPlay();return;}
+ if(activeKey&&!v.error&&v.getAttribute('src')&&v.readyState>=2){v.dataset.previewManual='yes';attemptPlay();return;}
  retryKey='';clear();refresh();
 });
 lang.addEventListener('change',()=>syncLanguage(selected()));
