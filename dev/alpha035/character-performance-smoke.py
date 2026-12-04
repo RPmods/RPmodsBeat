@@ -62,9 +62,30 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                 page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/f'rpb-performance-regalia-{device}.png'))
                 assert page.evaluate("auditActors.every(({el,c})=>el.querySelector('canvas').dataset.motionRenderer===(c==='ruby'?'wizz-sprites':'cast-sprites'))")
                 if device=='pc':
-                    page.evaluate("CherryMotion.setLegacyDiagnostics(true);auditFrame('idle-lobby',3.4)")
-                    page.wait_for_function("CherryMotion.pixiStatus().state==='ready'&&CherryMotion.pixiStatus().peakBatch>=5",timeout=20000)
-                    page.evaluate("CherryMotion.pixiCanvas().dispatchEvent(new Event('webglcontextlost',{cancelable:true}));auditFrame('idle-lobby',2)")
+                    # Switching renderers replaces each instance asynchronously.
+                    # Warm WebGL first, then wait for all five new canvases before
+                    # submitting a single synchronous batch, not five mount callbacks.
+                    assert page.evaluate("""async () => {
+                        CherryMotion.setLegacyDiagnostics(true);
+                        RPBRenderPreferences.apply({pcPixiCharacters:true},'pc');
+                        return await CherryMotion.warmRenderer();
+                    }"""),page.evaluate("CherryMotion.pixiStatus()")
+                    page.evaluate("""() => {
+                        auditActors.forEach(a=>a.previousCanvas=a.el.querySelector('.motion-canvas'));
+                        auditFrame('idle-lobby',3.4);
+                    }""")
+                    page.wait_for_function("""() => auditActors.every(a=>{
+                        const cv=a.el.querySelector('.motion-canvas');
+                        return cv && cv!==a.previousCanvas && cv.dataset.character===a.c && a.el.classList.contains('motion-ready');
+                    })""",timeout=20000)
+                    page.evaluate("auditFrame('idle-lobby',3.7)")
+                    try:
+                        page.wait_for_function("CherryMotion.pixiStatus().state==='ready'&&CherryMotion.pixiStatus().peakBatch>=5",timeout=20000)
+                    except Exception:
+                        print('BATCH DIAGNOSTIC',page.evaluate("({status:CherryMotion.pixiStatus(),actors:auditActors.map(a=>({c:a.c,renderer:a.el.querySelector('canvas')?.dataset.motionRenderer}))})"),flush=True)
+                        raise
+                    assert page.evaluate("auditActors.every(({el})=>el.querySelector('.motion-canvas').dataset.motionRenderer==='pixi')")
+                    page.evaluate("CherryMotion.pixiCanvas().dispatchEvent(new Event('webglcontextlost',{cancelable:true}));auditFrame('idle-lobby',4.0)")
                     page.wait_for_function("auditActors.every(({el})=>el.querySelector('canvas').dataset.motionRenderer==='rigid-fallback')")
                     page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/'rpb-performance-fallback.png'))
                 assert not errors,errors
