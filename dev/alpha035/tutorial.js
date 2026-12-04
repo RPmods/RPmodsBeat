@@ -40,14 +40,7 @@ function animateBeat(t){
  p.style.transform="translate3d("+x.toFixed(2)+"%,"+y.toFixed(2)+"%,0) rotate("+tilt.toFixed(2)+"deg)";
 }
 // Idle is an independent, subtle character animation, not a hit effect or beat pose.
-let idleOverride=false;
-function syncIdle(){
- const enabled=!reducedMotion.matches||idleOverride;
- root().dataset.idleMotion=enabled?"on":"off";
- const button=$("tutIdleToggle");button.hidden=!reducedMotion.matches;
- button.textContent=enabled?"Detener movimiento suave":"Animar a Wizz";
- button.setAttribute("aria-pressed",String(enabled));
-}
+function syncIdle(){root().dataset.idleMotion="on";}
 function cueGesture(lane){if(config.effects===false||reducedMotion.matches)return;gesture={lane,at:audio().currentTime};const p=beatSprite();if(p)p.dataset.gesture=dirs[lane];}
 function mood(value){$("tutActor").dataset.mood=value;$("tutActorPortrait").dataset.face=value==="happy"?"happy":value==="miss"?"sad":"neutral";lastMood=value;setExpression($("tutActorPortrait"),expressionFor($("tutGuideTitle").textContent,value));}
 function hint(title,body,value="idle",force=false){const now=performance.now();if(!force&&now-lastHint<2200)return;lastHint=now;hintUntil=now+2200;$("tutGuideTitle").textContent=title;$("tutGuideText").textContent=body;mood(value);const el=$("tutGuideBubble");el.classList.remove("tut-pop");void el.offsetWidth;el.classList.add("tut-pop");}
@@ -129,7 +122,7 @@ function showPause(away){card(away?"¡Te estaba esperando!":"¿Necesitas un desc
 window.addEventListener("keydown",e=>{if(!active||phase!=="playing"||e.key==="Tab")return;e.stopImmediatePropagation();const k=e.key.length===1?e.key.toLowerCase():e.key;if(k==="Escape"){e.preventDefault();pauseManual();return;}const lane=dirs.findIndex(d=>config.bindings?.[d]===k);if(lane>=0){e.preventDefault();if(!e.repeat)inputDown(lane);}},true);
 window.addEventListener("keyup",e=>{if(!active||phase!=="playing")return;e.stopImmediatePropagation();const k=e.key.length===1?e.key.toLowerCase():e.key;const lane=dirs.findIndex(d=>config.bindings?.[d]===k);if(lane>=0){e.preventDefault();inputUp(lane)}},true);
 window.addEventListener("blur",pauseForFocus);window.addEventListener("pagehide",pauseForFocus);document.addEventListener("freeze",pauseForFocus);document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseForFocus();});
-function mount(){if(!$("rpbTutorial")||new URLSearchParams(location.search).has("rpb-gameplay-frame"))return;const boot=$("bootStart"),offer=$("rpbTutorialOffer");$("tutIdleToggle").onclick=()=>{idleOverride=!idleOverride;syncIdle();};reducedMotion.addEventListener?.("change",()=>{idleOverride=false;syncIdle();});syncIdle();boot.addEventListener("click",e=>{if(!newPlayer||active||returning)return;e.preventDefault();e.stopImmediatePropagation();offer.showModal();},true);$("tutOfferYes").onclick=()=>{offer.close();start(true);};$("tutOfferNo").onclick=()=>{markOffer("declined");offer.close();boot.click();};offer.addEventListener("cancel",e=>{e.preventDefault();$("tutOfferNo").click()});root().addEventListener("cancel",e=>{e.preventDefault();if(phase==="playing")pauseManual();else if(phase==="starting"||phase==="loading")finish(false)});$("tutExit").onclick=()=>{if(phase==="playing")pauseManual();else finish(false)};$("tutEventPlay").onclick=()=>start(false);
+function mount(){if(!$("rpbTutorial")||new URLSearchParams(location.search).has("rpb-gameplay-frame"))return;const boot=$("bootStart"),offer=$("rpbTutorialOffer");syncIdle();boot.addEventListener("click",e=>{if(!newPlayer||active||returning)return;e.preventDefault();e.stopImmediatePropagation();offer.showModal();},true);$("tutOfferYes").onclick=()=>{offer.close();start(true);};$("tutOfferNo").onclick=()=>{markOffer("declined");offer.close();boot.click();};offer.addEventListener("cancel",e=>{e.preventDefault();$("tutOfferNo").click()});root().addEventListener("cancel",e=>{e.preventDefault();if(phase==="playing")pauseManual();else if(phase==="starting"||phase==="loading")finish(false)});$("tutExit").onclick=()=>{if(phase==="playing")pauseManual();else finish(false)};$("tutEventPlay").onclick=()=>start(false);
  audio().addEventListener("play",()=>{if(active&&phase!=="starting"&&phase!=="playing")audio().pause();});audio().addEventListener("error",()=>{if(active&&phase==="playing")recovery(resumePoint());});video().addEventListener("error",()=>{if(active&&phase==="playing")fallbackVideo();});
  for(let i=0;i<4;i++){const b=$("tutPad"+i);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);inputDown(i)};b.onpointerup=e=>{e.preventDefault();inputUp(i)};b.onpointercancel=e=>{e.preventDefault();pauseForFocus();};b.onlostpointercapture=()=>{if(pressed.has(i))pauseForFocus();};}
 }
