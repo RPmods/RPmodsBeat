@@ -80,7 +80,7 @@ window.CherryMotion=(()=>{
  const staticCostumes=new WeakMap();
  function applyStatic(el,c,l,pose='idle',includeFx=true){
   const hd=hdFor(el),look=staticLayers(c,l,pose,includeFx,hd);
-  const layers=assets(c,l,hd),key=[l.cloth,l.hair,...look.imgs].join('|');
+  const layers=assets(c,l,hd),key=[hd,l.cloth,l.hair,...look.imgs].join('|');
   let state=staticCostumes.get(el);
   if(!state||!el.contains(state.display)){
    if(layers.length===1&&!fixedWinter(c,l)){
@@ -175,7 +175,7 @@ window.CherryMotion=(()=>{
  }
  function texture(c,l,hd=false){
   const urls=assets(c,l,hd);
-  const key=[l.cloth,l.hair,...urls].join('|');
+  const key=fixedWinter(c,l)?['winter',c,hd,...urls].join('|'):[l.cloth,l.hair,...urls].join('|');
   if(textures.has(key))return textures.get(key);
   const pending=Promise.all(urls.map(image)).then(async ims=>{
    if(!ims[0]&&hd)ims[0]=await image(assets(c,l)[0]);
@@ -670,7 +670,7 @@ window.CherryMotion=(()=>{
   if(i.iconImage){
    ctx.globalAlpha=1;
    const crown=i.icon==='crown',sz=crown?42:32;
-   if(spriteMode()){
+   if(rigidSprites){
     // Use exactly the same placement as the static wardrobe composite.
     const sticker=480*.11;
     ctx.drawImage(i.iconImage,(480-sticker)*(crown?.5:.77),(480-sticker)*(crown?.03:.25),sticker,sticker);
@@ -679,7 +679,7 @@ window.CherryMotion=(()=>{
   ctx.restore();
   if(i.c==='zomby'){
    ctx.save();ctx.globalAlpha*=.36+.28*Math.sin(t*3)**2;
-   const [x,y]=(spriteMode()?spriteRootPoint(i.c,a,183,218):rootPoint(a,...headPoint(m,a,183,218))),g=ctx.createRadialGradient(x,y,0,x,y,11);
+   const [x,y]=(rigidSprites?spriteRootPoint(i.c,a,183,218):rootPoint(a,...headPoint(m,a,183,218))),g=ctx.createRadialGradient(x,y,0,x,y,11);
    g.addColorStop(0,'#b2eaff');g.addColorStop(1,'#77baff00');ctx.fillStyle=g;ctx.fillRect(x-11,y-11,22,22);ctx.restore();
   }
   if(i.glint&&a.fx>.15){
