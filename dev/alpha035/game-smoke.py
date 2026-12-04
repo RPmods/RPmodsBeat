@@ -543,7 +543,18 @@ with sync_playwright() as p:
             assert page.evaluate("""()=>{const b=document.body,old=b.getAttribute("data-rpb-layout"),v=document.getElementById("rpbSongPreview");b.removeAttribute("data-rpb-layout");try{return getComputedStyle(v).display!=="none"&&getComputedStyle(v).visibility==="visible"&&v.getBoundingClientRect().width>0;}finally{if(old!==null)b.setAttribute("data-rpb-layout",old);}}""")
         preview_clock=page.evaluate("document.getElementById('rpbSongPreview').currentTime")
         page.wait_for_function("""t=>{const v=document.getElementById('rpbSongPreview');return !v.paused&&v.readyState>=2&&v.getBoundingClientRect().width>0&&Math.abs(v.currentTime-t)>.12}""",arg=preview_clock,timeout=8000)
-        print("PASS song card language and advancing muted Lite preview",device,flush=True)
+        prefetch=page.evaluate("RPBPreviewStatus()")
+        assert prefetch["started"],prefetch
+        assert all(p.endswith('/background-lite.mp4') for p in prefetch["attempted"]),prefetch
+        page.wait_for_function("!RPBPreviewStatus().prefetching",timeout=8000)
+        if width in [393,1366]:
+            # Reduced-motion devices get explicit playback, never an unexplained static banner.
+            page.emulate_media(reduced_motion="reduce")
+            expect(page.locator(".rpb-preview-action")).to_have_text("Reproducir vídeo")
+            page.locator(".rpb-preview-action").click()
+            page.wait_for_function("""()=>{const v=document.getElementById('rpbSongPreview');return v.dataset.previewManual==='yes'&&!v.paused&&v.readyState>=2&&getComputedStyle(v).display!=='none'&&getComputedStyle(v).opacity==='1'}""",timeout=25000)
+            page.emulate_media(reduced_motion="no-preference")
+        print("PASS song card language, Lite prefetch and advancing muted preview",device,flush=True)
         asphyxia=page.locator('#soloTracks [data-song="asphyxia-co-shu-nie"]')
         expect(asphyxia).to_be_visible()
         asphyxia.click()
@@ -579,6 +590,9 @@ with sync_playwright() as p:
         expect(page.locator("#difficulty [data-diff=easy]")).to_have_attribute("aria-pressed","true")
         assert page.locator("#songNoteCount").inner_text()!=note_count
         page.locator('#difficulty [data-diff=normal]').click()
+        # Preserve the underlying poster even once cached Lite playback becomes visible.
+        assert page.locator(".song-stage").evaluate("(e)=>getComputedStyle(e).backgroundImage.includes('music-studio')")
+        page.wait_for_function("""()=>{const v=document.getElementById('rpbSongPreview');return (v.src.includes('aiscream/background-lite.mp4')||v.src.startsWith('blob:'))&&v.classList.contains('preview-ready')&&!v.paused}""",timeout=25000)
         assert page.locator(".song-stage").evaluate("(e)=>getComputedStyle(e).backgroundImage.includes('music-studio')")
         click_page("home")
         click_page("versus")
