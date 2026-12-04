@@ -348,6 +348,14 @@ with sync_playwright() as p:
         page.locator('#summonTabs [data-banner="winter"]').click()
         expect(page.locator('#summonName')).to_have_text('Winter Resonance')
         expect(page.locator('.summon-showcase')).to_have_attribute('data-banner','winter')
+        cast=page.locator('#rpbWinterCast')
+        expect(cast).to_be_visible()
+        equipped_before=page.evaluate("CBGame.profile().char")
+        for char in ['ruby','neko','guizz','meli','zomby']:
+            cast.select_option(char)
+            assert page.evaluate("(c)=>CherryMotion.assets(c,{cloth:'winter-'+c,hair:'silver',eyes:'aqua',accessory:'winter-snowflake'},true)",char)==['assets/skins/winter/'+char+'.webp?v=winter-full1']
+            expect(page.locator('#summonArt')).to_have_attribute('data-paint-char',char)
+        assert page.evaluate("CBGame.profile().char")==equipped_before
         assert_gacha_fits()
         page.locator('[data-gacha-panel="rewards"]').click()
         expect(page.locator('#featuredRewards .gacha-item')).to_have_count(5)

@@ -27,4 +27,14 @@ const controller=new AbortController();controller.abort(Error('cancelled'));awai
 const wrong=create({manifest,base,storage:null,fetcher:async()=>new Response(new Uint8Array(1))});await assert.rejects(wrong.load([a]),/incompleto/);
 assert.equal(c.readyDuration(true),180);assert.equal(c.readyDuration(false),700);
 assert.equal((await create({manifest,base,storage,fetcher,namespace:'dev'}).status()).count,0);
+// Failed video download must not block audio-ready playback.
+c=make();await c.clear();calls=[];failVideo=true;
+let playback=await c.loadForPlayback([a,v]);
+assert.equal(playback[0].blob.size,3);assert.equal(playback[1].streaming,true);
+assert.match(playback[1].url,/background\.mp4\?rpbMedia=v1$/);
+assert.equal(calls.length,1);assert.match(calls[0],/song.mp3/);
+failVideo=false;await c.load([v]);calls=[];
+playback=await c.loadForPlayback([a,v]);assert.equal(playback[1].blob.size,5);
+assert.equal(playback[1].cached,true);assert.equal(calls.length,0);
+await assert.rejects(c.loadForPlayback([a,v],{signal:controller.signal}),/cancelled/);
 console.log('PASS media cache: reload, partial resources, quality switch, version invalidation, quota fallback, abort and isolation');
