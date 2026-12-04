@@ -94,6 +94,9 @@ function withoutViewChanges(src){
   .replace(/function effectsAllowed\(\)[\s\S]*?(?=function judge\()/,"")
   .replace(/\n if\(side==='p'\)\{boardBurst[^\n]+(?=const sc=starCount)/,"")
   .replace("if(!held.has(d))boardBurst(d);","")
+  // Strip only the reviewed visual press cue, preserving the complete judge and clock path.
+  .replace("const fresh=!held.has(d);if(fresh)boardBurst(d);held.add(d);","held.add(d);")
+  .replace("if(fresh&&!activeHold)p.inputPose={action:d,start:raw};","")
   .replace(";castSpark(m.el,e.g)","")
   .replace(/function turnSignal\([\s\S]*?(?=function ffaRanking\()/,"")
   .replace("renderResultMetrics();\n ","")
