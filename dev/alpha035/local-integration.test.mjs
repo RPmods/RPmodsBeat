@@ -37,3 +37,12 @@ check(ten.result.every(r=>pools[r.rarity].includes(r.id)),"only real catalog IDs
 check(ten.result[9].duplicateShards===3,"duplicate shard reward by rarity");
 let blocked=false;try{G.rollBatch({},classic,10,9)}catch{blocked=true}check(blocked,"insufficient balance rejected before debit");
 blocked=false;try{G.rollBatch({},classic,1,1,()=>1)}catch{blocked=true}check(blocked,"invalid random value rejected");
+
+const winterPools={exotic:["winter-set-ruby"],legendary:["winter-set-guizz","winter-set-meli"],epic:["winter-set-neko","winter-set-zomby"],rare:["winter-item-snowflake","winter-item-bell","winter-item-candy"]};
+const winter=G.bannerFor("winter",pools,winterPools);
+check(winter.group==="limited"&&winter.featured==="winter-set-ruby","winter shares existing limited pity");
+const guaranteed=G.rollBatch({pity:{limited:{exotic:59,epic:0,guaranteed:true}}},winter,1,1,()=>0);
+check(guaranteed.result[0].id==="winter-set-ruby","winter featured guaranteed");
+check(JSON.stringify(G.bannerFor("all",pools,winterPools))===JSON.stringify(standard),"permanent pool unchanged");
+check(JSON.stringify(G.bannerFor("classic",pools,winterPools))===JSON.stringify(classic),"astral pool unchanged");
+check(JSON.stringify(G.bannerFor("zomby",pools,winterPools))===JSON.stringify(zomby),"Zomby pool unchanged");
