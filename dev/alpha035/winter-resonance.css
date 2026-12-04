@@ -1,0 +1,29 @@
+/* Winter Resonance: decorative surfaces only, no changes to hit geometry or gameplay. */
+#shell #home .lobby-stage{position:relative;isolation:isolate;overflow:hidden}
+#shell #home .winter-lobby-frost,#shell #home .winter-lobby-snow{position:absolute;inset:0;pointer-events:none;z-index:2}
+#shell #home .winter-lobby-frost{background:url('../../assets/ui/winter/frost.svg') top center/100% auto no-repeat,linear-gradient(0deg,#c5eaf42b,transparent 14%);border:1px solid #cde8f64a;border-radius:inherit;box-shadow:inset 0 0 30px #c1e6ff12}
+#shell #home .winter-lobby-snow{opacity:.65;background-image:radial-gradient(circle,#d9f4ff 0 1px,transparent 1.7px),radial-gradient(circle,#fff 0 1.2px,transparent 2px);background-size:97px 143px,167px 207px;animation:winter-snow 24s linear infinite}
+#shell #home .winter-lobby-link{position:absolute;top:clamp(34px,6%,56px);right:12px;z-index:4;display:flex;align-items:center;gap:8px;padding:8px 11px;min-height:44px;max-width:48%;border:1px solid #a5d9e5a8;border-radius:10px;background:linear-gradient(135deg,#244b60e8,#1a3048e8);box-shadow:0 4px 15px #08182866;color:#f2f8ff;text-align:left;font-size:clamp(11px,1vw,14px);line-height:1.2}
+#shell #home .winter-lobby-link img{width:25px;height:25px;flex:none}
+#shell #home .winter-lobby-link span{min-width:0;overflow-wrap:anywhere}
+#shell #home .winter-lobby-link small{display:block;font-size:10px;color:#b9e7ed;margin-top:3px}
+#shell #home .winter-lobby-link:hover{border-color:#fff3cf;box-shadow:0 0 16px #c9f4ff46}
+#shell #home .lobby-stage-actions{z-index:5}
+@keyframes winter-snow{from{background-position:0 0,12px 0}to{background-position:30px 286px,-24px 414px}}
+/* Keep the same panel layout for all four collections. */
+html body #shell #gacha .summon-showcase[data-banner=winter]{background:linear-gradient(90deg,#0e1b33c9,#0d1a3220 68%),url('../../assets/ui/winter/banner.svg') center/cover no-repeat!important;border-color:#9fdce2!important}
+html body #shell #gacha .summon-tabs button[data-banner=winter]::before{content:"NAVIDAD"!important;color:#d1f6ff}
+html body #shell #gacha .summon-tabs button[data-banner=winter]{background:linear-gradient(145deg,#203d50,#233049)!important;border-color:#8bc3d0!important}
+html body #shell #gacha .summon-tabs button[data-banner=winter].selected{background:linear-gradient(135deg,#436777,#263c55)!important;box-shadow:inset 3px 0 #f2d3a0,0 0 13px #8edfe036!important;border-color:#e1f6ef!important}
+html body #shell #gacha[data-banner=winter] .gacha-console{border-color:#89c5d0!important;background:linear-gradient(160deg,#243649,#151e31)!important}
+html body #shell #gacha[data-banner=winter] .gacha-actions button[id^=spin]:not(:disabled){background:linear-gradient(125deg,#c2eaf1,#e6d3ac)!important;color:#13283a!important;border-color:#e9f7ff!important;box-shadow:0 4px 14px #9cd9f236}
+html body #shell #gacha[data-banner=winter] #spinTen:not(:disabled){background:linear-gradient(125deg,#e4c788,#f0e5c9,#a3dce6)!important}
+html body #shell #gacha[data-banner=winter] .gacha-actions button[id^=spin]:disabled{opacity:.53;filter:saturate(.55)}
+html body #shell #gacha[data-banner=winter] .gacha-shortcuts button{background:#1d3046 url('../../assets/ui/winter/button-frame.svg') center/100% 100% no-repeat!important;border:1px solid #7ba5b977!important;color:#e8f5ff}
+html body #shell #gacha .summon-tabs button{transition:border-color .16s ease,box-shadow .18s ease,background-color .16s ease}
+html body #shell #gacha .summon-tabs button:not(:disabled):hover{border-color:#e7e3ff!important;box-shadow:0 0 12px #b8ace333}
+html body #shell #gacha .summon-showcase.winter-banner-enter .summon-copy{animation:winter-enter .28s ease-out}
+@keyframes winter-enter{from{opacity:.4;translate:0 5px}to{opacity:1;translate:0 0}}
+@media(max-width:720px){#shell #home .winter-lobby-link{top:8px;right:8px;max-width:43%;padding:5px 7px;font-size:10px}#shell #home .winter-lobby-link img{width:19px;height:19px}#shell #home .winter-lobby-link small{font-size:9px}html body #shell #gacha .summon-tabs button{flex:1 1 0;min-width:0;padding-inline:3px!important;overflow-wrap:anywhere}}
+@media(prefers-reduced-motion:reduce){#shell #home .winter-lobby-snow,html body #shell #gacha .summon-showcase.winter-banner-enter .summon-copy{animation:none!important}}
+#shell #home[data-effects=off] .winter-lobby-snow{animation:none!important}
