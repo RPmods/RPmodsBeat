@@ -633,10 +633,8 @@ with sync_playwright() as p:
                 page.locator('#rpbMobileMenu [data-rpb-open="settingsBtn"]').click()
             else: page.locator("#settingsBtn").click()
             expect(page.locator("#videoQuality")).to_have_value("lite" if device=="mobile" else "hd")
-            prefix="mobile" if device=="mobile" else "pc"
-            other_prefix="pc" if device=="mobile" else "mobile"
-            page.locator("#"+prefix+"PixiNotes").check()
-            page.locator("#"+prefix+"PixiCharacters").check()
+            expect(page.locator("#pcPixiNotes,#pcPixiCharacters,#mobilePixiNotes,#mobilePixiCharacters")).to_have_count(0)
+            expect(page.locator("[data-rpb-auto-notes]:visible")).to_be_visible()
             page.locator("#videoEnabled").check()
             quality="hd" if device=="mobile" else "lite"
             page.locator("#videoQuality").select_option(quality)
@@ -646,17 +644,13 @@ with sync_playwright() as p:
                 page.locator('#rpbMobileMenu [data-rpb-open="settingsBtn"]').click()
             else: page.locator("#settingsBtn").click()
             expect(page.locator("#videoQuality")).to_have_value(quality)
-            expect(page.locator("#"+prefix+"PixiNotes")).to_be_checked()
-            expect(page.locator("#"+prefix+"PixiCharacters")).to_be_checked()
-            assert page.evaluate("RPBRenderPreferences.enabled('notes') && RPBRenderPreferences.enabled('characters')")
-            page.locator("#"+prefix+"PixiNotes").uncheck()
-            page.locator("#"+prefix+"PixiCharacters").uncheck()
+            assert page.evaluate("RPBRenderPreferences.enabled('notes')===RPBRenderPreferences.probe()")
+            assert page.evaluate("CherryMotion.backend()")== "Canvas 2D sprites"
             assert page.evaluate("JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')).videoQuality")==quality
             # Switching the device selector must restore each profile's own preference.
             other="pc" if device=="mobile" else "mobile"
             page.locator("#deviceProfile").select_option(other)
-            for option in ["PixiNotes","PixiCharacters"]:
-                assert page.locator("#"+other_prefix+option).is_checked()==(other_prefix=="pc")
+            expect(page.locator("[data-rpb-auto-notes]:visible")).to_be_visible()
             expect(page.locator("#videoQuality")).to_have_value("hd" if other=="pc" else "lite")
             page.locator("#videoQuality").select_option("lite" if other=="pc" else "hd")
             page.locator("#deviceProfile").select_option(device)

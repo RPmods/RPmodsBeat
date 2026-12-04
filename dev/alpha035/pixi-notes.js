@@ -11,7 +11,7 @@ let app=null,loading=null,layer=null,tailLayer=null,noteLayer=null,noteArt=null,
 const cache=new Map(),active=new Map(),free=[];
 let failed=false,lastW=0,lastH=0,frame=0;
 function enabled(){return root.RPBRenderPreferences?root.RPBRenderPreferences.enabled("notes"):new URLSearchParams(location.search).get("rpb-pixi")==="1"}
-function fallback(e){failed=true;reset();app?.canvas.remove();cache.clear();console.warn("RPB Pixi fallback",e?.message||e);return false}
+function fallback(e){failed=true;reset();app?.canvas.remove();cache.clear();root.RPBRenderPreferences?.reportNotes("fallback");console.warn("RPB Pixi fallback",e?.message||e);return false}
 function loadNoteArt(){
  // A file:// image can be drawn in 2D, but its canvas cannot be uploaded to WebGL.
  if(location.protocol==="file:")return Promise.resolve(null);
@@ -25,7 +25,7 @@ function loadNoteArt(){
 }
 function warm(target){
  if(!enabled()||failed)return Promise.resolve(false);if(app)return Promise.resolve(true);if(loading)return loading;
- layer=target;loading=(async()=>{try{const [P,art]=await Promise.all([root.RPBRenderPreferences.loadPixi(),loadNoteArt()]);noteArt=art;const instance=new P.Application();await instance.init({width:1,height:1,backgroundAlpha:0,preference:["webgl"],antialias:false,resolution:Math.min(root.devicePixelRatio||1,2),autoDensity:true,autoStart:false,sharedTicker:false});app=instance;app.stop();tailLayer=new P.Container();noteLayer=new P.Container();app.stage.addChild(tailLayer,noteLayer);app.canvas.className="rpb-note-canvas";app.canvas.hidden=true;app.canvas.setAttribute("aria-hidden","true");app.canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();fallback(Error("WebGL context lost"))});target.append(app.canvas);return true}catch(e){return fallback(e)}})();return loading;
+ layer=target;root.RPBRenderPreferences?.reportNotes("loading");loading=(async()=>{try{const [P,art]=await Promise.all([root.RPBRenderPreferences.loadPixi(),loadNoteArt()]);noteArt=art;const instance=new P.Application();await instance.init({width:1,height:1,backgroundAlpha:0,preference:["webgl"],antialias:false,resolution:Math.min(root.devicePixelRatio||1,2),autoDensity:true,autoStart:false,sharedTicker:false});app=instance;app.stop();tailLayer=new P.Container();noteLayer=new P.Container();app.stage.addChild(tailLayer,noteLayer);app.canvas.className="rpb-note-canvas";app.canvas.hidden=true;app.canvas.setAttribute("aria-hidden","true");app.canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();fallback(Error("WebGL context lost"))});target.append(app.canvas);root.RPBRenderPreferences?.reportNotes("ready");return true}catch(e){return fallback(e)}})();return loading;
 }
 function texture(dir,label,hold,sync,held){
  const key=[dir,label,hold,sync,held].join("|");if(cache.has(key))return cache.get(key);

@@ -35,13 +35,12 @@ with sync_playwright() as p:
             page.locator('#rpbMobileMenu [data-rpb-open="settingsBtn"]').click()
         else: page.locator("#settingsBtn").click()
         page.locator("#videoEnabled").uncheck()
-        prefix="mobile" if device=="mobile" else "pc"
-        for option in ["PixiNotes","PixiCharacters"]:
-            control=page.locator("#"+prefix+option)
-            assert control.is_checked()==(device=="pc")
-            control.check()
+        expect(page.locator("#pcPixiNotes,#pcPixiCharacters,#mobilePixiNotes,#mobilePixiCharacters")).to_have_count(0)
+        expect(page.locator("[data-rpb-auto-notes]:visible")).to_contain_text("GPU")
         page.locator("#saveSettings").click()
         assert page.evaluate("RPBRenderPreferences.enabled('notes') && RPBRenderPreferences.enabled('characters')")
+        assert page.evaluate("CherryMotion.backend()")== "Canvas 2D sprites"
+        assert page.evaluate("CherryMotion.pixiCanvas()===null")
         # This test exercises the retained mesh with a non-Wizz artist.
         # Wizz's own sprite renderer is verified independently by the avatar suites.
         page.evaluate("CherryMotion.setLegacyDiagnostics(true);CBGame.useProfile({...CBGame.profile(),char:'neko'})")
