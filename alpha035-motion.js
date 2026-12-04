@@ -481,9 +481,7 @@ window.CherryMotion=(()=>{
   // Small transparent overlay only; no duplicate head texture or full-face fade.
   const x=275,y=250,w=230,h=96;
   cv.width=Math.ceil(w*f);cv.height=Math.ceil(h*f);
-  const ctx=cv.getContext('2d'),source=document.createElement('canvas');
-  source.width=base.width;source.height=base.height;
-  const sc=source.getContext('2d',{willReadFrequently:true});sc.drawImage(base,0,0);
+  const ctx=cv.getContext('2d'),sc=base.getContext('2d');
   ctx.setTransform(f,0,0,f,-x*f,-y*f);
   const design=eyelids[c],paths=eyePaths(c),half=state==='half';
   design.eyes.forEach((e,index)=>{
