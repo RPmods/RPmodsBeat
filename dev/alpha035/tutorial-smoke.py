@@ -84,6 +84,23 @@ with sync_playwright() as p:
             page.locator("#tutActions button").first.click()
             page.wait_for_function("!document.getElementById('tutAudio').paused")
         expect(page.locator("#tutGuideBubble")).to_be_visible()
+        expect(page.locator("#tutActorPortrait")).to_be_visible()
+        expect(page.locator("#tutActorPortrait .tut-motion-sprite")).to_have_count(1)
+        expect(page.locator("#tutDialoguePortrait")).not_to_be_visible()
+        if page.locator("#rpbTutorial").get_attribute("data-effects")=="on":
+            # Sample actual artwork geometry during the audio clock, not just animation names.
+            movement=page.evaluate("""async ()=>{
+                const el=document.querySelector('#tutActorPortrait .tut-motion-sprite'),a=document.getElementById('tutAudio');
+                const positions=[],transforms=new Set(),start=performance.now(),clock=a.currentTime;
+                while(performance.now()-start<900){
+                    const r=el.getBoundingClientRect();positions.push(r.y);
+                    transforms.add(getComputedStyle(el).transform);
+                    await new Promise(requestAnimationFrame);
+                }
+                return {travel:Math.max(...positions)-Math.min(...positions),width:el.clientWidth,frames:transforms.size,clock:a.currentTime-clock};
+            }""")
+            assert movement['clock']>.3 and movement['frames']>3 and movement['travel']>=movement['width']*.035,movement
+            print("PASS actual tutorial sprite motion",width,height,movement,flush=True)
         assert page.locator(".tut-receptor svg").count()==4
         assert page.locator(".tut-receptor").first.evaluate("e=>Math.abs(e.clientWidth-e.clientHeight)<2")
         assert page.locator(".tut-receptor").evaluate_all("es=>new Set(es.map(e=>getComputedStyle(e).borderTopColor)).size===4")
@@ -110,6 +127,8 @@ with sync_playwright() as p:
         expect(page.locator("#tutCombo")).to_have_text("1")
         expect(page.locator("#tutGuideTitle")).to_have_text("¡Eso es!")
         expect(page.locator("#tutActorPortrait")).to_have_attribute("data-face","happy")
+        if page.locator("#rpbTutorial").get_attribute("data-effects")=="on":
+            expect(page.locator("#tutActorPortrait .tut-motion-sprite")).to_have_attribute("data-gesture","left",timeout=1000)
         expect(page.locator("#tutGuideTitle")).to_have_text("¡No pasa nada!",timeout=6000)
         expect(page.locator("#tutCombo")).to_have_text("0")
         expect(page.locator("#tutDialogueTitle")).to_have_text("¿Qué tal te fue?",timeout=18000)
