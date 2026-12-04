@@ -103,11 +103,15 @@ with sync_playwright() as p:
             expect(page.locator("#tutDialogueTitle")).to_have_text("¡Uy, un pequeño problema!")
             page.locator("#tutActions button").first.click()
             page.wait_for_function("!document.getElementById('tutAudio').paused")
+        # play() may advance before the asynchronous scene handoff completes.
+        expect(page.locator("#rpbTutorial")).to_have_attribute("data-scene","playing")
         expect(page.locator("#tutGuideBubble")).to_be_visible()
         expect(page.locator("#tutActorPortrait")).to_be_visible()
         expect(page.locator("#tutActorPortrait .tut-motion-sprite")).to_have_count(1)
         expect(page.locator("#tutDialoguePortrait")).not_to_be_visible()
-        if page.locator("#rpbTutorial").get_attribute("data-effects")=="on":
+        if page.locator("#rpbTutorial").get_attribute("data-idle-motion")=="on":
+            # Sample the independent idle, even if general hit effects are disabled.
+            page.wait_for_function("""()=>getComputedStyle(document.querySelector('#tutActorPortrait .tut-idle-sprite')).animationName==='wizz-soft-idle'""")
             # Sample actual artwork geometry during the audio clock, not just animation names.
             movement=page.evaluate("""async ()=>{
                 const el=document.querySelector('#tutActorPortrait .tut-idle-sprite'),a=document.getElementById('tutAudio');
