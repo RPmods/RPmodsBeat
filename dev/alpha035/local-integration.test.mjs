@@ -1,3 +1,5 @@
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
 import * as C from "./core.mjs";
 import * as P from "./progression.mjs";
 import * as G from "./gacha-local.mjs";
@@ -46,3 +48,18 @@ check(guaranteed.result[0].id==="winter-set-ruby","winter featured guaranteed");
 check(JSON.stringify(G.bannerFor("all",pools,winterPools))===JSON.stringify(standard),"permanent pool unchanged");
 check(JSON.stringify(G.bannerFor("classic",pools,winterPools))===JSON.stringify(classic),"astral pool unchanged");
 check(JSON.stringify(G.bannerFor("zomby",pools,winterPools))===JSON.stringify(zomby),"Zomby pool unchanged");
+
+ // The HTML loads the compiled browser bundle, not the ESM source.
+ const browser={window:{RPB_DEV_MODE:true},document:{readyState:"loading",addEventListener(){}}};
+ runInNewContext(readFileSync(new URL("./progression-loader.js",import.meta.url),"utf8"),browser);
+ const browserGacha=browser.window.RPBGacha;
+ check(!!browserGacha,"browser gacha bundle initialized");
+ for(const selection of ["all","classic","zomby","winter"]){
+   const expected=G.bannerFor(selection,pools,winterPools);
+   const actual=browserGacha.bannerFor(selection,pools,winterPools);
+   check(JSON.stringify(actual)===JSON.stringify(expected),"browser banner parity: "+selection);
+   const pity={pity:{limited:{exotic:59,epic:0,guaranteed:true},standard:{exotic:59,epic:0}}};
+   for(const roll of [0,.5,.999]){
+     check(JSON.stringify(browserGacha.rollBatch(pity,actual,10,10,()=>roll))===JSON.stringify(G.rollBatch(pity,expected,10,10,()=>roll)),"browser roll parity: "+selection+" "+roll);
+   }
+ }
