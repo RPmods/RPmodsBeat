@@ -219,7 +219,13 @@
     const p = data?.pity?.[group] || {};
     return { exotic: counter(p.exotic, 59), epic: counter(p.epic, 9), guaranteed: group === "limited" && p.guaranteed === true };
   }
-  function bannerFor(selection, pools) {
+  function bannerFor(selection, pools, winterPools) {
+    if (selection === "winter") {
+      const featured2 = "winter-set-ruby";
+      if (!winterPools || !["rare", "epic", "legendary", "exotic"].every((r) => Array.isArray(winterPools[r]) && winterPools[r].length && winterPools[r].every((id) => typeof id === "string" && id.startsWith("winter-")))) throw Error("Colecci\xF3n navide\xF1a incompleta");
+      if (!winterPools.exotic.includes(featured2) || !pools.exotic.length) throw Error("Destacado navide\xF1o inv\xE1lido");
+      return { group: "limited", featured: featured2, offBanner: [...pools.exotic], pools: winterPools };
+    }
     if (!["all", "classic", "zomby"].includes(selection)) throw Error("Banner inv\xE1lido");
     const group = selection === "all" ? "standard" : "limited", featured = selection === "zomby" ? "zomby-nexus" : "exotic-galaxy";
     const exotic = [...pools.exotic], pickPool = (r) => pools[r].filter((id) => group === "standard" || r === "rare" || (selection === "zomby" ? id.startsWith("zomby-") : !id.startsWith("zomby-")));

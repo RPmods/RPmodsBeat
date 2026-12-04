@@ -4,7 +4,13 @@ const rates={rare:1,epic:3,legendary:8,exotic:20};
 const groups=["limited","standard"];
 const counter=(n,max)=>Number.isInteger(n)?Math.max(0,Math.min(max,n)):0;
 function normalized(data,group){const p=data?.pity?.[group]||{};return {exotic:counter(p.exotic,59),epic:counter(p.epic,9),guaranteed:group==="limited"&&p.guaranteed===true}}
-export function bannerFor(selection,pools){
+export function bannerFor(selection,pools,winterPools){
+ if(selection==="winter"){
+  const featured="winter-set-ruby";
+  if(!winterPools||!["rare","epic","legendary","exotic"].every(r=>Array.isArray(winterPools[r])&&winterPools[r].length&&winterPools[r].every(id=>typeof id==="string"&&id.startsWith("winter-"))))throw Error("Colección navideña incompleta");
+  if(!winterPools.exotic.includes(featured)||!pools.exotic.length)throw Error("Destacado navideño inválido");
+  return {group:"limited",featured,offBanner:[...pools.exotic],pools:winterPools};
+ }
  if(!["all","classic","zomby"].includes(selection))throw Error("Banner inválido");
  const group=selection==="all"?"standard":"limited",featured=selection==="zomby"?"zomby-nexus":"exotic-galaxy";
  const exotic=[...pools.exotic],pickPool=r=>pools[r].filter(id=>group==="standard"||r==="rare"||(selection==="zomby"?id.startsWith("zomby-"):!id.startsWith("zomby-")));

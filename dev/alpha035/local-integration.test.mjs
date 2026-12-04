@@ -1,3 +1,5 @@
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
 import * as C from "./core.mjs";
 import * as P from "./progression.mjs";
 import * as G from "./gacha-local.mjs";
@@ -37,3 +39,27 @@ check(ten.result.every(r=>pools[r.rarity].includes(r.id)),"only real catalog IDs
 check(ten.result[9].duplicateShards===3,"duplicate shard reward by rarity");
 let blocked=false;try{G.rollBatch({},classic,10,9)}catch{blocked=true}check(blocked,"insufficient balance rejected before debit");
 blocked=false;try{G.rollBatch({},classic,1,1,()=>1)}catch{blocked=true}check(blocked,"invalid random value rejected");
+
+const winterPools={exotic:["winter-set-ruby"],legendary:["winter-set-guizz","winter-set-meli"],epic:["winter-set-neko","winter-set-zomby"],rare:["winter-item-snowflake","winter-item-bell","winter-item-candy"]};
+const winter=G.bannerFor("winter",pools,winterPools);
+check(winter.group==="limited"&&winter.featured==="winter-set-ruby","winter shares existing limited pity");
+const guaranteed=G.rollBatch({pity:{limited:{exotic:59,epic:0,guaranteed:true}}},winter,1,1,()=>0);
+check(guaranteed.result[0].id==="winter-set-ruby","winter featured guaranteed");
+check(JSON.stringify(G.bannerFor("all",pools,winterPools))===JSON.stringify(standard),"permanent pool unchanged");
+check(JSON.stringify(G.bannerFor("classic",pools,winterPools))===JSON.stringify(classic),"astral pool unchanged");
+check(JSON.stringify(G.bannerFor("zomby",pools,winterPools))===JSON.stringify(zomby),"Zomby pool unchanged");
+
+ // The HTML loads the compiled browser bundle, not the ESM source.
+ const browser={window:{RPB_DEV_MODE:true},document:{readyState:"loading",addEventListener(){}}};
+ runInNewContext(readFileSync(new URL("./progression-loader.js",import.meta.url),"utf8"),browser);
+ const browserGacha=browser.window.RPBGacha;
+ check(!!browserGacha,"browser gacha bundle initialized");
+ for(const selection of ["all","classic","zomby","winter"]){
+   const expected=G.bannerFor(selection,pools,winterPools);
+   const actual=browserGacha.bannerFor(selection,pools,winterPools);
+   check(JSON.stringify(actual)===JSON.stringify(expected),"browser banner parity: "+selection);
+   const pity={pity:{limited:{exotic:59,epic:0,guaranteed:true},standard:{exotic:59,epic:0}}};
+   for(const roll of [0,.5,.999]){
+     check(JSON.stringify(browserGacha.rollBatch(pity,actual,10,10,()=>roll))===JSON.stringify(G.rollBatch(pity,expected,10,10,()=>roll)),"browser roll parity: "+selection+" "+roll);
+   }
+ }
