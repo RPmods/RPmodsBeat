@@ -29,7 +29,7 @@ function withoutViewChanges(src){
   .replace(";if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}", "}")
   .replace(/const collectionAdditions=[\s\S]*?(?=function migrateCosmetics)/,"")
   .replace(/pools\.legendary\.push\('legend-rose-celestial'[^\n]+\n/,"")
-  .replace(/el\.dataset\.rarity=item\.id\.startsWith[^;]+;/,"")
+  .replace(/el\.dataset\.rarity=(?:item\.rarity\|\| \()?item\.id\.startsWith[^;]+;/,"")
   .replace(/function exchangeShards\([\s\S]*?(?=\$\('buyTicket'\)\.onclick)/,"")
   .replace("renderArt:(el,item)=>{const character=item.character||profile.char,look=previewLook(item);paint(el,character,'idle',true,look);return {character,look}}","renderArt:(el,item)=>paint(el,item.character||profile.char,'idle',true,previewLook(item))")
   .replace("if(duration>0)revealTimer=setTimeout(revealNow,duration)","revealTimer=setTimeout(revealNow,duration)")
@@ -107,6 +107,7 @@ function withoutViewChanges(src){
   .replace(/if\(grades\)\{[\s\S]*?\n \}\n (?=let recent)/,"")
   .replace(/function renderGachaHistory\(\)[\s\S]*?(?=function renderGacha\()/,"")
   // Seasonal catalog and presentation are covered separately; compare the original pools and gameplay unchanged.
+  .replaceAll("RPBGacha.bannerFor(summonPool,pools,summonPool==='winter'?winterPools:undefined)","RPBGacha.bannerFor(summonPool,pools)")
   .replace("if(summonPool==='winter')return winterPools[r];","")
   .replaceAll("||Object.keys(winterPools).find(r=>winterPools[r].includes(id))","")
   .replace("summonPool==='winter'?'WINTER RESONANCE':","")
