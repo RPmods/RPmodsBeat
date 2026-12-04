@@ -101,7 +101,11 @@
 
 /* Wizz companion: additive beat movement, expression-specific acting and stable layout.
    The entire sprite moves as one piece; no warping or independent facial transforms. */
-#rpbTutorial #tutActorPortrait{--wizz-lift:0px;--wizz-tilt:0deg;transform-origin:50% 85%;translate:0 var(--wizz-lift);rotate:var(--wizz-tilt)}
+#rpbTutorial #tutActorPortrait{transform-origin:50% 85%}
+#rpbTutorial .tut-motion-sprite{position:absolute;inset:0;transform-origin:50% 85%;pointer-events:none}
+#rpbTutorial[data-scene=playing] #tutActorPortrait .tut-motion-sprite{will-change:transform;transition:none}
+@media(prefers-reduced-motion:reduce){#rpbTutorial .tut-motion-sprite{transform:none!important}}
+#rpbTutorial[data-effects=off] .tut-motion-sprite{transform:none!important}
 #rpbTutorial[data-scene=playing] #tutActorPortrait{animation:none;transition:filter .16s ease}
 #rpbTutorial[data-scene=playing] #tutActor[data-mood=happy] #tutActorPortrait{animation:wizz-celebrate .72s cubic-bezier(.2,.75,.3,1)}
 #rpbTutorial[data-scene=playing] #tutActor[data-mood=miss] #tutActorPortrait{animation:wizz-reassure .65s ease-in-out}
@@ -113,14 +117,18 @@
 #rpbTutorial .tut-portrait::after{content:"";position:absolute;right:3%;top:12%;width:15%;aspect-ratio:1;background:radial-gradient(circle,#fff4c8 0 12%,#eac9ff 13% 24%,transparent 65%);opacity:0;pointer-events:none}
 #rpbTutorial #tutDialoguePortrait:is([data-expression=happy],[data-expression=proud],[data-expression=cheer])::after,#rpbTutorial #tutActor[data-mood=happy] #tutActorPortrait::after{animation:wizz-spark 1.4s ease-out 1}
 #rpbTutorial #tutDialoguePortrait[data-expression=surprised]::after{animation:wizz-spark .7s ease-out 1}
-@keyframes wizz-talk{0%,100%{transform:translateY(0) rotate(-1.5deg)}25%{transform:translateY(-5px) rotate(1.5deg)}50%{transform:translateY(-2px) rotate(.5deg)}75%{transform:translateY(-6px) rotate(-1deg)}}
-@keyframes wizz-happy-talk{0%,100%{transform:translateY(0) rotate(-2deg)}20%{transform:translateY(-12px) rotate(3deg)}40%{transform:translateY(-2px) rotate(-1deg)}65%{transform:translateY(-6px) rotate(2deg)}}
-@keyframes wizz-explain{0%,100%{transform:translateY(0) rotate(-2.5deg)}25%{transform:translateY(-5px) rotate(2deg)}55%{transform:translateY(-1px) rotate(3deg)}75%{transform:translateY(-4px) rotate(-1deg)}}
+@keyframes wizz-talk{0%,100%{transform:translateY(0) rotate(-1.5deg)}25%{transform:translateY(-3%) rotate(1.5deg)}50%{transform:translateY(-2px) rotate(.5deg)}75%{transform:translateY(-4%) rotate(-1deg)}}
+@keyframes wizz-happy-talk{0%,100%{transform:translateY(0) rotate(-2deg)}20%{transform:translateY(-6%) rotate(3deg)}40%{transform:translateY(-2px) rotate(-1deg)}65%{transform:translateY(-4%) rotate(2deg)}}
+@keyframes wizz-explain{0%,100%{transform:translateY(0) rotate(-2.5deg)}25%{transform:translateY(-3%) rotate(2deg)}55%{transform:translateY(-1px) rotate(3deg)}75%{transform:translateY(-4px) rotate(-1deg)}}
 @keyframes wizz-think{0%,100%{transform:rotate(-3deg)}45%{transform:translateY(3px) rotate(3deg)}75%{transform:rotate(1deg)}}
-@keyframes wizz-surprise{0%,100%{transform:translateY(0)}14%{transform:translateY(-15px) rotate(-4deg)}32%{transform:translateY(0) rotate(2deg)}60%{transform:translateY(-3px)}}
-@keyframes wizz-celebrate{0%,100%{transform:translateY(0)}28%{transform:translateY(-18px) rotate(-4deg) scale(1.035)}65%{transform:translateY(-3px) rotate(3deg)}}
+@keyframes wizz-surprise{0%,100%{transform:translateY(0)}14%{transform:translateY(-7%) rotate(-4deg)}32%{transform:translateY(0) rotate(2deg)}60%{transform:translateY(-3px)}}
+@keyframes wizz-celebrate{0%,100%{transform:translateY(0)}28%{transform:translateY(-8%) rotate(-4deg) scale(1.035)}65%{transform:translateY(-3px) rotate(3deg)}}
 @keyframes wizz-reassure{0%,100%{transform:rotate(0)}30%{transform:translateY(4px) rotate(-5deg)}65%{transform:translateY(1px) rotate(3deg)}}
-@keyframes wizz-spark{0%{opacity:0;transform:translateY(3px) scale(.3)}30%{opacity:.95;transform:translateY(-5px) scale(1)}100%{opacity:0;transform:translateY(-20px) scale(.5)}}
+@keyframes wizz-spark{0%{opacity:0;transform:translateY(3px) scale(.3)}30%{opacity:.95;transform:translateY(-3%) scale(1)}100%{opacity:0;transform:translateY(-20px) scale(.5)}}
 @media(prefers-reduced-motion:reduce){#rpbTutorial .tut-portrait{translate:none!important;rotate:none!important;animation:none!important}#rpbTutorial .tut-portrait::after{animation:none!important}}
 #rpbTutorial[data-effects=off] .tut-portrait{translate:none!important;rotate:none!important;animation:none!important}
 #rpbTutorial[data-effects=off] .tut-portrait::after{animation:none!important}
+
+/* Room for expressive desktop motion, without changing lane geometry or mobile layout. */
+@media(min-width:1001px) and (min-height:650px){#rpbTutorial #tutActorPortrait{width:min(100%,340px,42vh)}#rpbTutorial #tutDialoguePortrait{width:min(86%,300px,32vh)}}
+@media(min-width:1001px) and (max-height:649px){#rpbTutorial #tutActorPortrait{width:min(100%,245px,34vh)}#rpbTutorial .tut-guide-bubble{height:auto;min-height:88px;padding:8px 12px}#rpbTutorial #tutDialoguePortrait{width:min(75%,210px,23vh)}}
