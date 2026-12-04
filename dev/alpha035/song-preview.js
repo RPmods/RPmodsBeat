@@ -6,14 +6,14 @@ if(!v||!lang||!box||!play||!shell||!load||!boot||!library||!start)return;
 const connection=navigator.connection;
 const selected=()=>library.querySelector('[aria-pressed="true"]')?.dataset.song||library.querySelector('.selected')?.dataset.song;
 
-let lastSong='',activeKey='',startAt=0,endAt=0,previewTimer=0,retryTimer=0,retryKey='',objectURL='',generation=0,playPending=false,retries=0;
+let lastSong='',activeKey='',startAt=0,endAt=0,previewTimer=0,retryTimer=0,watchdog=0,objectURL='',generation=0,playPending=false,retries=0;
 let prefetchJob=null,prefetchTimer=0,prefetchChecking=false,started=document.documentElement.dataset.rpbStartup==='loading';
 const attempted=new Set(),saved=new Set();
 const manifest=window.RPBMediaManifest||{};
 const lite=id=>window.RPBRhythmTools?.songPaths(id)?.lite;
 const catalogVisible=()=>window===window.top&&!document.hidden&&play.classList.contains('active')&&!shell.classList.contains('hidden')&&!shell.inert&&load.classList.contains('hidden')&&boot.classList.contains('hidden')&&!window.RPBTutorial?.active;
 function syncLanguage(id){
- if(id!==lastSong){lang.value='ja';lastSong=id;retryKey='';retries=0;}
+ if(id!==lastSong){lang.value='ja';lastSong=id;retries=0;}
  box.hidden=id!==window.RPBGeraPo?.level.id;
  const alt=!box.hidden&&lang.value!=='ja';
  start.textContent=alt?'▶ Entrenar canción':'▶ Jugar canción';
@@ -22,7 +22,7 @@ function syncLanguage(id){
 
 function hideVideo(){v.classList.remove('preview-ready');v.parentElement.classList.remove('rpb-preview-playing');}
 function clear(){
- generation++;clearTimeout(retryTimer);clearTimeout(previewTimer);
+ generation++;clearTimeout(retryTimer);clearTimeout(previewTimer);clearTimeout(watchdog);
  if(activeKey){activeKey='';v.pause();v.removeAttribute('src');v.load();}
  if(objectURL){URL.revokeObjectURL(objectURL);objectURL='';}
  hideVideo();playPending=false;
@@ -63,7 +63,7 @@ async function prefetchNext(){
 function refresh(){
  const id=selected();syncLanguage(id);
  schedulePrefetch();
- if(!catalogVisible()){clear();retries=0;retryKey='';return;}
+ if(!catalogVisible()){clear();retries=0;return;}
  const path=lite(id),meta=manifest[path];
  if(!meta){clear();return;}
  const key=path+'?rpbMedia='+meta.version;
@@ -83,6 +83,8 @@ function refresh(){
   if(activeKey!==key||run!==generation)return;
   if(cached)objectURL=URL.createObjectURL(cached);
   v.src=objectURL||key;
+  // Some browsers leave play() pending without an error. Give slow media time to buffer.
+  watchdog=setTimeout(()=>{if(activeKey===key&&run===generation&&!v.classList.contains('preview-ready'))scheduleRetry(key,run,true);},12000);
   attemptPlay(key,run);
  },100);
 }
@@ -99,12 +101,12 @@ function scheduleRetry(key=activeKey,run=generation,reload=false){
 function attemptPlay(key=activeKey,run=generation){
  if(!key||!v.getAttribute('src')||playPending||!catalogVisible())return;
  v.muted=true;v.defaultMuted=true;playPending=true;
- Promise.resolve().then(()=>v.play()).catch(()=>{if(activeKey===key&&run===generation){hideVideo();scheduleRetry(key,run);}}).finally(()=>{if(generation===run)playPending=false;});
+ Promise.resolve(v.play()).catch(()=>{if(activeKey===key&&run===generation){hideVideo();scheduleRetry(key,run);}}).finally(()=>{if(generation===run)playPending=false;});
 }
 v.addEventListener('loadedmetadata',()=>{if(!activeKey)return;endAt=Math.min(endAt,v.duration||endAt);startAt=Math.min(startAt,Math.max(0,endAt-1));try{if(Math.abs(v.currentTime-startAt)>.2)v.currentTime=startAt;}catch{}});
-function showFrame(){if(activeKey&&v.readyState>=2&&!v.paused){v.classList.add('preview-ready');v.parentElement.classList.add('rpb-preview-playing');clearTimeout(retryTimer);}}
+function showFrame(){if(activeKey&&v.readyState>=2&&!v.paused){v.classList.add('preview-ready');v.parentElement.classList.add('rpb-preview-playing');clearTimeout(retryTimer);clearTimeout(watchdog);}}
 v.addEventListener('playing',showFrame);
-v.addEventListener('stalled',()=>{if(activeKey&&!v.classList.contains('preview-ready'))scheduleRetry(activeKey,generation,true);});
+// The initial watchdog, rather than an immediate reload on stalled, allows slow buffering.
 v.addEventListener('timeupdate',()=>{showFrame();if(activeKey&&v.currentTime>=endAt&&!v.seeking)try{v.currentTime=startAt;}catch{}});
 v.addEventListener('error',()=>{hideVideo();scheduleRetry(activeKey,generation,true);});
 v.addEventListener('canplay',()=>{if(v.paused)attemptPlay();});
