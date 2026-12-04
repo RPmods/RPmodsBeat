@@ -52,7 +52,7 @@ window.CherryMotion=(()=>{
  const accessoryImage=icon=>winterIcons[icon]?`assets/ui/winter/${winterIcons[icon]}.svg`:icon==='encore-crescent'?'assets/ui/encore/crescent-clip.webp':`assets/ui/${icon}.svg`;
  const icons=['crown','moon','heart','notes','bow','encore-crescent',...Object.keys(winterIcons)];
  const effectIcons={'legend-nebula':'crown','legend-rose':'moon','legend-midnight':'notes','epic-ocean':'moon','epic-dream':'notes','exotic-aurora-pulse':'encore-crescent','legend-prism-bloom':'encore-crescent','legend-solar-arc':'crown'};
- function appearance(c,l={}){let outfit=l.accessory?.startsWith('fx-')?l.accessory.slice(3):'original';if(outfit.startsWith('zomby-')&&c!=='zomby')outfit='original';let icon=effectIcons[outfit]||(icons.includes(l.accessory)?l.accessory:null);let fx=l.accessory==='winter-halo'?'assets/ui/winter/halo.svg':encore.includes(outfit)?'assets/ui/encore/aurora-ring.webp':outfit==='exotic-galaxy'?`assets/ui/galaxy-${c}.svg`:outfit.startsWith('zomby-')||outfit.startsWith('legend-')?`assets/ui/${outfit}.svg`:l.accessory==='aura'?'assets/ui/aura.svg':null;return {outfit,icon,fx,cloth:l.cloth||'original'}}
+ function appearance(c,l={}){let outfit=l.accessory?.startsWith('fx-')?l.accessory.slice(3):'original';if(outfit.startsWith('zomby-')&&c!=='zomby')outfit='original';let icon=l.cloth==='winter-'+c&&winterIcons[l.accessory]?null:effectIcons[outfit]||(icons.includes(l.accessory)?l.accessory:null);let fx=l.cloth==='winter-'+c?null:l.accessory==='winter-halo'?'assets/ui/winter/halo.svg':encore.includes(outfit)?'assets/ui/encore/aurora-ring.webp':outfit==='exotic-galaxy'?`assets/ui/galaxy-${c}.svg`:outfit.startsWith('zomby-')||outfit.startsWith('legend-')?`assets/ui/${outfit}.svg`:l.accessory==='aura'?'assets/ui/aura.svg':null;return {outfit,icon,fx,cloth:l.cloth||'original'}}
  function assets(c,l={},hd=false){
   c=data[c]?c:'ruby';
   const path=`assets/rig/${c}/`,layers=[path+(hd?'base-hd.webp':'base.png')];
@@ -62,8 +62,8 @@ window.CherryMotion=(()=>{
    if(materials[layer])layers.push(path+materials[layer][0]+(hd?'-hd.webp':'.png'));
    else if(variants[slot].includes(value)&&!(slot==='cloth'&&value.startsWith('zomby-')&&c!=='zomby'))layers.push(path+layer+(hd?'-hd.webp':'.png'));
   }
-  if(l.cloth==='winter-'+c)layers.push('assets/ui/winter/coat-'+c+'.svg');
-  if(['stage-regalia','lunar-brocade'].includes(l.cloth))layers.push('assets/ui/costume/encore-bolero.webp');
+  // Retired provisional winter overlay; keep existing cosmetic IDs and base recolor.
+  // Retired shared bolero overlay: it obscured the original costume.
   return layers.map(url=>url+'?v=avatar4');
  }
  function staticLayers(c,l={},pose='idle',includeFx=true,hd=false){let v=appearance(c,l),a=assets(c,l,hd).reverse(),sizes=a.map(()=> 'contain'),positions=a.map(()=> 'center');if(v.icon){a.unshift(accessoryImage(v.icon));sizes.unshift('11% auto');positions.unshift(v.icon==='crown'?'50% 3%':'77% 25%')}if(v.fx&&includeFx){a.push(v.fx);sizes.push('contain');positions.push('center')}return {imgs:a,sizes,positions,...v}}
