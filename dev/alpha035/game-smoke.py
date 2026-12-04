@@ -590,6 +590,9 @@ with sync_playwright() as p:
         expect(page.locator("#difficulty [data-diff=easy]")).to_have_attribute("aria-pressed","true")
         assert page.locator("#songNoteCount").inner_text()!=note_count
         page.locator('#difficulty [data-diff=normal]').click()
+        # Preserve the underlying poster even once cached Lite playback becomes visible.
+        assert page.locator(".song-stage").evaluate("(e)=>getComputedStyle(e).backgroundImage.includes('music-studio')")
+        page.wait_for_function("""()=>{const v=document.getElementById('rpbSongPreview');return (v.src.includes('aiscream/background-lite.mp4')||v.src.startsWith('blob:'))&&v.classList.contains('preview-ready')&&!v.paused}""",timeout=25000)
         assert page.locator(".song-stage").evaluate("(e)=>getComputedStyle(e).backgroundImage.includes('music-studio')")
         click_page("home")
         click_page("versus")
