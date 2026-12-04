@@ -76,7 +76,7 @@ html body #shell #play .song-stage :is(.trackimage,.song-title){position:relativ
 @media(prefers-reduced-motion:reduce){#rpbSongPreview{display:none!important}}
 
 /* Keep the moving image visible across the entire banner; shade only behind the title. */
-html body[data-rpb-layout=stage] #shell #play .song-stage.rpb-preview-playing{background:#151426!important}
+html body[data-rpb-layout=stage] #shell #play .song-stage.rpb-preview-playing{background-color:#151426!important}
 html body[data-rpb-layout=stage] #shell #play .song-stage #rpbSongPreview.preview-ready{display:block!important;visibility:visible!important;opacity:1!important;z-index:0!important}
 html body[data-rpb-layout=stage] #shell #play .song-stage.rpb-preview-playing::after{background:linear-gradient(90deg,#101020bd 0%,#111027a0 35%,#11102740 65%,#11102714 100%)!important}
 html body[data-rpb-layout=stage] #shell #play .song-stage .song-title{text-shadow:0 2px 8px #080713}
@@ -92,7 +92,7 @@ html body[data-rpb-layout=stage] #game[data-mode=solo] #teamReview .cin-art{obje
 @media(prefers-reduced-motion:reduce){#game #teamReview.rpb-review-leaving,#game #reviewStage.rpb-review-leaving{transition-duration:.14s!important}#game.rpb-return-fade{opacity:0!important;transition:opacity .14s linear!important;pointer-events:none!important}}
 
 /* The catalog preview must not depend on a particular device layout flag. */
-@media(prefers-reduced-motion:no-preference){html body #shell #play .song-stage.rpb-preview-playing{background:#151426!important}html body #shell #play .song-stage #rpbSongPreview.preview-ready{display:block!important;visibility:visible!important;opacity:1!important;z-index:0!important}html body #shell #play .song-stage.rpb-preview-playing::after{background:linear-gradient(90deg,#101020ba 0%,#1110278a 36%,#11102735 64%,#11102712 100%)!important}html body #shell #play .song-stage .song-title{text-shadow:0 2px 8px #080713}}
+@media(prefers-reduced-motion:no-preference){html body #shell #play .song-stage.rpb-preview-playing{background-color:#151426!important}html body #shell #play .song-stage #rpbSongPreview.preview-ready{display:block!important;visibility:visible!important;opacity:1!important;z-index:0!important}html body #shell #play .song-stage.rpb-preview-playing::after{background:linear-gradient(90deg,#101020ba 0%,#1110278a 36%,#11102735 64%,#11102712 100%)!important}html body #shell #play .song-stage .song-title{text-shadow:0 2px 8px #080713}}
 @media(max-width:700px) and (prefers-reduced-motion:no-preference){html body #shell #play .song-stage.rpb-preview-playing::after{background:linear-gradient(90deg,#10102065,#1110279c)!important}}
 
 /* Manual playback is available even when automatic motion is disabled by the OS. */
