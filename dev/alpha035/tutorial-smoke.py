@@ -13,7 +13,7 @@ with sync_playwright() as p:
     sizes=[(1366,768),(360,640)]
     for width,height in [(w,h) for w,h in sizes if shard=='all' or (w>=700)==(shard=='pc')]:
         context=browser.new_context(viewport={"width":width,"height":height},has_touch=width<700)
-        page=context.new_page();errors=[]
+        page=context.new_page();errors=[];video_attempts=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
         def mock(route):
             url=route.request.url
@@ -32,7 +32,9 @@ with sync_playwright() as p:
                         route.fulfill(status=206,headers={**headers,"Content-Range":f"bytes {start}-{end}/{len(sound)}"},body=sound[start:end+1],content_type="audio/wav")
                 else:
                     route.fulfill(status=200,headers=headers,body=sound,content_type="audio/wav")
-            elif "/assets/tutorial/background" in url: route.fulfill(status=404,body="")
+            elif "/assets/tutorial/background" in url:
+                video_attempts.append(url)
+                route.fulfill(status=404,body="")
             elif url.startswith(BASE+"/"): route.continue_()
             else: route.abort()
         page.route("**/*",mock)
@@ -54,6 +56,9 @@ with sync_playwright() as p:
         else: page.locator("#tutOfferYes").click()
         expect(page.locator("#rpbTutorial")).to_be_visible()
         expect(page.locator("#tutDialogueTitle")).to_contain_text("Soy Wizz",timeout=22000)
+        if width>=700:
+            assert any(url.endswith('/background.mp4') for url in video_attempts),video_attempts
+        assert any(url.endswith('/background-lite.mp4') for url in video_attempts),video_attempts
         assert page.evaluate("document.getElementById('rpbTutorial').scrollWidth<=innerWidth+1")
         assert page.evaluate("!CBGame.songs().some(s=>s.id==='tutorial')")
         expect(page.locator("#tutDialoguePortrait")).to_be_visible()
