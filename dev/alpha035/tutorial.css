@@ -132,3 +132,11 @@
 /* Room for expressive desktop motion, without changing lane geometry or mobile layout. */
 @media(min-width:1001px) and (min-height:650px){#rpbTutorial #tutActorPortrait{width:min(100%,340px,42vh)}#rpbTutorial #tutDialoguePortrait{width:min(86%,300px,32vh)}}
 @media(min-width:1001px) and (max-height:649px){#rpbTutorial #tutActorPortrait{width:min(100%,245px,34vh)}#rpbTutorial .tut-guide-bubble{height:auto;min-height:88px;padding:8px 12px}#rpbTutorial #tutDialoguePortrait{width:min(75%,210px,23vh)}}
+
+/* Independent idle layer: gentle breathing and sway, no image stretching or pose resets. */
+#rpbTutorial .tut-idle-sprite{position:absolute;inset:0;transform-origin:50% 88%;pointer-events:none}
+#rpbTutorial[data-idle-motion=on]:is([data-scene=playing],[data-scene=dialogue]) .tut-idle-sprite{animation:wizz-soft-idle 3.2s ease-in-out infinite!important}
+#rpbTutorial[data-idle-motion=off] .tut-idle-sprite{animation:none!important;transform:none!important}
+@keyframes wizz-soft-idle{0%,100%{transform:translate3d(0,0,0) rotate(-.65deg) scale(1)}50%{transform:translate3d(0,-1.5%,0) rotate(.65deg) scale(1.012)}}
+#rpbTutorial #tutIdleToggle{font-size:11px;min-height:36px;white-space:normal;max-width:115px}
+#rpbTutorial #tutIdleToggle[hidden]{display:none!important}
