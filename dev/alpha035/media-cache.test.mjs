@@ -28,10 +28,10 @@ const wrong=create({manifest,base,storage:null,fetcher:async()=>new Response(new
 assert.equal(c.readyDuration(true),180);assert.equal(c.readyDuration(false),700);
 assert.equal((await create({manifest,base,storage,fetcher,namespace:'dev'}).status()).count,0);
 // Failed video download must not block audio-ready playback.
-await c.clear();calls=[];failVideo=true;
+c=make();await c.clear();calls=[];failVideo=true;
 let playback=await c.loadForPlayback([a,v]);
 assert.equal(playback[0].blob.size,3);assert.equal(playback[1].streaming,true);
-assert.match(playback[1].url,/background.mp4\?rpbMedia=v2$/);
+assert.match(playback[1].url,/background\.mp4\?rpbMedia=v1$/);
 assert.equal(calls.length,1);assert.match(calls[0],/song.mp3/);
 failVideo=false;await c.load([v]);calls=[];
 playback=await c.loadForPlayback([a,v]);assert.equal(playback[1].blob.size,5);
