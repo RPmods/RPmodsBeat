@@ -33,7 +33,7 @@ for(const clip of clips)for(let frame=0;frame<=60;frame++){
  const pose=motion.wizzPose(choreography.artist(clip,'ruby',t,t,base));
  for(const key of ['blink','hair','la','ra','le','re','legs'])assert.equal(pose[key],0);
  assert.ok(Math.abs(motion.wizzAngle(pose))<=2.2);
- for(const [a,b] of pairs)assert.ok(Math.abs(distance(motion.wizzPoint(pose,...a),motion.wizzPoint(pose,...b))-.94*distance(a,b))<1e-6,'Wizz image stretched');
+ for(const [a,b] of pairs)assert.ok(Math.abs(distance(motion.wizzPoint(pose,...a),motion.wizzPoint(pose,...b))-distance(a,b))<1e-6,'Wizz image stretched');
 }
 const game=read('alpha035-game.js');
 const catalog=new Function('charNames',game.slice(game.indexOf('const catalog='),game.indexOf('function migrateCosmetics'))+';return catalog;')({ruby:'WizzSv',neko:'Keeylongas',guizz:'GuizzMurdock',meli:'Meli Meli',zomby:'Zombyexx'});
@@ -46,3 +46,20 @@ for(const item of available){
  if(v.fx)assert.ok(existsSync(new URL(v.fx,root)),item.id+' missing effect '+v.fx);
 }
 console.log('PASS Wizz rigid head/body geometry, no legacy blink, and '+available.length+' catalog entries at both texture tiers');
+
+for(const c of Object.keys(window.CBRigData)){
+ for(const d of ['left','right','up','down']){
+  assert.equal(motion.strikeFrames[d].length,5);
+  for(const [t] of motion.strikeFrames[d]){
+   const pose=motion.spritePose(motion.strikePose('strike-'+d,t));
+   const a=[210,150],b=[270,150];
+   assert.ok(Math.abs(distance(motion.spritePoint(c,pose,...a),motion.spritePoint(c,pose,...b))-60)<1e-6);
+   assert.equal(pose.blink,0);
+  }
+ }
+ assert.equal(motion.eyeState(c,10,'greet',.6,true),'open');
+ assert.notEqual(motion.eyeState(c,10,'greet',.6),motion.eyeState(c,11,'greet',.6));
+ const states=new Set(Array.from({length:600},(_,i)=>motion.eyeState(c,i/100,'idle-lobby',0)));
+ for(const state of ['open','half','closed'])assert.ok(states.has(state));
+}
+console.log('PASS all five artists: four five-keyframe strikes, fixed scale, discrete blink and wink states');

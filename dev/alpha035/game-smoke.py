@@ -423,8 +423,8 @@ with sync_playwright() as p:
             print("PASS real 10-pull reveal and single debit",device,flush=True)
         # Exercise static composition deliberately; live previews use another canvas.
         click_page("home")
-        if page.locator('#lobbyMotionToggle').get_attribute('aria-pressed')=='true':
-            page.locator('#lobbyMotionToggle').click()
+        expect(page.locator('#lobbyMotionToggle')).to_have_count(0)
+        page.evaluate("document.getElementById('settingsBtn').click();document.getElementById('"+('mobileMainMotion' if device=='mobile' else 'pcMainMotion')+"').checked=false;document.getElementById('saveSettings').click()")
         click_page("shop")
         preview=page.locator("#shopGrid .item-art[role=button]").first
         preview.click()
@@ -454,7 +454,7 @@ with sync_playwright() as p:
         page.evaluate("delete window.__rpbOldShopImage")
         # Live preview swaps must also retain the complete old frame while decoding.
         click_page('home')
-        page.locator('#lobbyMotionToggle').click()
+        page.evaluate("document.getElementById('settingsBtn').click();document.getElementById('"+('mobileMainMotion' if device=='mobile' else 'pcMainMotion')+"').checked=true;document.getElementById('saveSettings').click()")
         click_page('shop')
         page.locator('#shopGrid [aria-label="Vista previa de Peach Pop"]').click()
         page.wait_for_function("""() => {
