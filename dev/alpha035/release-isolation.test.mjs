@@ -106,6 +106,10 @@ function withoutViewChanges(src){
   .replace(",card,accuracy,grades}=a",",card,accuracy}=a")
   .replace(/if\(grades\)\{[\s\S]*?\n \}\n (?=let recent)/,"")
   .replace(/function renderGachaHistory\(\)[\s\S]*?(?=function renderGacha\()/,"")
+  // Seasonal catalog and presentation are covered separately; compare the original pools and gameplay unchanged.
+  .replace("if(summonPool==='winter')return winterPools[r];","")
+  .replaceAll("||Object.keys(winterPools).find(r=>winterPools[r].includes(id))","")
+  .replace("summonPool==='winter'?'WINTER RESONANCE':","")
   .replace("features.append(featuredReward(lookup(id),Object.keys(pools).find(r=>pools[r].includes(id))))","features.append(gachaCard(lookup(id),Object.keys(pools).find(r=>pools[r].includes(id)),true))")
   .replace(/function refreshBannerStatus\([\s\S]*?(?=function eligiblePool\()/,"")
   .replace(/(syncProfile\(\);)for\(let id of \['buyTicket','spinGacha','spinTen','redeemBtn'\]\)[\s\S]*?(?=\n\$\('spinGacha'\)\.onclick)/,"$1}")
