@@ -25,8 +25,13 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
     window.sourceSamples=new Map();
     window.alphaAudit=async(c,look,clip,age)=>{
      const el=document.getElementById('actor');
-     await CherryMotion.warm(c,look);CherryMotion.mount(el,c,look);
-     for(let n=0;n<120&&!el.querySelector('canvas');n++)await new Promise(requestAnimationFrame);
+     await CherryMotion.warm(c,look);
+     const instance=CherryMotion.mount(el,c,look);
+     // A mounted actor may retain its previous canvas while the new costume
+     // or diagnostic renderer decodes. Wait for this exact instance.
+     const deadline=performance.now()+15000;
+     while((instance.pending||!el.contains(instance.cv))&&performance.now()<deadline)await new Promise(requestAnimationFrame);
+     if(instance.pending||!el.contains(instance.cv))throw Error('Avatar mount did not complete: '+c+' '+JSON.stringify(look));
      if(!sourceSamples.has(c)){
       const im=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src='assets/rig/'+c+'/base-hd.webp';});
       const cv=document.createElement('canvas');cv.width=cv.height=480;const ctx=cv.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0,480,480);const a=ctx.getImageData(0,0,480,480).data,points=[];
@@ -56,8 +61,10 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
    for c in ['ruby','neko','guizz','meli','zomby']:
     states=page.evaluate("""async c=>{
      const el=document.getElementById('actor'),look={hair:'ocean',cloth:'mint',eyes:'aqua'};
-     CherryMotion.mount(el,c,look);
-     for(let i=0;i<180;i++){const cv=el.querySelector('.motion-canvas');if(cv?.dataset.character===c&&JSON.parse(cv.dataset.motionLook).hair==='ocean')break;await new Promise(requestAnimationFrame);}
+     await CherryMotion.warm(c,look);
+     const instance=CherryMotion.mount(el,c,look),deadline=performance.now()+15000;
+     while((instance.pending||!el.contains(instance.cv))&&performance.now()<deadline)await new Promise(requestAnimationFrame);
+     if(instance.pending||!el.contains(instance.cv))throw Error('Eye audit mount did not complete: '+c);
      const results=[];let t=20;
      for(const state of ['open','half','closed','wink-left','wink-right']){
       const greeting=state.startsWith('wink'),action=greeting?'greet':'idle-lobby';
