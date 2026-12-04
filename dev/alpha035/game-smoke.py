@@ -541,7 +541,9 @@ with sync_playwright() as p:
         if device=="pc":
             # Desktop layouts without the stage flag must still show the banner.
             assert page.evaluate("""()=>{const b=document.body,old=b.getAttribute("data-rpb-layout"),v=document.getElementById("rpbSongPreview");b.removeAttribute("data-rpb-layout");try{return getComputedStyle(v).display!=="none"&&getComputedStyle(v).visibility==="visible"&&v.getBoundingClientRect().width>0;}finally{if(old!==null)b.setAttribute("data-rpb-layout",old);}}""")
-        print("PASS song card language and muted Lite preview",device,flush=True)
+        preview_clock=page.evaluate("document.getElementById('rpbSongPreview').currentTime")
+        page.wait_for_function("""t=>{const v=document.getElementById('rpbSongPreview');return !v.paused&&v.readyState>=2&&v.getBoundingClientRect().width>0&&Math.abs(v.currentTime-t)>.12}""",arg=preview_clock,timeout=8000)
+        print("PASS song card language and advancing muted Lite preview",device,flush=True)
         asphyxia=page.locator('#soloTracks [data-song="asphyxia-co-shu-nie"]')
         expect(asphyxia).to_be_visible()
         asphyxia.click()

@@ -13,7 +13,7 @@ with sync_playwright() as p:
     sizes=[(1366,768),(360,640)]
     for width,height in [(w,h) for w,h in sizes if shard=='all' or (w>=700)==(shard=='pc')]:
         context=browser.new_context(viewport={"width":width,"height":height},has_touch=width<700)
-        page=context.new_page();errors=[]
+        page=context.new_page();errors=[];video_attempts=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
         def mock(route):
             url=route.request.url
@@ -32,7 +32,9 @@ with sync_playwright() as p:
                         route.fulfill(status=206,headers={**headers,"Content-Range":f"bytes {start}-{end}/{len(sound)}"},body=sound[start:end+1],content_type="audio/wav")
                 else:
                     route.fulfill(status=200,headers=headers,body=sound,content_type="audio/wav")
-            elif "/assets/tutorial/background" in url: route.fulfill(status=404,body="")
+            elif "/assets/tutorial/background" in url:
+                video_attempts.append(url)
+                route.fulfill(status=404,body="")
             elif url.startswith(BASE+"/"): route.continue_()
             else: route.abort()
         page.route("**/*",mock)
@@ -54,6 +56,9 @@ with sync_playwright() as p:
         else: page.locator("#tutOfferYes").click()
         expect(page.locator("#rpbTutorial")).to_be_visible()
         expect(page.locator("#tutDialogueTitle")).to_contain_text("Soy Wizz",timeout=22000)
+        if width>=700:
+            assert any(url.endswith('/background.mp4') for url in video_attempts),video_attempts
+        assert any(url.endswith('/background-lite.mp4') for url in video_attempts),video_attempts
         assert page.evaluate("document.getElementById('rpbTutorial').scrollWidth<=innerWidth+1")
         assert page.evaluate("!CBGame.songs().some(s=>s.id==='tutorial')")
         expect(page.locator("#tutDialoguePortrait")).to_be_visible()
@@ -84,6 +89,23 @@ with sync_playwright() as p:
             page.locator("#tutActions button").first.click()
             page.wait_for_function("!document.getElementById('tutAudio').paused")
         expect(page.locator("#tutGuideBubble")).to_be_visible()
+        expect(page.locator("#tutActorPortrait")).to_be_visible()
+        expect(page.locator("#tutActorPortrait .tut-motion-sprite")).to_have_count(1)
+        expect(page.locator("#tutDialoguePortrait")).not_to_be_visible()
+        if page.locator("#rpbTutorial").get_attribute("data-effects")=="on":
+            # Sample actual artwork geometry during the audio clock, not just animation names.
+            movement=page.evaluate("""async ()=>{
+                const el=document.querySelector('#tutActorPortrait .tut-motion-sprite'),a=document.getElementById('tutAudio');
+                const positions=[],transforms=new Set(),start=performance.now(),clock=a.currentTime;
+                while(performance.now()-start<900){
+                    const r=el.getBoundingClientRect();positions.push(r.y);
+                    transforms.add(getComputedStyle(el).transform);
+                    await new Promise(requestAnimationFrame);
+                }
+                return {travel:Math.max(...positions)-Math.min(...positions),width:el.clientWidth,frames:transforms.size,clock:a.currentTime-clock};
+            }""")
+            assert movement['clock']>.3 and movement['frames']>3 and movement['travel']>=movement['width']*.035,movement
+            print("PASS actual tutorial sprite motion",width,height,movement,flush=True)
         assert page.locator(".tut-receptor svg").count()==4
         assert page.locator(".tut-receptor").first.evaluate("e=>Math.abs(e.clientWidth-e.clientHeight)<2")
         assert page.locator(".tut-receptor").evaluate_all("es=>new Set(es.map(e=>getComputedStyle(e).borderTopColor)).size===4")
@@ -110,6 +132,8 @@ with sync_playwright() as p:
         expect(page.locator("#tutCombo")).to_have_text("1")
         expect(page.locator("#tutGuideTitle")).to_have_text("¡Eso es!")
         expect(page.locator("#tutActorPortrait")).to_have_attribute("data-face","happy")
+        if page.locator("#rpbTutorial").get_attribute("data-effects")=="on":
+            expect(page.locator("#tutActorPortrait .tut-motion-sprite")).to_have_attribute("data-gesture","left",timeout=1000)
         expect(page.locator("#tutGuideTitle")).to_have_text("¡No pasa nada!",timeout=6000)
         expect(page.locator("#tutCombo")).to_have_text("0")
         expect(page.locator("#tutDialogueTitle")).to_have_text("¿Qué tal te fue?",timeout=18000)
