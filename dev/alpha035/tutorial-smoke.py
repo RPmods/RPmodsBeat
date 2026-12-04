@@ -73,14 +73,11 @@ with sync_playwright() as p:
         assert idle.evaluate("""async e=>{const first=getComputedStyle(e).transform;await new Promise(r=>setTimeout(r,450));return getComputedStyle(e).transform!==first}""")
         if width>=1001:
             page.emulate_media(reduced_motion="reduce")
-            expect(page.locator("#tutIdleToggle")).to_be_visible()
-            expect(page.locator("#rpbTutorial")).to_have_attribute("data-idle-motion","off")
-            assert idle.evaluate("e=>getComputedStyle(e).animationName")=="none"
-            page.locator("#tutIdleToggle").click()
+            expect(page.locator("#tutIdleToggle")).to_have_count(0)
             expect(page.locator("#rpbTutorial")).to_have_attribute("data-idle-motion","on")
             assert idle.evaluate("e=>getComputedStyle(e).animationName")=="wizz-soft-idle"
+            assert idle.evaluate("""async e=>{const first=getComputedStyle(e).transform;await new Promise(r=>setTimeout(r,350));return getComputedStyle(e).transform!==first}""")
             page.emulate_media(reduced_motion="no-preference")
-            expect(page.locator("#tutIdleToggle")).to_be_hidden()
         if width>=1001:
             assert page.evaluate("""()=>{const d=document.querySelector(".tut-dialogue").getBoundingClientRect(),b=document.querySelector("#tutBoard").getBoundingClientRect();return d.right<=b.left+1 && d.left>=0 && d.bottom<=innerHeight+1}"""),"Dialogue overlaps desktop board"
         if width>=700:
@@ -116,15 +113,16 @@ with sync_playwright() as p:
             movement=page.evaluate("""async ()=>{
                 const el=document.querySelector('#tutActorPortrait .tut-idle-sprite'),a=document.getElementById('tutAudio');
                 const positions=[],transforms=new Set(),start=performance.now(),clock=a.currentTime;
+                const idleY=()=>new DOMMatrixReadOnly(getComputedStyle(el).transform).m42;
                 const idleAnimation=getComputedStyle(el).animationName;
                 while(performance.now()-start<900){
-                    const r=el.getBoundingClientRect();positions.push(r.y);
+                    positions.push(idleY());
                     transforms.add(getComputedStyle(el).transform);
                     await new Promise(requestAnimationFrame);
                 }
                 return {travel:Math.max(...positions)-Math.min(...positions),width:el.clientWidth,frames:transforms.size,clock:a.currentTime-clock,idleAnimation};
             }""")
-            assert movement['clock']>.3 and movement['frames']>3 and movement['idleAnimation']=="wizz-soft-idle",movement
+            assert movement['clock']>.3 and movement['frames']>3 and movement['idleAnimation']=="wizz-soft-idle" and movement['travel']>movement['width']*.005,movement
             print("PASS actual tutorial sprite motion",width,height,movement,flush=True)
         assert page.locator(".tut-receptor svg").count()==4
         assert page.locator(".tut-receptor").first.evaluate("e=>Math.abs(e.clientWidth-e.clientHeight)<2")

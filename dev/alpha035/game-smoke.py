@@ -548,11 +548,12 @@ with sync_playwright() as p:
         assert all(p.endswith('/background-lite.mp4') for p in prefetch["attempted"]),prefetch
         page.wait_for_function("!RPBPreviewStatus().prefetching",timeout=8000)
         if width in [393,1366]:
-            # Reduced-motion devices get explicit playback, never an unexplained static banner.
+            # Catalog video is intrinsic to the scene; no extra click on desktop OS settings.
             page.emulate_media(reduced_motion="reduce")
-            expect(page.locator(".rpb-preview-action")).to_have_text("Reproducir vídeo")
-            page.locator(".rpb-preview-action").click()
-            page.wait_for_function("""()=>{const v=document.getElementById('rpbSongPreview');return v.dataset.previewManual==='yes'&&!v.paused&&v.readyState>=2&&getComputedStyle(v).display!=='none'&&getComputedStyle(v).opacity==='1'}""",timeout=25000)
+            expect(page.locator(".rpb-preview-action")).to_have_count(0)
+            page.wait_for_function("""()=>{const v=document.getElementById('rpbSongPreview');return !v.paused&&v.readyState>=2&&getComputedStyle(v).display!=='none'&&getComputedStyle(v).opacity==='1'}""",timeout=25000)
+            reduced_clock=page.evaluate("document.getElementById('rpbSongPreview').currentTime")
+            page.wait_for_function("""t=>Math.abs(document.getElementById('rpbSongPreview').currentTime-t)>.12""",arg=reduced_clock,timeout=8000)
             page.emulate_media(reduced_motion="no-preference")
         print("PASS song card language, Lite prefetch and advancing muted preview",device,flush=True)
         asphyxia=page.locator('#soloTracks [data-song="asphyxia-co-shu-nie"]')

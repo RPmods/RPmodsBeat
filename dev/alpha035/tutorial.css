@@ -135,8 +135,6 @@
 
 /* Independent idle layer: gentle breathing and sway, no image stretching or pose resets. */
 #rpbTutorial .tut-idle-sprite{position:absolute;inset:0;transform-origin:50% 88%;pointer-events:none}
-#rpbTutorial[open][data-idle-motion=on] .tut-idle-sprite{animation:wizz-soft-idle 3.2s ease-in-out infinite!important}
+#rpbTutorial[open][data-idle-motion=on] .tut-idle-sprite{animation:wizz-soft-idle 2.8s ease-in-out infinite!important}
 #rpbTutorial[data-idle-motion=off] .tut-idle-sprite{animation:none!important;transform:none!important}
-@keyframes wizz-soft-idle{0%,100%{transform:translate3d(0,0,0) rotate(-.65deg) scale(1)}50%{transform:translate3d(0,-1.5%,0) rotate(.65deg) scale(1.012)}}
-#rpbTutorial #tutIdleToggle{font-size:11px;min-height:36px;white-space:normal;max-width:115px}
-#rpbTutorial #tutIdleToggle[hidden]{display:none!important}
+@keyframes wizz-soft-idle{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-3.5%,0)}}
