@@ -63,7 +63,9 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
       const greeting=state.startsWith('wink'),action=greeting?'greet':'idle-lobby';
       while(CherryMotion.eyeState(c,t,action,greeting?.6:0)!==state&&t<100)t+=.01;
       CherryMotion.update(el,c,look,action,t,state,1,{start:greeting?t-.6:t,final:true});
-      const cv=el.querySelector('.motion-canvas');results.push(cv?.dataset.eyeFrame);t+=.3;
+      const cv=el.querySelector('.motion-canvas');const audit=CherryMotion.auditEyeFrame(el,state);
+      if(!audit||audit.outside!==0||(state==='open'?audit.pixels!==0:audit.pixels===0))throw Error(c+' '+state+' invalid eye mask '+JSON.stringify(audit));
+      results.push(cv?.dataset.eyeFrame);t+=.3;
      }
      return results;
     }""",c)
