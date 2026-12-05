@@ -768,6 +768,8 @@ with sync_playwright() as p:
             print("PASS extended title and audio/video start after fade",device,flush=True)
             expected_video="/assets/levels/yokai-watch-ed-1/background"+("-lite" if device=="mobile" else "")+".mp4"
             assert any(u.endswith(expected_video) for u in media_requests),media_requests
+            assert page.evaluate("document.getElementById('bg').src.startsWith('blob:') && document.getElementById('music').src.startsWith('blob:')")
+            assert page.evaluate("async p => (await RPBMediaCache.status()).files.some(f=>f.path===p)",expected_video.lstrip("/"))
             assert page.evaluate("Math.abs(document.getElementById('music').duration-251.69)<0.1")
             page.wait_for_function("Math.abs(document.getElementById('bg').currentTime-document.getElementById('music').currentTime)<0.5",timeout=12000)
             assert page.locator("#hud").evaluate("e=>getComputedStyle(e).visibility==='hidden' && Number(getComputedStyle(e).opacity)===0"),"HUD visible before chart start"

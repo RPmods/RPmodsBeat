@@ -43,11 +43,13 @@ quality.addEventListener('change',renderDownloads);
 start.addEventListener('click',async()=>{
  if(job||!CBGame.canSwitch())return;
  const paths=tools.songPaths(chosen()),mode=quality.value,requested=[paths.audio,...(mode==='audio'?[]:[paths[mode]])];if(requested.some(p=>!manifest[p]))return;
- const ac=new AbortController();job=ac;const timer=setTimeout(()=>ac.abort(Error('Tiempo de descarga agotado')),180000);progress.value=0;renderDownloads();
- try{await cache.load(requested,{signal:ac.signal,onProgress:({fraction})=>{if(job!==ac||ac.signal.aborted)return;progress.value=fraction*100;status.textContent='Preparando recursos · '+Math.round(fraction*100)+'%';}});
+ const ac=new AbortController();job=ac;progress.value=0;renderDownloads();
+ // Request durable storage only after the user explicitly chooses to download.
+ try{navigator.storage?.persist?.().catch(()=>{});}catch{}
+ try{await cache.load(requested,{signal:ac.signal,sequential:true,onProgress:({fraction,states})=>{if(job!==ac||ac.signal.aborted)return;progress.value=fraction*100;const r=states.find(s=>!s.done);status.textContent=(r?.retrying?'Reintento automático':r?.resumed?'Reanudando descarga':'Preparando recursos')+' · '+Math.round(fraction*100)+'%'+(r?.total?' · '+(r.bytes/1e6).toFixed(2)+' / '+(r.total/1e6).toFixed(2)+' MB':'');}});
   const s=await cache.status();status.textContent=requested.every(p=>s.files.some(f=>f.path===p))?'Recursos guardados correctamente.':'No hay espacio suficiente o el navegador no permite guardar todos los archivos.';
- }catch(e){status.textContent=ac.signal.aborted?'Descarga cancelada o interrumpida. Los archivos completos pueden conservarse.':'No se pudo descargar: '+e.message;}
- finally{clearTimeout(timer);job=null;await refresh();}
+ }catch(e){status.textContent=ac.signal.aborted?'Descarga cancelada o interrumpida. Se conserva lo descargado cuando el servidor permite reanudar.':'No se pudo descargar: '+e.message;}
+ finally{job=null;await refresh();}
 });
 cancel.addEventListener('click',()=>job?.abort());dialog.addEventListener('close',()=>job?.abort());dialog.addEventListener('cancel',()=>job?.abort());
 new MutationObserver(()=>{if($('play').classList.contains('active'))refresh();}).observe($('play'),{attributes:true,attributeFilter:['class']});

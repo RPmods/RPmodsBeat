@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url),{create}=require('./media-cache.js');
@@ -7,7 +8,7 @@ const maps=new Map();
 const storage={async open(name){if(!maps.has(name))maps.set(name,new Map());const m=maps.get(name);return {async match(k){return m.get(k)?.clone();},async put(k,r){m.set(k,r.clone());},async keys(){return [...m.keys()].map(url=>({url}));},async delete(k){return m.delete(typeof k==='string'?k:k.url);}};},async delete(name){return maps.delete(name);}};
 let calls=[],failVideo=false;
 const fetcher=async(url,{signal})=>{if(signal?.aborted)throw signal.reason;calls.push(url);const name=new URL(url).pathname.replace('/RPmodsBeat/','');if(failVideo&&name===v)return new Response('',{status:503});return new Response(new Uint8Array(manifest[name]?.bytes||(name==='assets/x/cover.jpg'?7:name==='assets/tutorial/wizz/happy.png'?9:2)),{status:200});};
-const base='https://example.test/RPmodsBeat/index.html',make=(m=manifest,s=storage)=>create({manifest:m,base,storage:s,fetcher});
+const base='https://example.test/RPmodsBeat/index.html',make=(m=manifest,s=storage)=>create({manifest:m,base,storage:s,fetcher,retryDelay:()=>0});
 let c=make(),progress=[];
 let result=await c.load([a,v],{onProgress:p=>progress.push(p.fraction)});
 assert.deepEqual(result.map(x=>x.cached),[false,false]);assert.equal(calls.length,2);assert.equal(progress.at(-1),1);
@@ -22,20 +23,21 @@ assert.ok(await c.clear());assert.equal((await c.status()).count,0);
 c=make();calls=[];failVideo=true;await assert.rejects(c.load([a,v]),/503/);failVideo=false;calls=[];result=await c.load([a,v]);assert.deepEqual(result.map(x=>x.cached),[true,false]);assert.equal(calls.length,1);
 const noStore=make(manifest,{async open(){throw Error('blocked');}});result=await noStore.load([a]);assert.equal(result[0].cached,false);
 const quotaStore={async open(){return {async match(){},async keys(){return [];},async put(){throw Error('quota');}};}};
-result=await make(manifest,quotaStore).load([a]);assert.equal(result[0].blob.size,3);
+result=await make(manifest,quotaStore).load([a]);assert.equal(result[0].blob.size,3);assert.equal(result[0].stored,false);
 const controller=new AbortController();controller.abort(Error('cancelled'));await assert.rejects(c.load([a,v],{signal:controller.signal}),/cancelled/);
-const wrong=create({manifest,base,storage:null,fetcher:async()=>new Response(new Uint8Array(1))});await assert.rejects(wrong.load([a]),/incompleto/);
+const wrong=create({manifest,base,storage:null,retries:0,fetcher:async()=>new Response(new Uint8Array(1))});await assert.rejects(wrong.load([a]),/incompleto/);
 assert.equal(c.readyDuration(true),180);assert.equal(c.readyDuration(false),700);
 assert.equal((await create({manifest,base,storage,fetcher,namespace:'dev'}).status()).count,0);
-// Failed video download must not block audio-ready playback.
+// Required video must finish; audio remains cached when the video fails.
 c=make();await c.clear();calls=[];failVideo=true;
-let playback=await c.loadForPlayback([a,v]);
-assert.equal(playback[0].blob.size,3);assert.equal(playback[1].streaming,true);
-assert.match(playback[1].url,/background\.mp4\?rpbMedia=v1$/);
-assert.equal(calls.length,1);assert.match(calls[0],/song.mp3/);
-failVideo=false;await c.load([v]);calls=[];
-playback=await c.loadForPlayback([a,v]);assert.equal(playback[1].blob.size,5);
-assert.equal(playback[1].cached,true);assert.equal(calls.length,0);
+await assert.rejects(c.loadForPlayback([a,v]),/503/);
+assert.equal(calls.filter(x=>x.includes('song.mp3')).length,1);
+assert.equal(calls.filter(x=>x.includes('background.mp4')).length,4);
+assert.deepEqual((await c.status()).files.map(f=>f.path),[a]);
+failVideo=false;calls=[];
+let playback=await c.loadForPlayback([a,v]);assert.equal(playback[1].blob.size,5);
+assert.equal(playback[0].cached,true);assert.equal(playback[1].stored,true);assert.equal(calls.length,1);
+calls=[];playback=await c.loadForPlayback([a,v]);assert.equal(playback[1].cached,true);assert.equal(calls.length,0);
 await assert.rejects(c.loadForPlayback([a,v],{signal:controller.signal}),/cancelled/);
 // Cover assets share the same versioned cache, preserve image MIME and survive reload.
 const cover='assets/x/cover.jpg',coverManifest={...manifest,[cover]:{version:'cover1',bytes:7}};
@@ -56,3 +58,26 @@ const streamed=await c.playbackSource(v);assert.equal(streamed.streaming,true);a
 await assert.rejects(c.playbackSource(art,{signal:controller.signal}),/cancelled/);
 await c.clear();
 console.log('PASS media cache: reload, partial resources, quality switch, version invalidation, quota fallback, abort and isolation');
+
+// Real manifest hash, abrupt interruption, persisted range, ignored range, corruption and permanent failures.
+const payload=Uint8Array.of(1,2,3,4,5),hash=createHash('sha1').update('blob 5\0').update(payload).digest('hex');
+const real={[v]:{bytes:5,version:hash}},tag='"revision-1"';
+const interrupted=()=>{let sent=false;return new Response(new ReadableStream({pull(ctrl){if(!sent){sent=true;ctrl.enqueue(payload.slice(0,2));}else ctrl.error(Error('connection lost'));}}),{headers:{etag:tag}});};
+const ranged=()=>new Response(payload.slice(2),{status:206,headers:{etag:tag,'Content-Range':'bytes 2-4/5'}});
+const engine=(fetcher,opts={})=>create({manifest:real,base,storage,fetcher,retryDelay:()=>0,...opts});
+let attempts=0,resumedProgress=[];
+c=engine(async(_url,o)=>{attempts++;if(attempts===1)return interrupted();assert.equal(o.headers.Range,'bytes=2-');assert.equal(o.headers['If-Range'],tag);return ranged();});
+await c.clear();result=await c.load([v],{onProgress:p=>resumedProgress.push(p.states[0])});
+assert.deepEqual(new Uint8Array(await result[0].blob.arrayBuffer()),payload);assert.equal(attempts,2);assert.equal(result[0].stored,true);assert.ok(resumedProgress.some(s=>s.resumed===2));assert.equal(resumedProgress.at(-1).transferred,5);
+await c.clear();c=engine(async()=>interrupted(),{retries:0});await assert.rejects(c.load([v]),/connection lost/);assert.equal((await c.status()).count,0);
+c=engine(async(_url,o)=>{assert.equal(o.headers.Range,'bytes=2-');return ranged();});assert.equal((await c.load([v]))[0].stored,true);
+await c.clear();attempts=0;c=engine(async(_url,o)=>{if(++attempts===1)return interrupted();assert.equal(o.headers.Range,'bytes=2-');return new Response(payload,{headers:{etag:'"changed"'}});});result=await c.load([v]);assert.equal(result[0].blob.size,5);
+await c.clear();attempts=0;c=engine(async(_url,o)=>{if(++attempts===1)return interrupted();if(attempts===2)return new Response(payload.slice(2),{status:206,headers:{'Content-Range':'bytes 1-3/5',etag:tag}});assert.equal(o.headers,undefined);return new Response(payload);});assert.equal((await c.load([v]))[0].stored,true);assert.equal(attempts,3);
+await c.clear();attempts=0;c=engine(async()=>++attempts===1?new Response(new Uint8Array(5)):new Response(payload));assert.equal((await c.load([v]))[0].stored,true);assert.equal(attempts,2);
+await c.clear();attempts=0;c=engine(async()=>{attempts++;return new Response('',{status:404});});await assert.rejects(c.load([v]),/404/);assert.equal(attempts,1);
+await c.clear();attempts=0;c=engine(async()=>{attempts++;return new Response(payload);});await Promise.all([c.load([v]),c.load([v])]);assert.equal(attempts,1);
+await c.clear();attempts=0;c=engine(async()=>++attempts===1?new Response('',{status:503}):new Response(payload));assert.equal((await c.load([v]))[0].stored,true);assert.equal(attempts,2);
+await c.clear();const aborter=new AbortController();c=engine(async(_url,{signal})=>new Response(new ReadableStream({start(ctrl){ctrl.enqueue(payload.slice(0,2));signal.addEventListener('abort',()=>ctrl.error(signal.reason),{once:true});}}),{headers:{etag:tag}}));await assert.rejects(c.load([v],{signal:aborter.signal,onProgress:p=>{if(p.states[0].bytes===2)aborter.abort(Error('user cancel'));}}),/user cancel/);
+c=engine(async(_url,o)=>{assert.equal(o.headers.Range,'bytes=2-');return ranged();});assert.equal((await c.load([v]))[0].stored,true);
+await c.clear();
+console.log('PASS reliable downloads: retry, range, reload resume, full response fallback, invalid range, Git digest, permanent HTTP, concurrency and cancel');

@@ -116,34 +116,28 @@ function waitMedia(el,ms,signal){return new Promise((resolve,reject)=>{if(signal
 async function start(isFirst){if(active||!window.CBGame?.canSwitch?.())return;active=true;returning=false;first=isFirst;token++;const k=token;markOffer("accepted");config=readConfig();stage=0;phase="loading";hits=misses=judged=combo=bestCombo=0;lastHint=-Infinity;hintUntil=0;shownChords.clear();seenCues.clear();clearCue();mood("idle");root().dataset.stage="0";root().dataset.effects=config.effects===false?"off":"on";syncIdle();resetBeat();held.clear();pressed.clear();refreshStats();$("tutProgress").value=0;$("tutPhase").textContent="Preparando escenario";$("tutGrade").textContent="";updateLabels();window.CBLobby?.stop(true);if($("event01Dialog")?.open)$("event01Dialog").close();if(!root().open)root().showModal();try{routeAPI().validate();}catch{card("Tutorial no disponible","La ruta necesita una corrección.",[["Volver",()=>finish(false),true]]);return;}route=routeAPI().notes.map(n=>{const el=document.createElement("div");el.className="tut-note";el.dataset.rush=n.rush?"yes":"no";el.dataset.hold=n.hold?"yes":"no";el.innerHTML=arrowMarkup(n.lane);el.hidden=true;$("tutLane"+n.lane).append(el);return {...n,status:"pending",el}});
  const a=audio(),v=video();releaseMedia();const ac=new AbortController();mediaAbort=ac;v.hidden=true;v.preload="auto";videoReady=false;let audioPrepared=false;
  const alive=()=>k===token&&!ac.signal.aborted;
- const bounded=async(fn,ms)=>{const child=new AbortController(),cancel=()=>child.abort();ac.signal.addEventListener("abort",cancel,{once:true});if(ac.signal.aborted)child.abort();const timeout=setTimeout(cancel,ms);try{return await fn(child.signal);}finally{clearTimeout(timeout);ac.signal.removeEventListener("abort",cancel);}};
  const verifyAudio=()=>{const finalNote=Math.max(...route.map(n=>n.t+n.hold));if(!Number.isFinite(a.duration)||a.duration<finalNote+.24)throw Error("Duración de audio incompatible");};
  async function prepareAudio(){
   const path="assets/tutorial/song.mp3";
-  // Prefer the verified local file, including the one downloaded during startup.
-  try{const result=await bounded(signal=>window.RPBMediaCache?.load([path],{signal}),7000);if(!result?.[0]||!alive())throw Error("Caché no disponible");a.src=mediaURL(result[0]);await waitMedia(a,5000,ac.signal);verifyAudio();return;}catch(e){if(!alive())throw e;console.warn("RPB tutorial audio cache fallback",e.message);}
-  a.src=versioned(path);await waitMedia(a,10000,ac.signal);verifyAudio();
+  const result=await window.RPBMediaCache.load([path],{signal:ac.signal,onProgress:({states})=>{
+   if(!alive())return;const f=states[0];$("tutDialogueText").textContent=(f.retrying?"Reintentando música":f.resumed?"Reanudando música":"Preparando música")+" · "+(f.bytes/1e6).toFixed(2)+" MB";
+  }});
+  if(!alive())return;
+  a.src=mediaURL(result[0]);await waitMedia(a,15000,ac.signal);verifyAudio();
  }
  async function prepareVideo(p){
   const path="assets/tutorial/background.mp4",meta=window.RPBMediaManifest?.[path];
   if(!meta)throw Error("Vídeo HD no registrado");
-  // Download the entire HD file, rather than asking the decoder to stream it.
-  // Keep working while bytes arrive; only time out after inactivity.
-  const child=new AbortController(),cancel=()=>child.abort();let timer;
-  const reset=()=>{clearTimeout(timer);timer=setTimeout(cancel,30000);};
-  ac.signal.addEventListener("abort",cancel,{once:true});if(ac.signal.aborted)cancel();reset();
-  try{
-   const results=await window.RPBMediaCache.load([path],{signal:child.signal,onProgress:({states})=>{
-    if(!alive())return;reset();const f=states[0];p.value=30+Math.round(60*Math.min(1,f.bytes/meta.bytes));
-    $("tutDialogueText").textContent=(f.source==="cache"?"Recuperando vídeo HD":"Descargando vídeo HD")+" · "+(f.bytes/1e6).toFixed(2)+" / "+(meta.bytes/1e6).toFixed(2)+" MB";
-   }});
-   if(!alive())return;
-   if(!results?.[0]?.blob||results[0].blob.size!==meta.bytes)throw Error("Vídeo HD incompleto");
-   v.src=mediaURL(results[0]);v.muted=true;v.playsInline=true;
-   $("tutDialogueText").textContent="Comprobando reproducción del vídeo HD…";
-   await waitMedia(v,15000,ac.signal);
-   if(v.videoWidth!==1920||v.videoHeight!==1080)throw Error("Resolución del vídeo HD incompatible");
-  }finally{clearTimeout(timer);ac.signal.removeEventListener("abort",cancel);}
+  const results=await window.RPBMediaCache.load([path],{signal:ac.signal,onProgress:({states})=>{
+   if(!alive())return;const f=states[0];p.value=30+Math.round(60*Math.min(1,f.bytes/meta.bytes));
+   $("tutDialogueText").textContent=(f.source==="cache"?"Recuperando vídeo HD":f.retrying?"Reintentando vídeo HD":f.resumed?"Reanudando vídeo HD":"Descargando vídeo HD")+" · "+(f.bytes/1e6).toFixed(2)+" / "+(meta.bytes/1e6).toFixed(2)+" MB";
+  }});
+  if(!alive())return;
+  if(!results?.[0]?.blob||results[0].blob.size!==meta.bytes)throw Error("Vídeo HD incompleto");
+  v.src=mediaURL(results[0]);v.muted=true;v.playsInline=true;
+  $("tutDialogueText").textContent="Comprobando reproducción del vídeo HD…";
+  await waitMedia(v,15000,ac.signal);
+  if(v.videoWidth!==1920||v.videoHeight!==1080)throw Error("Resolución del vídeo HD incompatible");
  }
  async function prepare(){
   if(!alive())return;
