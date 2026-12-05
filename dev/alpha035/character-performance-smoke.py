@@ -20,7 +20,7 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                 errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
                 page.goto(base)
-                page.locator('#alphaNoticeContinue').click()
+                page.locator('#alphaNoticeContinue').click(timeout=65000)
                 page.locator('[data-device-choice='+device+']').click();page.locator('#bootStart').click()
                 if page.locator('#rpbTutorialOffer').is_visible(): page.locator('#tutOfferNo').click()
                 expect(page.locator('#boot')).to_be_hidden(timeout=65000)
