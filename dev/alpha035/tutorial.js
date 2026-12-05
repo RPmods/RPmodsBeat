@@ -72,23 +72,25 @@ function replayStage(n){if(!active||phase!=="dialogue")return;stopClock();clearC
 function resetPress(){for(const n of held.values())n.status="pending";held.clear();pressed.clear();document.querySelectorAll("#rpbTutorial .tut-lane").forEach(e=>e.dataset.hit="no");}
 function stopClock(){cancelAnimationFrame(raf);audio().pause();video().pause();resetPress();resetBeat();$("tutHoldHint").hidden=true;}
 function setClock(t){audio().currentTime=t;if(videoReady)try{video().currentTime=t}catch{}}
-function fallbackVideo(){videoReady=false;video().pause();video().hidden=true;}
+
 function playbackTimeout(el,ms=8000){let timer;return Promise.race([Promise.resolve().then(()=>el.play()),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("playback timeout")),ms)})]).finally(()=>clearTimeout(timer));}
 function resumePoint(checkpoint=audio().currentTime){const s=routeAPI().stages[stage],raw=Math.min(audio().currentTime,checkpoint);const pending=route.find(n=>n.stage===stage&&(n.status==="pending"||n.status==="holding"));const lead=pending?Math.min(1,routeAPI().leadFor(pending)):0;return Math.max(s.from,Math.min(s.to,raw,pending?pending.t+(config.offset||0)/1000-lead:raw,...Array.from(held.values(),n=>n.t+(config.offset||0)/1000-.8)));}
-function recovery(t){if(!active)return;token++;stopClock();phase="dialogue";card("¡Uy, un pequeño problema!","La música se ha detenido. Puedes reintentar desde este punto o volver al lobby sin perder tus ajustes.",[["Reintentar",()=>resumeStage(t),true],["Salir al lobby",()=>finish(false)]]);}
+function recovery(t,videoFailed=false){if(!active)return;token++;stopClock();phase="dialogue";card("¡Uy, un pequeño problema!",videoFailed?"El vídeo HD se ha detenido. Puedes reintentar desde este punto o volver al lobby.":"La música se ha detenido. Puedes reintentar desde este punto o volver al lobby sin perder tus ajustes.",[["Reintentar",()=>resumeStage(t),true],["Salir al lobby",()=>finish(false)]]);}
 async function resumeStage(t){
  if(!active||phase==="starting"||phase==="playing")return;
  const k=++token;startAt=t;phase="starting";root().dataset.scene="starting";cover().hidden=true;$("tutExit").textContent="Cancelar / Salir";resetPress();
+ let videoFailed=false;
  try{
-  const a=audio();if(a.error||a.readyState===0)await waitMedia(a,12000);
+  const a=audio(),v=video();if(a.error||a.readyState===0)await waitMedia(a,12000);
   if(k!==token||!active)return;
   if(Math.abs(a.currentTime-t)>.06)setClock(t);setVolume();
+  if(videoReady&&config.video){videoFailed=true;if(v.error||v.readyState<2)await waitMedia(v,15000);if(k!==token||!active)return;v.currentTime=t;await playbackTimeout(v);if(k!==token||!active)return;videoFailed=false;}
   await playbackTimeout(a);
   if(k!==token||!active)return;
   lastAudioTime=a.currentTime;lastRenderedAudio=a.currentTime;lastFrameTime=lastAudioAdvance=performance.now();lastVideoSync=0;
-  if(videoReady&&config.video){try{video().currentTime=a.currentTime;void video().play().catch(()=>{if(k===token&&active)fallbackVideo();});}catch{fallbackVideo();}}
+  if(videoReady&&config.video){videoFailed=true;v.currentTime=a.currentTime;videoFailed=false;}
   phase="playing";root().dataset.scene="playing";animateBeat(a.currentTime);$("tutExit").textContent="Pausa / Salir";if(document.hidden){pauseForFocus();return;}raf=requestAnimationFrame(tick);
- }catch{if(k===token&&active)recovery(t);}
+ }catch{if(k===token&&active)recovery(t,videoFailed);}
 }
 function playStage(n){stage=n;clearCue();root().dataset.stage=String(n);document.querySelectorAll(".tut-steps li").forEach((el,i)=>{el.dataset.state=i===n?"active":i<n?"done":"next"});$("tutPhase").textContent=routeAPI().stages[n].name;$("tutGrade").textContent="";$("tutTiming").textContent="";$("tutHoldHint").hidden=true;hint(["¡Tú puedes!","¡Sigue el ritmo!","¡Atención a las largas!","¡Vamos con todo!"][n],["Pulsa cuando la flecha llegue al receptor.","Perfect, Great y Good cuentan como aciertos.","Mantén las barras y pulsa los acordes juntos.","Las notas doradas viajan más rápido."][n],"idle",true);resumeStage(routeAPI().stages[n].from);}
 function endStage(){stopClock();phase="dialogue";const s=routeAPI().stages[stage];setClock(s.to);if(stage===0){card("¿Qué tal te fue?","¡Ya practicamos las diez primeras notas! ¿Te resultan cómodas las teclas y el volumen?",[["Así está bien",()=>teach(1),true],["Quiero ajustar",showSettings],["Repetir las 10 notas",()=>replayStage(0)]],lessonPanel(1));}else if(stage<3)teach(stage+1);else{card("¡Lo lograste! ♡","Ya sabes jugar RPmods Beat. En Jugar puedes practicar canciones y en Versus puedes competir solo o con amigos. Puedes volver a verme en Eventos cuando quieras. ¡Nos vemos en el escenario!",[["Ir al lobby",()=>finish(true),true],["Repetir Experto",()=>replayStage(3)]],summary());sound("happy");}}
@@ -102,7 +104,7 @@ function tick(){if(phase!=="playing")return;const now=performance.now();if(docum
  if(now-lastFrameTime>900&&raw-lastRenderedAudio>.65){pauseForFocus();return;}lastFrameTime=now;lastRenderedAudio=raw;animateBeat(raw);
  if(Math.abs(raw-lastAudioTime)>.005){lastAudioTime=raw;lastAudioAdvance=now;}
  if(audio().error||(audio().ended&&!lastStage)||(now-lastAudioAdvance>8000&&raw<s.to&&!audio().ended)){recovery(resumePoint());return;}
- if(videoReady&&config.video&&now-lastVideoSync>350){lastVideoSync=now;try{if(video().error)fallbackVideo();else if(!video().seeking&&video().readyState>=2&&Math.abs(video().currentTime-raw)>.35)video().currentTime=raw;}catch{fallbackVideo();}}
+ if(videoReady&&config.video&&now-lastVideoSync>350){lastVideoSync=now;try{if(video().error||(video().paused&&!video().ended)){recovery(resumePoint(),true);return;}else if(!video().ended&&!video().seeking&&video().readyState>=2&&Math.abs(video().currentTime-raw)>.35)video().currentTime=raw;}catch{recovery(resumePoint(),true);return;}}
  if(cueUntil&&raw>=cueUntil)clearCue();for(const cue of routeAPI().cues){if(cue.stage===stage&&raw>=cue.at&&raw<cue.at+1&&!seenCues.has(cue.at)){seenCues.add(cue.at);hint(cue.title,cue.body,"idle",true);if(Number.isInteger(cue.lane)){$("tutLane"+cue.lane).dataset.guide="yes";cueUntil=raw+2;}}}
  if(stage>=2&&performance.now()-lastHint>2200){const next=route.find(n=>n.stage===stage&&n.status==="pending"&&n.t-t>.35&&n.t-t<1.25&&!shownChords.has(n.t)&&route.some(m=>m.id!==n.id&&m.stage===stage&&m.t===n.t));if(next){shownChords.add(next.t);hint("¡Dos a la vez!","Pulsa las dos flechas juntas.","idle");}}
  const fade=Math.min(1,Math.max(0,(s.to-raw)/.30),Math.max(0,(raw-s.from+.05)/.25));audio().volume=Math.max(0,Math.min(1,(config.volume??40)/100*fade));$("tutProgress").value=Math.min(100,raw/routeAPI().stages.at(-1).to*100);if(performance.now()-gradeTime>650){$("tutGrade").textContent="";$("tutTiming").textContent="";}$("tutHoldHint").hidden=held.size===0;if(lastMood!=="idle"&&performance.now()>hintUntil){mood("idle");setExpression($("tutActorPortrait"),"neutral");}
@@ -110,7 +112,7 @@ function tick(){if(phase!=="playing")return;const now=performance.now();if(docum
  if(raw>=s.to||(lastStage&&audio().ended)){for(const n of route.filter(n=>n.stage===stage&&n.status!=="hit"&&n.status!=="miss"))settle(n,"Miss");endStage();return;}raf=requestAnimationFrame(tick);}
 function waitMedia(el,ms,signal){return new Promise((resolve,reject)=>{if(signal?.aborted)return reject(Error("cancelado"));let timer;const done=e=>{clearTimeout(timer);el.removeEventListener("loadeddata",ok);el.removeEventListener("error",bad);signal?.removeEventListener("abort",cancel);e?reject(e):resolve();};const ok=()=>done(),bad=()=>done(Error("No se pudo decodificar el recurso")),cancel=()=>done(Error("cancelado"));el.addEventListener("loadeddata",ok,{once:true});el.addEventListener("error",bad,{once:true});signal?.addEventListener("abort",cancel,{once:true});timer=setTimeout(()=>done(Error("Tiempo de carga agotado")),ms);el.load();});}
 async function start(isFirst){if(active||!window.CBGame?.canSwitch?.())return;active=true;returning=false;first=isFirst;token++;const k=token;markOffer("accepted");config=readConfig();stage=0;phase="loading";hits=misses=judged=combo=bestCombo=0;lastHint=-Infinity;hintUntil=0;shownChords.clear();seenCues.clear();clearCue();mood("idle");root().dataset.stage="0";root().dataset.effects=config.effects===false?"off":"on";syncIdle();resetBeat();held.clear();pressed.clear();refreshStats();$("tutProgress").value=0;$("tutPhase").textContent="Preparando escenario";$("tutGrade").textContent="";updateLabels();window.CBLobby?.stop(true);if($("event01Dialog")?.open)$("event01Dialog").close();if(!root().open)root().showModal();try{routeAPI().validate();}catch{card("Tutorial no disponible","La ruta necesita una corrección.",[["Volver",()=>finish(false),true]]);return;}route=routeAPI().notes.map(n=>{const el=document.createElement("div");el.className="tut-note";el.dataset.rush=n.rush?"yes":"no";el.dataset.hold=n.hold?"yes":"no";el.innerHTML=arrowMarkup(n.lane);el.hidden=true;$("tutLane"+n.lane).append(el);return {...n,status:"pending",el}});
- const p=document.createElement("progress");p.setAttribute("aria-label","Preparación del tutorial");p.max=100;p.value=12;card("Preparando el escenario","Cargando la música y el vídeo del tutorial…",[["Volver",()=>finish(false)]],p);const a=audio(),v=video();releaseMedia();const ac=new AbortController();mediaAbort=ac;v.hidden=!config.video;videoReady=false;
+ const a=audio(),v=video();releaseMedia();const ac=new AbortController();mediaAbort=ac;v.hidden=true;v.preload="auto";videoReady=false;let audioPrepared=false;
  const alive=()=>k===token&&!ac.signal.aborted;
  const bounded=async(fn,ms)=>{const child=new AbortController(),cancel=()=>child.abort();ac.signal.addEventListener("abort",cancel,{once:true});if(ac.signal.aborted)child.abort();const timeout=setTimeout(cancel,ms);try{return await fn(child.signal);}finally{clearTimeout(timeout);ac.signal.removeEventListener("abort",cancel);}};
  const verifyAudio=()=>{const finalNote=Math.max(...route.map(n=>n.t+n.hold));if(!Number.isFinite(a.duration)||a.duration<finalNote+.24)throw Error("Duración de audio incompatible");};
@@ -120,18 +122,39 @@ async function start(isFirst){if(active||!window.CBGame?.canSwitch?.())return;ac
   try{const result=await bounded(signal=>window.RPBMediaCache?.load([path],{signal}),7000);if(!result?.[0]||!alive())throw Error("Caché no disponible");a.src=mediaURL(result[0]);await waitMedia(a,5000,ac.signal);verifyAudio();return;}catch(e){if(!alive())throw e;console.warn("RPB tutorial audio cache fallback",e.message);}
   a.src=versioned(path);await waitMedia(a,10000,ac.signal);verifyAudio();
  }
- async function prepareVideo(){
-  if(!config.video)return false;
-  const lite="assets/tutorial/background-lite.mp4",hd="assets/tutorial/background.mp4";
-  for(const path of config.deviceProfile==="mobile"?[lite]:[hd,lite]){
-   if(!alive())return false;
-   try{const result=await bounded(signal=>window.RPBMediaCache?.playbackSource(path,{signal}),1500);if(!alive())return false;v.src=result?mediaURL(result):versioned(path);await waitMedia(v,path===hd?7000:5000,ac.signal);return alive();}catch{}
-  }
-  return false;
+ async function prepareVideo(p){
+  const path="assets/tutorial/background.mp4",meta=window.RPBMediaManifest?.[path];
+  if(!meta)throw Error("Vídeo HD no registrado");
+  // Download the entire HD file, rather than asking the decoder to stream it.
+  // Keep working while bytes arrive; only time out after inactivity.
+  const child=new AbortController(),cancel=()=>child.abort();let timer;
+  const reset=()=>{clearTimeout(timer);timer=setTimeout(cancel,30000);};
+  ac.signal.addEventListener("abort",cancel,{once:true});if(ac.signal.aborted)cancel();reset();
+  try{
+   const results=await window.RPBMediaCache.load([path],{signal:child.signal,onProgress:({states})=>{
+    if(!alive())return;reset();const f=states[0];p.value=30+Math.round(60*Math.min(1,f.bytes/meta.bytes));
+    $("tutDialogueText").textContent=(f.source==="cache"?"Recuperando vídeo HD":"Descargando vídeo HD")+" · "+(f.bytes/1e6).toFixed(2)+" / "+(meta.bytes/1e6).toFixed(2)+" MB";
+   }});
+   if(!alive())return;
+   if(!results?.[0]?.blob||results[0].blob.size!==meta.bytes)throw Error("Vídeo HD incompleto");
+   v.src=mediaURL(results[0]);v.muted=true;v.playsInline=true;
+   $("tutDialogueText").textContent="Comprobando reproducción del vídeo HD…";
+   await waitMedia(v,15000,ac.signal);
+   if(v.videoWidth!==1920||v.videoHeight!==1080)throw Error("Resolución del vídeo HD incompatible");
+  }finally{clearTimeout(timer);ac.signal.removeEventListener("abort",cancel);}
  }
- try{const started=performance.now();const vv=prepareVideo();await prepareAudio();if(!alive())return;p.value=70;videoReady=await vv;if(!alive())return;v.hidden=!videoReady;p.value=100;await new Promise(r=>setTimeout(r,Math.max(0,1800-(performance.now()-started))));if(!alive())return;teach(0);}
- catch(e){if(alive()){console.warn("RPB tutorial preparation",e.message);card("Tutorial no disponible","No se pudo preparar la música del evento. Puedes volver al lobby y probar más tarde.",[["Volver al lobby",()=>finish(false),true]]);}}
-
+ async function prepare(){
+  if(!alive())return;
+  phase="loading";const p=document.createElement("progress");p.setAttribute("aria-label","Preparación del tutorial");p.max=100;p.value=0;card("Preparando el escenario","Comprobando la música del tutorial…",[["Volver",()=>finish(false)]],p);
+  let resource="música";
+  try{
+   if(!audioPrepared||a.error||a.readyState<2){await prepareAudio();audioPrepared=true;}
+   if(!alive())return;p.value=30;
+   if(config.video){resource="vídeo HD";await prepareVideo(p);if(!alive())return;videoReady=true;v.hidden=false;}
+   p.value=100;teach(0);
+  }catch(e){if(alive()){console.warn("RPB tutorial preparation",e.message);phase="dialogue";card("Tutorial no disponible","No se pudo preparar "+(resource==="música"?"la música":"el vídeo HD")+" del evento. Reintenta la descarga o vuelve al lobby.",[["Reintentar",prepare,true],["Volver al lobby",()=>finish(false)]]);}}
+ }
+ await prepare();
 }
 function finish(completed){if(!active||returning)return;returning=true;const wasFirst=first;token++;stopClock();phase="idle";for(const n of route)n.el.remove();route=[];audio().removeAttribute("src");audio().load();video().removeAttribute("src");video().load();releaseMedia();root().close();active=false;if(completed)markOffer("completed");if(wasFirst){const resolve=firstOfferResolve;firstOfferResolve=null;resolve?.();}else window.CBGame?.menuHandoff?.();returning=false;}
 function pauseForFocus(){if(!active)return;if(phase==="playing")pauseManual(true);else if(phase==="starting"){token++;pauseAt=startAt;stopClock();phase="dialogue";showPause(true);}}
@@ -141,7 +164,7 @@ window.addEventListener("keydown",e=>{if(!active||phase!=="playing"||e.key==="Ta
 window.addEventListener("keyup",e=>{if(!active||phase!=="playing")return;e.stopImmediatePropagation();const k=e.key.length===1?e.key.toLowerCase():e.key;const lane=dirs.findIndex(d=>config.bindings?.[d]===k);if(lane>=0){e.preventDefault();inputUp(lane)}},true);
 window.addEventListener("blur",pauseForFocus);window.addEventListener("pagehide",pauseForFocus);document.addEventListener("freeze",pauseForFocus);document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseForFocus();});
 function mount(){if(!$("rpbTutorial")||new URLSearchParams(location.search).has("rpb-gameplay-frame"))return;const boot=$("bootStart"),offer=$("rpbTutorialOffer");syncIdle();$("tutOfferYes").onclick=()=>{offer.close();if(window.CBGame?.canSwitch?.())start(true);else{markOffer("declined");const resolve=firstOfferResolve;firstOfferResolve=null;resolve?.();}};$("tutOfferNo").onclick=()=>{markOffer("declined");offer.close();const resolve=firstOfferResolve;firstOfferResolve=null;resolve?.();};offer.addEventListener("cancel",e=>{e.preventDefault();$("tutOfferNo").click()});root().addEventListener("cancel",e=>{e.preventDefault();if(phase==="playing")pauseManual();else if(phase==="starting"||phase==="loading")finish(false)});$("tutExit").onclick=()=>{if(phase==="playing")pauseManual();else finish(false)};$("tutEventPlay").onclick=()=>start(false);
- audio().addEventListener("play",()=>{if(active&&phase!=="starting"&&phase!=="playing")audio().pause();});audio().addEventListener("error",()=>{if(active&&phase==="playing")recovery(resumePoint());});video().addEventListener("error",()=>{if(active&&phase==="playing")fallbackVideo();});
+ audio().addEventListener("play",()=>{if(active&&phase!=="starting"&&phase!=="playing")audio().pause();});audio().addEventListener("error",()=>{if(active&&phase==="playing")recovery(resumePoint());});video().addEventListener("play",()=>{if(active&&phase!=="starting"&&phase!=="playing")video().pause();});video().addEventListener("error",()=>{if(active&&phase==="playing")recovery(resumePoint(),true);});
  for(let i=0;i<4;i++){const b=$("tutPad"+i);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);inputDown(i)};b.onpointerup=e=>{e.preventDefault();inputUp(i)};b.onpointercancel=e=>{e.preventDefault();pauseForFocus();};b.onlostpointercapture=()=>{if(pressed.has(i))pauseForFocus();};}
 }
 function offerFirst(){if(!newPlayer||active||returning)return Promise.resolve();return new Promise(resolve=>{firstOfferResolve=resolve;$("rpbTutorialOffer").showModal();});}

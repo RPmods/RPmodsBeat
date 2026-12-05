@@ -16,13 +16,13 @@ async function prepare(){
  const manifest=window.RPBMediaManifest||{},cache=window.RPBMediaCache;
  const lite=Object.keys(manifest).filter(p=>p.endsWith("/background-lite.mp4")&&!p.startsWith("assets/tutorial/"));
  const covers=lite.map(p=>p.replace(/background-lite\.mp4$/,"cover.jpg")).filter(p=>manifest[p]);
- const tutorialAudio="assets/tutorial/song.mp3",tutorialLite="assets/tutorial/background-lite.mp4";
+ const tutorialAudio="assets/tutorial/song.mp3",tutorialHD="assets/tutorial/background.mp4";
  const tutorialArt=Object.keys(manifest).filter(p=>p.startsWith("assets/tutorial/wizz/")&&p.endsWith(".png"));
- const tutorial=[tutorialAudio,...tutorialArt,tutorialLite].filter(p=>manifest[p]);
+ const tutorial=[tutorialAudio,...tutorialArt,tutorialHD].filter(p=>manifest[p]);
  const images=["assets/ui/rpmods-beat-mark.webp",...["ruby","neko","guizz","meli","zomby"].map(c=>"assets/rig/"+c+"/base.png")];
  const connection=navigator.connection,saveData=!!connection?.saveData||/^(slow-2g|2g)$/.test(connection?.effectiveType||"");
  const ac=new AbortController(),started=performance.now();
- let planned=[...covers,...tutorial.filter(p=>!saveData||p!==tutorialLite),...(saveData?[]:lite)],imagesDone=0,imagesFailed=0,finished=false,current="Comprobando recursos",deferred=saveData;
+ let planned=[...covers,...tutorial.filter(p=>!saveData||p!==tutorialHD),...(saveData?[]:lite)],imagesDone=0,imagesFailed=0,finished=false,current="Comprobando recursos",deferred=saveData;
  const received=new Map(),network=new Map(),cached=new Map(),done=new Set();
  const sum=m=>[...m.values()].reduce((a,b)=>a+b,0);
  const count=paths=>paths.filter(p=>done.has(p)).length;
@@ -46,7 +46,7 @@ async function prepare(){
  const art=Promise.all(images.map(async p=>{const ok=await loadImage(p);imagesDone++;if(!ok)imagesFailed++;update();}));
  async function loadAsset(path,isCover){
   if(ac.signal.aborted)return;
-  const label=isCover?"portada":path===tutorialAudio?"música del tutorial":path===tutorialLite?"vídeo Lite del tutorial":path.startsWith("assets/tutorial/wizz/")?"expresión de Wizz":"vídeo Lite";
+  const label=isCover?"portada":path===tutorialAudio?"música del tutorial":path===tutorialHD?"vídeo HD del tutorial":path.startsWith("assets/tutorial/wizz/")?"expresión de Wizz":"vídeo Lite";
   current="Verificando "+label+" · "+path.split("/").at(-2);update();
   const options={signal:ac.signal,onProgress:({states})=>{
    if(finished||ac.signal.aborted)return;
@@ -71,8 +71,8 @@ async function prepare(){
   for(const path of tutorialArt){if(ac.signal.aborted)break;await loadAsset(path,false);}
   if(ac.signal.aborted)return;
   let storage;try{storage=await cache.status();}catch{}
-  if(saveData||!storage?.available){deferred=true;planned=[...covers,...tutorial.filter(p=>p!==tutorialLite)];current="Vídeos bajo demanda";update();return;}
-  if(manifest[tutorialLite])await loadAsset(tutorialLite,false);
+  if(saveData||!storage?.available){deferred=true;planned=[...covers,...tutorial.filter(p=>p!==tutorialHD)];current="Vídeos bajo demanda";update();return;}
+  if(manifest[tutorialHD])await loadAsset(tutorialHD,false);
   for(const path of lite){if(ac.signal.aborted)break;await loadAsset(path,false);}
  })();
  update();

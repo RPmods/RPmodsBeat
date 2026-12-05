@@ -65,8 +65,9 @@ with sync_playwright() as p:
             assert b and b["x"]>=-1 and b["y"]>=-1 and b["x"]+b["width"]<=width+1 and b["y"]+b["height"]<=height+1,(selector,device,b)
         expect(page.locator("#rpbInitialLoad")).to_be_hidden(timeout=40000)
         expect(page.locator("html")).to_have_attribute("data-rpb-preflight","ready")
-        assert media_requests and all(u.endswith("/background-lite.mp4") for u in media_requests),media_requests
-        assert any("/assets/tutorial/background-lite.mp4" in u for u in media_requests),media_requests
+        assert media_requests and all(u.endswith("/background-lite.mp4") or u.endswith("/assets/tutorial/background.mp4") for u in media_requests),media_requests
+        assert any("/assets/tutorial/background.mp4" in u for u in media_requests),media_requests
+        assert not any("/assets/tutorial/background-lite.mp4" in u for u in media_requests),media_requests
         expect(page.locator("#rpbInitialTutorial")).to_have_text("10 / 10")
         assert "MB" in page.locator("#rpbInitialDetail").text_content()
         assert "Portadas 5/5" in page.locator("#rpbInitialDetail").text_content()
