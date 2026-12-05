@@ -15,12 +15,13 @@ with sync_playwright() as p:
         ctx=browser.new_context(viewport={"width":width,"height":height},is_mobile=device=="mobile",has_touch=device=="mobile",device_scale_factor=2)
         page=ctx.new_page()
         page.set_default_timeout(15000)
-        errors=[]; external=[]; media_requests=[]
+        errors=[]; external=[]; media_requests=[]; cover_requests=[]
         page.on("pageerror",lambda e: errors.append(str(e)))
         def route_request(route):
             url=route.request.url
             if url.startswith(BASE+"/"):
                 if url.split("?")[0].endswith(".mp4"): media_requests.append(url.split("?")[0])
+                if url.split("?")[0].endswith("/cover.jpg"): cover_requests.append(url)
                 route.continue_()
             else:
                 external.append(url)
@@ -59,10 +60,21 @@ with sync_playwright() as p:
         expect(page.locator("#rpbStudioIntro")).to_be_hidden(timeout=18000)
         assert page.evaluate("rpbNoticeHandoff")=={"disabled":True,"inert":True}
         expect(page.locator("#rpbInitialLoad")).to_be_visible(timeout=5000)
+        for selector in ["#rpbInitialLoad .rpb-resource-grid","#rpbInitialProgress","#rpbInitialDetail"]:
+            b=page.locator(selector).bounding_box()
+            assert b and b["x"]>=-1 and b["y"]>=-1 and b["x"]+b["width"]<=width+1 and b["y"]+b["height"]<=height+1,(selector,device,b)
         expect(page.locator("#rpbInitialLoad")).to_be_hidden(timeout=40000)
         expect(page.locator("html")).to_have_attribute("data-rpb-preflight","ready")
         assert media_requests and all(u.endswith("/background-lite.mp4") and "/assets/tutorial/" not in u for u in media_requests),media_requests
         assert "MB" in page.locator("#rpbInitialDetail").text_content()
+        assert "Portadas 5/5" in page.locator("#rpbInitialDetail").text_content()
+        expect(page.locator("#rpbInitialCovers")).to_have_text("5 / 5")
+        covers=page.evaluate("""async()=>{const status=await RPBMediaCache.status();return status.files.filter(f=>f.path.endsWith("/cover.jpg")).map(f=>f.path)}""")
+        assert len(covers)==5,covers
+        assert len(cover_requests)==5 and all("rpbMedia=" in u for u in cover_requests),cover_requests
+        page.wait_for_function("""()=>[...document.querySelectorAll("#soloTracks img,#versusTracks img")].every(i=>i.src.startsWith("blob:")&&i.complete&&i.naturalWidth>0)""",timeout=15000)
+        assert page.evaluate("""()=>{const a=[...document.querySelectorAll("#soloTracks img")],b=[...document.querySelectorAll("#versusTracks img")];return a.length===5&&b.length===5&&a.every((im,i)=>im.src===b[i].src)}""")
+        print("PASS five versioned covers shared across catalog and versus",device,flush=True)
         expect(page.locator("#rpbTutorialOffer")).to_be_hidden()
         expect(page.locator("#alphaNoticeContinue")).to_be_enabled()
         expect(page.locator("#alphaNotice")).to_be_visible()
@@ -105,10 +117,12 @@ with sync_playwright() as p:
         }""")
         page.locator("#bootStart").click()
         page.wait_for_function("!!window.__rpbBootBox",polling=80)
+        expect(page.locator("#bootLoad .rpb-loading-heading")).to_be_visible()
         progress=page.evaluate("window.__rpbBootBox")
         assert progress and progress["width"]>=width*.85 and progress["y"]>=height*.82,(width,height,progress)
         expect(page.locator("#boot")).to_have_class(__import__("re").compile("hidden"),timeout=65000)
         expect(page.locator("#home")).to_be_visible()
+        assert len(cover_requests)==5,cover_requests
         notice=page.locator("#rpbRigNotice")
         expect(notice).to_be_visible(timeout=3000)
         expect(notice).to_contain_text("no afecta a la jugabilidad")
@@ -720,6 +734,10 @@ with sync_playwright() as p:
                 },true);
             }""")
             page.locator("#startNormal").click()
+            expect(page.locator("#songLoad #rpbLoadingCover")).to_be_visible()
+            expect(page.locator("#songLoad #loadTitle")).to_have_text("Yokai Watch ED 1")
+            assert page.locator("#rpbLoadingCover").evaluate("e=>e.src.startsWith(\'blob:\')")
+            assert page.locator("#rpbLoadingArtist").text_content().strip()
             expect(page.locator("#intro")).to_have_class(__import__("re").compile("local-prelude"),timeout=55000)
             expect(page.locator("#intro h1")).to_have_text("Yokai Watch ED 1")
             expect(page.locator("#intro .song-intro-motif")).to_be_hidden()
