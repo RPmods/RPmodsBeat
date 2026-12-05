@@ -6,7 +6,7 @@ const manifest={[a]:{version:'a1',bytes:3},[v]:{version:'v1',bytes:5},[lite]:{ve
 const maps=new Map();
 const storage={async open(name){if(!maps.has(name))maps.set(name,new Map());const m=maps.get(name);return {async match(k){return m.get(k)?.clone();},async put(k,r){m.set(k,r.clone());},async keys(){return [...m.keys()].map(url=>({url}));},async delete(k){return m.delete(typeof k==='string'?k:k.url);}};},async delete(name){return maps.delete(name);}};
 let calls=[],failVideo=false;
-const fetcher=async(url,{signal})=>{if(signal?.aborted)throw signal.reason;calls.push(url);const name=new URL(url).pathname.replace('/RPmodsBeat/','');if(failVideo&&name===v)return new Response('',{status:503});return new Response(new Uint8Array(manifest[name]?.bytes||2),{status:200});};
+const fetcher=async(url,{signal})=>{if(signal?.aborted)throw signal.reason;calls.push(url);const name=new URL(url).pathname.replace('/RPmodsBeat/','');if(failVideo&&name===v)return new Response('',{status:503});return new Response(new Uint8Array(manifest[name]?.bytes||(name==='assets/x/cover.jpg'?7:2)),{status:200});};
 const base='https://example.test/RPmodsBeat/index.html',make=(m=manifest,s=storage)=>create({manifest:m,base,storage:s,fetcher});
 let c=make(),progress=[];
 let result=await c.load([a,v],{onProgress:p=>progress.push(p.fraction)});
@@ -37,4 +37,14 @@ failVideo=false;await c.load([v]);calls=[];
 playback=await c.loadForPlayback([a,v]);assert.equal(playback[1].blob.size,5);
 assert.equal(playback[1].cached,true);assert.equal(calls.length,0);
 await assert.rejects(c.loadForPlayback([a,v],{signal:controller.signal}),/cancelled/);
+// Cover assets share the same versioned cache, preserve image MIME and survive reload.
+const cover='assets/x/cover.jpg',coverManifest={...manifest,[cover]:{version:'cover1',bytes:7}};
+c=make(coverManifest);await c.clear();calls=[];
+const coverCold=(await c.load([cover]))[0];assert.equal(coverCold.blob.type,'image/jpeg');assert.equal(coverCold.cached,false);
+assert.equal(calls.length,1);
+c=make(coverManifest);calls=[];
+const coverWarm=(await c.load([cover]))[0];assert.equal(coverWarm.cached,true);assert.equal(coverWarm.blob.type,'image/jpeg');assert.equal(calls.length,0);
+c=make({...coverManifest,[cover]:{version:'cover2',bytes:7}});calls=[];
+assert.equal((await c.load([cover]))[0].cached,false);assert.match(calls[0],/rpbMedia=cover2/);
+await c.clear();
 console.log('PASS media cache: reload, partial resources, quality switch, version invalidation, quota fallback, abort and isolation');
