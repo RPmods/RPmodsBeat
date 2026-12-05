@@ -1,4 +1,4 @@
-/* First startup stage: truthful byte progress, independent of tutorial and gameplay. */
+/* Startup stage: prioritize catalog covers, then Lite videos. Never block the title indefinitely. */
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id),root=document.documentElement;
@@ -6,7 +6,7 @@ if(window.RPB_RESUME_LOBBY||new URLSearchParams(location.search).has("rpb-gamepl
 const panel=$("rpbInitialLoad"),bar=$("rpbInitialProgress"),status=$("rpbInitialStatus"),detail=$("rpbInitialDetail"),percent=$("rpbInitialPercent"),notice=$("alphaNotice"),continueButton=$("alphaNoticeContinue"),play=$("bootStart");
 if(!panel||!bar||!notice||!continueButton||!play)return;
 let begun=false;
-const mb=n=>(n/1e6).toFixed(1)+" MB";
+const mb=n=>(n/1e6).toFixed(2)+" MB";
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function prepare(){
  if(begun)return;begun=true;
@@ -15,51 +15,59 @@ async function prepare(){
  root.dataset.rpbPreflight="loading";panel.hidden=false;
  const manifest=window.RPBMediaManifest||{},cache=window.RPBMediaCache;
  const lite=Object.keys(manifest).filter(p=>p.endsWith("/background-lite.mp4")&&!p.startsWith("assets/tutorial/"));
- const covers=lite.map(p=>p.replace(/background-lite\.mp4$/,"cover.jpg"));
- const images=[...new Set(["assets/ui/rpmods-beat-mark.webp",...covers,...["ruby","neko","guizz","meli","zomby"].map(c=>"assets/rig/"+c+"/base.png")])];
- const total=lite.reduce((n,p)=>n+manifest[p].bytes,0),loaded=new Map(),done=new Set();
- let imagesDone=0,imagesFailed=0,networkBytes=0,cachedBytes=0,finished=false;
- const connection=navigator.connection,skip=!!connection?.saveData||/^(slow-2g|2g)$/.test(connection?.effectiveType||"");
+ const covers=lite.map(p=>p.replace(/background-lite\.mp4$/,"cover.jpg")).filter(p=>manifest[p]);
+ const images=["assets/ui/rpmods-beat-mark.webp",...["ruby","neko","guizz","meli","zomby"].map(c=>"assets/rig/"+c+"/base.png")];
+ const connection=navigator.connection,saveData=!!connection?.saveData||/^(slow-2g|2g)$/.test(connection?.effectiveType||"");
  const ac=new AbortController(),started=performance.now();
- let current="Comprobando recursos";
+ let planned=[...covers,...(saveData?[]:lite)],imagesDone=0,imagesFailed=0,finished=false,current="Comprobando recursos",deferred=saveData;
+ const received=new Map(),network=new Map(),cached=new Map(),done=new Set();
+ const sum=m=>[...m.values()].reduce((a,b)=>a+b,0);
+ const count=paths=>paths.filter(p=>done.has(p)).length;
  function update(){
   if(finished)return;
-  const bytes=[...loaded.values()].reduce((a,b)=>a+b,0);
-  const mediaFraction=skip||!cache?1:total?bytes/total:1;
-  bar.value=Math.min(100,Math.round(15*imagesDone/images.length+85*mediaFraction));
+  const total=planned.reduce((n,p)=>n+manifest[p].bytes,0);
+  const bytes=planned.reduce((n,p)=>n+(received.get(p)||0),0);
+  const fraction=total?bytes/total:1;
+  bar.value=Math.min(100,Math.round(15*imagesDone/images.length+85*fraction));
+  if(done.size<planned.length||imagesDone<images.length||imagesFailed)bar.value=Math.min(99,bar.value);
   percent.textContent=Math.round(bar.value)+"%";
-  status.textContent=current+" · "+done.size+"/"+lite.length+" vídeos Lite";
-  detail.textContent=mb(bytes)+" / "+mb(total)+" · "+mb(networkBytes)+" descargados · "+mb(cachedBytes)+" en caché · "+imagesDone+"/"+images.length+" imágenes";
+  status.textContent=current;
+  detail.textContent="Portadas "+count(covers)+"/"+covers.length+" · Vídeos Lite "+count(lite)+"/"+lite.length+(deferred?" (bajo demanda)":"")+" · "+mb(bytes)+" / "+mb(total)+" · "+mb(sum(network))+" descargados · "+mb(sum(cached))+" recuperados de caché · "+imagesDone+"/"+images.length+" imágenes de inicio";
  }
- const loadImage=url=>new Promise(resolve=>{const im=new Image();let settled=false;const end=ok=>{if(settled)return;settled=true;clearTimeout(timer);im.onload=im.onerror=null;resolve(ok)};const timer=setTimeout(()=>end(false),8000);im.onload=()=>end(true);im.onerror=()=>end(false);im.src=url;});
+ function loadImage(url){return new Promise(resolve=>{const im=new Image();let settled=false;const end=ok=>{if(settled)return;settled=true;clearTimeout(timer);im.onload=im.onerror=null;resolve(ok)};const timer=setTimeout(()=>end(false),8000);im.onload=()=>end(true);im.onerror=()=>end(false);im.src=url;});}
  const art=Promise.all(images.map(async p=>{const ok=await loadImage(p);imagesDone++;if(!ok)imagesFailed++;update();}));
+ async function loadAsset(path,isCover){
+  if(ac.signal.aborted)return;
+  current="Verificando "+(isCover?"portada":"vídeo Lite")+" · "+path.split("/").at(-2);update();
+  const options={signal:ac.signal,onProgress:({states})=>{
+   if(finished||ac.signal.aborted)return;
+   const f=states[0];if(!f)return;
+   received.set(path,Math.min(manifest[path].bytes,f.bytes||0));
+   if(f.source==="network")network.set(path,f.bytes||0);
+   if(f.source==="cache")cached.set(path,f.bytes||0);
+   current=f.source==="cache"?"Reutilizando "+(isCover?"portadas":"vídeos")+" guardados":"Descargando "+(isCover?"portada":"vídeo Lite");update();
+  }};
+  try{
+   if(isCover)await window.RPBCovers.prepare(path,options);
+   else await cache.load([path],options);
+   received.set(path,manifest[path].bytes);done.add(path);update();
+  }catch{if(!ac.signal.aborted){received.delete(path);current="Recurso pendiente · se recuperará al usarlo";update();}}
+ }
  const media=(async()=>{
-  if(skip||!cache){current=skip?"Ahorro de datos · descarga bajo demanda":"Sin caché · reproducción bajo demanda";update();return;}
-  let storage;try{storage=await cache.status();}catch{return;}
-  if(!storage.available){current="Caché no disponible · reproducción bajo demanda";update();return;}
-  for(const path of lite){
-   if(ac.signal.aborted)break;
-   current="Verificando "+path.split("/").at(-2);update();
-   let lastNetwork=0,source="";
-   try{
-    await cache.load([path],{signal:ac.signal,onProgress:({states})=>{
-     if(finished||ac.signal.aborted)return;
-     const f=states[0];if(!f)return;
-     loaded.set(path,Math.min(manifest[path].bytes,f.bytes||0));
-     if(f.source==="network"){networkBytes+=Math.max(0,f.bytes-lastNetwork);lastNetwork=f.bytes;}
-     if(f.source==="cache"&&source!=="cache")cachedBytes+=f.bytes;
-     source=f.source;current=f.source==="cache"?"Reutilizando archivos guardados":"Descargando vídeo Lite";update();
-    }});
-    done.add(path);update();
-   }catch{if(!ac.signal.aborted){loaded.delete(path);current="Recurso pendiente · se reintentará en el menú";update();}}
-  }
+  if(!cache||!window.RPBCovers){deferred=true;planned=[];update();return;}
+  // Images are small and needed by every device, even with data saver enabled.
+  await Promise.all(covers.map(path=>loadAsset(path,true)));
+  if(ac.signal.aborted)return;
+  let storage;try{storage=await cache.status();}catch{}
+  if(saveData||!storage?.available){deferred=true;planned=covers;current="Vídeos bajo demanda";update();return;}
+  for(const path of lite){if(ac.signal.aborted)break;await loadAsset(path,false);}
  })();
  update();
  let timer;
  await Promise.race([Promise.allSettled([art,media]),new Promise(resolve=>{timer=setTimeout(()=>{ac.abort(Error("Límite de preparación inicial"));resolve();},28000);})]);
  clearTimeout(timer);ac.abort();
- const partial=done.size!==lite.length||imagesFailed>0||imagesDone!==images.length;
- current=partial?"Preparación parcial · el resto continuará en el menú":"Archivos comprobados";
+ const partial=done.size!==planned.length||imagesFailed>0||imagesDone!==images.length||deferred||done.size!==covers.length+lite.length;
+ current=partial?"Preparación parcial · recursos restantes bajo demanda":"Archivos comprobados";
  update();finished=true;
  status.textContent=current;detail.textContent+=(partial?" · No se bloquea la entrada.":" · Listo para jugar.");
  await sleep(Math.max(450,900-(performance.now()-started)));
