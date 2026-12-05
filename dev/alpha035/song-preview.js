@@ -46,7 +46,7 @@ async function prefetchNext(){
   saved.clear();for(const f of status.files)saved.add(f.path);
   const ids=[selected(),...(window.CBGame?.songs?.()||[]).map(s=>s.id)];
   const paths=[...new Set(ids.map(lite).filter(p=>p&&manifest[p]&&p.endsWith('/background-lite.mp4')))];
-  const path=paths.find(p=>!saved.has(p)&&!attempted.has(p)&&status.bytes+manifest[p].bytes<=450*1024*1024);
+  const path=paths.find(p=>!saved.has(p)&&!attempted.has(p)&&status.bytes+manifest[p].bytes<=550*1024*1024);
   if(!path)return;
   attempted.add(path);const ac=new AbortController();prefetchJob=ac;
   const timer=setTimeout(()=>ac.abort(Error('Precarga lenta')),20000);

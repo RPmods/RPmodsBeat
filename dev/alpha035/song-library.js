@@ -6,7 +6,7 @@ if(!tools||!cache||!window.CBGame)return;
 const search=$('rpbSongSearch'),filter=$('rpbSongFilter'),fav=$('rpbSongFavorite'),lib=$('soloTracks'),summary=$('rpbSongSummary');
 const dialog=$('rpbDownloads'),list=$('rpbDownloadList'),quality=$('rpbDownloadQuality'),progress=$('rpbDownloadProgress'),status=$('rpbDownloadStatus'),start=$('rpbDownloadStart'),cancel=$('rpbDownloadCancel');
 const songs=CBGame.songs(),ids=new Set(songs.map(s=>s.id)),manifest=window.RPBMediaManifest||{},key='rpb.song.favorites.v1';
-let favorites=new Set(),files=[],available=false,job=null,refreshSeq=0;
+let favorites=new Set(),files=[],partials=[],available=false,job=null,refreshSeq=0;
 try{const stored=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(stored))favorites=new Set(stored.filter(id=>ids.has(id)));}catch{}
 const chosen=()=>lib.querySelector('[aria-pressed="true"]')?.dataset.song||lib.querySelector('.selected')?.dataset.song||songs[0]?.id;
 function persist(){try{localStorage.setItem(key,JSON.stringify([...favorites]));}catch{}}
@@ -22,19 +22,20 @@ function render(){
  fav.textContent=favorites.has(active)?'★ Quitar favorito':'☆ Añadir favorito';fav.setAttribute('aria-pressed',String(favorites.has(active)));
  summary.textContent=visible+' de '+songs.length+' canciones'+(visible?'':' · Cambia los filtros');
 }
-async function refresh(){const n=++refreshSeq,s=await cache.status();if(n!==refreshSeq)return;files=s.files;available=s.available;render();if(dialog.open)renderDownloads();}
+async function refresh(){const n=++refreshSeq,s=await cache.status();if(n!==refreshSeq)return;files=s.files;partials=s.partials||[];available=s.available;render();if(dialog.open)renderDownloads();}
 function renderDownloads(){
- const id=chosen(),song=songs.find(x=>x.id===id),paths=tools.songPaths(id),mode=quality.value,requested=[paths.audio,...(mode==='audio'?[]:[paths[mode]])].filter(p=>manifest[p]),saved=new Set(files.map(f=>f.path));
+ const id=chosen(),song=songs.find(x=>x.id===id),paths=tools.songPaths(id),mode=quality.value,requested=[paths.audio,...(mode==='audio'?[]:[paths[mode]])].filter(p=>manifest[p]),saved=new Set(files.map(f=>f.path)),partial=new Map(partials.map(f=>[f.path,f.bytes]));
  list.replaceChildren();
  const title=document.createElement('b');title.textContent=song?.title||'Canción';list.append(title);
  for(const [label,path] of [['Audio',paths.audio],['Vídeo Lite',paths.lite],['Vídeo HD',paths.hd]]){
   if(!manifest[path])continue;
-  const row=document.createElement('div');row.className='rpb-resource-row';const info=document.createElement('span');info.textContent=label+' · '+(manifest[path].bytes/1e6).toFixed(1)+' MB · '+(saved.has(path)?'Guardado':'Pendiente');row.append(info);
-  if(saved.has(path)){const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Eliminar';remove.disabled=!!job;remove.onclick=async()=>{if(job)return;remove.disabled=true;const ok=await cache.remove([path]);await refresh();status.textContent=ok?'Archivo eliminado del almacenamiento gestionado.':'No se pudo eliminar.';};row.append(remove);}
+  const row=document.createElement('div');row.className='rpb-resource-row';const info=document.createElement('span');info.textContent=label+' · '+(manifest[path].bytes/1e6).toFixed(1)+' MB · '+(saved.has(path)?'Guardado':partial.has(path)?(partial.get(path)/1e6).toFixed(1)+' MB parciales · Reanudable':'Pendiente');row.append(info);
+  if(saved.has(path)||partial.has(path)){const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Eliminar';remove.disabled=!!job;remove.onclick=async()=>{if(job)return;remove.disabled=true;const ok=await cache.remove([path]);await refresh();status.textContent=ok?'Archivo eliminado del almacenamiento gestionado.':'No se pudo eliminar.';};row.append(remove);}
   list.append(row);
  }
  const missing=requested.filter(p=>!saved.has(p));start.disabled=!!job||!available||!missing.length||mode!=='audio'&&!manifest[paths[mode]];quality.disabled=!!job;cancel.hidden=!job;
- start.textContent=missing.length?'Descargar '+(missing.reduce((n,p)=>n+manifest[p].bytes,0)/1e6).toFixed(1)+' MB':'Recursos guardados';
+ const remaining=missing.reduce((n,p)=>n+manifest[p].bytes-(partial.get(p)||0),0);
+ start.textContent=missing.length?(missing.some(p=>partial.has(p))?'Reanudar · aprox. ':'Descargar ')+(remaining/1e6).toFixed(1)+' MB':'Recursos guardados';
 }
 search.addEventListener('input',render);filter.addEventListener('change',render);lib.addEventListener('click',()=>render());
 fav.addEventListener('click',()=>{const id=chosen();if(!ids.has(id))return;if(favorites.has(id))favorites.delete(id);else favorites.add(id);persist();render();});
@@ -43,11 +44,13 @@ quality.addEventListener('change',renderDownloads);
 start.addEventListener('click',async()=>{
  if(job||!CBGame.canSwitch())return;
  const paths=tools.songPaths(chosen()),mode=quality.value,requested=[paths.audio,...(mode==='audio'?[]:[paths[mode]])];if(requested.some(p=>!manifest[p]))return;
- const ac=new AbortController();job=ac;const timer=setTimeout(()=>ac.abort(Error('Tiempo de descarga agotado')),180000);progress.value=0;renderDownloads();
- try{await cache.load(requested,{signal:ac.signal,onProgress:({fraction})=>{if(job!==ac||ac.signal.aborted)return;progress.value=fraction*100;status.textContent='Preparando recursos · '+Math.round(fraction*100)+'%';}});
+ const ac=new AbortController();job=ac;progress.value=0;renderDownloads();
+ // Request durable storage only after the user explicitly chooses to download.
+ try{navigator.storage?.persist?.().catch(()=>{});}catch{}
+ try{await cache.load(requested,{signal:ac.signal,sequential:true,onProgress:({fraction,states})=>{if(job!==ac||ac.signal.aborted)return;progress.value=fraction*100;const r=states.find(s=>!s.done);status.textContent=(r?.retrying?'Reintento automático':r?.resumed?'Reanudando descarga':'Preparando recursos')+' · '+Math.round(fraction*100)+'%'+(r?.total?' · '+(r.bytes/1e6).toFixed(2)+' / '+(r.total/1e6).toFixed(2)+' MB':'');}});
   const s=await cache.status();status.textContent=requested.every(p=>s.files.some(f=>f.path===p))?'Recursos guardados correctamente.':'No hay espacio suficiente o el navegador no permite guardar todos los archivos.';
- }catch(e){status.textContent=ac.signal.aborted?'Descarga cancelada o interrumpida. Los archivos completos pueden conservarse.':'No se pudo descargar: '+e.message;}
- finally{clearTimeout(timer);job=null;await refresh();}
+ }catch(e){status.textContent=ac.signal.aborted?'Descarga cancelada o interrumpida. Se conserva lo descargado cuando el servidor permite reanudar.':'No se pudo descargar: '+e.message;}
+ finally{job=null;await refresh();}
 });
 cancel.addEventListener('click',()=>job?.abort());dialog.addEventListener('close',()=>job?.abort());dialog.addEventListener('cancel',()=>job?.abort());
 new MutationObserver(()=>{if($('play').classList.contains('active'))refresh();}).observe($('play'),{attributes:true,attributeFilter:['class']});
