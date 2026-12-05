@@ -29,6 +29,7 @@ function clear(){
 }
 function canPrefetch(){
  if(window!==window.top||document.hidden||connection?.saveData||/^(slow-2g|2g)$/.test(connection?.effectiveType||'')||window.RPBTutorial?.active||$('rpbTutorialOffer')?.open)return false;
+ if(document.documentElement.dataset.rpbPreflight==='loading')return false;
  const entering=document.documentElement.dataset.rpbStartup==='loading'&&!boot.classList.contains('hidden');
  return entering||(!boot.classList.contains('hidden')?false:load.classList.contains('hidden')&&!shell.classList.contains('hidden')&&!shell.inert&&!play.classList.contains('active')&&!!window.CBGame?.canSwitch?.());
 }
