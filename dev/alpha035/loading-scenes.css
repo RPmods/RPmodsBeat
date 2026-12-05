@@ -4,7 +4,7 @@
 #rpbInitialLoad .rpb-initial-brand{min-height:0;gap:clamp(5px,1.4vh,14px)}
 #rpbInitialLoad .rpb-initial-brand img{width:clamp(64px,17vmin,170px)}
 #rpbInitialLoad .rpb-initial-footer{gap:clamp(6px,1vh,12px)}
-#rpbInitialLoad .rpb-resource-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#rpbInitialLoad .rpb-resource-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 #rpbInitialLoad .rpb-resource-grid>div{min-width:0;padding:10px 12px;border:1px solid #ac9ade65;border-top:2px solid #c5b1f7;background:linear-gradient(145deg,#26243fe6,#11172be6);display:grid;gap:4px}
 #rpbInitialLoad .rpb-resource-grid span{font-size:clamp(10px,1vw,13px);color:#d1c4e9}
 #rpbInitialLoad .rpb-resource-grid strong{font-size:clamp(13px,1.6vw,22px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.15;color:#f5efff}
@@ -30,3 +30,5 @@
 @media(max-width:640px){#rpbInitialLoad .rpb-resource-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}#rpbInitialLoad .rpb-resource-grid>div{padding:6px 8px}#rpbInitialLoad .rpb-initial-footer{gap:6px}#boot > #bootLoad:not(.hidden),#songLoad > .song-load-foot{padding-inline:12px;gap:5px 8px}}
 @media(max-height:540px) and (orientation:landscape){#rpbInitialLoad{padding-block:10px 14px}#rpbInitialLoad .rpb-initial-brand img{width:54px}#rpbInitialLoad .rpb-initial-brand strong{font-size:clamp(20px,6vh,32px)}#rpbInitialLoad .rpb-initial-brand small{font-size:9px}#rpbInitialLoad .rpb-resource-grid>div{padding:5px 8px}#rpbInitialLoad .rpb-resource-grid strong{font-size:14px}#boot > #bootLoad:not(.hidden),#songLoad > .song-load-foot{padding-block:12px max(10px,env(safe-area-inset-bottom));gap:4px 8px}#songLoad #rpbLoadingCover{width:44px;height:44px}}
 @media(prefers-reduced-motion:reduce){#rpbInitialLoad{transition-duration:140ms}}
+
+@media(max-width:640px){#rpbInitialLoad .rpb-resource-grid>div:nth-child(3){grid-column:1/-1}}
