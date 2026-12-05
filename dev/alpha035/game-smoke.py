@@ -58,6 +58,9 @@ with sync_playwright() as p:
         assert page.locator("#rpbStudioIntro").evaluate("e=>e.style.getPropertyValue('--intro-duration')")==("14800ms" if device=="pc" else "10300ms")
         expect(page.locator("#rpbStudioIntro")).to_be_hidden(timeout=18000)
         assert page.evaluate("rpbNoticeHandoff")=={"disabled":True,"inert":True}
+        expect(page.locator("#rpbInitialLoad")).to_be_visible(timeout=5000)
+        expect(page.locator("#rpbInitialLoad")).to_be_hidden(timeout=40000)
+        expect(page.locator("html")).to_have_attribute("data-rpb-preflight","ready")
         expect(page.locator("#alphaNoticeContinue")).to_be_enabled()
         expect(page.locator("#alphaNotice")).to_be_visible()
         tip=page.locator("#rpbFullscreenKeys")
