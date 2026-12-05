@@ -4,9 +4,11 @@ import assert from 'node:assert/strict';
 const root=new URL('../',import.meta.url),target=new URL('../dev/alpha035/media-manifest.js',import.meta.url);
 const list=execFileSync('git',['ls-tree','-rl','HEAD','assets'],{cwd:root,encoding:'utf8',maxBuffer:16*1024*1024});
 const rows=[];
+const tutorialArt=/^\d+ blob ([a-f0-9]+)\s+(\d+)\t(assets\/tutorial\/wizz\/(?:neutral|happy|worried|proud|cheer|think|surprised|explain)\.png)$/;
 for(const line of list.split('\n')){
  const m=line.match(/^\d+ blob ([a-f0-9]+)\s+(\d+)\t(assets\/.*\/(?:song(?:-en|-es)?\.mp3|background(?:-lite)?\.mp4|cover\.jpg))$/);
- if(m)rows.push([m[3],{version:m[1],bytes:Number(m[2])}]);
+ const asset=m||line.match(tutorialArt);
+ if(asset)rows.push([asset[3],{version:asset[1],bytes:Number(asset[2])}]);
 }
 const catalogDirs=new Set(rows.filter(([p])=>p.endsWith('/background-lite.mp4')&&!p.startsWith('assets/tutorial/')).map(([p])=>p.replace(/background-lite\.mp4$/,'')));
 const manifest=Object.fromEntries(rows.filter(([p])=>!p.endsWith('/cover.jpg')||catalogDirs.has(p.replace(/cover\.jpg$/,''))).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0));
