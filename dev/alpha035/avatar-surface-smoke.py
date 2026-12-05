@@ -77,7 +77,7 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
      return results;
     }""",c)
     assert states==['open','half','closed','wink-left','wink-right'],(c,states)
-   # Full seasonal outfits must use the same rigid actor, original face and foot baseline.
+   # Full seasonal outfits must preserve the source illustration, baseline and rigid motion.
    for device in ['pc','mobile']:
     for c in ['ruby','neko','guizz','meli','zomby']:
      result=page.evaluate("""async ([c,device])=>{
@@ -87,7 +87,7 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
       await CherryMotion.warm(c,look);
       const i=CherryMotion.mount(el,c,look),deadline=performance.now()+15000;
       while((i.pending||!el.contains(i.cv))&&performance.now()<deadline)await new Promise(requestAnimationFrame);
-      if(i.pending||!i.parts||!i.tex)throw Error('Winter skin mount or sprite parts unavailable: '+c);
+      if(i.pending||!i.tex||i.parts||i.cv.dataset.skinRenderer!=='whole')throw Error('Winter skin is not an intact actor: '+c);
       const n=i.tex.width,probe=document.createElement('canvas');probe.width=probe.height=n;
       const ctx=probe.getContext('2d',{willReadFrequently:true});
       ctx.drawImage(base,0,0,n,n);
@@ -96,13 +96,16 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
       const after=ctx.getImageData(0,0,n,n).data;
       const floor=rgba=>{for(let y=n-1;y>=0;y--)for(let x=0;x<n;x++)if(rgba[(y*n+x)*4+3]>180)return y;return -1};
       const referenceFloor=floor(before),skinFloor=floor(after);
-      let eyeDelta=0;
-      for(const [ex,ey] of CBRigData[c].eyes){
-       const x=Math.round(ex*n/480),y=Math.round(ey*n/480);
-       for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
-        const j=((y+dy)*n+x+dx)*4;
-        for(let k=0;k<4;k++)eyeDelta=Math.max(eyeDelta,Math.abs(before[j+k]-after[j+k]));
-       }
+      // Independently draw the original single image at the audited uniform transform.
+      const src=new Image();src.src=CherryMotion.assets(c,look,true)[0];await src.decode();
+      const {dx,dy,k}=JSON.parse(i.tex.dataset.winterTransform);
+      ctx.clearRect(0,0,n,n);ctx.imageSmoothingQuality='high';
+      ctx.drawImage(src,dx*n,dy*n,k*n,k*n);
+      const expected=ctx.getImageData(0,0,n,n).data;
+      let pixelDelta=0,opaque=0;
+      for(let j=0;j<expected.length;j+=4){
+       if(expected[j+3]>160)opaque++;
+       for(let ch=0;ch<4;ch++)pixelDelta=Math.max(pixelDelta,Math.abs(after[j+ch]-expected[j+ch]));
       }
       const frames=[];
       for(const clip of ['strike-left','strike-right','strike-up','strike-down','victory','defeat']){
@@ -112,28 +115,20 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
        const b=i.ctx.getImageData(0,0,i.cv.width,i.cv.height).data;
        frames.push({clip,moved:a.some((v,k)=>v!==b[k]),renderer:i.cv.dataset.motionRenderer,pose});
       }
-      const states=[];
-      for(const state of ['open','half','closed']){
-       let t=20;while(CherryMotion.eyeState(c,t,'idle-lobby',0)!==state&&t<100)t+=.01;
-       CherryMotion.update(el,c,look,'idle-lobby',t,state,1,{start:t,final:true});
-       const audit=CherryMotion.auditEyeFrame(el,state);
-       states.push({state,actual:i.cv.dataset.eyeFrame,audit});
-      }
       const staticEl=document.createElement('div');staticEl.style.cssText='width:480px;height:480px';document.body.append(staticEl);
       CherryMotion.applyStatic(staticEl,c,look);
       const staticDeadline=performance.now()+15000;
       while(!staticEl.querySelector('.costume-canvas:not([hidden])')&&performance.now()<staticDeadline)await new Promise(requestAnimationFrame);
       const staticReady=!!staticEl.querySelector('.costume-canvas:not([hidden])');staticEl.remove();
-      return {n,referenceFloor,skinFloor,eyeDelta,frames,states,staticReady};
+      return {n,referenceFloor,skinFloor,pixelDelta,opaque,frames,staticReady};
      }""",[c,device])
      assert result['n']==(1536 if device=='pc' else 768),(c,device,result)
      assert abs(result['referenceFloor']-result['skinFloor'])<=result['n']*.025,(c,device,result)
-     assert result['eyeDelta']<=2,(c,device,result)
+     assert result['pixelDelta']<=2 and result['opaque']>result['n']**2*.08,(c,device,result)
      assert result['staticReady'],(c,device,result)
      assert all(f['moved'] and f['renderer']==('wizz-sprites' if c=='ruby' else 'cast-sprites') for f in result['frames']),(c,device,result)
-     assert all(s['actual']==s['state'] and s['audit'] is not None and s['audit']['outside']==0 for s in result['states']),(c,device,result)
      page.screenshot(path=str(out/f'winter-{device}-{c}.png'))
-     print('PASS winter skin scale, source face, motion and static preview',device,c,flush=True)
+     print('PASS winter skin scale, intact source pixels, motion and static preview',device,c,flush=True)
    page.evaluate("document.documentElement.dataset.device='pc'")
    cases=0
    for backend in ['canvas','webgl']:
