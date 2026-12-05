@@ -8,6 +8,10 @@
     "version": "c84c83b2bf205b4b652e586d7ed3b1f27528388d",
     "bytes": 90765116
   },
+  "assets/aiscream/cover.jpg": {
+    "version": "67a24dc72151da9ebd1088b865122ff644e16935",
+    "bytes": 38879
+  },
   "assets/aiscream/song.mp3": {
     "version": "f67b13177daa9d35030c69a83fcae7e4fb700a73",
     "bytes": 6289595
@@ -20,6 +24,10 @@
     "version": "aa5fce96b705c957fd2c0083e7af09ae6ecff59a",
     "bytes": 53377070
   },
+  "assets/levels/asphyxia-co-shu-nie/cover.jpg": {
+    "version": "bef73a597301f2158ca25c92c0a06c70e86cae0a",
+    "bytes": 30403
+  },
   "assets/levels/asphyxia-co-shu-nie/song.mp3": {
     "version": "c351f86a046e71f0efc3cef1b3a26d3e9a7ee54b",
     "bytes": 5092668
@@ -31,6 +39,10 @@
   "assets/levels/yokai-gera-gera-po/background.mp4": {
     "version": "4c323defa7005131342bd0f5196226765e048e29",
     "bytes": 18607946
+  },
+  "assets/levels/yokai-gera-gera-po/cover.jpg": {
+    "version": "2fd6a1242dedc1ad5c501b1258564501f099e68a",
+    "bytes": 22958
   },
   "assets/levels/yokai-gera-gera-po/song-en.mp3": {
     "version": "d3b21426b92ffc3de6a978c6c40e6679964c740b",
@@ -52,6 +64,10 @@
     "version": "3cd6e5dfc5663349ad3559f214f0a926db089140",
     "bytes": 57650416
   },
+  "assets/levels/yokai-watch-ed-1/cover.jpg": {
+    "version": "e065cb5cbb376617d12830f69a8d6f059d37030f",
+    "bytes": 107347
+  },
   "assets/levels/yokai-watch-ed-1/song.mp3": {
     "version": "62461bde111369628269b5271a347474da9b96d2",
     "bytes": 4027104
@@ -63,6 +79,10 @@
   "assets/nakano/background.mp4": {
     "version": "a98d25df01d2e3539b694e6e75a7942de942401e",
     "bytes": 90010790
+  },
+  "assets/nakano/cover.jpg": {
+    "version": "3efed7973fe63e42aee017087ab9b61822abdd63",
+    "bytes": 17661
   },
   "assets/nakano/song.mp3": {
     "version": "9e88503d0ee633b9ef53528fd1bb6048d82d19ac",
