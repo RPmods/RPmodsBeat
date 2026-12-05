@@ -28,7 +28,9 @@ with sync_playwright() as p:
         expect(page.locator("#bootStart")).to_be_visible()
         expect(page.locator("#bootLoad")).to_be_hidden()
         page.locator("#bootStart").click()
-        if page.locator('#rpbTutorialOffer').is_visible(): page.locator('#tutOfferNo').click()
+        if page.evaluate('RPBTutorial.needsOffer()'):
+            expect(page.locator('#rpbTutorialOffer')).to_be_visible(timeout=60000)
+            page.locator('#tutOfferNo').click()
         expect(page.locator("#boot")).to_have_class(__import__("re").compile("hidden"),timeout=65000)
         if device=="mobile":
             page.locator("#rpbMobileMore").click()
