@@ -1,0 +1,32 @@
+/* Shared loading scene visual language. No external downloads or timing changes. */
+#rpbInitialLoad{padding:clamp(16px,3vw,48px) max(clamp(16px,3vw,48px),env(safe-area-inset-right)) max(clamp(16px,3vw,36px),env(safe-area-inset-bottom)) max(clamp(16px,3vw,48px),env(safe-area-inset-left));transition:opacity 320ms ease}
+#rpbInitialLoad.rpb-initial-leaving{opacity:0}
+#rpbInitialLoad .rpb-initial-brand{min-height:0;gap:clamp(5px,1.4vh,14px)}
+#rpbInitialLoad .rpb-initial-brand img{width:clamp(64px,17vmin,170px)}
+#rpbInitialLoad .rpb-initial-footer{gap:clamp(6px,1vh,12px)}
+#rpbInitialLoad .rpb-resource-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#rpbInitialLoad .rpb-resource-grid>div{min-width:0;padding:10px 12px;border:1px solid #ac9ade65;border-top:2px solid #c5b1f7;background:linear-gradient(145deg,#26243fe6,#11172be6);display:grid;gap:4px}
+#rpbInitialLoad .rpb-resource-grid span{font-size:clamp(10px,1vw,13px);color:#d1c4e9}
+#rpbInitialLoad .rpb-resource-grid strong{font-size:clamp(13px,1.6vw,22px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.15;color:#f5efff}
+#rpbInitialProgress{height:10px;border-radius:3px;box-shadow:0 0 0 1px #bfb0ed80,0 0 12px #a58cff48}
+#rpbInitialPercent,#rpbBootPercent,#rpbSongLoadPercent{font-variant-numeric:tabular-nums;font-size:clamp(14px,1.6vw,23px);font-weight:800;color:#e6dcff}
+#rpbInitialLoad .rpb-initial-line{align-items:end}
+#rpbInitialDetail{font-size:clamp(10px,1.1vw,13px);line-height:1.35;overflow-wrap:anywhere}
+#boot > #bootLoad:not(.hidden),#songLoad > .song-load-foot{background:linear-gradient(transparent,#101328eb 28%,#080e1bf7);padding-inline:max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right));gap:6px 12px}
+#boot .rpb-loading-heading,#songLoad .rpb-loading-heading{grid-column:1/-1;display:grid;gap:3px;min-width:0;order:0;text-align:left}
+.rpb-loading-kicker{display:block;font-size:clamp(9px,1vw,12px);font-weight:750;letter-spacing:.15em;color:#cbb8f9;line-height:1.25}
+#boot .rpb-loading-heading strong{font-size:clamp(18px,2.9vw,32px);color:#faf6ff;line-height:1.15}
+#boot .rpb-loading-heading small,#songLoad .rpb-loading-heading small{font-size:clamp(11px,1.1vw,14px);color:#d3cce3;line-height:1.3}
+#songLoad .rpb-song-loading-heading{display:flex;align-items:center;gap:12px}
+#songLoad .rpb-song-loading-heading>div{min-width:0;display:grid;gap:3px}
+#songLoad #rpbLoadingCover{width:clamp(52px,9vmin,88px);height:clamp(52px,9vmin,88px);object-fit:cover;border:1px solid #c6b6f580;border-radius:5px;flex:none}
+#songLoad #rpbLoadingCover[hidden],#songLoad.return-loading #rpbLoadingCover{display:none!important}
+#songLoad .rpb-loading-return,#songLoad.return-loading .rpb-loading-match{display:none}
+#songLoad.return-loading .rpb-loading-return{display:block}
+#songLoad > .song-load-foot h2{line-height:1.15;overflow-wrap:anywhere}
+#boot .rpb-load-meter,#songLoad .rpb-load-meter{height:10px;border-radius:3px;border-color:#bfb0ed80;box-shadow:0 0 12px #a58cff48}
+#boot .rpb-load-meter::before,#songLoad .rpb-load-meter::before{border-radius:2px;background:linear-gradient(90deg,#9883e5,#d2c3ff,#9fe6f0)}
+#bootStatus,#songLoadStatus{font-size:clamp(11px,1.1vw,15px);overflow-wrap:anywhere}
+@media(max-width:640px){#rpbInitialLoad .rpb-resource-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}#rpbInitialLoad .rpb-resource-grid>div{padding:6px 8px}#rpbInitialLoad .rpb-initial-footer{gap:6px}#boot > #bootLoad:not(.hidden),#songLoad > .song-load-foot{padding-inline:12px;gap:5px 8px}}
+@media(max-height:540px) and (orientation:landscape){#rpbInitialLoad{padding-block:10px 14px}#rpbInitialLoad .rpb-initial-brand img{width:54px}#rpbInitialLoad .rpb-initial-brand strong{font-size:clamp(20px,6vh,32px)}#rpbInitialLoad .rpb-initial-brand small{font-size:9px}#rpbInitialLoad .rpb-resource-grid>div{padding:5px 8px}#rpbInitialLoad .rpb-resource-grid strong{font-size:14px}#boot > #bootLoad:not(.hidden),#songLoad > .song-load-foot{padding-block:12px max(10px,env(safe-area-inset-bottom));gap:4px 8px}#songLoad #rpbLoadingCover{width:44px;height:44px}}
+@media(prefers-reduced-motion:reduce){#rpbInitialLoad{transition-duration:140ms}}
