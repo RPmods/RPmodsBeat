@@ -25,7 +25,7 @@ function create({manifest,base,storage,fetcher,namespace='public',limit=450*1024
   const url=new URL(path,scope),meta=manifest[path];
   if(url.origin!==scope.origin||!url.pathname.startsWith(scope.pathname))throw Error('Ruta multimedia inválida');
   if(meta)url.searchParams.set('rpbMedia',meta.version);
-  return {url:url.href,meta,type:path.endsWith('.jpg')?'image/jpeg':path.endsWith('.mp3')?'audio/mpeg':'video/mp4'};
+  return {url:url.href,meta,type:path.endsWith('.png')?'image/png':path.endsWith('.jpg')?'image/jpeg':path.endsWith('.mp3')?'audio/mpeg':'video/mp4'};
  }
  async function one(path,c,signal,notify){
   const {url,meta,type}=describe(path);aborted(signal);
@@ -80,17 +80,21 @@ function create({manifest,base,storage,fetcher,namespace='public',limit=450*1024
   if(paths.length<1||paths.length>2)throw Error('Recursos de partida inválidos');
   const audio=(await load([paths[0]],{signal,onProgress}))[0];
   if(paths.length===1)return [audio];
-  const {url,meta}=describe(paths[1]);aborted(signal);
+  return [audio,await playbackSource(paths[1],{signal})];
+ }
+ // Read an optional media resource without forcing a complete network download.
+ async function playbackSource(path,{signal}={}){
+  const {url,meta}=describe(path);aborted(signal);
   const c=await open();aborted(signal);
   if(c&&meta)try{
    const hit=await c.match(url);aborted(signal);
    if(hit?.status===200){
     const blob=await hit.blob();aborted(signal);
-    if(blob.size===meta.bytes)return [audio,{blob,cached:true}];
+    if(blob.size===meta.bytes)return {blob,cached:true};
    }
    if(hit)await c.delete(url);
   }catch(e){aborted(signal);}
-  return [audio,{url,cached:false,streaming:true}];
+  return {url,cached:false,streaming:true};
  }
  async function status(){
   const c=await open();if(!c)return {available:false,bytes:0,count:0,files:[]};
@@ -98,7 +102,7 @@ function create({manifest,base,storage,fetcher,namespace='public',limit=450*1024
  }
  async function clear(){if(active)return false;try{if(!storage)return false;await writes;await storage.delete(cacheName);return true;}catch{return false;}}
  async function remove(paths){if(active)return false;try{const c=await open();if(!c)return false;await writes;for(const path of paths){const {url,meta}=describe(path);if(meta)await c.delete(url);}return true;}catch{return false;}}
- return {load,loadForPlayback,status,clear,remove,cacheName,readyDuration:cached=>cached?180:700};
+ return {load,loadForPlayback,playbackSource,status,clear,remove,cacheName,readyDuration:cached=>cached?180:700};
 }
 if(typeof module==='object'&&module.exports){module.exports={create};return;}
 let storage;try{storage=root.caches;}catch{}

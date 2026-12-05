@@ -1,11 +1,7 @@
-"""Browser test of the standalone tutorial. Synthetic local audio, no real Firebase or licensed media needed."""
-import io, wave, sys, re, os
+"""Browser test of tutorial preflight, using the actual committed local audio. No production Firebase."""
+import sys, re, os
 from playwright.sync_api import sync_playwright, expect
 BASE=(sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:8000").rstrip("/")
-buf=io.BytesIO()
-with wave.open(buf,"wb") as w:
-    w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(b"\0\0"*(8000*91))
-sound=buf.getvalue()
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
     shard=os.environ.get('RPB_TUTORIAL_SMOKE_SHARD','all')
@@ -13,28 +9,24 @@ with sync_playwright() as p:
     sizes=[(1366,768),(360,640)]
     for width,height in [(w,h) for w,h in sizes if shard=='all' or (w>=700)==(shard=='pc')]:
         context=browser.new_context(viewport={"width":width,"height":height},has_touch=width<700)
-        page=context.new_page();errors=[];video_attempts=[]
+        page=context.new_page();errors=[];video_attempts=[];audio_attempts=[];art_attempts=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
         def mock(route):
             url=route.request.url
             if "/assets/tutorial/song.mp3" in url:
-                # Chromium seeks via byte ranges. Returning 200 with the whole
-                # WAV to a range request can silently restart its media clock.
-                headers={"Accept-Ranges":"bytes","Cache-Control":"no-store"}
-                requested=route.request.headers.get("range","")
-                match=re.fullmatch(r"bytes=(\d+)-(\d*)",requested)
-                if match:
-                    start=int(match.group(1))
-                    end=min(int(match.group(2)) if match.group(2) else len(sound)-1,len(sound)-1)
-                    if start>end:
-                        route.fulfill(status=416,headers={**headers,"Content-Range":f"bytes */{len(sound)}"},body="")
-                    else:
-                        route.fulfill(status=206,headers={**headers,"Content-Range":f"bytes {start}-{end}/{len(sound)}"},body=sound[start:end+1],content_type="audio/wav")
-                else:
-                    route.fulfill(status=200,headers=headers,body=sound,content_type="audio/wav")
+                audio_attempts.append(url)
+                route.continue_()
+            elif "/assets/tutorial/wizz/" in url:
+                art_attempts.append(url)
+                route.continue_()
             elif "/assets/tutorial/background" in url:
                 video_attempts.append(url)
-                route.fulfill(status=404,body="")
+                # PC must fall back from HD to its already cached Lite file.
+                # Mobile tests graceful audio-only play when even Lite is unavailable.
+                if url.split("?")[0].endswith("/background.mp4") or width<700:
+                    route.fulfill(status=404,body="")
+                else:
+                    route.continue_()
             elif url.startswith(BASE+"/"): route.continue_()
             else: route.abort()
         page.route("**/*",mock)
@@ -50,7 +42,16 @@ with sync_playwright() as p:
         expect(page.locator("#bootLoad")).to_be_visible()
         expect(page.locator("#rpbTutorialOffer")).to_be_visible(timeout=70000)
         assert page.locator("#bootProgress").evaluate("e=>e.value")==100
-        assert not video_attempts,video_attempts
+        assert len(audio_attempts)==1 and "rpbMedia=" in audio_attempts[0],audio_attempts
+        assert len(art_attempts)==8 and all("rpbMedia=" in u for u in art_attempts),art_attempts
+        assert video_attempts and all(u.split("?")[0].endswith("/background-lite.mp4") for u in video_attempts),video_attempts
+        cached=page.evaluate("""async()=>{const s=await RPBMediaCache.status();return s.files.map(f=>f.path)}""")
+        assert "assets/tutorial/song.mp3" in cached,cached
+        assert sum(p.startswith("assets/tutorial/wizz/") for p in cached)==8,cached
+        assert ("assets/tutorial/background-lite.mp4" in cached)==(width>=700),cached
+        expect(page.locator("#rpbInitialTutorial")).to_have_text("10 / 10" if width>=700 else "9 / 10")
+        preflight_video_count=len(video_attempts)
+        preflight_audio_count=len(audio_attempts)
         if width<700:
             # Decline once, then verify the event remains available.
             page.locator("#tutOfferNo").click()
@@ -62,9 +63,16 @@ with sync_playwright() as p:
         else: page.locator("#tutOfferYes").click()
         expect(page.locator("#rpbTutorial")).to_be_visible()
         expect(page.locator("#tutDialogueTitle")).to_contain_text("Soy Wizz",timeout=22000)
+        assert page.locator("#tutAudio").evaluate("e=>e.src.startsWith('blob:')&&e.duration>88.25")
+        assert len(audio_attempts)==preflight_audio_count,audio_attempts
+        assert len(art_attempts)==8,art_attempts
         if width>=700:
-            assert any(url.endswith('/background.mp4') for url in video_attempts),video_attempts
-        assert any(url.endswith('/background-lite.mp4') for url in video_attempts),video_attempts
+            assert any(url.split("?")[0].endswith('/background.mp4') for url in video_attempts[preflight_video_count:]),video_attempts
+            assert page.locator("#tutVideo").evaluate("e=>e.src.startsWith('blob:')&&e.readyState>=2")
+            assert sum(u.split("?")[0].endswith('/background-lite.mp4') for u in video_attempts)==preflight_video_count,video_attempts
+        else:
+            assert page.locator("#tutVideo").evaluate("e=>e.hidden")
+        print("PASS preloaded tutorial audio and Wizz expressions reused; optional video fallback",width,height,flush=True)
         assert page.evaluate("document.getElementById('rpbTutorial').scrollWidth<=innerWidth+1")
         assert page.evaluate("!CBGame.songs().some(s=>s.id==='tutorial')")
         expect(page.locator("#tutDialoguePortrait")).to_be_visible()

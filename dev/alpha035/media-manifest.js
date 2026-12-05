@@ -99,5 +99,37 @@
   "assets/tutorial/song.mp3": {
     "version": "a8ea7e78aa8b18dfb9ea3abba76533a734be5adc",
     "bytes": 1403949
+  },
+  "assets/tutorial/wizz/cheer.png": {
+    "version": "186c1a58f0c0de25bd4e55f295ee309655bce7dd",
+    "bytes": 255172
+  },
+  "assets/tutorial/wizz/explain.png": {
+    "version": "89fc50bc79bbb01984a54d5b3cf0307b0eb80b88",
+    "bytes": 258455
+  },
+  "assets/tutorial/wizz/happy.png": {
+    "version": "e359b2af8f9cf6499ed3b1ab7c37db73c2fb9ad0",
+    "bytes": 253514
+  },
+  "assets/tutorial/wizz/neutral.png": {
+    "version": "e698f23935e39d3dd4abfe44e9e2f95a25d5b3ae",
+    "bytes": 251409
+  },
+  "assets/tutorial/wizz/proud.png": {
+    "version": "8f88b80f60af3a934311c3258b4075296c316e36",
+    "bytes": 256420
+  },
+  "assets/tutorial/wizz/surprised.png": {
+    "version": "368bc4ac89cfce4f15271aa747854ace237cd399",
+    "bytes": 255884
+  },
+  "assets/tutorial/wizz/think.png": {
+    "version": "8c7983f42b585db194eda4cfc11d78732fab1e51",
+    "bytes": 245119
+  },
+  "assets/tutorial/wizz/worried.png": {
+    "version": "090aa38e8209ac31762278f0614bb8479bcacedd",
+    "bytes": 248616
   }
 };if(typeof module==='object'&&module.exports)module.exports=manifest;else root.RPBMediaManifest=manifest;})(globalThis);
