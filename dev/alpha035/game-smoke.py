@@ -61,6 +61,9 @@ with sync_playwright() as p:
         expect(page.locator("#rpbInitialLoad")).to_be_visible(timeout=5000)
         expect(page.locator("#rpbInitialLoad")).to_be_hidden(timeout=40000)
         expect(page.locator("html")).to_have_attribute("data-rpb-preflight","ready")
+        assert media_requests and all(u.endswith("/background-lite.mp4") and "/assets/tutorial/" not in u for u in media_requests),media_requests
+        assert "MB" in page.locator("#rpbInitialDetail").text_content()
+        expect(page.locator("#rpbTutorialOffer")).to_be_hidden()
         expect(page.locator("#alphaNoticeContinue")).to_be_enabled()
         expect(page.locator("#alphaNotice")).to_be_visible()
         tip=page.locator("#rpbFullscreenKeys")
