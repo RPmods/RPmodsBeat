@@ -25,7 +25,7 @@ function create({manifest,base,storage,fetcher,namespace='public',limit=450*1024
   const url=new URL(path,scope),meta=manifest[path];
   if(url.origin!==scope.origin||!url.pathname.startsWith(scope.pathname))throw Error('Ruta multimedia inválida');
   if(meta)url.searchParams.set('rpbMedia',meta.version);
-  return {url:url.href,meta,type:path.endsWith('.mp3')?'audio/mpeg':'video/mp4'};
+  return {url:url.href,meta,type:path.endsWith('.jpg')?'image/jpeg':path.endsWith('.mp3')?'audio/mpeg':'video/mp4'};
  }
  async function one(path,c,signal,notify){
   const {url,meta,type}=describe(path);aborted(signal);
@@ -51,7 +51,7 @@ function create({manifest,base,storage,fetcher,namespace='public',limit=450*1024
     while(true){aborted(signal);const {value,done}=await reader.read();if(done){complete=true;break;}chunks.push(value);n+=value.byteLength;notify({bytes:n,total,source:'network',done:false});}
     blob=new Blob(chunks,{type});
    }finally{if(!complete)try{await reader.cancel();}catch{}reader.releaseLock();}
-  }else blob=await res.blob();
+  }else blob=new Blob([await res.blob()],{type});
   aborted(signal);
   if(!blob.size||meta&&blob.size!==meta.bytes)throw Error('Archivo incompleto o versión incorrecta: '+path.split('/').at(-1));
   notify({bytes:blob.size,total:blob.size,source:'network',done:true});
@@ -103,6 +103,22 @@ function create({manifest,base,storage,fetcher,namespace='public',limit=450*1024
 if(typeof module==='object'&&module.exports){module.exports={create};return;}
 let storage;try{storage=root.caches;}catch{}
 root.RPBMediaCache=create({manifest:root.RPBMediaManifest||{},base:document.baseURI,storage,fetcher:(...args)=>root.fetch(...args),namespace:root.RPB_DEV_MODE?'dev':'public'});
+// One shared decoded source per cover for this document, including SOLO and Versus.
+const coverSources=new Map();
+const bypass=!!root.RPB_RESUME_LOBBY||new URLSearchParams(location.search).has('rpb-gameplay-frame');
+function coverURL(path,options={}){
+ if(!root.RPBMediaManifest?.[path]||!path.endsWith('/cover.jpg'))return Promise.resolve(path);
+ if(coverSources.has(path))return coverSources.get(path);
+ const task=root.RPBMediaCache.load([path],options).then(([r])=>URL.createObjectURL(r.blob)).catch(e=>{coverSources.delete(path);throw e;});
+ coverSources.set(path,task);return task;
+}
+function applyCover(img,path){
+ if(!img)return;img.dataset.rpbCover=path;
+ const show=()=>{if(img.dataset.rpbCover!==path)return;coverURL(path).then(url=>{if(img.dataset.rpbCover===path)img.src=url;},()=>{if(img.dataset.rpbCover===path){const meta=root.RPBMediaManifest?.[path];img.src=path+(meta?'?rpbMedia='+meta.version:'');}});};
+ if(bypass||document.documentElement.dataset.rpbPreflight==='ready')show();
+ else document.addEventListener('rpb-preflight-finished',show,{once:true});
+}
+root.RPBCovers={prepare:coverURL,apply:applyCover};
 const info=document.getElementById('rpbMediaStorageStatus'),button=document.getElementById('rpbMediaStorageClear');
 async function refresh(){if(!info||!button)return;const s=await root.RPBMediaCache.status();info.textContent=s.available?s.count+' archivos · '+(s.bytes/1e6).toFixed(1)+' MB guardados':'Almacenamiento multimedia no disponible';button.disabled=!s.available||!s.count;}
 if(button){button.addEventListener('click',async()=>{if(root.CBGame&&!root.CBGame.canSwitch())return;button.disabled=true;const ok=await root.RPBMediaCache.clear();await refresh();if(!ok&&info)info.textContent='No se pudo borrar la caché. Inténtalo después.';});document.getElementById('settingsBtn')?.addEventListener('click',refresh);refresh();}
