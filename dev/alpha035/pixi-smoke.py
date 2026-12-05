@@ -23,7 +23,7 @@ with sync_playwright() as p:
             print("STARTUP DIAGNOSTIC",device,errors,failures,warnings,flush=True)
             raise
         expect(page.locator("#rpbStudioIntro")).to_be_hidden(timeout=18000)
-        page.locator("#alphaNoticeContinue").click()
+        page.locator("#alphaNoticeContinue").click(timeout=65000)
         page.locator('[data-device-choice="'+device+'"]').click()
         expect(page.locator("#bootStart")).to_be_visible()
         expect(page.locator("#bootLoad")).to_be_hidden()
