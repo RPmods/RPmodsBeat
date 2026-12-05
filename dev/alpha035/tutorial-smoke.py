@@ -124,8 +124,22 @@ with sync_playwright() as p:
             page.wait_for_function("!document.getElementById('tutAudio').paused")
         # play() may advance before the asynchronous scene handoff completes.
         expect(page.locator("#rpbTutorial")).to_have_attribute("data-scene","playing")
-        assert page.locator("#tutVideo").evaluate("e=>!e.paused && !e.hidden && e.readyState>=2")
-        page.wait_for_function("Math.abs(document.getElementById('tutVideo').currentTime-document.getElementById('tutAudio').currentTime)<.5")
+        # An HD seek can temporarily lower readyState even after play() resolves.
+        # Require decoded, synchronized and advancing video, not a single frame
+        # sampled during the browser's asynchronous media transition.
+        page.wait_for_function("""() => {
+            const v=document.getElementById('tutVideo'), a=document.getElementById('tutAudio');
+            return !v.paused && !v.hidden && !v.seeking && v.readyState>=2 &&
+                Math.abs(v.currentTime-a.currentTime)<.5;
+        }""", timeout=8000)
+        frame_sample=page.locator("#tutVideo").evaluate("e=>({t:e.currentTime,frames:e.getVideoPlaybackQuality().totalVideoFrames})")
+        page.wait_for_function("""start => {
+            const v=document.getElementById('tutVideo'),a=document.getElementById('tutAudio');
+            return !v.paused && !v.hidden && !v.seeking && v.readyState>=2 &&
+                v.currentTime>start.t+.15 && v.getVideoPlaybackQuality().totalVideoFrames>start.frames &&
+                Math.abs(v.currentTime-a.currentTime)<.5;
+        }""", arg=frame_sample, timeout=5000)
+        print("PASS HD video frames advancing in sync after playback recovery",width,height,flush=True)
         expect(page.locator("#tutGuideBubble")).to_be_visible()
         expect(page.locator("#tutActorPortrait")).to_be_visible()
         expect(page.locator("#tutActorPortrait .tut-motion-sprite")).to_have_count(1)

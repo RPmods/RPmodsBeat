@@ -84,11 +84,13 @@ async function resumeStage(t){
   const a=audio(),v=video();if(a.error||a.readyState===0)await waitMedia(a,12000);
   if(k!==token||!active)return;
   if(Math.abs(a.currentTime-t)>.06)setClock(t);setVolume();
-  if(videoReady&&config.video){videoFailed=true;if(v.error||v.readyState<2)await waitMedia(v,15000);if(k!==token||!active)return;v.currentTime=t;await playbackTimeout(v);if(k!==token||!active)return;videoFailed=false;}
+  if(videoReady&&config.video){videoFailed=true;if(v.error||v.readyState<2)await waitMedia(v,15000);if(k!==token||!active)return;if(Math.abs(v.currentTime-t)>.06)v.currentTime=t;await playbackTimeout(v);if(k!==token||!active)return;videoFailed=false;}
   await playbackTimeout(a);
   if(k!==token||!active)return;
   lastAudioTime=a.currentTime;lastRenderedAudio=a.currentTime;lastFrameTime=lastAudioAdvance=performance.now();lastVideoSync=0;
-  if(videoReady&&config.video){videoFailed=true;v.currentTime=a.currentTime;videoFailed=false;}
+  // Avoid flushing the decoded HD frame on every successful resume. The
+  // running synchronizer corrects real drift, not tiny startup differences.
+  if(videoReady&&config.video&&Math.abs(v.currentTime-a.currentTime)>.35){videoFailed=true;v.currentTime=a.currentTime;videoFailed=false;}
   phase="playing";root().dataset.scene="playing";animateBeat(a.currentTime);$("tutExit").textContent="Pausa / Salir";if(document.hidden){pauseForFocus();return;}raf=requestAnimationFrame(tick);
  }catch{if(k===token&&active)recovery(t,videoFailed);}
 }
