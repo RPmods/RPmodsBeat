@@ -894,9 +894,9 @@ $('bootStart').onclick=async()=>{
   let musicStarted=false;
   const playLobby=()=>{if(!musicStarted&&state==='menu'){musicStarted=true;CBLobby.play()}};
   $('bootStatus').textContent='Finalizando preparación…';
-  const musicCue=setTimeout(playLobby,duration+fade-2000);
+  const firstTutorial=window.RPBTutorial?.needsOffer?.();const musicCue=firstTutorial?null:setTimeout(playLobby,duration+fade-2000);
   await finishLoadingProgress($('bootProgress'),undefined,duration);
-  clearTimeout(musicCue);playLobby();
+  clearTimeout(musicCue);if(firstTutorial)await window.RPBTutorial.offerFirst();playLobby();
   $('bootStatus').textContent=message;
   const shell=$('shell');
   shell.dataset.rpbArrive='yes';

@@ -40,11 +40,17 @@ with sync_playwright() as p:
         page.route("**/*",mock)
         page.goto(BASE+"/",wait_until="domcontentloaded")
         page.wait_for_function("!!window.CBGame?.tutorialPreferences")
+        expect(page.locator("#rpbInitialLoad")).to_be_visible(timeout=25000)
+        expect(page.locator("#rpbInitialLoad")).to_be_hidden(timeout=40000)
+        expect(page.locator("html")).to_have_attribute("data-rpb-preflight","ready")
         expect(page.locator("#alphaNoticeContinue")).to_be_visible(timeout=25000)
         page.locator("#alphaNoticeContinue").click()
         page.locator('[data-device-choice="'+("pc" if width>=700 else "mobile")+'"]').click()
         page.locator("#bootStart").click()
-        expect(page.locator("#rpbTutorialOffer")).to_be_visible()
+        expect(page.locator("#bootLoad")).to_be_visible()
+        expect(page.locator("#rpbTutorialOffer")).to_be_visible(timeout=70000)
+        assert page.locator("#bootProgress").evaluate("e=>e.value")==100
+        assert not video_attempts,video_attempts
         if width<700:
             # Decline once, then verify the event remains available.
             page.locator("#tutOfferNo").click()

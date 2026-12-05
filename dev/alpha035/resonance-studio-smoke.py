@@ -35,9 +35,11 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
     page.on('response',lambda r:missing.append(r.url) if r.status>=400 else None)
     page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
     page.goto(base)
-    page.locator('#alphaNoticeContinue').click()
+    page.locator('#alphaNoticeContinue').click(timeout=65000)
     page.locator('[data-device-choice='+device+']').click();page.locator('#bootStart').click()
-    if page.locator('#rpbTutorialOffer').is_visible(): page.locator('#tutOfferNo').click()
+    if page.evaluate('RPBTutorial.needsOffer()'):
+        expect(page.locator('#rpbTutorialOffer')).to_be_visible(timeout=60000)
+        page.locator('#tutOfferNo').click()
     expect(page.locator('#boot')).to_be_hidden(timeout=65000)
     # A first-time player can dismiss the release notice before using lobby controls.
     expect(page.locator('#rpbRigNotice')).to_be_visible(timeout=3000)
