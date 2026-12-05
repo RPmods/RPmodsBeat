@@ -28,7 +28,7 @@ function clear(){
  hideVideo();playPending=false;
 }
 function canPrefetch(){
- if(window!==window.top||document.hidden||connection?.saveData||/^(slow-2g|2g)$/.test(connection?.effectiveType||'')||window.RPBTutorial?.active)return false;
+ if(window!==window.top||document.hidden||connection?.saveData||/^(slow-2g|2g)$/.test(connection?.effectiveType||'')||window.RPBTutorial?.active||$('rpbTutorialOffer')?.open)return false;
  const entering=document.documentElement.dataset.rpbStartup==='loading'&&!boot.classList.contains('hidden');
  return entering||(!boot.classList.contains('hidden')?false:load.classList.contains('hidden')&&!shell.classList.contains('hidden')&&!shell.inert&&!play.classList.contains('active')&&!!window.CBGame?.canSwitch?.());
 }
@@ -116,7 +116,7 @@ for(const el of [play,shell,load,boot])obs.observe(el,{attributes:true,attribute
 obs.observe(library,{attributes:true,attributeFilter:['aria-pressed'],subtree:true,childList:true});
 const startup=new MutationObserver(()=>{if(document.documentElement.dataset.rpbStartup==='loading')started=true;schedulePrefetch();});
 startup.observe(document.documentElement,{attributes:true,attributeFilter:['data-rpb-startup']});
-const tutorial=$('rpbTutorial');if(tutorial)obs.observe(tutorial,{attributes:true,attributeFilter:['open']});
+for(const id of ['rpbTutorial','rpbTutorialOffer']){const dialog=$(id);if(dialog)obs.observe(dialog,{attributes:true,attributeFilter:['open']});}
 $('settings')?.addEventListener('close',refresh);document.addEventListener('visibilitychange',refresh);connection?.addEventListener?.('change',refresh);
 // Ordinary navigation/key interaction provides autoplay activation without an extra prompt.
 function resumePreview(){
