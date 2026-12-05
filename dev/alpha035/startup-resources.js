@@ -32,6 +32,10 @@ async function prepare(){
   if(done.size<planned.length||imagesDone<images.length||imagesFailed)bar.value=Math.min(99,bar.value);
   percent.textContent=Math.round(bar.value)+"%";
   status.textContent=current;
+  $("rpbInitialCovers").textContent=count(covers)+" / "+covers.length;
+  $("rpbInitialVideos").textContent=count(lite)+" / "+lite.length+(deferred?" · bajo demanda":"");
+  $("rpbInitialCached").textContent=mb(sum(cached));
+  $("rpbInitialDownloaded").textContent=mb(sum(network));
   detail.textContent="Portadas "+count(covers)+"/"+covers.length+" · Vídeos Lite "+count(lite)+"/"+lite.length+(deferred?" (bajo demanda)":"")+" · "+mb(bytes)+" / "+mb(total)+" · "+mb(sum(network))+" descargados · "+mb(sum(cached))+" recuperados de caché · "+imagesDone+"/"+images.length+" imágenes de inicio";
  }
  function loadImage(url){return new Promise(resolve=>{const im=new Image();let settled=false;const end=ok=>{if(settled)return;settled=true;clearTimeout(timer);im.onload=im.onerror=null;resolve(ok)};const timer=setTimeout(()=>end(false),8000);im.onload=()=>end(true);im.onerror=()=>end(false);im.src=url;});}
@@ -71,6 +75,8 @@ async function prepare(){
  update();finished=true;
  status.textContent=current;detail.textContent+=(partial?" · No se bloquea la entrada.":" · Listo para jugar.");
  await sleep(Math.max(450,900-(performance.now()-started)));
+ panel.classList.add("rpb-initial-leaving");
+ await sleep(matchMedia("(prefers-reduced-motion: reduce)").matches?140:320);
  panel.hidden=true;root.dataset.rpbPreflight="ready";
  notice.inert=wasInert;continueButton.disabled=wasDisabled;
  document.dispatchEvent(new Event("rpb-preflight-finished"));
