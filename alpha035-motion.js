@@ -107,7 +107,7 @@ window.CherryMotion=(()=>{
   }
   const {display}=state;
   if(!el.contains(display)){
-   styleCostume(el,look,[fixedWinter(c,l)?assets(c,{},hd)[0]:layers[0]],['contain'],['center']);
+   styleCostume(el,look,[layers[0]],['contain'],['center']);
    el.append(display);
   }
   // Keep the previous, fully composited frame while the new layers decode.
@@ -138,39 +138,25 @@ window.CherryMotion=(()=>{
   });
   return look;
  }
- // Full outfits lock the original face/hair, not the animation system.
- // Source masks trace the garment boundary of the actual winter illustrations.
- // Values are in the 768px source canvas; target landmarks are the original artist's.
- const winterLayout={
-  ruby:{neck:[386,359],floor:735,baseFloor:715,body:[[0,389],[310,389],[332,369],[353,360],[385,358],[418,361],[447,370],[465,389],[768,389]],headwear:[[350,135],[352,114],[380,106],[404,94],[440,85],[474,84],[503,99],[518,125],[522,157],[539,169],[546,192],[535,211],[514,215],[497,201],[477,185],[456,171],[429,157],[400,145],[376,137]],eyes:[387,298],eyeSpan:81},
-  neko:{neck:[386,344],floor:735,baseFloor:715,body:[[0,378],[295,378],[314,353],[345,343],[385,344],[423,343],[451,353],[474,378],[768,378]],headwear:[[474,211],[493,208],[509,213],[520,207],[537,214],[542,232],[538,248],[524,251],[518,276],[504,271],[494,255],[481,259],[475,241]],eyes:[387,282],eyeSpan:81},
-  guizz:{neck:[386,345],floor:735,baseFloor:718,body:[[0,371],[295,371],[315,351],[347,343],[385,345],[420,343],[454,352],[480,371],[768,371]],headwear:[[479,145],[489,132],[502,143],[512,163],[533,161],[543,174],[539,193],[550,212],[541,238],[520,245],[504,228],[491,219],[479,204],[470,186],[471,165]],eyes:[386,283],eyeSpan:79},
-  meli:{neck:[386,344],floor:735,baseFloor:715,body:[[0,375],[292,375],[316,353],[347,343],[385,344],[423,343],[450,354],[478,375],[768,375]],headwear:[[230,181],[228,154],[245,122],[276,103],[316,90],[360,85],[401,85],[444,95],[475,112],[493,135],[497,151],[511,150],[529,162],[537,185],[528,202],[514,207],[527,246],[512,258],[497,237],[483,250],[466,235],[466,196],[445,168],[404,161],[363,162],[327,173],[288,194],[253,205],[238,197]],eyes:[386,283],eyeSpan:79},
-  zomby:{neck:[396,332],floor:735,baseFloor:722,body:[[0,354],[227,354],[247,326],[265,300],[291,299],[312,312],[335,325],[360,332],[414,332],[445,334],[472,350],[500,367],[768,367]]}
- };
- function pathPolygon(ctx,points){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();}
+ // Complete outfits are single coherent images, never assembled from incompatible head/garment fragments.
+ function alphaBounds(im){
+  const n=384,cv=canvas(n),ctx=cv.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(im,0,0,n,n);
+  const rgba=ctx.getImageData(0,0,n,n).data;
+  let x0=n,y0=n,x1=-1,y1=-1;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(rgba[(y*n+x)*4+3]>160){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  if(x1<x0)return {x0:0,y0:0,x1:1,y1:1};
+  return {x0:x0/n,y0:y0/n,x1:(x1+1)/n,y1:(y1+1)/n};
+ }
  function composeWinter(c,source,base,hd){
-  const p=winterLayout[c],m=data[c],size=hd?1536:768,cv=canvas(size),ctx=cv.getContext('2d'),f=size/768;
+  const size=hd?1536:768,cv=canvas(size),ctx=cv.getContext('2d'),a=alphaBounds(source),b=alphaBounds(base);
+  // Scale the whole square canvas uniformly using actual silhouette height.
+  // Feet share the normal costume baseline; no head/neck cuts, facial patch, or nonuniform scaling.
+  const k=Math.min((b.y1-b.y0)/Math.max(.01,a.y1-a.y0),.96/Math.max(.01,a.x1-a.x0));
+  const dx=(b.x0+b.x1)/2-k*(a.x0+a.x1)/2,dy=b.y1-k*a.y1;
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  // Uniform scale only: the costume's neck and soles land at the original
-  // coordinates. No canvas stretch, dynamic bounding-box fit or per-frame resize.
-  const tx=m.neck[0]*1.6,ty=m.neck[1]*1.6,k=(p.baseFloor-ty)/(p.floor-p.neck[1]);
-  ctx.setTransform(f*k,0,0,f*k,f*(tx-p.neck[0]*k),f*(ty-p.neck[1]*k));
-  pathPolygon(ctx,[...p.body,[768,768],[0,768]]);ctx.save();ctx.clip();ctx.drawImage(source,0,0,768,768);ctx.restore();
-  // Reuse the exact, high-resolution original head. It already has authored
-  // expression artwork and eye apertures, so no mismatched face patches.
-  ctx.setTransform(size/480,0,0,size/480,0,0);
-  pathPolygon(ctx,[[0,0],[480,0],...spriteCut(c)]);
-  ctx.save();ctx.clip();ctx.drawImage(base,0,0,480,480);ctx.restore();
-  // Headwear is cut from the actual illustrated skin, not an SVG/sticker.
-  // Align by original eye landmarks. It becomes part of the rigid head sprite.
-  if(p.headwear){
-   const [left,right]=m.eyes,target=[(left[0]+right[0])*.8,(left[1]+right[1])*.8];
-   const scale=Math.min(1.22,(right[0]-left[0])*1.6/p.eyeSpan);
-   ctx.setTransform(f*scale,0,0,f*scale,f*(target[0]-p.eyes[0]*scale),f*(target[1]-p.eyes[1]*scale));
-   pathPolygon(ctx,p.headwear);ctx.save();ctx.clip();ctx.drawImage(source,0,0,768,768);ctx.restore();
-  }
-  ctx.setTransform(1,0,0,1,0,0);
+  ctx.drawImage(source,dx*size,dy*size,k*size,k*size);
+  cv.dataset.winterTransform=JSON.stringify({dx,dy,k});
   return cv;
  }
  function texture(c,l,hd=false){
@@ -657,7 +643,7 @@ window.CherryMotion=(()=>{
   else drawCanvasActor(ctx,tex,m,a,i.c);
   ctx.save();
   if(rigidSprites){spriteRoot(ctx,i.c,a);if(i.parts)applySpriteHead(ctx,m,a);}else{applyRoot(ctx,a);applyHead(ctx,m,a);}
-  const expression=a.face>0?i.happy:i.sad;
+  const expression=i.fixedSkin?null:a.face>0?i.happy:i.sad;
   // Mouth-only artwork, never blend two faces or overwrite equipped eye colors.
   if(expression&&Math.abs(a.face)>(rigidSprites?.58:.18)){
    ctx.globalAlpha=rigidSprites?1:smooth((Math.abs(a.face)-.18)/.64);
@@ -677,7 +663,7 @@ window.CherryMotion=(()=>{
    }else ctx.drawImage(i.iconImage,crown?219:322,crown?26:85+4*Math.sin(t*2.8),sz,sz);
   }
   ctx.restore();
-  if(i.c==='zomby'){
+  if(i.c==='zomby'&&!i.fixedSkin){
    ctx.save();ctx.globalAlpha*=.36+.28*Math.sin(t*3)**2;
    const [x,y]=(rigidSprites?spriteRootPoint(i.c,a,183,218):rootPoint(a,...headPoint(m,a,183,218))),g=ctx.createRadialGradient(x,y,0,x,y,11);
    g.addColorStop(0,'#b2eaff');g.addColorStop(1,'#77baff00');ctx.fillStyle=g;ctx.fillRect(x-11,y-11,22,22);ctx.restore();
@@ -718,7 +704,7 @@ window.CherryMotion=(()=>{
   cv.dataset.textureTier=hd?'hd':'standard';
   const look=staticLayers(c,l,'idle',true,hd);
   if(!el.classList.contains('motion-ready')&&!el.querySelector('.costume-canvas:not([hidden])')){
-   const base=assets(c,i.fixedSkin?{}:l,hd)[0];
+   const base=assets(c,l,hd)[0];
    styleCostume(el,look,[base],['contain'],['center']);
   }
   el.classList.add('motion-mounted');
@@ -728,14 +714,14 @@ window.CherryMotion=(()=>{
   else fx.hidden=true;
   i.icon=look.icon;
   i.outfit=look.outfit;
-  const faces=((spriteMode()||i.fixedSkin)?['happy','sad']:['happy','sad','blink']).map(face=>faceImage(c,face).then(img=>i[face]=img));
+  const faces=(i.fixedSkin?[]:spriteMode()?['happy','sad']:['happy','sad','blink']).map(face=>faceImage(c,face).then(img=>i[face]=img));
   if(!mobile||preview)image('assets/ui/motion/beat-glint.webp').then(img=>i.glint=img);
   Promise.all([texture(c,l,hd),look.icon?image(accessoryImage(look.icon)):null,...((spriteMode()||i.fixedSkin)?faces:[])]).then(([tex,icon])=>{
    if(instances.get(el)!==i||!el.classList.contains('motion-mounted')||!tex)return;
    i.iconImage=icon;
    i.tex=tex;
    try{
-    if(spriteMode()||i.fixedSkin){try{i.parts=spritePieces(c,tex);for(const state of ['half','closed','wink-left','wink-right'])eyelidFrame(c,i.parts,state);}catch(e){i.parts=null;console.warn('Intact sprite fallback',e);}}
+    if(i.fixedSkin){i.cv.dataset.skinRenderer='whole';}else if(spriteMode()){try{i.parts=spritePieces(c,tex);for(const state of ['half','closed','wink-left','wink-right'])eyelidFrame(c,i.parts,state);}catch(e){i.parts=null;console.warn('Intact sprite fallback',e);}}
     render(i,i.last,i.lastTime);
     styleCostume(el,look,[],['contain'],['center']);
     el.replaceChildren(fx,cv);
@@ -793,5 +779,5 @@ window.CherryMotion=(()=>{
   }
   return a;
  }
- return {update,mount,assets,appearance,staticLayers,applyStatic,actions,durations,sample,warm:(c,l)=>Promise.all([texture(c,l,!onMobile()),...((fixedWinter(c,l)||spriteMode())?['happy','sad']:['happy','sad','blink']).map(face=>faceImage(c,face))]),vertices,wizzPoint,wizzBoundary,wizzAngle,wizzPose,spritePoint,spritePose,spriteAngle,eyeState,auditEyeFrame,strikeFrames,strikePose,setLegacyDiagnostics:enabled=>{legacyDiagnostics=enabled===true;},engine:'continuous-avatar',surfaceVertices,surfaceTopology:()=>({uv:surfaceUV,indices:surfaceIndex}),backend:()=>spriteMode()?'Canvas 2D sprites':pixiMesh.status().state==='ready'?'PixiJS continuo':'Canvas 2D continuo',warmRenderer:()=>spriteMode()?Promise.resolve(false):pixiMesh.warm(),pixiStatus:pixiMesh.status,pixiCanvas:pixiMesh.canvas};
+ return {update,mount,assets,appearance,staticLayers,applyStatic,actions,durations,sample,warm:(c,l)=>Promise.all([texture(c,l,!onMobile()),...(fixedWinter(c,l)?[]:spriteMode()?['happy','sad']:['happy','sad','blink']).map(face=>faceImage(c,face))]),vertices,wizzPoint,wizzBoundary,wizzAngle,wizzPose,spritePoint,spritePose,spriteAngle,eyeState,auditEyeFrame,strikeFrames,strikePose,setLegacyDiagnostics:enabled=>{legacyDiagnostics=enabled===true;},engine:'continuous-avatar',surfaceVertices,surfaceTopology:()=>({uv:surfaceUV,indices:surfaceIndex}),backend:()=>spriteMode()?'Canvas 2D sprites':pixiMesh.status().state==='ready'?'PixiJS continuo':'Canvas 2D continuo',warmRenderer:()=>spriteMode()?Promise.resolve(false):pixiMesh.warm(),pixiStatus:pixiMesh.status,pixiCanvas:pixiMesh.canvas};
 })();
