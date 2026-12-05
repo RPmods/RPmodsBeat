@@ -610,3 +610,20 @@ html body #boot.boot-done{opacity:0!important;transition:opacity 720ms cubic-bez
 @media(max-width:700px){#rpbRigNotice{top:max(66px,calc(env(safe-area-inset-top) + 48px));left:50%;right:auto;translate:-50% 0;padding:16px;max-height:calc(100dvh - 140px)}}
 @media(max-height:480px){#rpbRigNotice{top:max(12px,env(safe-area-inset-top));max-height:calc(100dvh - 24px)}}
 @media(prefers-reduced-motion:reduce){#rpbRigNotice{animation:none}}
+
+/* Resource download screen, between studio logos and title/notice. */
+#rpbInitialLoad[hidden]{display:none!important}
+#rpbInitialLoad{position:fixed;inset:0;z-index:2147483000;display:grid;grid-template-rows:1fr auto;isolation:isolate;overflow:hidden;background:#0c1223 url("../../assets/ui/illustrated/opening-portal.webp") center/cover no-repeat;color:#f8f6ff;padding:clamp(18px,4vw,54px);box-sizing:border-box}
+#rpbInitialLoad::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#0a1025a8,#15163260 35%,#080d1bed 100%)}
+#rpbInitialLoad .rpb-initial-brand{display:grid;align-content:center;justify-items:center;gap:14px;text-align:center}
+#rpbInitialLoad .rpb-initial-brand img{width:clamp(86px,19vmin,200px);height:auto}
+#rpbInitialLoad .rpb-initial-brand strong{font-size:clamp(30px,5vw,76px);letter-spacing:.045em;text-shadow:0 4px 24px #141125}
+#rpbInitialLoad .rpb-initial-brand small{letter-spacing:.18em;font-size:clamp(10px,1.4vw,15px);color:#d4c6f4}
+#rpbInitialLoad .rpb-initial-footer{display:grid;gap:10px;max-width:1600px;width:100%;margin:auto}
+#rpbInitialLoad .rpb-initial-line{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:800;font-size:clamp(12px,1.6vw,18px)}
+#rpbInitialProgress{appearance:none;width:100%;height:9px;border:0;border-radius:3px;overflow:hidden;background:#ffffff28;accent-color:#c1d2ff}
+#rpbInitialProgress::-webkit-progress-bar{background:#ffffff28}#rpbInitialProgress::-webkit-progress-value{background:linear-gradient(90deg,#b08cec,#d8d4ff,#94e1ef)}
+#rpbInitialProgress::-moz-progress-bar{background:linear-gradient(90deg,#b08cec,#94e1ef)}
+#rpbInitialDetail{font-size:clamp(11px,1.25vw,15px);line-height:1.5;color:#dbd3eb;margin:0}
+html[data-rpb-preflight=loading] #alphaNotice{visibility:hidden!important}
+@media(max-width:640px){#rpbInitialLoad{background-image:url("../../assets/ui/illustrated/opening-portal-portrait.webp");padding:20px 16px max(22px,env(safe-area-inset-bottom))}}
