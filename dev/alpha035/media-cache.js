@@ -109,7 +109,8 @@ const bypass=!!root.RPB_RESUME_LOBBY||new URLSearchParams(location.search).has('
 function coverURL(path,options={}){
  if(!root.RPBMediaManifest?.[path]||!path.endsWith('/cover.jpg'))return Promise.resolve(path);
  if(coverSources.has(path))return coverSources.get(path);
- const task=root.RPBMediaCache.load([path],options).then(([r])=>URL.createObjectURL(r.blob)).catch(e=>{coverSources.delete(path);throw e;});
+ const ac=options.signal?null:new AbortController(),timer=ac?setTimeout(()=>ac.abort(Error('Portada no disponible')),8000):null;
+ const task=root.RPBMediaCache.load([path],{...options,signal:options.signal||ac.signal}).then(([r])=>URL.createObjectURL(r.blob)).catch(e=>{coverSources.delete(path);throw e;}).finally(()=>clearTimeout(timer));
  coverSources.set(path,task);return task;
 }
 function applyCover(img,path){
@@ -119,6 +120,7 @@ function applyCover(img,path){
  else document.addEventListener('rpb-preflight-finished',show,{once:true});
 }
 root.RPBCovers={prepare:coverURL,apply:applyCover};
+for(const img of document.querySelectorAll('img[data-rpb-cover]'))applyCover(img,img.dataset.rpbCover);
 const info=document.getElementById('rpbMediaStorageStatus'),button=document.getElementById('rpbMediaStorageClear');
 async function refresh(){if(!info||!button)return;const s=await root.RPBMediaCache.status();info.textContent=s.available?s.count+' archivos · '+(s.bytes/1e6).toFixed(1)+' MB guardados':'Almacenamiento multimedia no disponible';button.disabled=!s.available||!s.count;}
 if(button){button.addEventListener('click',async()=>{if(root.CBGame&&!root.CBGame.canSwitch())return;button.disabled=true;const ok=await root.RPBMediaCache.clear();await refresh();if(!ok&&info)info.textContent='No se pudo borrar la caché. Inténtalo después.';});document.getElementById('settingsBtn')?.addEventListener('click',refresh);refresh();}
