@@ -81,3 +81,32 @@ await c.clear();const aborter=new AbortController();c=engine(async(_url,{signal}
 c=engine(async(_url,o)=>{assert.equal(o.headers.Range,'bytes=2-');return ranged();});assert.equal((await c.load([v]))[0].stored,true);
 await c.clear();
 console.log('PASS reliable downloads: retry, range, reload resume, full response fallback, invalid range, Git digest, permanent HTTP, concurrency and cancel');
+
+// Checkpoint is visible while a transfer is still running, not only after failure.
+let finishStream,openStream,streamReady=new Promise(r=>openStream=r);
+c=engine(async()=>new Response(new ReadableStream({start(ctrl){ctrl.enqueue(payload.slice(0,2));finishStream=()=>{ctrl.enqueue(payload.slice(2));ctrl.close();};openStream();}}),{headers:{etag:tag}}),{checkpointBytes:2});
+const live=c.load([v]);await streamReady;
+let liveStatus;
+for(let i=0;i<100;i++){liveStatus=await c.status();if(liveStatus.partialBytes===2)break;await new Promise(r=>setTimeout(r,5));}
+assert.deepEqual(liveStatus.partials,[{path:v,bytes:2,total:5}]);assert.equal(liveStatus.count,0);
+const reload=engine(async(_url,o)=>{assert.equal(o.headers.Range,'bytes=2-');return ranged();});
+assert.equal((await reload.status()).partialBytes,2);
+finishStream();assert.equal((await live)[0].stored,true);assert.equal((await c.status()).partialBytes,0);
+
+// A queued cancellation must return promptly without unlocking the active job.
+await c.clear();attempts=0;let unblock,started;
+const startedPromise=new Promise(r=>started=r),gate=new Promise(r=>unblock=r);
+c=engine(async()=>{attempts++;started();await gate;return new Response(payload);});
+const first=c.load([v]);await startedPromise;
+const queuedAbort=new AbortController(),second=c.load([v],{signal:queuedAbort.signal});
+await new Promise(r=>setTimeout(r,0));queuedAbort.abort(Error('queued cancelled'));
+await Promise.race([assert.rejects(second,/queued cancelled/),new Promise((_,reject)=>setTimeout(()=>reject(Error('queued cancellation blocked')),500))]);
+const third=c.load([v]);await new Promise(r=>setTimeout(r,10));assert.equal(attempts,1);
+unblock();await Promise.all([first,third]);assert.equal(attempts,1);
+await c.clear();
+
+// Compressed transfer bytes cannot be safely resumed at the decoded offset.
+attempts=0;c=engine(async(_url,o)=>{if(++attempts===1){const broken=interrupted();return new Response(broken.body,{headers:{etag:tag,'content-encoding':'gzip'}});}assert.equal(o.headers,undefined);return new Response(payload);});
+assert.equal((await c.load([v]))[0].stored,true);
+await c.clear();
+console.log('PASS live checkpoints, partial status, cancelled waiters and compressed transfer safety');

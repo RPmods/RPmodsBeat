@@ -1,7 +1,7 @@
 /* Per-file multimedia cache. No service worker or account data. */
 (function(root){
 'use strict';
-function create({manifest,base,storage,fetcher,namespace='public',limit=550*1024*1024,partialLimit=128*1024*1024,retries=3,idleMs=20000,retryDelay=i=>[500,1500,3000][Math.min(i,2)]}){
+function create({manifest,base,storage,fetcher,namespace='public',limit=550*1024*1024,partialLimit=128*1024*1024,retries=3,idleMs=20000,checkpointBytes=8*1024*1024,checkpointMs=10000,retryDelay=i=>[500,1500,3000][Math.min(i,2)]}){
  const scope=new URL('.',base),cacheName='rpb-media-v1:'+scope.pathname+':'+namespace,partialName=cacheName+':partial';
  const entries=new Map(Object.entries(manifest).map(([path,meta])=>{const url=new URL(path,scope);url.searchParams.set('rpbMedia',meta.version);return [url.href,{...meta,path}]}));
  let writes=Promise.resolve(),partialWrites=Promise.resolve(),active=0;
@@ -53,6 +53,7 @@ function create({manifest,base,storage,fetcher,namespace='public',limit=550*1024
   }catch(e){aborted(signal);}
   return null;
  }
+ const identity=res=>!res.headers.get('content-encoding')||res.headers.get('content-encoding').toLowerCase()==='identity';
  const validator=res=>{const etag=res.headers.get('etag');return etag&&!etag.startsWith('W/')?etag:res.headers.get('last-modified')||'';};
  async function readPartial(c,url,meta){
   if(!c||!meta)return null;
@@ -91,7 +92,16 @@ function create({manifest,base,storage,fetcher,namespace='public',limit=550*1024
   for(;;){
    aborted(signal);
    const initial=partial?.blob.size||0,child=new AbortController();let timer,reader,complete=false,resumed=initial;
-   let chunks=partial?[partial.blob]:[],n=initial,tag=partial?.tag||'',total=meta?.bytes||0,canResume=!!partial;
+   let chunks=partial?[partial.blob]:[],n=initial,tag=partial?.tag||'',total=meta?.bytes||0,canResume=!!partial,lastCheckpoint=initial,lastCheckpointAt=Date.now(),savingPrefix=null;
+   // Periodically persist a recoverable prefix even if the document closes without
+   // firing a cancellation handler. Keep at most one snapshot write in flight.
+   const maybeCheckpoint=()=>{
+    if(!pc||!canResume||!meta||!tag||savingPrefix||n>=meta.bytes||n>partialLimit)return;
+    const delta=n-lastCheckpoint,now=Date.now();
+    if(delta<checkpointBytes&&(delta<Math.min(checkpointBytes,1024*1024)||now-lastCheckpointAt<checkpointMs))return;
+    lastCheckpoint=n;lastCheckpointAt=now;
+    savingPrefix=checkpoint(pc,url,{tag,blob:new Blob(chunks,{type})}).finally(()=>{savingPrefix=null;});
+   };
    const cancel=()=>child.abort(signal.reason||Error('Cancelado'));
    const arm=()=>{clearTimeout(timer);timer=setTimeout(()=>child.abort(Error('Descarga sin actividad')),idleMs);};
    const report=(extra={})=>notify({bytes:n,total,source:'network',done:false,attempt:attempt+1,transferred:network,resumed,...extra});
@@ -103,12 +113,13 @@ function create({manifest,base,storage,fetcher,namespace='public',limit=550*1024
     arm();
     if(res.status===206&&partial){
      const range=/^bytes (\d+)-(\d+)\/(\d+)$/.exec(res.headers.get('content-range')||'');
-     if(!range||Number(range[1])!==initial||Number(range[2])!==meta.bytes-1||Number(range[3])!==meta.bytes||(validator(res)&&validator(res)!==tag)){
+     if(!identity(res)||!range||Number(range[1])!==initial||Number(range[2])!==meta.bytes-1||Number(range[3])!==meta.bytes||(validator(res)&&validator(res)!==tag)){
       partial=null;chunks=[];n=0;canResume=false;await checkpoint(pc,url,null);throw Error('Rango de descarga inválido');
      }
     }else if(res.status===200){
      // Server ignored Range or changed the entity: replace, never append.
-     partial=null;chunks=[];n=0;resumed=0;tag=validator(res);canResume=!!(meta&&tag);
+     if(partial)await checkpoint(pc,url,null);
+     partial=null;chunks=[];n=0;resumed=0;lastCheckpoint=0;lastCheckpointAt=Date.now();tag=validator(res);canResume=!!(meta&&tag&&identity(res));
      total=meta?.bytes||Number(res.headers.get('content-length'))||0;
     }else{
      if(res.status===416&&partial){partial=null;chunks=[];n=0;canResume=false;await checkpoint(pc,url,null);}
@@ -116,12 +127,12 @@ function create({manifest,base,storage,fetcher,namespace='public',limit=550*1024
      throw Error('HTTP '+res.status);
     }
     reader=res.body?.getReader();
-    if(reader){while(true){aborted(child.signal);const {value,done}=await reader.read();if(done){complete=true;break;}chunks.push(value);n+=value.byteLength;network+=value.byteLength;arm();report();if(meta&&n>meta.bytes){canResume=false;throw Error('Archivo mayor que la versión esperada');}}}
+    if(reader){while(true){aborted(child.signal);const {value,done}=await reader.read();if(done){complete=true;break;}chunks.push(value);n+=value.byteLength;network+=value.byteLength;arm();report();if(meta&&n>meta.bytes){canResume=false;throw Error('Archivo mayor que la versión esperada');}maybeCheckpoint();}}
     else{const b=await res.blob();chunks.push(b);n+=b.size;network+=b.size;complete=true;}
     clearTimeout(timer);aborted(child.signal);
     const blob=new Blob(chunks,{type});
     if(!await verify(blob,meta)){if(meta&&blob.size>=meta.bytes)canResume=false;throw Error('Archivo incompleto o versión incorrecta: '+path.split('/').at(-1));}
-    aborted(signal);const stored=await save(c,url,blob,type,signal);await checkpoint(pc,url,null);aborted(signal);
+    aborted(signal);await checkpoint(pc,url,null);aborted(signal);const stored=await save(c,url,blob,type,signal);aborted(signal);
     report({bytes:blob.size,total:blob.size,done:true,stored});return {blob,cached:false,stored};
    }catch(e){
     clearTimeout(timer);
@@ -137,13 +148,22 @@ function create({manifest,base,storage,fetcher,namespace='public',limit=550*1024
  }
  // Serialize per resource within a document. A second caller checks cache after the
  // first finishes or cancels, rather than downloading the same bytes concurrently.
+ function waitForTurn(previous,signal){
+  if(!signal)return previous.catch(()=>{});
+  return new Promise((resolve,reject)=>{
+   const done=()=>{signal.removeEventListener('abort',cancel);resolve();},cancel=()=>reject(signal.reason||Error('Cancelado'));
+   if(signal.aborted){cancel();return;}
+   signal.addEventListener('abort',cancel,{once:true});previous.then(done,done);
+  });
+ }
  async function one(path,c,signal,notify){
   const {url}=describe(path);aborted(signal);
   const previous=pending.get(url)||Promise.resolve();
   let release;const wait=new Promise(resolve=>release=resolve),tail=previous.catch(()=>{}).then(()=>wait);
   pending.set(url,tail);
-  try{await previous.catch(()=>{});aborted(signal);return await transfer(path,c,signal,notify);}
-  finally{release();if(pending.get(url)===tail)pending.delete(url);}
+  tail.then(()=>{if(pending.get(url)===tail)pending.delete(url);});
+  try{await waitForTurn(previous,signal);aborted(signal);return await transfer(path,c,signal,notify);}
+  finally{release();}
  }
  async function load(paths,{signal,onProgress=()=>{},sequential=false}={}){
   active++;
@@ -174,8 +194,15 @@ function create({manifest,base,storage,fetcher,namespace='public',limit=550*1024
   return blob?{blob,cached:true,stored:true}:{url,cached:false,streaming:true};
  }
  async function status(){
-  const c=await open();if(!c)return {available:false,bytes:0,count:0,files:[]};
-  try{const files=(await validKeys(c)).map(k=>entries.get(k.url));return {available:true,bytes:files.reduce((n,f)=>n+f.bytes,0),count:files.length,files};}catch{return {available:false,bytes:0,count:0,files:[]};}
+  const c=await open();if(!c)return {available:false,bytes:0,count:0,files:[],partials:[],partialBytes:0};
+  try{
+   const files=(await validKeys(c)).map(k=>entries.get(k.url)),partials=[],pc=await open(partialName);
+   if(pc)try{for(const key of await validKeys(pc)){const meta=entries.get(key.url);if(files.some(f=>f.path===meta.path))continue;
+    const hit=await pc.match(key.url),bytes=Number(hit?.headers.get('Content-Length'))||0;
+    if(hit?.headers.get('X-RPB-Validator')&&bytes>0&&bytes<meta.bytes)partials.push({path:meta.path,bytes,total:meta.bytes});
+   }}catch{}
+   return {available:true,bytes:files.reduce((n,f)=>n+f.bytes,0),count:files.length,files,partials,partialBytes:partials.reduce((n,f)=>n+f.bytes,0)};
+  }catch{return {available:false,bytes:0,count:0,files:[],partials:[],partialBytes:0};}
  }
  async function clear(){if(active)return false;try{if(!storage)return false;await writes;await partialWrites;await storage.delete(cacheName);await storage.delete(partialName);return true;}catch{return false;}}
  async function remove(paths){if(active)return false;try{const c=await open(),pc=await open(partialName);if(!c)return false;await writes;await partialWrites;for(const path of paths){const {url,meta}=describe(path);if(meta){await c.delete(url);await pc?.delete(url);}}return true;}catch{return false;}}
@@ -203,6 +230,6 @@ function applyCover(img,path){
 root.RPBCovers={prepare:coverURL,apply:applyCover};
 for(const img of document.querySelectorAll('img[data-rpb-cover]'))applyCover(img,img.dataset.rpbCover);
 const info=document.getElementById('rpbMediaStorageStatus'),button=document.getElementById('rpbMediaStorageClear');
-async function refresh(){if(!info||!button)return;const s=await root.RPBMediaCache.status();info.textContent=s.available?s.count+' archivos · '+(s.bytes/1e6).toFixed(1)+' MB guardados':'Almacenamiento multimedia no disponible';button.disabled=!s.available||!s.count;}
+async function refresh(){if(!info||!button)return;const s=await root.RPBMediaCache.status();info.textContent=s.available?s.count+' archivos · '+(s.bytes/1e6).toFixed(1)+' MB guardados'+(s.partialBytes?' · '+(s.partialBytes/1e6).toFixed(1)+' MB parciales':''):'Almacenamiento multimedia no disponible';button.disabled=!s.available||!(s.count||s.partialBytes);}
 if(button){button.addEventListener('click',async()=>{if(root.CBGame&&!root.CBGame.canSwitch())return;button.disabled=true;const ok=await root.RPBMediaCache.clear();await refresh();if(!ok&&info)info.textContent='No se pudo borrar la caché. Inténtalo después.';});document.getElementById('settingsBtn')?.addEventListener('click',refresh);refresh();}
 })(globalThis);
