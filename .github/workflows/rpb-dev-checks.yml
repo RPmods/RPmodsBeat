@@ -83,6 +83,7 @@ jobs:
           node dev/alpha035/media-cache.test.mjs
           node dev/alpha035/rhythm-tools.test.mjs
           node dev/alpha035/tutorial-route.test.cjs
+          node dev/alpha035/keybind-ui.test.cjs
           node dev/alpha035/gera-po.test.mjs
           node dev/alpha035/spark-core.test.cjs
           node dev/alpha035/spark-party.test.cjs
