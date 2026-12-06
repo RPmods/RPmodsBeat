@@ -77,7 +77,7 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
      return results;
     }""",c)
     assert states==['open','half','closed','wink-left','wink-right'],(c,states)
-   # Full seasonal outfits must preserve the source illustration, baseline and rigid motion.
+   # Full seasonal outfits must preserve the source illustration, baseline and articulated head/body motion.
    for device in ['pc','mobile']:
     for c in ['ruby','neko','guizz','meli','zomby']:
      result=page.evaluate("""async ([c,device])=>{
@@ -87,7 +87,7 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
       await CherryMotion.warm(c,look);
       const i=CherryMotion.mount(el,c,look),deadline=performance.now()+15000;
       while((i.pending||!el.contains(i.cv))&&performance.now()<deadline)await new Promise(requestAnimationFrame);
-      if(i.pending||!i.tex||i.parts||i.cv.dataset.skinRenderer!=='whole')throw Error('Winter skin is not an intact actor: '+c);
+      if(i.pending||!i.tex||!i.fixedSkin||!i.parts?.head?.cv||!i.parts?.body?.cv||i.cv.dataset.skinRenderer!=='head-body')throw Error('Winter skin head/body animation is not ready: '+c);
       const n=i.tex.width,probe=document.createElement('canvas');probe.width=probe.height=n;
       const ctx=probe.getContext('2d',{willReadFrequently:true});
       ctx.drawImage(base,0,0,n,n);
@@ -113,6 +113,7 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
        const a=i.ctx.getImageData(0,0,i.cv.width,i.cv.height).data;
        const pose=CherryMotion.update(el,c,look,clip,40.15,clip,1,{start:40,quiet:true,final:true});
        const b=i.ctx.getImageData(0,0,i.cv.width,i.cv.height).data;
+       if(i.cv.dataset.eyeFrame!=='original')throw Error('Winter face was replaced: '+c+' '+clip);
        frames.push({clip,moved:a.some((v,k)=>v!==b[k]),renderer:i.cv.dataset.motionRenderer,pose});
       }
       const staticEl=document.createElement('div');staticEl.style.cssText='width:480px;height:480px';document.body.append(staticEl);
