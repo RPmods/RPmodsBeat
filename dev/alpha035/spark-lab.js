@@ -7,6 +7,9 @@ if(environment.kind==="production"){document.title="RPmods Beat · Versus";$("on
 const transport=RPBSparkTransport.create({allowGuest:true}),Core=RPBSparkCore,Team=CBTeam33;
 let partyController=null;
 const catalog={aiscream:{title:"AI♡SCREAM！",hash:"4b09400d",durationMs:261991},nakano:{title:"Because It Was You",hash:"7ff4e961",durationMs:275342}};
+const expertRoutes=window.RPBExpertRoutes;
+const expandedExpertEnabled=environment.kind==="production"?window.CB_FIREBASE?.expertRoutes===true:new URLSearchParams(location.search).get("rpb-expert")==="1";
+const routeFor=(song,difficulty)=>expandedExpertEnabled&&difficulty==="hard"?(expertRoutes.onlineHashes[song]||catalog[song].hash):catalog[song].hash;
 let leavingMatch=false,departureRetry=false;const announcedDepartures=new Set();let lastPeerRender="",departureNoticeTimer=0;
 let session=null,room=null,model=null,ledger=null,computed=null,dirty=true,accepted={},sequence=0,finalAck=false,writeBusy=false,lastWrite=-Infinity,busy=false,prepared=false,running=false,epoch=0;
 const frame=$("frame"),overlay=$("frameOverlay");let audioHeld=false;
@@ -62,9 +65,12 @@ function clear(){departureRetry=false;announcedDepartures.clear();lastPeerRender
 function consume(data){
  if(!session)return;if(!data?.meta){if(room){forget();clear();transport.stop();notice("La sala se cerró.");}return;}
  const m=data.meta,entry=catalog[m.song],level=CHERRY_LEVELS.find(l=>l.id===m.song);
- if(!entry||!level||m.hash!==entry.hash||m.durationMs!==entry.durationMs||m.revision!==Team.revision||data.slots?.[session.slot]?.uid!==transport.uid){forget();clear();transport.stop();notice('Sala incompatible o puesto no disponible.');return;}
+ const expanded=expertRoutes.isOnlineVersion(m);
+ if(!entry||!level||m.hash!==entry.hash&&!expanded||m.durationMs!==entry.durationMs||m.revision!==Team.revision||data.slots?.[session.slot]?.uid!==transport.uid){forget();clear();transport.stop();notice('Sala incompatible o puesto no disponible.');return;}
  room=data;dirty=true;if(mixed)publicMatch=!!m.publicMatch||publicMatch;if(production)fetchNames();
- if(!model){model=Core.buildRoom(level.chart,config(),session.id,Team);const old=data.scores?.[session.slot];const initial=old&&Core.validTrace(old.trace,model.routes[session.slot%m.size])?old.trace:"";const route=model.routes[session.slot%m.size],checkpoint=saved();
+ if(!model){const chart=expanded?expertRoutes.expand(m.song,level.chart):level.chart;
+ if(!chart||expanded&&expertRoutes.hash(entry.hash,chart)!==m.hash){forget();clear();transport.stop();notice("Actualiza el juego para abrir esta ruta de Experto.","error");return;}
+ model=Core.buildRoom(chart,config(),session.id,Team);const old=data.scores?.[session.slot];const initial=old&&Core.validTrace(old.trace,model.routes[session.slot%m.size])?old.trace:"";const route=model.routes[session.slot%m.size],checkpoint=saved();
  const match=checkpoint&&checkpoint.id===session.id&&checkpoint.slot===session.slot&&checkpoint.hash===m.hash&&checkpoint.start===(data.start||0)&&checkpoint.expires>transport.now();
  const merged=match&&!old?.final?Core.recoverTrace(initial,checkpoint.trace,route,transport.now()-data.start-7000):initial;
  ledger=Core.createLedger(route,initial);for(let i=0;i<merged.length;i++)if(merged[i]!=="-"&&(initial[i]===undefined||initial[i]==="-"))ledger.record(i,({p:"perfect",g:"great",o:"good",m:"miss"})[merged[i]]);
@@ -101,9 +107,11 @@ if(environment.kind!=="production")authView("login");else{const initialAuth=new 
 $("signOut").onclick=()=>act(async()=>{if(session&&production&&room?.start){await exitMatch();if(session)return;}else if(session)await transport.leave(session.slot);forget();clear();transport.signOut();});
 function updateSongPreview(){const song=$("songChoice").value;const item=catalog[song];if(!item)return;const path="../../assets/"+song+"/cover.jpg";if($("arenaSongCover").getAttribute("src")!==path)$("arenaSongCover").src=path;text("arenaSongTitle",item.title);text("arenaSongLength",Math.floor(item.durationMs/60000)+":"+String(Math.floor(item.durationMs/1000)%60).padStart(2,"0"));}
 $("songChoice").addEventListener("change",updateSongPreview);updateSongPreview();if(!production)$("privateOptions").open=true;
-function selectedConfig(){const song=$("songChoice").value,e=catalog[song];return {song,hash:e.hash,durationMs:e.durationMs,revision:Team.revision,size:Number($("size").value),difficulty:$("difficulty").value};}
+function matchConfig(song,difficulty,size){return {song,hash:routeFor(song,difficulty),durationMs:catalog[song].durationMs,revision:Team.revision,size,difficulty};}
+function selectedConfig(){return matchConfig($("songChoice").value,$("difficulty").value,Number($("size").value));}
+function publicConfig(size){const ids=Object.keys(catalog),song=ids[Math.floor(Math.random()*ids.length)];return {...matchConfig(song,"hard",size),publicMatch:true};}
 $("create").onclick=()=>requireAccess(async()=>assign(await transport.create(selectedConfig())));
-$("match").onclick=()=>requireAccess(async()=>{const choice=mixed?(()=>{const ids=Object.keys(catalog),song=ids[Math.floor(Math.random()*ids.length)],e=catalog[song];return {song,hash:e.hash,durationMs:e.durationMs,revision:Team.revision,size:Number($("size").value),difficulty:"hard",publicMatch:true};})():selectedConfig();notice("Buscando rivales para tu siguiente actuación…");assign(await transport.match(choice));publicMatch=true;notice("Buscando participantes…");if(mixed)offerFallback(choice,session);});
+$("match").onclick=()=>requireAccess(async()=>{const choice=mixed?publicConfig(Number($("size").value)):selectedConfig();notice("Buscando rivales para tu siguiente actuación…");assign(await transport.match(choice));publicMatch=true;notice("Buscando participantes…");if(mixed)offerFallback(choice,session);});
 $("join").onclick=()=>requireAccess(async()=>assign(await transport.join($("code").value.trim().toUpperCase())));
 $("leave").onclick=()=>{if(production&&room?.start)return exitMatch();return act(async()=>{if(session)await transport.leave(session.slot);forget();clear();notice("Saliste de la sala.");});};
 $("ready").onclick=()=>act(()=>transport.ready(session.slot));
@@ -223,6 +231,6 @@ function render(){
  $("result").hidden=!finished;if(finished){const count=Object.values(accepted).filter(x=>x.final).length+preview,total=m.size*2;$("result").textContent=(count===total?"Resultado final":"Esperando resultados · "+count+"/"+total)+" · "+(s.teamScores.cherry.total===s.teamScores.nova.total?"Empate":s.teamScores.cherry.total>s.teamScores.nova.total?"Cherry gana":"Nova gana");}
 }
 window.addEventListener("storage",e=>{if(!production||e.key!=="rpb.resonance.auth.session.v1"||e.newValue!==null||transport.guest)return;clear();transport.signOut();notice("Tu sesión se ha cerrado.","info");render();});
-if(production){$("workspace").prepend($("rpbParty"));$("rpbParty").hidden=false;partyController=window.RPBSparkParty?.mount({transport,openFriends:()=>$("arenaSocialOpen").click(),confirm:ask,requestAccess:()=>{if(!transport.uid)authView("warning");else if(transport.accessState!=="ready")notice("Comprueba tu conexión y el acceso a Versus.","error");},getSession:()=>session,getRoom:()=>room,assign:(s,isPublic)=>{assign(s);publicMatch=isPublic;render();},config:(mode,size)=>{if(mode==="private")return {...selectedConfig(),size};const ids=Object.keys(catalog),song=ids[Math.floor(Math.random()*ids.length)],e=catalog[song];return {song,hash:e.hash,durationMs:e.durationMs,revision:Team.revision,size,difficulty:"hard",publicMatch:true};},notice,leaveMatch:async()=>{if(session)await transport.leave(session.slot);forget();clear();}});}
+if(production){$("workspace").prepend($("rpbParty"));$("rpbParty").hidden=false;partyController=window.RPBSparkParty?.mount({transport,openFriends:()=>$("arenaSocialOpen").click(),confirm:ask,requestAccess:()=>{if(!transport.uid)authView("warning");else if(transport.accessState!=="ready")notice("Comprueba tu conexión y el acceso a Versus.","error");},getSession:()=>session,getRoom:()=>room,assign:(s,isPublic)=>{assign(s);publicMatch=isPublic;render();},config:(mode,size)=>{if(mode==="private")return {...selectedConfig(),size};return publicConfig(size);},notice,leaveMatch:async()=>{if(session)await transport.leave(session.slot);forget();clear();}});}
 setInterval(()=>{render();renderPeerFeed();},200);setInterval(coordinate,350);setInterval(()=>{save();flush();},2000);render();
 })();

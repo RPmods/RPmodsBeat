@@ -61,6 +61,19 @@ async function call(who,path,method="GET",value,ok=true){const r=await fetch("ht
   await call(host,path+"/members/1","DELETE",null);
   await call(peer,path+"/members/1","PUT",peer.m,false);
   await call(host,path,"DELETE",null);
+  for(const [index,song,durationMs,hash] of [[0,"aiscream",261991,"36ba1877"],[1,"nakano",275342,"39c09108"]]){
+   const code="E036FACE000"+index,roomPath="rpbSparkV1/"+code;
+   const legacyBucket="rpbSparkQueueV1/1_public_hard",expertBucket=legacyBucket+"_expert036";
+   const meta={host:host.m.uid,createdAt:TS,size:1,song,durationMs,hash,revision:"team-sync-v2",difficulty:"hard",publicMatch:true};
+   try{
+    await call(host,roomPath+"/meta","PUT",{...meta,difficulty:"normal"},false);
+    await call(host,roomPath+"/meta","PUT",meta);
+    await call(host,roomPath+"/slots/0","PUT",{uid:host.m.uid,ready:false,at:TS});
+    await call(host,legacyBucket,"PUT",code,false);
+    await call(host,expertBucket,"PUT",code);
+    assert.equal(await call(peer,expertBucket),code);
+   }finally{await db.ref(expertBucket).remove();await db.ref(roomPath).remove();}
+  }
   console.log("PASS anonymous identities, party ownership, membership, max 5, launch and completion rules");
  }finally{await db.ref(path).remove();await db.ref("rpbSparkV1/"+room).remove();for(const u of users){await db.ref("users/"+u.m.uid).remove();await db.ref("friendLinks/"+u.m.uid).remove();await db.ref("rpbPartyInvitesV1/"+u.m.uid).remove();}}
 })().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)});

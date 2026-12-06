@@ -118,20 +118,24 @@ function expertFlow(notes,mode='wave',random=Math.random){
  return {curve:scrollCurve(mode,finish-origin,random,true),origin};
 }
 // Fixed accents selected from the original chart, never randomized by the current run.
-function markRush(notes,diff,original){
+function markRush(notes,diff,original,competitive=false){
  if(diff==='easy'||!['normal','hard'].includes(diff))return notes;
- const targets=new Set(),groups=[];
+ const targets=new Map(),groups=[],expert=diff==='hard';
  for(const n of original){const g=groups.at(-1);if(g&&g.t===n.t)g.notes.push(n);else groups.push({t:n.t,notes:[n]});}
  let last=-Infinity;
  const first=groups[0]?.t||0,span=Math.max(1,(groups.at(-1)?.t||first)-first);
  for(let i=3;i<groups.length-2;i++){
   const g=groups[i],prev=groups[i-1],next=groups[i+1],gap=g.t-Math.max(...prev.notes.map(n=>n.t+(n.hold||0)));
-  const progress=(g.t-first)/span,expert=diff==='hard',stride=expert?(progress<.25?13:progress<.5?9:progress<.75?6:4):17,spacing=expert?(progress<.25?4.5:progress<.5?3.2:progress<.75?2.4:1.65):8;
+  const section=Math.min(3,Math.floor(4*(g.t-first)/span));
+  const stride=expert?(competitive?[10,7,4,3]:[13,9,6,4])[section]:17;
+  const spacing=expert?(competitive?[3.8,2.6,1.75,1.25]:[4.5,3.2,2.4,1.65])[section]:8;
   if(i%stride!==0||g.t-last<spacing||gap<(expert?.16:.30)||next.t-g.t<(expert?.15:.20)||g.notes.some(n=>n.hold)||g.notes.length>1)continue;
-  if(groups.slice(i+1).some(q=>q.t-g.t<.45&&q.notes.some(n=>n.d===g.notes[0].d)))continue;
-  targets.add(g.t);last=g.t;
+  const following=[];
+  for(let j=i+1;j<groups.length&&groups[j].t-g.t<.45;j++)following.push(groups[j]);
+  if(following.some(q=>q.notes.some(n=>n.d===g.notes[0].d)))continue;
+  targets.set(g.t,expert?(competitive?[1.48,1.57,1.67,1.77][section]:1.65):1.4);last=g.t;
  }
- for(const n of notes)if(targets.has(n.t)&&!n.hold)n.rush=diff==='hard'?1.65:1.4;
+ for(const n of notes)if(!n.hold&&targets.has(n.t))n.rush=targets.get(n.t);
  return notes;
 }
 function titleLetters(text,random=Math.random){

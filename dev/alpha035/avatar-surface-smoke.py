@@ -16,7 +16,7 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
    browser=p.chromium.launch(args=['--enable-unsafe-swiftshader'])
    page=browser.new_page(viewport={'width':640,'height':640})
    errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-   html='''<base href="http://127.0.0.1:8104/"><style>body{margin:0;background:#302b49;color:white;font:16px system-ui}#actor{position:relative;width:600px;height:600px}.motion-canvas,.motion-fx{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.motion-fx{background-size:contain}#label{position:absolute;top:8px;left:12px}</style><div id="actor"></div><b id="label"></b><script src="rig-data.js"></script><script src="character-regions.js"></script><script src="dev/alpha035/render-preferences.js"></script><script src="dev/alpha035/choreography.js"></script><script src="alpha035-motion.js"></script>'''
+   html='''<base href="http://127.0.0.1:8104/"><style>body{margin:0;background:#302b49;color:white;font:16px system-ui}#actor{position:relative;width:600px;height:600px}.motion-canvas,.motion-fx{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.motion-fx{background-size:contain}#label{position:absolute;top:8px;left:12px}</style><div id="actor"></div><b id="label"></b><script src="rig-data.js"></script><script src="character-regions.js"></script><script src="dev/alpha035/render-preferences.js"></script><script src="dev/alpha035/choreography.js"></script><script src="dev/alpha035/winter-landmarks.js"></script><script src="alpha035-motion.js"></script>'''
    page.route('**/surface-audit',lambda route:route.fulfill(status=200,content_type='text/html',body=html))
    page.goto('http://127.0.0.1:8104/surface-audit')
    page.evaluate("""() => {
@@ -87,7 +87,7 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
       await CherryMotion.warm(c,look);
       const i=CherryMotion.mount(el,c,look),deadline=performance.now()+15000;
       while((i.pending||!el.contains(i.cv))&&performance.now()<deadline)await new Promise(requestAnimationFrame);
-      if(i.pending||!i.tex||!i.fixedSkin||!i.parts?.head?.cv||!i.parts?.body?.cv||i.cv.dataset.skinRenderer!=='head-body')throw Error('Winter skin head/body animation is not ready: '+c);
+      if(i.pending||!i.tex||!i.fixedSkin||!i.winter?.weights?.length||i.cv.dataset.skinRenderer!=='articulated')throw Error('Winter skin head/body animation is not ready: '+c);
       const n=i.tex.width,probe=document.createElement('canvas');probe.width=probe.height=n;
       const ctx=probe.getContext('2d',{willReadFrequently:true});
       ctx.drawImage(base,0,0,n,n);
@@ -113,8 +113,10 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
        const a=i.ctx.getImageData(0,0,i.cv.width,i.cv.height).data;
        const pose=CherryMotion.update(el,c,look,clip,40.15,clip,1,{start:40,quiet:true,final:true});
        const b=i.ctx.getImageData(0,0,i.cv.width,i.cv.height).data;
-       if(i.cv.dataset.eyeFrame!=='original')throw Error('Winter face was replaced: '+c+' '+clip);
-       frames.push({clip,moved:a.some((v,k)=>v!==b[k]),renderer:i.cv.dataset.motionRenderer,pose});
+       if(!['open','half','closed','wink-left','wink-right'].includes(i.cv.dataset.eyeFrame))throw Error('Winter face is missing: '+c+' '+clip);
+       const mesh=CherryMotion.surfaceVertices(c,pose,undefined,i.winter);
+       const rigid=CherryMotion.surfaceVertices(c,{...pose,la:0,ra:0,le:0,re:0,legs:0},undefined,i.winter);
+       frames.push({clip,moved:a.some((v,k)=>v!==b[k]),joints:mesh.some((v,k)=>Math.abs(v-rigid[k])>.15),renderer:i.cv.dataset.motionRenderer,pose});
       }
       const staticEl=document.createElement('div');staticEl.style.cssText='width:480px;height:480px';document.body.append(staticEl);
       CherryMotion.applyStatic(staticEl,c,look);
@@ -127,7 +129,8 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
      assert abs(result['referenceFloor']-result['skinFloor'])<=result['n']*.025,(c,device,result)
      assert result['pixelDelta']<=2 and result['opaque']>result['n']**2*.08,(c,device,result)
      assert result['staticReady'],(c,device,result)
-     assert all(f['moved'] and f['renderer']==('wizz-sprites' if c=='ruby' else 'cast-sprites') for f in result['frames']),(c,device,result)
+     assert all(f['moved'] and f['renderer']=='winter-canvas' for f in result['frames']),(c,device,result)
+     assert all(f['joints'] for f in result['frames'] if f['clip'].startswith('strike')),(c,device,result)
      page.screenshot(path=str(out/f'winter-{device}-{c}.png'))
      print('PASS winter skin scale, intact source pixels, motion and static preview',device,c,flush=True)
    page.evaluate("document.documentElement.dataset.device='pc'")
@@ -152,6 +155,19 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
      print('PASS opaque sleeve, neck, hem and limb coverage',backend,c,flush=True)
    assert not errors,errors
    print('PASS',cases,'actual Canvas/WebGL frames, five artists and five costume variants',flush=True)
+   for c in ['ruby','neko','guizz','meli','zomby']:
+    page.evaluate("""async c=>{
+     const el=document.querySelector('#actor'),look={cloth:'winter-'+c};
+     await CherryMotion.warm(c,look);
+     const i=CherryMotion.mount(el,c,look),deadline=performance.now()+15000;
+     while((i.pending||!el.contains(i.cv))&&performance.now()<deadline)await new Promise(requestAnimationFrame);
+     if(!i.winter)throw Error('Missing registered winter mesh '+c);
+     CherryMotion.update(el,c,look,'strike-up',41,'winter-gpu',1,{start:41,quiet:true,final:true});
+     CherryMotion.update(el,c,look,'strike-up',41.15,'winter-gpu',1,{start:41,quiet:true,final:true});
+    }""",c)
+    page.wait_for_function("document.querySelector('#actor canvas')?.dataset.motionRenderer==='winter-pixi'",timeout=15000)
+   assert not errors,errors
+   print('PASS WebGL articulation with all five HD winter textures',flush=True)
    # Local file previews may disallow alpha readback; culling must remain optional.
    local=out/'file-surface-audit.html'
    local.write_text(html.replace('http://127.0.0.1:8104/',root.as_uri()+'/'),encoding='utf-8')

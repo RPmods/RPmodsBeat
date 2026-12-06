@@ -198,6 +198,19 @@ for(const [from,to] of [["music.volume=settings.volume/100;","music.volume=clamp
 for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').click()","$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').focus({preventScroll:true})"],["CBLobby.unlock();button.disabled=true;setLoadingArt('boot');","CBLobby.unlock();button.disabled=true;document.documentElement.dataset.rpbStartup='loading';setLoadingArt('boot');"],["overlay.classList.add('hidden');$('shell').inert=false},450)","overlay.classList.add('hidden');$('shell').inert=false;delete document.documentElement.dataset.rpbStartup},450)"]]){assert.equal(cinematicGame.split(from).length,2);cinematicGame=cinematicGame.replace(from,to);}
 // Reverse exact Spark-only presentation changes before the historical engine comparison.
 let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+// Expert arrangements keep grading, historical hashes and legacy online routes intact.
+const currentExpertSelection=/function expandedExpert\(\)\{[\s\S]*?\nfunction arenaNotes/;
+assert.match(isolatedGame,currentExpertSelection);
+isolatedGame=isolatedGame.replace(currentExpertSelection,"function selectedNotes(){return chart.charts[diff]}\nfunction arenaNotes");
+for(const [from,to] of [
+ ["const candidate=RPBExpertRoutes.expand(l.id,playable);const expert=candidate&&!CBChart.validate(candidate,true).errors.length?candidate:null;songs[l.id]={chart:playable,expert,expertHash:expert?RPBExpertRoutes.hash(chartHash(playable),expert):null,path","songs[l.id]={chart:playable,path"],
+ ["if(!onlineMatch&&!onlinePreparing||mode==='versus'&&diff==='hard'){RPBRhythmTools.markRush(notes,diff,arenaNotes(),mode==='versus');","if(!onlineMatch&&!onlinePreparing){RPBRhythmTools.markRush(notes,diff,arenaNotes());"],
+ ["if(expandedExpert())bestKey+='-expert-036';",""],
+ [".rankSubmit(songId,diff,rankHash(songId,diff),precision",".rankSubmit(songId,diff,chartHash(chart),precision"],
+ [".rankList(id,d,rankHash(id,d))",".rankList(id,d,chartHash(songs[id].chart))"],
+ ["chartHash(songs[c.song].chart)!==c.hash&&!(c.difficulty==='hard'&&songs[c.song].expertHash===c.hash)","chartHash(songs[c.song].chart)!==c.hash"]
+]){assert.equal(isolatedGame.split(from).length,2,"Expert chart isolation anchor");isolatedGame=isolatedGame.replace(from,to);}
+
 // Solo can proceed without an unavailable video. Restore the historical media-selection path.
 for(const [from,to] of [
  ["async function prepareSong(practiceConfig=null,withoutVideo=false){","async function prepareSong(practiceConfig=null){"],

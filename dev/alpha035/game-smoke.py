@@ -377,7 +377,7 @@ with sync_playwright() as p:
         equipped_before=page.evaluate("CBGame.profile().char")
         for char in ['ruby','neko','guizz','meli','zomby']:
             cast.select_option(char)
-            assert page.evaluate("(c)=>CherryMotion.assets(c,{cloth:'winter-'+c,hair:'silver',eyes:'aqua',accessory:'winter-snowflake'},true)",char)==['assets/skins/winter/'+char+'.webp?v=winter-full1']
+            assert page.evaluate("(c)=>CherryMotion.assets(c,{cloth:'winter-'+c,hair:'silver',eyes:'aqua',accessory:'winter-snowflake'},true)",char)==['assets/skins/winter/hd/'+char+'.webp?v=winter-hd1']
             expect(page.locator('#summonArt')).to_have_attribute('data-paint-char',char)
         assert page.evaluate("CBGame.profile().char")==equipped_before
         assert_gacha_fits()
@@ -601,8 +601,12 @@ with sync_playwright() as p:
         page.locator('#rpbDownloads [data-close="rpbDownloads"]').click()
         expect(page.locator("#rpbDownloads")).to_be_hidden()
         print("PASS song library search, favorites and download dialog",device,flush=True)
-        for difficulty, count in [("easy","162"),("normal","262"),("hard","590")]:
+        for difficulty, count in [("easy","162"),("normal","262"),("hard","652")]:
             page.locator('#difficulty [data-diff="'+difficulty+'"]').click()
+            expect(page.locator("#songNoteCount")).to_have_text(count)
+        expert_counts={"aiscream":"693","nakano":"734","yokai-watch-ed-1":"712","asphyxia-co-shu-nie":"652","yokai-gera-gera-po":"354"}
+        for song,count in expert_counts.items():
+            page.locator(f'#soloTracks [data-song="{song}"]').click()
             expect(page.locator("#songNoteCount")).to_have_text(count)
         page.locator('#difficulty [data-diff=normal]').click()
         page.locator('#soloTracks [data-song="aiscream"]').click()
@@ -710,7 +714,7 @@ with sync_playwright() as p:
             yokai.click()
             expect(page.locator(".song-title h2")).to_have_text("Yokai Watch ED 1")
             expect(page.locator("#songTempo")).to_have_text("125 BPM")
-            for diff,notes in [("easy","211"),("normal","319"),("hard","632")]:
+            for diff,notes in [("easy","211"),("normal","319"),("hard","712")]:
                 page.locator('#difficulty [data-diff="'+diff+'"]').click()
                 expect(page.locator("#songNoteCount")).to_have_text(notes)
             page.locator('#difficulty [data-diff="normal"]').click()
