@@ -22,4 +22,5 @@ const firstLong=T.notes.find(n=>n.hold),firstPair=T.notes.find(n=>T.notes.some(m
 assert.ok(firstLong.t+firstLong.hold<firstPair.t);
 assert.ok(T.cues.every(c=>c.at>=T.stages[c.stage].from&&c.at<T.stages[c.stage].to));
 assert.ok(T.notes.every(n=>Math.abs((n.t-.318)/(T.beat/2)-Math.round((n.t-.318)/(T.beat/2)))<.18));
-assert.ok(T.notes.filter(n=>n.stage===3&&n.rush).length>=5);\nconsole.log("PASS authored enriched musical phrases, staged accuracy and teaching order");
+assert.ok(T.notes.filter(n=>n.stage===3&&n.rush).length>=5);
+console.log("PASS authored enriched musical phrases, staged accuracy and teaching order");
