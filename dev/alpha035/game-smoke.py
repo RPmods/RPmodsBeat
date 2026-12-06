@@ -128,12 +128,12 @@ with sync_playwright() as p:
         assert len(cover_requests)==5,cover_requests
         notice=page.locator("#rpbRigNotice")
         expect(notice).to_be_visible(timeout=3000)
-        expect(notice).to_contain_text("no afecta a la jugabilidad")
+        expect(notice).to_contain_text("no alteran las notas")
         box=notice.bounding_box()
         assert box and box["x"]>=0 and box["y"]>=0 and box["x"]+box["width"]<=width+1 and box["y"]+box["height"]<=height+1,box
         page.locator("#rpbRigNoticeClose").click()
         expect(notice).to_be_hidden()
-        assert page.evaluate("localStorage.getItem('rpb.notice.rig-2026-12.v1')")=="1"
+        assert page.evaluate("sessionStorage.getItem('rpb.notice.simple-motion-036.v1')")=="1"
         assert page.locator("#lobbyVolume").input_value()=="15"
         assert page.locator("#volume").input_value()=="40"
         lead=page.evaluate("__rpbLobbyShown-__rpbMusicStart")
