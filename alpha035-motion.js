@@ -595,8 +595,10 @@ window.CherryMotion=(()=>{
    ctx.drawImage(parts.body.cv,0,parts.body.origin,480,parts.body.height);
    ctx.save();applySpriteHead(ctx,m,a);
    const state=eyeState(c,t,i.action,Math.max(0,t-i.start),i.subtle);
-   drawEyeFrame(ctx,c,parts,state);
-   i.cv.dataset.eyeFrame=state;ctx.restore();
+   // Winter artwork remains intact: move head/body by the original cast pivots,
+   // without laying original-character eyelids over an alternate face.
+   if(i.fixedSkin){ctx.drawImage(parts.head.cv,0,0,480,parts.head.height);i.cv.dataset.eyeFrame='original';}
+   else{drawEyeFrame(ctx,c,parts,state);i.cv.dataset.eyeFrame=state;}ctx.restore();
   }
   ctx.restore();
  }
@@ -721,7 +723,7 @@ window.CherryMotion=(()=>{
    i.iconImage=icon;
    i.tex=tex;
    try{
-    if(i.fixedSkin){i.cv.dataset.skinRenderer='whole';}else if(spriteMode()){try{i.parts=spritePieces(c,tex);for(const state of ['half','closed','wink-left','wink-right'])eyelidFrame(c,i.parts,state);}catch(e){i.parts=null;console.warn('Intact sprite fallback',e);}}
+    if(i.fixedSkin){try{i.parts=spritePieces(c,tex);i.cv.dataset.skinRenderer='head-body';}catch(e){i.parts=null;i.cv.dataset.skinRenderer='whole';console.warn('Winter skin intact fallback',e);}}else if(spriteMode()){try{i.parts=spritePieces(c,tex);for(const state of ['half','closed','wink-left','wink-right'])eyelidFrame(c,i.parts,state);}catch(e){i.parts=null;console.warn('Intact sprite fallback',e);}}
     render(i,i.last,i.lastTime);
     styleCostume(el,look,[],['contain'],['center']);
     el.replaceChildren(fx,cv);
