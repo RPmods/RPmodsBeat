@@ -3,6 +3,7 @@ No production Firebase requests; uses existing game assets on localhost.
 Run with a checkout served over HTTP. Does not prove hardware FPS or full-song scores.
 """
 import sys, os
+import re
 from playwright.sync_api import sync_playwright, expect
 BASE=(sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:8000").rstrip("/")
 SIZES=[(360,640,"mobile"),(393,873,"mobile"),(1366,768,"pc"),(1920,1080,"pc")]
@@ -128,12 +129,12 @@ with sync_playwright() as p:
         assert len(cover_requests)==5,cover_requests
         notice=page.locator("#rpbRigNotice")
         expect(notice).to_be_visible(timeout=3000)
-        expect(notice).to_contain_text("no afecta a la jugabilidad")
+        expect(notice).to_contain_text("no alteran las notas")
         box=notice.bounding_box()
         assert box and box["x"]>=0 and box["y"]>=0 and box["x"]+box["width"]<=width+1 and box["y"]+box["height"]<=height+1,box
         page.locator("#rpbRigNoticeClose").click()
         expect(notice).to_be_hidden()
-        assert page.evaluate("localStorage.getItem('rpb.notice.rig-2026-12.v1')")=="1"
+        assert page.evaluate("sessionStorage.getItem('rpb.notice.simple-motion-036.v1')")=="1"
         assert page.locator("#lobbyVolume").input_value()=="15"
         assert page.locator("#volume").input_value()=="40"
         lead=page.evaluate("__rpbLobbyShown-__rpbMusicStart")
@@ -925,9 +926,58 @@ with sync_playwright() as p:
             assert page.evaluate("CBGame.profile()")==before_alt
             page.locator('#rpbPractice [data-close="rpbPractice"]').click()
             print("PASS real English track selected from card, no ranked reward",device,flush=True)
+            # A verified audio download remains playable when the required video cannot be fetched.
+            target_video="assets/levels/yokai-watch-ed-1/background"+("-lite" if device=="mobile" else "")+".mp4"
+            assert page.evaluate("path=>RPBMediaCache.remove([path])",target_video)
+            requested=[]
+            def missing_video(route):
+                requested.append(route.request.url)
+                route.fulfill(status=404,body="")
+            blocked=re.compile(r"/"+re.escape(target_video)+r"\?rpbMedia=")
+            page.route(blocked,missing_video)
+            page.locator('#soloTracks [data-song="yokai-watch-ed-1"]').click()
+            expect(page.locator("#songLoad")).to_be_hidden(timeout=12000)
+            page.locator("#startNormal").click()
+            expect(page.locator("#songAudioOnly")).to_be_visible(timeout=45000)
+            expect(page.locator("#songReady")).to_have_text("Reintentar descarga")
+            expect(page.locator("#songLoadStatus")).to_contain_text("solo con audio")
+            assert requested, target_video
+            page.locator("#songAudioOnly").click()
+            page.wait_for_function("!music.paused && music.currentTime>.5",timeout=30000)
+            assert page.evaluate("music.src.startsWith('blob:') && !bg.hasAttribute('src') && CBGame.tutorialPreferences().video===true")
+            page.unroute(blocked,missing_video)
+            print("PASS SOLO audio-only recovery preserves video preference",device,flush=True)
         assert page.evaluate("['cherrybeat04.profile','cherrybeat03.profile','cherrybeat02.profile','cherrybeat.profile','cherrybeat04.settings'].every(k=>localStorage.getItem(k)===JSON.stringify({releaseProbe:k,matches:42}))")
         assert not any("firebase" in u or "googleapis" in u for u in external),external
         assert not errors,errors
         print("PASS real game menus",width,height,device,flush=True)
+        ctx.close()
+    # Reopen with video disabled before startup. Audio and tutorial art must still load.
+    if SHARD!="mobile":
+        ctx=browser.new_context(viewport={"width":1366,"height":768},reduced_motion="reduce")
+        ctx.add_init_script("""localStorage.setItem('rpb-alpha035-dev.settings',JSON.stringify({video:false,deviceProfile:'pc'}));""")
+        page=ctx.new_page()
+        startup_media=[]
+        def track_startup(route):
+            url=route.request.url
+            if url.startswith(BASE+"/"):
+                if url.split("?")[0].endswith((".mp3",".mp4")):
+                    startup_media.append(url.split("?")[0])
+                route.continue_()
+            else:
+                route.abort()
+        page.route("**/*",track_startup)
+        page.goto(BASE+"/",wait_until="domcontentloaded")
+        expect(page.locator("html")).to_have_attribute("data-rpb-preflight","ready",timeout=60000)
+        expect(page.locator("#rpbInitialTutorial")).to_have_text("9 / 9")
+        expect(page.locator("#rpbInitialVideos")).to_have_text("0 / 0 · desactivados")
+        assert any(u.endswith("/assets/tutorial/song.mp3") for u in startup_media),startup_media
+        assert not any(u.endswith(".mp4") for u in startup_media),startup_media
+        page.locator("#alphaNoticeContinue").click()
+        page.locator("#bootStart").click()
+        expect(page.locator("#boot")).to_be_hidden(timeout=65000)
+        assert not any(u.endswith(".mp4") for u in startup_media),startup_media
+        assert page.evaluate("RPBPreviewStatus().attempted.length===0")
+        print("PASS saved video-off preference prevents startup and lobby video prefetch",flush=True)
         ctx.close()
     browser.close()

@@ -19,14 +19,17 @@ async function prepare(){
  const catalogAudio=lite.map(p=>p.replace(/background-lite\.mp4$/,"song.mp3")).filter(p=>manifest[p]);
  const tutorialAudio="assets/tutorial/song.mp3",tutorialHD="assets/tutorial/background.mp4";
  const tutorialArt=Object.keys(manifest).filter(p=>p.startsWith("assets/tutorial/wizz/")&&p.endsWith(".png"));
- const tutorial=[tutorialAudio,...tutorialArt,tutorialHD].filter(p=>manifest[p]);
+ const videoEnabled=window.CBGame?.tutorialPreferences?.()?.video!==false;
+ const tutorial=[tutorialAudio,...tutorialArt,...(videoEnabled?[tutorialHD]:[])].filter(p=>manifest[p]);
  const images=["assets/ui/rpmods-beat-mark.webp",...["ruby","neko","guizz","meli","zomby"].map(c=>"assets/rig/"+c+"/base.png")];
  const connection=navigator.connection,saveData=!!connection?.saveData||/^(slow-2g|2g)$/.test(connection?.effectiveType||"");
  const ac=new AbortController(),started=performance.now();
  let idleTimer,finishEarly;const deferButton=document.createElement("button");deferButton.type="button";deferButton.className="secondary";deferButton.textContent="Completar descargas después";panel.querySelector(".rpb-initial-footer").append(deferButton);
  const defer=()=>{ac.abort(Error("Descargas pendientes"));finishEarly?.();};deferButton.onclick=defer;
  const activity=()=>{clearTimeout(idleTimer);idleTimer=setTimeout(defer,35000);};
- let planned=[...covers,...tutorial.filter(p=>!saveData||p!==tutorialHD),...(saveData?[]:[...catalogAudio,...lite])],imagesDone=0,imagesFailed=0,finished=false,current="Comprobando recursos",deferred=saveData;
+ const catalogVideos=videoEnabled?lite:[];
+ let planned=[...covers,...tutorial.filter(p=>!saveData||p!==tutorialHD),...(saveData?[]:[...catalogAudio,...catalogVideos])],imagesDone=0,imagesFailed=0,finished=false,current="Comprobando recursos",deferred=saveData;
+ const liteNote=()=>!videoEnabled?" · desactivados":deferred?" · bajo demanda":"";
  const received=new Map(),network=new Map(),cached=new Map(),done=new Set();
  const sum=m=>[...m.values()].reduce((a,b)=>a+b,0);
  const count=paths=>paths.filter(p=>done.has(p)).length;
@@ -40,11 +43,11 @@ async function prepare(){
   percent.textContent=Math.round(bar.value)+"%";
   status.textContent=current;
   $("rpbInitialCovers").textContent=count(covers)+" / "+covers.length;
-  $("rpbInitialVideos").textContent=count(lite)+" / "+lite.length+(deferred?" · bajo demanda":"");
+  $("rpbInitialVideos").textContent=count(catalogVideos)+" / "+catalogVideos.length+liteNote();
   $("rpbInitialTutorial").textContent=count(tutorial)+" / "+tutorial.length;
   $("rpbInitialCached").textContent=mb(sum(cached));
   $("rpbInitialDownloaded").textContent=mb(sum(network));
-  detail.textContent="Portadas "+count(covers)+"/"+covers.length+" · Tutorial "+count(tutorial)+"/"+tutorial.length+" · Música "+count(catalogAudio)+"/"+catalogAudio.length+" · Vídeos Lite "+count(lite)+"/"+lite.length+(deferred?" (bajo demanda)":"")+" · "+mb(bytes)+" / "+mb(total)+" · "+mb(sum(network))+" descargados · "+mb(sum(cached))+" recuperados de caché · "+imagesDone+"/"+images.length+" imágenes de inicio";
+  detail.textContent="Portadas "+count(covers)+"/"+covers.length+" · Tutorial "+count(tutorial)+"/"+tutorial.length+" · Música "+count(catalogAudio)+"/"+catalogAudio.length+" · Vídeos Lite "+count(catalogVideos)+"/"+catalogVideos.length+liteNote()+" · "+mb(bytes)+" / "+mb(total)+" · "+mb(sum(network))+" descargados · "+mb(sum(cached))+" recuperados de caché · "+imagesDone+"/"+images.length+" imágenes de inicio";
  }
  function loadImage(url){return new Promise(resolve=>{const im=new Image();let settled=false;const end=ok=>{if(settled)return;settled=true;clearTimeout(timer);im.onload=im.onerror=null;resolve(ok)};const timer=setTimeout(()=>end(false),8000);im.onload=()=>end(true);im.onerror=()=>end(false);im.src=url;});}
  const art=Promise.all(images.map(async p=>{const ok=await loadImage(p);imagesDone++;if(!ok)imagesFailed++;update();}));
@@ -76,16 +79,16 @@ async function prepare(){
   for(const path of tutorialArt){if(ac.signal.aborted)break;await loadAsset(path,false);}
   if(ac.signal.aborted)return;
   let storage;try{storage=await cache.status();}catch{}
-  if(saveData||!storage?.available){deferred=true;planned=[...covers,...tutorial.filter(p=>p!==tutorialHD)];current="Vídeos bajo demanda";update();return;}
-  if(manifest[tutorialHD])await loadAsset(tutorialHD,false);
+  if(saveData||!storage?.available){deferred=true;planned=[...covers,...tutorial.filter(p=>p!==tutorialHD)];current="Recursos bajo demanda";update();return;}
+  if(tutorial.includes(tutorialHD))await loadAsset(tutorialHD,false);
   for(const path of catalogAudio){if(ac.signal.aborted)break;await loadAsset(path,false);}
-  for(const path of lite){if(ac.signal.aborted)break;await loadAsset(path,false);}
+  for(const path of catalogVideos){if(ac.signal.aborted)break;await loadAsset(path,false);}
  })();
  update();
  activity();
  await Promise.race([Promise.allSettled([art,media]),new Promise(resolve=>{finishEarly=resolve;})]);
  clearTimeout(idleTimer);deferButton.disabled=true;ac.abort();
- const partial=done.size!==planned.length||imagesFailed>0||imagesDone!==images.length||deferred||done.size!==covers.length+lite.length+tutorial.length+catalogAudio.length;
+ const partial=done.size!==planned.length||imagesFailed>0||imagesDone!==images.length||deferred||done.size!==covers.length+catalogVideos.length+tutorial.length+catalogAudio.length;
  current=partial?"Preparación parcial · recursos restantes bajo demanda":"Archivos comprobados";
  update();finished=true;
  status.textContent=current;detail.textContent+=(partial?" · No se bloquea la entrada.":" · Listo para jugar.");

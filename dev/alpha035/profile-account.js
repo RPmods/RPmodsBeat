@@ -76,7 +76,7 @@
    if(!sessionValid()||conflict||!game().canSwitch())throw Error("La sesión cambió. Recarga tu cuenta.");
    const cfg=await transport.request(code,"GET",undefined,"codes");
    const coins=cfg?.coins??0,tickets=cfg?.tickets??0;
-   if(cfg?.enabled!==true||typeof cfg.repeatable!=="boolean"||!Number.isInteger(coins)||coins<0||coins>100000||!Number.isInteger(tickets)||tickets<0||tickets>100||!(coins||tickets)||(cfg.expiresAt!=null&&(!Number.isFinite(cfg.expiresAt)||cfg.expiresAt<transport.now())))throw Error("Código no disponible.");
+   if(cfg?.enabled!==true||cfg.repeatable!==false||!Number.isInteger(coins)||coins<0||coins>100000||!Number.isInteger(tickets)||tickets<0||tickets>100||!(coins||tickets)||(cfg.expiresAt!=null&&(!Number.isFinite(cfg.expiresAt)||cfg.expiresAt<transport.now())))throw Error("Código no disponible.");
    if(code==="rpmodswelcome"&&(coins!==1000||tickets!==0||cfg.repeatable!==false))throw Error("Configuración incorrecta del código de bienvenida.");
    const r=await transport.readProfile();
    if(!sessionValid()||!game().canSwitch())throw Error("La sesión cambió. Recarga tu cuenta.");
@@ -85,7 +85,7 @@
    if(typeof redemptions!=="object"||Array.isArray(redemptions))throw Error("No se pudo verificar el historial de canjes.");
    const used=Object.hasOwn(redemptions,code)?redemptions[code]:0;
    if(!Number.isSafeInteger(used)||used<0||used>=Number.MAX_SAFE_INTEGER)throw Error("No se pudo verificar el historial de canjes.");
-   if(!cfg.repeatable&&used)throw Error("Código ya utilizado.");
+   if(used)throw Error("Código ya utilizado.");
    const profile={...r.value.profile,coins:r.value.profile.coins+coins,tickets:r.value.profile.tickets+tickets};
    if(!valid(profile))throw Error("El saldo excede el límite de la cuenta.");
    attempted=true;

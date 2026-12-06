@@ -54,12 +54,40 @@ function setVolume(){audio().volume=Math.max(0,Math.min(1,Number(config.volume??
 function apply(){window.CBGame?.tutorialPreferences?.(config);setVolume();updateLabels();}
 function updateLabels(){document.querySelectorAll("#rpbTutorial .tut-key-label").forEach((e,i)=>{e.textContent=config.deviceProfile==="mobile"?arrows[i]:label(config.bindings?.[dirs[i]]||classic[dirs[i]]);$("tutLane"+i).querySelector(".tut-receptor-key").textContent=config.deviceProfile==="mobile"||config.controlMode==="classic"?"":e.textContent;});}
 function readConfig(){const p=window.CBGame?.tutorialPreferences?.()||{};const binding=p.bindings||classic;return {volume:Number.isFinite(p.volume)?p.volume:40,lobbyVolume:Number.isFinite(p.lobbyVolume)?p.lobbyVolume:15,offset:Number.isFinite(p.offset)?p.offset:0,effects:p.effects!==false,deviceProfile:p.deviceProfile||"pc",video:p.video!==false,controlMode:p.controlMode||"classic",bindings:{...binding}};}
-function showSettings(){phase="dialogue";const form=document.createElement("div");form.className="tut-config";const addVolume=(name,key)=>{const l=document.createElement("label"),out=document.createElement("output"),i=document.createElement("input");i.type="range";i.min="0";i.max="100";i.value=config[key];out.textContent=name+" · "+i.value+"%";i.oninput=()=>{config[key]=Number(i.value);out.textContent=name+" · "+i.value+"%";setVolume();};l.append(out,i);form.append(l);};addVolume("Música de partida","volume");addVolume("Música del lobby","lobbyVolume");
- if(config.deviceProfile!=="mobile"){const l=document.createElement("label"),s=document.createElement("select"),grid=document.createElement("div");grid.className="tut-binding-grid";l.append("Controles",s);for(const [v,n] of [["classic","Flechas"],["advanced","WASD"],["custom","Personalizado"]])s.add(new Option(n,v));s.value=config.controlMode;form.append(l,grid);
- const draw=()=>{grid.replaceChildren();grid.hidden=config.controlMode!=="custom";for(let i=0;i<4;i++){const lab=document.createElement("label"),sel=document.createElement("select");lab.append(arrows[i],sel);for(const k of [...Object.values(classic),..."abcdefghijklmnopqrstuvwxyz0123456789"])sel.add(new Option(label(k),k));sel.value=config.bindings[dirs[i]];sel.onchange=()=>{const v=sel.value;if(Object.entries(config.bindings).some(([d,k])=>d!==dirs[i]&&k===v)){sel.value=config.bindings[dirs[i]];$("tutDialogueText").textContent="Esa tecla ya está asignada. Elige otra, ¿sí?";return;}config.bindings[dirs[i]]=v;};grid.append(lab)}};s.onchange=()=>{config.controlMode=s.value;if(s.value!=="custom")config.bindings={...(s.value==="advanced"?advanced:classic)};draw();};draw();}
- else{const p=document.createElement("p");p.textContent="En móvil, toca los cuatro botones de la parte inferior.";form.append(p);}
- const tip=document.createElement("p");tip.textContent="Te recomiendo el tablero vertical. Es el formato disponible en esta versión; la vista horizontal no está habilitada.";form.append(tip);
- card("¡Vamos a hacerlo cómodo!","Puedes ajustar el volumen y elegir cómo quieres tocar. No hay prisa.",[["Guardar y continuar",()=>{apply();sound("happy");teach(1)},true]],form);
+function showSettings(){
+ phase="dialogue";
+ const form=document.createElement("div");form.className="tut-config";
+ for(const [title,key] of [["Volumen de la canción","volume"],["Volumen del lobby","lobbyVolume"]]){
+  const l=document.createElement("label"),out=document.createElement("output"),i=document.createElement("input");
+  i.type="range";i.min="0";i.max="100";i.value=config[key];out.textContent=title+" · "+i.value+"%";
+  i.oninput=()=>{config[key]=Number(i.value);out.textContent=title+" · "+i.value+"%";setVolume();};l.append(out,i);form.append(l);
+ }
+ card("Escuchemos a nuestro ritmo ♡","Primero ajustamos el volumen. Aquí puedes elegir cuánto oír de la canción y del lobby. El sonido se prueba al mover la barra de música.",[["Siguiente: mis controles",showControlSettings,true]],form);
+}
+function showControlSettings(){
+ phase="dialogue";
+ const form=document.createElement("div");form.className="tut-config";
+ if(config.deviceProfile==="mobile"){
+  const p=document.createElement("p");p.textContent="En teléfono puedes tocar las cuatro flechas de la pantalla. Estas asignaciones son para el teclado físico.";form.append(p);
+  card("¡Ahora tus controles!","Las direcciones del móvil aparecen en la pantalla. Puedes configurar teclas si luego juegas desde PC.",[["Guardar y continuar",()=>{apply();teach(1)},true]],form);return;
+ }
+ const modes=document.createElement("label"),select=document.createElement("select"),grid=document.createElement("div"),tip=document.createElement("p");
+ grid.className="tut-binding-grid";
+ for(const [mode,title] of [["classic","Flechas"],["advanced","WASD"],["custom","Personalizar teclas"]])select.add(new Option(title,mode));
+ select.value=config.controlMode;modes.append("Elige cómo tocar",select);form.append(modes,grid);
+ tip.className="tut-key-help";tip.textContent="En Personalizado las cuatro teclas aparecen vacías. Pulsa una casilla y luego la tecla que prefieras; no se permiten duplicados. Escape cancela la captura.";form.append(tip);
+ card("¡El teclado es tuyo!","Elige Flechas, WASD o tus propias teclas. Primero configura las cuatro direcciones y después guardamos, ¿sí?",[["Guardar controles y continuar",()=>{
+  const state=editor.snapshot();if(!state.complete){$("tutDialogueText").textContent="¡Aún falta asignar una dirección! Completa las cuatro antes de continuar.";return;}
+  config.controlMode=state.mode;config.bindings=state.bindings;
+  editor.destroy();apply();sound("happy");teach(1);
+ },true]],form);
+ const finishBtn=$("tutActions").querySelector("button");
+ const editor=window.RPBKeybindUI.mount(grid,{mode:config.controlMode,bindings:config.bindings,onChange({mode,bindings,complete,message}){
+  config.controlMode=mode;config.bindings=bindings;finishBtn.disabled=!complete;
+  const status=$("tutDialogueText");if(message&&status)status.textContent=message;
+ }});
+ finishBtn.disabled=!editor.snapshot().complete;
+ select.onchange=()=>{editor.setMode(select.value,true);};
 }
 function teach(n){stage=n;phase="dialogue";clearCue();const lines=[
  ["¡Holaaa! Soy Wizz ♡","¡Qué lindo tenerte aquí! Hoy tocarás conmigo. Cuando la flecha de color llegue a la fija, pulsa su dirección. Probemos diez notas, sin presión."],
@@ -95,7 +123,7 @@ async function resumeStage(t){
  }catch{if(k===token&&active)recovery(t,videoFailed);}
 }
 function playStage(n){stage=n;clearCue();root().dataset.stage=String(n);document.querySelectorAll(".tut-steps li").forEach((el,i)=>{el.dataset.state=i===n?"active":i<n?"done":"next"});$("tutPhase").textContent=routeAPI().stages[n].name;$("tutGrade").textContent="";$("tutTiming").textContent="";$("tutHoldHint").hidden=true;hint(["¡Tú puedes!","¡Sigue el ritmo!","¡Atención a las largas!","¡Vamos con todo!"][n],["Pulsa cuando la flecha llegue al receptor.","Perfect, Great y Good cuentan como aciertos.","Mantén las barras y pulsa los acordes juntos.","Las notas doradas viajan más rápido."][n],"idle",true);resumeStage(routeAPI().stages[n].from);}
-function endStage(){stopClock();phase="dialogue";const s=routeAPI().stages[stage];setClock(s.to);if(stage===0){card("¿Qué tal te fue?","¡Ya practicamos las diez primeras notas! ¿Te resultan cómodas las teclas y el volumen?",[["Así está bien",()=>teach(1),true],["Quiero ajustar",showSettings],["Repetir las 10 notas",()=>replayStage(0)]],lessonPanel(1));}else if(stage<3)teach(stage+1);else{card("¡Lo lograste! ♡","Ya sabes jugar RPmods Beat. En Jugar puedes practicar canciones y en Versus puedes competir solo o con amigos. Puedes volver a verme en Eventos cuando quieras. ¡Nos vemos en el escenario!",[["Ir al lobby",()=>finish(true),true],["Repetir Experto",()=>replayStage(3)]],summary());sound("happy");}}
+function endStage(){stopClock();phase="dialogue";const s=routeAPI().stages[stage];setClock(s.to);if(stage===0){card("¿Qué tal te fue?","¡Ya practicamos las diez primeras notas! ¿Te resultan cómodas las teclas y el volumen?",[["Siguiente: volumen y teclas",showSettings,true],["Quiero ajustar",showSettings],["Repetir las 10 notas",()=>replayStage(0)]],lessonPanel(1));}else if(stage<3)teach(stage+1);else{card("¡Lo lograste! ♡","Ya sabes jugar RPmods Beat. En Jugar puedes practicar canciones y en Versus puedes competir solo o con amigos. Puedes volver a verme en Eventos cuando quieras. ¡Nos vemos en el escenario!",[["Ir al lobby",()=>finish(true),true],["Repetir Experto",()=>replayStage(3)]],summary());sound("happy");}}
 function summary(){const el=document.createElement("div");el.className="tut-lesson";const p=document.createElement("p");p.textContent=hits+" aciertos · "+misses+" fallos · "+(judged?Math.round(100*hits/judged):0)+"% de notas acertadas. Mejor combo: "+bestCombo+".";el.append(p);for(let i=0;i<routeAPI().stages.length;i++){const r=stageStats(i),row=document.createElement("div");row.className="tut-result-row";const label=document.createElement("span"),value=document.createElement("b");label.textContent=routeAPI().stages[i].name;value.textContent=r.hit+"/"+r.total;row.append(label,value);el.append(row);}const small=document.createElement("small");small.textContent="Práctica libre · Sin recompensas ni ranking.";el.append(small);return el;}
 function refreshStats(){$("tutHits").textContent=String(hits);$("tutMisses").textContent=String(misses);$("tutMiniStats").textContent=hits+" ✓ · "+misses+" ✕";$("tutCombo").textContent=String(combo);$("tutMobileCombo").textContent=combo+" COMBO";$("tutBestCombo").textContent=String(bestCombo);$("tutAccuracy").textContent=judged?Math.round(hits/judged*100)+"%":"—";}
 function settle(n,result,delta=null){if(n.status==="hit"||n.status==="miss")return;n.status=result==="Miss"?"miss":"hit";n.result=result;if(n.status==="hit"){hits++;combo++;bestCombo=Math.max(bestCombo,combo);}else{misses++;combo=0;}judged++;n.el.hidden=true;held.delete(n.lane);const g=$("tutGrade");g.textContent=result==="Miss"?"FALLO":result.toUpperCase();g.dataset.miss=result==="Miss"?"yes":"no";g.dataset.grade=result.toLowerCase();$("tutTiming").textContent=result==="Miss"?(n.hold&&delta!==null?"Suelta al terminar":"Sigue el ritmo"):delta!==null&&Math.abs(delta)>routeAPI().windowFor(stage)[0]?(delta<0?"Temprano":"Tarde"):"";g.classList.remove("tut-pop");void g.offsetWidth;g.classList.add("tut-pop");const lane=$("tutLane"+n.lane);lane.dataset.feedback=result==="Miss"?"miss":"hit";const receptor=lane.querySelector(".tut-receptor");receptor.classList.remove("tut-impact");void receptor.offsetWidth;receptor.classList.add("tut-impact");gradeTime=performance.now();refreshStats();if(result!=="Miss"){sound("hit");if(combo===1||combo%5===0)hint(combo>=5?"¡"+combo+" de combo!":"¡Eso es!",combo>=5?"¡Vas genial, sigue así!":"¡Muy bien! Sigue las flechas.","happy",stage===0&&hits===1);}else hint("¡No pasa nada!",n.hold?"Mantén hasta el final de la barra.":"Intenta pulsar cuando la flecha coincida con el receptor.","miss");}
