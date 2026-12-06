@@ -1,0 +1,15 @@
+const assert=require("node:assert/strict");
+const UI=require("./keybind-ui.js");
+const {valid,empty,presets,legal,label}=UI;
+assert.deepEqual(Object.keys(empty()).sort(),["down","left","right","up"]);
+assert.ok(Object.values(empty()).every(x=>x===""));
+assert.equal(valid(empty()),false);
+assert.equal(valid(presets.classic),true);
+assert.equal(valid(presets.advanced),true);
+assert.equal(valid({...presets.classic,up:"ArrowLeft"}),false,"A duplicated key is invalid");
+assert.equal(valid({...presets.classic,right:""}),false,"An incomplete custom map cannot be saved");
+for(const value of ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","a","z","0","9"])assert.equal(legal(value),true);
+for(const value of ["Escape"," ","Tab","F5","Control","Alt","+"])assert.equal(legal(value),false);
+assert.equal(label(""),"SIN ASIGNAR");
+assert.equal(label("ArrowLeft"),"←");
+console.log("PASS shared keyboard presets, empty custom map, reserved keys and duplicates");
