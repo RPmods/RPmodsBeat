@@ -1,0 +1,28 @@
+/* Engine Evolution — control remapping, Wizz loading, and restrained impact FX. */
+.rpb-keybind-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.rpb-keybind-row{display:flex;gap:10px;align-items:center;text-align:left;min-width:0;padding:10px 12px;min-height:58px;border:1px solid #777eaa88;border-radius:12px;background:linear-gradient(135deg,#222b42,#111a30);color:#f5f7ff;transition:border-color .17s,transform .17s,background .17s}
+.rpb-keybind-row:focus-visible{outline:2px solid #b5edff;outline-offset:3px}
+.rpb-keybind-row:not(:disabled):hover{border-color:#95dfff;transform:translateY(-1px)}
+.rpb-keybind-row[data-empty=yes]{border-style:dashed;border-color:#bbaae7ab}
+.rpb-keybind-row[data-listening=yes]{background:#243952;border-color:#95edff;box-shadow:0 0 18px #86ddff30}
+.rpb-keybind-row:disabled{opacity:.83;cursor:default}
+.rpb-keybind-direction{width:26px;text-align:center;font-size:25px;color:#bbdfff;flex:none}
+.rpb-keybind-title{font-size:12px;color:#d1d9ee;min-width:0;flex:1}
+.rpb-keybind-row kbd{font-size:11px;letter-spacing:.03em;line-height:1.2;min-width:67px;text-align:center;color:#fff1cd;border-radius:7px;background:#111a2c;box-shadow:inset 0 0 0 1px #c7ac6c59;padding:7px 5px;overflow-wrap:anywhere}
+.rpb-keybind-status{color:#d9d1f8;min-height:24px;font-size:12px}
+#controlSettings #bindGrid{display:block}
+#controlSettings .rpb-keybind-row{font:inherit}
+#rpbTutorial .tut-binding-grid .rpb-keybind-rows{margin:4px 0;gap:7px}
+#rpbTutorial .tut-binding-grid .rpb-keybind-row{min-height:48px;padding:6px 9px}
+.rpb-wizz-loading{display:flex;align-items:flex-end;gap:12px;max-width:min(100%,780px);margin:4px auto 8px;color:#e9eeff;pointer-events:none}
+.rpb-wizz-loading[hidden]{display:none!important}
+.rpb-wizz-loading img{width:clamp(54px,9vw,98px);height:clamp(64px,12vw,115px);object-fit:contain;object-position:center bottom;flex-shrink:0;filter:drop-shadow(0 5px 12px #0009);transform:rotate(-5deg) translateY(6px)}
+.rpb-wizz-loading p{margin:0 0 6px;max-width:650px;padding:10px 15px;border:1px solid #a5c7ec99;border-radius:14px 14px 14px 3px;background:linear-gradient(130deg,#1c3240ed,#19223eea);font-size:clamp(11px,1.2vw,14px);line-height:1.5;box-shadow:0 6px 19px #0b122666}
+.rpb-wizz-loading[data-message="1"] p{border-color:#e4c893af}
+.rpb-wizz-loading[data-message="2"] p{border-color:#a5e7bdaf}
+#boot .rpb-wizz-loading,#songLoad .rpb-wizz-loading{grid-column:1/-1;width:100%}
+#rpbInitialLoad .rpb-wizz-loading{width:100%}
+#pParticles .performance-particle,#eParticles .performance-particle{filter:drop-shadow(0 0 5px #ffffc8aa)}
+#boardFx .board-burst b{box-shadow:0 0 5px currentColor,0 0 11px #f3eaff99}
+@media(max-width:520px){.rpb-keybind-rows{grid-template-columns:1fr}.rpb-wizz-loading img{width:56px;height:70px}.rpb-wizz-loading p{font-size:11px;padding:8px 9px}.rpb-keybind-row{min-height:50px}}
+@media(prefers-reduced-motion:reduce){.rpb-keybind-row{transition:none}.rpb-wizz-loading img{transform:none}}
