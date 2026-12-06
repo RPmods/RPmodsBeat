@@ -10,6 +10,7 @@ with sync_playwright() as p:
     for width,height in [(w,h) for w,h in sizes if shard=='all' or (w>=700)==(shard=='pc')]:
         context=browser.new_context(viewport={"width":width,"height":height},has_touch=width<700)
         page=context.new_page();errors=[];video_attempts=[];audio_attempts=[];art_attempts=[]
+        fail_hd=width<700
         page.on("pageerror",lambda e:errors.append(str(e)))
         def mock(route):
             url=route.request.url
@@ -21,9 +22,8 @@ with sync_playwright() as p:
                 route.continue_()
             elif "/assets/tutorial/background" in url:
                 video_attempts.append(url)
-                # PC must fall back from HD to its already cached Lite file.
-                # Mobile tests graceful audio-only play when even Lite is unavailable.
-                if url.split("?")[0].endswith("/background.mp4") or width<700:
+                # Mobile exercises failed HD preflight and retry. Lite must never be requested.
+                if fail_hd or url.split("?")[0].endswith("/background-lite.mp4"):
                     route.fulfill(status=404,body="")
                 else:
                     route.continue_()
@@ -44,11 +44,11 @@ with sync_playwright() as p:
         assert page.locator("#bootProgress").evaluate("e=>e.value")==100
         assert len(audio_attempts)==1 and "rpbMedia=" in audio_attempts[0],audio_attempts
         assert len(art_attempts)==8 and all("rpbMedia=" in u for u in art_attempts),art_attempts
-        assert video_attempts and all(u.split("?")[0].endswith("/background-lite.mp4") for u in video_attempts),video_attempts
+        assert video_attempts and all(u.split("?")[0].endswith("/background.mp4") and "rpbMedia=" in u for u in video_attempts),video_attempts
         cached=page.evaluate("""async()=>{const s=await RPBMediaCache.status();return s.files.map(f=>f.path)}""")
         assert "assets/tutorial/song.mp3" in cached,cached
         assert sum(p.startswith("assets/tutorial/wizz/") for p in cached)==8,cached
-        assert ("assets/tutorial/background-lite.mp4" in cached)==(width>=700),cached
+        assert ("assets/tutorial/background.mp4" in cached)==(width>=700),cached
         expect(page.locator("#rpbInitialTutorial")).to_have_text("10 / 10" if width>=700 else "9 / 10")
         preflight_video_count=len(video_attempts)
         preflight_audio_count=len(audio_attempts)
@@ -62,17 +62,25 @@ with sync_playwright() as p:
             page.locator("#tutEventPlay").click()
         else: page.locator("#tutOfferYes").click()
         expect(page.locator("#rpbTutorial")).to_be_visible()
-        expect(page.locator("#tutDialogueTitle")).to_contain_text("Soy Wizz",timeout=22000)
+        if width<700:
+            expect(page.locator("#tutDialogueTitle")).to_have_text("Tutorial no disponible",timeout=40000)
+            expect(page.locator("#tutDialogueText")).to_contain_text("vídeo HD")
+            assert page.locator("#tutAudio").evaluate("e=>e.paused")
+            failed_count=len(video_attempts)
+            fail_hd=False
+            page.locator("#tutActions button").first.click()
+        expect(page.locator("#tutDialogueTitle")).to_contain_text("Soy Wizz",timeout=40000)
         assert page.locator("#tutAudio").evaluate("e=>e.src.startsWith('blob:')&&e.duration>88.25")
         assert len(audio_attempts)==preflight_audio_count,audio_attempts
         assert len(art_attempts)==8,art_attempts
+        assert page.locator("#tutVideo").evaluate("e=>e.src.startsWith('blob:') && e.readyState>=2 && !e.hidden && e.videoWidth===1920 && e.videoHeight===1080 && e.muted")
+        assert all(u.split("?")[0].endswith("/background.mp4") for u in video_attempts),video_attempts
         if width>=700:
-            assert any(url.split("?")[0].endswith('/background.mp4') for url in video_attempts[preflight_video_count:]),video_attempts
-            assert page.locator("#tutVideo").evaluate("e=>e.src.startsWith('blob:')&&e.readyState>=2")
-            assert sum(u.split("?")[0].endswith('/background-lite.mp4') for u in video_attempts)==preflight_video_count,video_attempts
+            assert len(video_attempts)==preflight_video_count,video_attempts
         else:
-            assert page.locator("#tutVideo").evaluate("e=>e.hidden")
-        print("PASS preloaded tutorial audio and Wizz expressions reused; optional video fallback",width,height,flush=True)
+            assert len(video_attempts)==failed_count+1,video_attempts
+        assert page.evaluate("async()=> (await RPBMediaCache.status()).files.some(f=>f.path==='assets/tutorial/background.mp4')")
+        print("PASS verified HD tutorial video, cache reuse or explicit retry, no Lite",width,height,flush=True)
         assert page.evaluate("document.getElementById('rpbTutorial').scrollWidth<=innerWidth+1")
         assert page.evaluate("!CBGame.songs().some(s=>s.id==='tutorial')")
         expect(page.locator("#tutDialoguePortrait")).to_be_visible()
@@ -116,6 +124,22 @@ with sync_playwright() as p:
             page.wait_for_function("!document.getElementById('tutAudio').paused")
         # play() may advance before the asynchronous scene handoff completes.
         expect(page.locator("#rpbTutorial")).to_have_attribute("data-scene","playing")
+        # An HD seek can temporarily lower readyState even after play() resolves.
+        # Require decoded, synchronized and advancing video, not a single frame
+        # sampled during the browser's asynchronous media transition.
+        page.wait_for_function("""() => {
+            const v=document.getElementById('tutVideo'), a=document.getElementById('tutAudio');
+            return !v.paused && !v.hidden && !v.seeking && v.readyState>=2 &&
+                Math.abs(v.currentTime-a.currentTime)<.5;
+        }""", timeout=8000)
+        frame_sample=page.locator("#tutVideo").evaluate("e=>({t:e.currentTime,frames:e.getVideoPlaybackQuality().totalVideoFrames})")
+        page.wait_for_function("""start => {
+            const v=document.getElementById('tutVideo'),a=document.getElementById('tutAudio');
+            return !v.paused && !v.hidden && !v.seeking && v.readyState>=2 &&
+                v.currentTime>start.t+.15 && v.getVideoPlaybackQuality().totalVideoFrames>start.frames &&
+                Math.abs(v.currentTime-a.currentTime)<.5;
+        }""", arg=frame_sample, timeout=5000)
+        print("PASS HD video frames advancing in sync after playback recovery",width,height,flush=True)
         expect(page.locator("#tutGuideBubble")).to_be_visible()
         expect(page.locator("#tutActorPortrait")).to_be_visible()
         expect(page.locator("#tutActorPortrait .tut-motion-sprite")).to_have_count(1)
@@ -245,7 +269,7 @@ with sync_playwright() as p:
             expect(page.locator("#boot")).to_have_class(re.compile("hidden"),timeout=70000)
             page.locator("#event01Open").click()
             page.locator("#tutEventPlay").click()
-            expect(page.locator("#tutDialogueTitle")).to_contain_text("Soy Wizz",timeout=22000)
+            expect(page.locator("#tutDialogueTitle")).to_contain_text("Soy Wizz",timeout=40000)
             page.evaluate("""() => {
                 const a=document.getElementById('tutAudio'), play=a.play.bind(a);
                 a.play=()=>{a.play=play;return new Promise(()=>{});};

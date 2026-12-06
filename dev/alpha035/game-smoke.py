@@ -65,8 +65,9 @@ with sync_playwright() as p:
             assert b and b["x"]>=-1 and b["y"]>=-1 and b["x"]+b["width"]<=width+1 and b["y"]+b["height"]<=height+1,(selector,device,b)
         expect(page.locator("#rpbInitialLoad")).to_be_hidden(timeout=40000)
         expect(page.locator("html")).to_have_attribute("data-rpb-preflight","ready")
-        assert media_requests and all(u.endswith("/background-lite.mp4") for u in media_requests),media_requests
-        assert any("/assets/tutorial/background-lite.mp4" in u for u in media_requests),media_requests
+        assert media_requests and all(u.endswith("/background-lite.mp4") or u.endswith("/assets/tutorial/background.mp4") for u in media_requests),media_requests
+        assert any("/assets/tutorial/background.mp4" in u for u in media_requests),media_requests
+        assert not any("/assets/tutorial/background-lite.mp4" in u for u in media_requests),media_requests
         expect(page.locator("#rpbInitialTutorial")).to_have_text("10 / 10")
         assert "MB" in page.locator("#rpbInitialDetail").text_content()
         assert "Portadas 5/5" in page.locator("#rpbInitialDetail").text_content()
@@ -767,6 +768,8 @@ with sync_playwright() as p:
             print("PASS extended title and audio/video start after fade",device,flush=True)
             expected_video="/assets/levels/yokai-watch-ed-1/background"+("-lite" if device=="mobile" else "")+".mp4"
             assert any(u.endswith(expected_video) for u in media_requests),media_requests
+            assert page.evaluate("document.getElementById('bg').src.startsWith('blob:') && document.getElementById('music').src.startsWith('blob:')")
+            assert page.evaluate("async p => (await RPBMediaCache.status()).files.some(f=>f.path===p)",expected_video.lstrip("/"))
             assert page.evaluate("Math.abs(document.getElementById('music').duration-251.69)<0.1")
             page.wait_for_function("Math.abs(document.getElementById('bg').currentTime-document.getElementById('music').currentTime)<0.5",timeout=12000)
             assert page.locator("#hud").evaluate("e=>getComputedStyle(e).visibility==='hidden' && Number(getComputedStyle(e).opacity)===0"),"HUD visible before chart start"
