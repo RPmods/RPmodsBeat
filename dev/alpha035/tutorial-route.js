@@ -44,6 +44,21 @@ const phrases=[
   [84.78,[0,3]],[85.24,1],[85.70,2],[86.16,3],[86.63,0],[87.09,1],[87.55,2],[88.01,[0,3]]
  ]
 ];
+// Enrichment on the source song's beat grid; first ten notes teach the receptor.
+// New accents only appear near existing authored phrases, never in long silent gaps.
+for (const [index,maximum] of [[1,9],[2,12],[3,20]]) {
+ const from=stages[index].from+0.5, until=stages[index].to-1, phase=.318, halfBeat=beat/2;
+ let made=0;
+ for(let tick=Math.ceil((from-phase)/halfBeat); phase+tick*halfBeat<until&&made<maximum;tick++) {
+  const t=Math.round((phase+tick*halfBeat)*1000)/1000;
+  const current=phrases[index],nearest=current.reduce((best,n)=>Math.min(best,Math.abs(n[0]-t)),Infinity);
+  if(nearest<.19||nearest>.72||current.some(n=>Number(n[2]||0)>.001&&n[0]<t&&n[0]+n[2]+.16>t))continue;
+  const lane=[0,3,1,2][(tick+index)%4];
+  if(current.some(n=>Math.abs(n[0]-t)<.18&&(Array.isArray(n[1])?n[1]:[n[1]]).includes(lane)))continue;
+  current.push([t,lane,0,index===3&&t>=70&&made%4===0]);made++;
+ }
+ phrases[index].sort((a,b)=>a[0]-b[0]);
+}
 const notes=phrases.flatMap((rows,stage)=>rows.flatMap(([t,lanes,hold=0,rush=false])=>(Array.isArray(lanes)?lanes:[lanes]).map(lane=>({t,lane,hold,stage,rush})))).map((n,id)=>({...n,id}));
 const cues=[
  {stage:0,at:5.0,lane:0,title:"Mira el receptor",body:"Pulsa cuando ambas flechas coincidan."},

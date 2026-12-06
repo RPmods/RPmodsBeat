@@ -209,8 +209,8 @@ function renderGrade(el,g,assisted=false){
 function feedback(side,g,assisted=false){renderGrade($(side+'Feedback'),g,assisted)}
 function particles(side,g){
  if(!effectsAllowed()||g==='miss')return;
- const layer=$(side+'Particles'),mobile=settings.deviceProfile==='mobile',count=mobile?(g==='perfect'?5:3):(g==='perfect'?12:g==='great'?7:4);
- while(layer.childElementCount>36)layer.firstElementChild.remove();
+ const layer=$(side+'Particles'),mobile=settings.deviceProfile==='mobile',count=mobile?(g==='perfect'?8:5):(g==='perfect'?18:g==='great'?12:7);
+ while(layer.childElementCount>45)layer.firstElementChild.remove();
  for(let i=0;i<count;i++){
   const a=i/count*Math.PI*2,e=document.createElement('i'),reach=(mobile?52:78)+16*(i%3);
   e.className='particle performance-particle';e.dataset.grade=g;e.setAttribute('aria-hidden','true');
@@ -224,11 +224,11 @@ function effectsAllowed(){
 function boardBurst(dir,grade='tap'){
  if(!effectsAllowed()||grade==='miss'||!CB31.directions.includes(dir))return;
  const layer=$('boardFx');
- while(layer.childElementCount>=12)layer.firstElementChild.remove();
+ while(layer.childElementCount>=16)layer.firstElementChild.remove();
  const burst=document.createElement('i');
  burst.className='board-burst';burst.dataset.dir=dir;burst.dataset.grade=grade;
  burst.style.left=(CB31.directions.indexOf(dir)*25+12.5)+'%';
- const count=settings.deviceProfile==='mobile'?(grade==='perfect'?4:2):grade==='perfect'?8:grade==='tap'?3:5;
+ const count=settings.deviceProfile==='mobile'?(grade==='perfect'?7:4):grade==='perfect'?12:grade==='tap'?6:8;
  for(let i=0;i<count;i++){
   const dot=document.createElement('b'),angle=Math.PI*(1+i/Math.max(1,count-1));
   dot.style.setProperty('--fx-x',Math.cos(angle)*(17+i%3*11)+'px');
@@ -636,8 +636,32 @@ $('equipCharacter').onclick=()=>{profile.char=dressChar;store.set('profile',prof
 function renderEquippedSummary(){const root=$('equippedSummary');if(!root)return;root.replaceChildren();const look=lookFor(dressChar);if(look.cloth==='winter-'+dressChar){const notice=document.createElement('p');notice.textContent='Skin completa · cabello, ojos y accesorios fijos.';const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Quitar skin';remove.onclick=()=>{profile.looks[dressChar]=emptyLook();store.set('profile',profile);renderInventory();syncProfile();};root.append(notice,remove);}const labels={set:'Set',cloth:'Ropa',hair:'Cabello',eyes:'Ojos',accessory:'Accesorio'};const currentName=(slotKey)=>{if(slotKey==='set'){let setItem=catalog.find(i=>i.slot==='set'&&(!i.character||i.character===dressChar)&&(own(i.id)||(!i.exclusive&&i.parts.every(own)))&&equipped(i,dressChar));return setItem?.name||(['cloth','hair','eyes','accessory'].every(k=>look[k]==='original')?'Sin set':'Personalizado')}const value=look[slotKey];if(value==='original')return 'Original';let item=catalog.find(i=>i.slot===slotKey&&i.value===value);return item?.name||value};for(const key of ['set','cloth','hair','eyes','accessory']){let row=document.createElement('div');row.className='equipped-row';row.innerHTML=`<span>${labels[key]}</span><strong>${currentName(key)}</strong>`;root.append(row)}}
 function renderInventory(){renderClosetCast();renderEquippedSummary();let g=$('inventoryGrid');g.replaceChildren();$('wardrobeName').textContent=charNames[dressChar];if(!$('wardrobeSprite').classList.contains('motion-mounted'))paint($('wardrobeSprite'),dressChar,'idle');const slotTitle={all:'Todos los objetos',set:'Sets completos',cloth:'Ropa',hair:'Cabello',eyes:'Ojos',accessory:'Accesorios'};$('inventoryTitle').textContent=slotTitle[slot]||'Inventario';let list=catalog.filter(i=>(!i.character||i.character===dressChar)&&(slot==='all'||i.slot===slot)&&(own(i.id)||(!i.exclusive&&i.parts?.every(own))));$('inventoryCount').textContent=list.length+(list.length===1?' objeto':' objetos');if(slot!=='set'&&slot!=='all'){let original=document.createElement('article');original.className='shop-item original-item';let a=document.createElement('div');a.className='item-art';let v=document.createElement('div');v.className='item-character';paint(v,dressChar,'idle',true,{...lookFor(dressChar),[slot]:'original'});a.append(v);original.append(a);let h=document.createElement('h3');h.textContent='Original';original.append(h);let btn=document.createElement('button');btn.className='secondary';btn.textContent=lookFor(dressChar)[slot]==='original'?'✓ Equipado':'Equipar';btn.disabled=lookFor(dressChar)[slot]==='original'||lookFor(dressChar).cloth==='winter-'+dressChar&&['hair','eyes','accessory'].includes(slot);btn.onclick=()=>{profile.looks[dressChar]={...lookFor(dressChar),[slot]:'original',cosmeticVersion:2};store.set('profile',profile);renderInventory();syncProfile()};original.append(btn);g.append(original)}for(let i of list)g.append(shopCard(i,true));}
 $('shopFilters').onclick=e=>{let b=e.target.closest('[data-filter]');if(!b)return;shopFilter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('selected',x===b));renderShop()};$('inventoryFilters').onclick=e=>{let b=e.target.closest('[data-slot]');if(!b)return;slot=b.dataset.slot;document.querySelectorAll('#inventoryFilters [data-slot]').forEach(x=>x.classList.toggle('selected',x===b));renderInventory()};$('wardrobePrev').onclick=()=>{dressChar=characters[(characters.indexOf(dressChar)+characters.length-1)%characters.length];renderInventory()};$('wardrobeNext').onclick=()=>{dressChar=characters[(characters.indexOf(dressChar)+1)%characters.length];renderInventory()};$('resetLook').onclick=()=>{profile.looks[dressChar]=emptyLook();store.set('profile',profile);renderInventory();syncProfile()};
-function renderBindings(){let g=$('bindGrid');g.replaceChildren();for(let d of ['left','down','up','right']){let b=document.createElement('button');b.className='bind-key';b.dataset.dir=d;b.textContent=glyph[d]+'   '+(bindingDir===d?'Pulsa…':keyLabel(draftBindings[d]));b.onclick=()=>{bindingDir=d;renderBindings()};g.append(b)}for(let [id,m] of [['classicMode','classic'],['advancedMode','advanced'],['customMode','custom']])$(id).classList.toggle('selected',draftMode===m)}
-for(let [id,m] of [['classicMode','classic'],['advancedMode','advanced'],['customMode','custom']])$(id).onclick=()=>{draftMode=m;if(m!=='custom')draftBindings=defaults(m);bindingDir=null;renderBindings()};$('resetBindings').onclick=()=>{draftBindings=defaults(draftMode);bindingDir=null;renderBindings()};document.querySelectorAll('[data-settings]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-settings]').forEach(x=>x.classList.toggle('selected',x===b));$('audioSettings').classList.toggle('hidden',b.dataset.settings!=='audio');$('controlSettings').classList.toggle('hidden',b.dataset.settings!=='controls');$('redeemSettings').classList.toggle('hidden',b.dataset.settings!=='redeem');bindingDir=null});window.addEventListener('keydown',e=>{if(!$('settings').open||!bindingDir)return;e.preventDefault();e.stopImmediatePropagation();let k=normalizeKey(e.key);if(k==='Escape'){bindingDir=null;renderBindings();return}if(!/^(Arrow(Left|Right|Up|Down)|[a-z0-9])$/.test(k)||Object.keys(draftBindings).some(d=>d!==bindingDir&&draftBindings[d]===k)){$('bindStatus').textContent='Tecla no válida o ya asignada.';return}draftBindings[bindingDir]=k;draftMode='custom';bindingDir=null;$('bindStatus').textContent='Tecla asignada. Guarda los ajustes.';renderBindings()},true);
+let rpbBindingEditor=null;
+function renderBindings(){
+ if(rpbBindingEditor)rpbBindingEditor.destroy();
+ const editor=window.RPBKeybindUI;
+ if(!editor)throw Error('Falta el editor de teclas');
+ rpbBindingEditor=editor.mount($('bindGrid'),{mode:draftMode,bindings:draftBindings,onChange({mode,bindings,complete,message}){
+  draftMode=mode;draftBindings=bindings;
+  $('bindStatus').textContent=message;
+  $('saveSettings').disabled=mode==='custom'&&!complete;
+ }});
+ $('saveSettings').disabled=draftMode==='custom'&&!editor.valid(draftBindings);
+ for(const [id,mode] of [['classicMode','classic'],['advancedMode','advanced'],['customMode','custom']])$(id).classList.toggle('selected',draftMode===mode);
+}
+for(const [id,mode] of [['classicMode','classic'],['advancedMode','advanced'],['customMode','custom']])$(id).onclick=()=>{
+ draftMode=mode;draftBindings=mode==='custom'?window.RPBKeybindUI.empty():defaults(mode);bindingDir=null;renderBindings();
+ $('bindStatus').textContent=mode==='custom'?'Las cuatro teclas están vacías. Selecciona una dirección y pulsa la tecla elegida.':'Preset seleccionado. Guarda tus ajustes.';
+};
+$('resetBindings').onclick=()=>{draftBindings=draftMode==='custom'?window.RPBKeybindUI.empty():defaults(draftMode);bindingDir=null;renderBindings();$('bindStatus').textContent='Asignaciones reiniciadas.'};
+document.querySelectorAll('[data-settings]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('[data-settings]').forEach(x=>x.classList.toggle('selected',x===b));
+ $('audioSettings').classList.toggle('hidden',b.dataset.settings!=='audio');
+ $('controlSettings').classList.toggle('hidden',b.dataset.settings!=='controls');
+ $('redeemSettings').classList.toggle('hidden',b.dataset.settings!=='redeem');
+ bindingDir=null;
+});
+$('settings').addEventListener('close',()=>{rpbBindingEditor?.destroy();rpbBindingEditor=null;$('saveSettings').disabled=false;});
 function fadeCelebration(token){const start=performance.now();cancelAnimationFrame(celebrationRaf);function f(now){if(token!==celebrationEpoch||state!=='results'||celebration.paused)return;const q=clamp((now-start)/1000,0,1);celebration.volume=clamp((Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.4)*.65*q,0,1);if(q<1)celebrationRaf=requestAnimationFrame(f)}celebrationRaf=requestAnimationFrame(f)}
 function stopCelebration(){celebrationEpoch++;celebrationPending=false;cancelAnimationFrame(celebrationRaf);celebration.pause();try{celebration.currentTime=0}catch{};celebration.volume=0;}
 async function playCelebration(){if(state!=='results'||celebrationPending||!celebration.paused)return;const token=++celebrationEpoch;celebrationPending=true;celebration.volume=0;try{celebration.currentTime=0}catch{};const button=$('resultMusic');button.textContent='♪ Silenciar celebración';try{await celebration.play();if(token!==celebrationEpoch||state!=='results')return;celebrationPending=false;fadeCelebration(token)}catch{if(token!==celebrationEpoch)return;celebrationPending=false;button.textContent='♪ Reproducir celebración'}}

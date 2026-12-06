@@ -197,7 +197,9 @@ with sync_playwright() as p:
         assert page.evaluate("document.getElementById('tutAudio').paused")
         assert page.evaluate("Number(document.getElementById('tutHits').textContent)+Number(document.getElementById('tutMisses').textContent)") == 10
         page.locator("#tutActions button").nth(1).click()
-        expect(page.locator("#tutDialogueTitle")).to_contain_text("cómodo")
+        expect(page.locator("#tutDialogueTitle")).to_contain_text("Escuchemos a nuestro ritmo")
+        page.locator("#tutActions button").first.click()
+        expect(page.locator("#tutDialogueTitle")).to_contain_text("controles" if width < 700 else "El teclado es tuyo")
         if width>=700: page.locator("#tutControls select").first.select_option("advanced")
         page.locator("#tutActions button").first.click()
         if width>=700: assert page.evaluate("CBGame.tutorialPreferences().bindings.left")=="a"
@@ -244,7 +246,7 @@ with sync_playwright() as p:
                 expect(page.locator("#tutActions button").nth(1)).to_have_text("Repetir Fácil")
                 if width>=700:
                     before=page.evaluate("Number(document.getElementById('tutHits').textContent)+Number(document.getElementById('tutMisses').textContent)")
-                    assert before==33
+                    assert before==42
                     page.locator("#tutActions button").nth(1).click()
                     expect(page.locator("#tutPhase")).to_have_text("Fácil")
                     expect(page.locator("#tutCover")).to_be_hidden()
