@@ -45,7 +45,7 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
     expect(page.locator('#rpbRigNotice')).to_be_visible(timeout=3000)
     page.locator('#rpbRigNoticeClose').click()
     expect(page.locator('#rpbRigNotice')).to_be_hidden()
-    assert page.evaluate("localStorage.getItem('rpb.notice.rig-2026-12.v1')")=="1"
+    assert page.evaluate("sessionStorage.getItem('rpb.notice.simple-motion-036.v1')")=="1"
     page.evaluate("CBGame.useProfile({...CBGame.profile(),tickets:20,coins:1200,rpbGacha:{shards:0,pity:{standard:{exotic:59,epic:0}}}})")
     page.evaluate("document.querySelector('.sidebar [data-page=gacha]').click()")
     sizes=[(1440,900),(1366,768),(1024,640),(900,650)] if device=='pc' else [(393,873),(360,640),(320,568),(667,375),(844,390),(873,393),(768,1024)]
