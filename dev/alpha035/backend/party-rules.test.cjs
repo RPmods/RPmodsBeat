@@ -61,7 +61,7 @@ async function call(who,path,method="GET",value,ok=true){const r=await fetch("ht
   await call(host,path+"/members/1","DELETE",null);
   await call(peer,path+"/members/1","PUT",peer.m,false);
   await call(host,path,"DELETE",null);
-  for(const [index,song,durationMs,hash] of [[0,"aiscream",261991,"36ba1877"],[1,"nakano",275342,"39c09108"]]){
+  for(const [index,song,durationMs,hash] of [[0,"aiscream",261991,"5644274c"],[1,"nakano",275342,"fe6b7059"]]){
    const code="E036FACE000"+index,roomPath="rpbSparkV1/"+code;
    const legacyBucket="rpbSparkQueueV1/1_public_hard",expertBucket=legacyBucket+"_expert036";
    const meta={host:host.m.uid,createdAt:TS,size:1,song,durationMs,hash,revision:"team-sync-v2",difficulty:"hard",publicMatch:true};

@@ -5,12 +5,23 @@ const Team=require("../../alpha035-team33.js"),Core=require("./spark-core.js");
 const legacy=require("./backend/catalog.cjs").tracks;
 const source=C.parse(fs.readFileSync(require.resolve("../../levels.js"),"utf8"));
 source.push(require("./gera-po-level.js").level);
-const expected={aiscream:693,nakano:734,"yokai-watch-ed-1":712,"asphyxia-co-shu-nie":652,"yokai-gera-gera-po":354};
+const expected={aiscream:696,nakano:737,"yokai-watch-ed-1":712,"asphyxia-co-shu-nie":652,"yokai-gera-gera-po":354};
 const identity=n=>[n.t,n.d,n.hold];
 for(const level of source.filter(l=>Object.hasOwn(expected,l.id))){
  const original=C.withAlphaChords(level),snapshot=JSON.stringify(original);
  const edited=E.expand(level.id,original),before=original.charts.hard,after=edited.charts.hard;
  assert.equal(after.length,expected[level.id],level.id);
+ const simultaneous=new Map();
+ for(const {t} of after)simultaneous.set(t,(simultaneous.get(t)||0)+1);
+ assert.ok([...simultaneous.values()].includes(2),level.id+" has double chords");
+ assert.ok([...simultaneous.values()].includes(3),level.id+" has triple chords");
+ const tripleTime=[...simultaneous.keys()].find(t=>simultaneous.get(t)===3);
+ const triple=after.filter(n=>n.t===tripleTime).map(n=>({...n,done:false}));
+ for(const {d} of [...triple].reverse()){
+  const {note}=C.chordTarget(triple,triple.findIndex(n=>!n.done),d,tripleTime+.02,.105);
+  assert.equal(note?.d,d,level.id+" accepts the chord in reverse key order");
+  note.done=true;
+ }
  assert.equal(JSON.stringify(original),snapshot);
  assert.deepEqual(C.validate(edited,true).errors,[]);
  assert.deepEqual(edited.charts.easy,original.charts.easy);

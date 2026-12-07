@@ -99,6 +99,7 @@ with sync_playwright() as p:
         page.locator('[data-device-choice="'+device+'"]').click()
         expect(page.locator("#bootStart")).to_be_visible()
         expect(page.locator("#bootLoad")).to_be_hidden()
+        expect(page.locator("#boot .rpb-wizz-loading")).to_be_hidden()
         page.evaluate("""() => {
             window.__rpbMusicStart=null;
             window.__rpbLobbyShown=null;
@@ -122,6 +123,7 @@ with sync_playwright() as p:
         page.locator("#bootStart").click()
         page.wait_for_function("!!window.__rpbBootBox",polling=80)
         expect(page.locator("#bootLoad .rpb-loading-heading")).to_be_visible()
+        expect(page.locator("#boot .rpb-wizz-loading")).to_have_attribute("data-message","0")
         progress=page.evaluate("window.__rpbBootBox")
         assert progress and progress["width"]>=width*.85 and progress["y"]>=height*.82,(width,height,progress)
         expect(page.locator("#boot")).to_have_class(__import__("re").compile("hidden"),timeout=65000)
@@ -604,7 +606,7 @@ with sync_playwright() as p:
         for difficulty, count in [("easy","162"),("normal","262"),("hard","652")]:
             page.locator('#difficulty [data-diff="'+difficulty+'"]').click()
             expect(page.locator("#songNoteCount")).to_have_text(count)
-        expert_counts={"aiscream":"693","nakano":"734","yokai-watch-ed-1":"712","asphyxia-co-shu-nie":"652","yokai-gera-gera-po":"354"}
+        expert_counts={"aiscream":"696","nakano":"737","yokai-watch-ed-1":"712","asphyxia-co-shu-nie":"652","yokai-gera-gera-po":"354"}
         for song,count in expert_counts.items():
             page.locator(f'#soloTracks [data-song="{song}"]').click()
             expect(page.locator("#songNoteCount")).to_have_text(count)
