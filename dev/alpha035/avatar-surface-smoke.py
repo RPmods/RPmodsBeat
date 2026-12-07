@@ -16,7 +16,7 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
    browser=p.chromium.launch(args=['--enable-unsafe-swiftshader'])
    page=browser.new_page(viewport={'width':640,'height':640})
    errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-   html='''<base href="http://127.0.0.1:8104/"><style>body{margin:0;background:#302b49;color:white;font:16px system-ui}#actor{position:relative;width:600px;height:600px}.motion-canvas,.motion-fx{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.motion-fx{background-size:contain}#label{position:absolute;top:8px;left:12px}</style><div id="actor"></div><b id="label"></b><script src="rig-data.js"></script><script src="character-regions.js"></script><script src="dev/alpha035/render-preferences.js"></script><script src="dev/alpha035/choreography.js"></script><script src="dev/alpha035/winter-landmarks.js"></script><script src="alpha035-motion.js"></script>'''
+   html='''<base href="http://127.0.0.1:8104/"><style>body{margin:0;background:#302b49;color:white;font:16px system-ui}#actor{position:relative;width:600px;height:600px}.motion-canvas,.motion-fx{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.motion-fx{background-size:contain}#label{position:absolute;top:8px;left:12px}</style><div id="actor"></div><b id="label"></b><script src="rig-data.js"></script><script src="character-regions.js"></script><script src="dev/alpha035/render-preferences.js"></script><script src="dev/alpha035/choreography.js"></script><script src="alpha035-motion.js"></script>'''
    page.route('**/surface-audit',lambda route:route.fulfill(status=200,content_type='text/html',body=html))
    page.goto('http://127.0.0.1:8104/surface-audit')
    page.evaluate("""() => {
@@ -77,7 +77,7 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
      return results;
     }""",c)
     assert states==['open','half','closed','wink-left','wink-right'],(c,states)
-   # Full seasonal outfits must preserve the source illustration, baseline and articulated head/body motion.
+   # Full seasonal outfits must preserve the source illustration and move without deforming.
    for device in ['pc','mobile']:
     for c in ['ruby','neko','guizz','meli','zomby']:
      result=page.evaluate("""async ([c,device])=>{
@@ -87,7 +87,7 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
       await CherryMotion.warm(c,look);
       const i=CherryMotion.mount(el,c,look),deadline=performance.now()+15000;
       while((i.pending||!el.contains(i.cv))&&performance.now()<deadline)await new Promise(requestAnimationFrame);
-      if(i.pending||!i.tex||!i.fixedSkin||!i.winter?.weights?.length||i.cv.dataset.skinRenderer!=='articulated')throw Error('Winter skin head/body animation is not ready: '+c);
+      if(i.pending||!i.tex||!i.fixedSkin||i.parts||i.cv.dataset.skinRenderer!=='whole')throw Error('Winter skin must use the entire illustration: '+c);
       const n=i.tex.width,probe=document.createElement('canvas');probe.width=probe.height=n;
       const ctx=probe.getContext('2d',{willReadFrequently:true});
       ctx.drawImage(base,0,0,n,n);
@@ -97,7 +97,7 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
       const floor=rgba=>{for(let y=n-1;y>=0;y--)for(let x=0;x<n;x++)if(rgba[(y*n+x)*4+3]>180)return y;return -1};
       const referenceFloor=floor(before),skinFloor=floor(after);
       // Independently draw the original single image at the audited uniform transform.
-      const src=new Image();src.src=CherryMotion.assets(c,look,true)[0];await src.decode();
+      const src=new Image();src.src=CherryMotion.assets(c,look,device==='pc')[0];await src.decode();
       const {dx,dy,k}=JSON.parse(i.tex.dataset.winterTransform);
       ctx.clearRect(0,0,n,n);ctx.imageSmoothingQuality='high';
       ctx.drawImage(src,dx*n,dy*n,k*n,k*n);
@@ -108,15 +108,27 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
        for(let ch=0;ch<4;ch++)pixelDelta=Math.max(pixelDelta,Math.abs(after[j+ch]-expected[j+ch]));
       }
       const frames=[];
+      const reference=document.createElement('canvas');reference.width=reference.height=i.cv.width;
+      const frameCtx=reference.getContext('2d',{willReadFrequently:true});
+      const scale=reference.width/480,floorY=CBRigData[c].floor;
       for(const clip of ['strike-left','strike-right','strike-up','strike-down','victory','defeat']){
        CherryMotion.update(el,c,look,clip,40,clip,1,{start:40,quiet:true,final:true});
        const a=i.ctx.getImageData(0,0,i.cv.width,i.cv.height).data;
        const pose=CherryMotion.update(el,c,look,clip,40.15,clip,1,{start:40,quiet:true,final:true});
        const b=i.ctx.getImageData(0,0,i.cv.width,i.cv.height).data;
-       if(!['open','half','closed','wink-left','wink-right'].includes(i.cv.dataset.eyeFrame))throw Error('Winter face is missing: '+c+' '+clip);
-       const mesh=CherryMotion.surfaceVertices(c,pose,undefined,i.winter);
-       const rigid=CherryMotion.surfaceVertices(c,{...pose,la:0,ra:0,le:0,re:0,legs:0},undefined,i.winter);
-       frames.push({clip,moved:a.some((v,k)=>v!==b[k]),joints:mesh.some((v,k)=>Math.abs(v-rigid[k])>.15),renderer:i.cv.dataset.motionRenderer,pose});
+       if(i.cv.dataset.eyeFrame!=='original')throw Error('Winter face was painted over: '+c+' '+clip);
+       frameCtx.setTransform(scale,0,0,scale,0,0);
+       frameCtx.clearRect(0,0,480,480);
+       frameCtx.save();
+       frameCtx.imageSmoothingQuality='high';
+       frameCtx.globalAlpha=pose.alpha;
+       frameCtx.translate(240+pose.x,floorY+pose.y);
+       frameCtx.rotate(pose.body*.72*Math.PI/180);
+       frameCtx.translate(-240,-floorY);
+       frameCtx.drawImage(i.tex,0,0,480,480);
+       frameCtx.restore();
+       const intact=frameCtx.getImageData(0,0,reference.width,reference.height).data;
+       frames.push({clip,moved:a.some((v,k)=>v!==b[k]),intact:!b.some((v,k)=>Math.abs(v-intact[k])>2),renderer:i.cv.dataset.motionRenderer,pose});
       }
       const staticEl=document.createElement('div');staticEl.style.cssText='width:480px;height:480px';document.body.append(staticEl);
       CherryMotion.applyStatic(staticEl,c,look);
@@ -129,8 +141,8 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
      assert abs(result['referenceFloor']-result['skinFloor'])<=result['n']*.025,(c,device,result)
      assert result['pixelDelta']<=2 and result['opaque']>result['n']**2*.08,(c,device,result)
      assert result['staticReady'],(c,device,result)
-     assert all(f['moved'] and f['renderer']=='winter-canvas' for f in result['frames']),(c,device,result)
-     assert all(f['joints'] for f in result['frames'] if f['clip'].startswith('strike')),(c,device,result)
+     assert all(f['moved'] and f['intact'] and f['renderer']=='winter-rigid' for f in result['frames']),(c,device,result)
+     assert all(abs(f['pose']['x'])<=10.5 and abs(f['pose']['y'])<=10.5 and abs(f['pose']['body'])<=2.52 for f in result['frames']),(c,device,result)
      page.screenshot(path=str(out/f'winter-{device}-{c}.png'))
      print('PASS winter skin scale, intact source pixels, motion and static preview',device,c,flush=True)
    page.evaluate("document.documentElement.dataset.device='pc'")
@@ -161,13 +173,13 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
      await CherryMotion.warm(c,look);
      const i=CherryMotion.mount(el,c,look),deadline=performance.now()+15000;
      while((i.pending||!el.contains(i.cv))&&performance.now()<deadline)await new Promise(requestAnimationFrame);
-     if(!i.winter)throw Error('Missing registered winter mesh '+c);
+     if(i.parts||i.cv.dataset.skinRenderer!=='whole')throw Error('Winter sprite was cut or deformed: '+c);
      CherryMotion.update(el,c,look,'strike-up',41,'winter-gpu',1,{start:41,quiet:true,final:true});
      CherryMotion.update(el,c,look,'strike-up',41.15,'winter-gpu',1,{start:41,quiet:true,final:true});
     }""",c)
-    page.wait_for_function("document.querySelector('#actor canvas')?.dataset.motionRenderer==='winter-pixi'",timeout=15000)
+    page.wait_for_function("document.querySelector('#actor canvas')?.dataset.motionRenderer==='winter-rigid'",timeout=15000)
    assert not errors,errors
-   print('PASS WebGL articulation with all five HD winter textures',flush=True)
+   print('PASS all five winter outfits remain rigid with WebGL enabled',flush=True)
    # Local file previews may disallow alpha readback; culling must remain optional.
    local=out/'file-surface-audit.html'
    local.write_text(html.replace('http://127.0.0.1:8104/',root.as_uri()+'/'),encoding='utf-8')
