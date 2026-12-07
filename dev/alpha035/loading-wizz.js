@@ -3,7 +3,6 @@
   'use strict';
   if (new URLSearchParams(location.search).has('rpb-gameplay-frame')) return;
   const screens = [
-    ['rpbInitialLoad','rpbInitialProgress'],
     ['songLoad','songProgressLoad'],
     ['boot','bootProgress']
   ];
@@ -12,27 +11,91 @@
     {face:'worried', text:'Si sigue cargando, no siempre es tu conexión. La distribución y comprobación de archivos desde nuestro alojamiento también puede causar esperas.'},
     {face:'happy', text:'¡Gracias por acompañarme! Puedes ver el progreso de los recursos. Si aparece una opción para continuar después, los archivos restantes se pedirán al necesitarlos.'}
   ];
+  const downloadLines = {
+    neutral:'¡Hola! Voy a reunir los archivos para que podamos jugar.',
+    think:'Estoy revisando qué recursos ya tienes guardados y cuáles faltan.',
+    explain:'Puedes seguir el avance en la barra de abajo. Parte de los archivos se recupera de la caché.',
+    worried:dialogs[1].text,
+    proud:dialogs[2].text,
+    cheer:'¡Terminamos esta parte! Ya puedes seguir.'
+  };
+  function downloadPose(progress, elapsed) {
+    if (progress >= 1) return 'cheer';
+    if (elapsed >= 34) return 'proud';
+    if (elapsed >= 17) return 'worried';
+    if (elapsed < 3) return 'neutral';
+    return progress >= 0.4 || elapsed >= 9 ? 'explain' : 'think';
+  }
+  function mountDownload() {
+    const screen = document.getElementById('rpbInitialLoad');
+    const bar = document.getElementById('rpbInitialProgress');
+    const dock = screen?.querySelector('.rpb-initial-dock');
+    if (!dock || !bar) return;
+
+    const container = document.createElement('aside');
+    container.className = 'rpb-wizz-loading';
+    container.setAttribute('aria-label','Mensaje de Wizz sobre la descarga');
+    const pic = document.createElement('img');
+    pic.alt = '';
+    const speech = document.createElement('div');
+    speech.className = 'rpb-wizz-speech';
+    const name = document.createElement('strong');
+    name.className = 'rpb-wizz-name';
+    name.textContent = 'Wizz';
+    const line = document.createElement('p');
+    line.setAttribute('role','status');
+    speech.append(name,line);
+    container.append(pic,speech);
+    dock.before(container);
+
+    let began = null, pose = '';
+    const portraits = new Map();
+    function portrait(face) {
+      if (!portraits.has(face)) {
+        const image = new Image();
+        image.fetchPriority = 'low';
+        image.src = `assets/ui/loading/wizz/${face}.webp`;
+        portraits.set(face,image.decode().then(() => image.src, () => null));
+      }
+      return portraits.get(face);
+    }
+    function refresh() {
+      container.hidden = screen.hidden;
+      if (screen.hidden) return;
+      began ??= performance.now();
+      const elapsed = (performance.now()-began)/1000;
+      const progress = bar.value/bar.max;
+      const next = downloadPose(progress,elapsed);
+      if (progress>=0.8) void portrait('cheer');
+      if (next===pose) return;
+      pose = next;
+      container.dataset.message = next==='worried' ? '1' : next==='proud' ? '2' : '0';
+      line.textContent = downloadLines[next];
+      void portrait(next).then(async src => {
+        if (!src && !pic.hasAttribute('src')) src = await portrait('neutral');
+        if (src && !screen.hidden && next===pose) pic.src = src;
+      });
+    }
+    const observer = new MutationObserver(refresh);
+    observer.observe(screen,{attributeFilter:['hidden']});
+    observer.observe(bar,{attributeFilter:['value']});
+    const ticker = setInterval(refresh,500);
+    function dispose() {observer.disconnect();clearInterval(ticker);}
+    document.addEventListener('rpb-preflight-finished',dispose,{once:true});
+    window.addEventListener('pagehide',dispose,{once:true});
+    refresh();
+  }
   function mount(screenId, progressId) {
     const screen = document.getElementById(screenId), bar = document.getElementById(progressId);
     if (!screen || !bar || screen.querySelector('.rpb-wizz-loading')) return;
-    const dock = screen.querySelector('.rpb-initial-dock');
     const container = document.createElement('aside');
     container.className = 'rpb-wizz-loading';container.setAttribute('aria-label','Mensaje de Wizz sobre la carga');
     const pic = document.createElement('img');pic.alt = '';pic.loading = 'eager';pic.decoding = 'async';pic.hidden=true;
     const line = document.createElement('p');line.setAttribute('role','status');line.textContent = dialogs[0].text;
-    if(dock){
-      const speech=document.createElement('div'),name=document.createElement('strong');
-      speech.className='rpb-wizz-speech';name.className='rpb-wizz-name';name.textContent='Wizz';
-      speech.append(name,line);container.append(pic,speech);
-    }else container.append(pic,line);
-    (dock||bar).insertAdjacentElement('beforebegin',container);
-    let began=null, last=-1, imageFace='', imageUrl='', imageBusy=false, useIllustration=!!dock;
-    if(dock)pic.addEventListener('error',()=>{useIllustration=false;pic.hidden=true;refresh();},{once:true});
+    container.append(pic,line);
+    bar.before(container);
+    let began=null, last=-1, imageFace='', imageUrl='', imageBusy=false;
     async function showFace(face) {
-      if(useIllustration){
-        if(!pic.getAttribute('src')){pic.src='assets/ui/loading/wizz-lean.webp?v=1';pic.hidden=false;}
-        return;
-      }
       // The fallback portraits come from the already-verified tutorial cache.
       if(!face || imageFace===face || imageBusy)return;
       imageBusy=true;
@@ -67,6 +130,10 @@
     window.addEventListener('pagehide',()=>{clearInterval(ticker);observer.disconnect();if(imageUrl)URL.revokeObjectURL(imageUrl)},{once:true});
     refresh();
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>screens.forEach(p=>mount(...p)),{once:true});
-  else screens.forEach(p=>mount(...p));
+  function init() {
+    mountDownload();
+    screens.forEach(p=>mount(...p));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
+  else init();
 })();

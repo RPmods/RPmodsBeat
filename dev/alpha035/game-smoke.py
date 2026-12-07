@@ -63,7 +63,7 @@ with sync_playwright() as p:
         expect(page.locator("#rpbInitialLoad")).to_be_visible(timeout=5000)
         page.wait_for_function("""()=> {
             const img=document.querySelector('#rpbInitialLoad .rpb-wizz-loading img');
-            return img?.src.includes('wizz-lean.webp') && img.naturalWidth>=700;
+            return img?.src.includes('/assets/ui/loading/wizz/') && img.naturalWidth===384;
         }""",timeout=6000)
         assert page.evaluate("""()=>{
             const r=sel=>document.querySelector(sel).getBoundingClientRect();
