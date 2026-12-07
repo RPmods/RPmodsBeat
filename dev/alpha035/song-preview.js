@@ -11,7 +11,8 @@ let prefetchJob=null,prefetchTimer=0,prefetchChecking=false,started=document.doc
 const attempted=new Set(),saved=new Set();
 const manifest=window.RPBMediaManifest||{};
 const lite=id=>window.RPBRhythmTools?.songPaths(id)?.lite;
-const catalogVisible=()=>window===window.top&&!document.hidden&&play.classList.contains('active')&&!shell.classList.contains('hidden')&&!shell.inert&&load.classList.contains('hidden')&&boot.classList.contains('hidden')&&!window.RPBTutorial?.active;
+const videoEnabled=()=>window.CBGame?.tutorialPreferences?.()?.video!==false;
+const catalogVisible=()=>window===window.top&&videoEnabled()&&!document.hidden&&play.classList.contains('active')&&!shell.classList.contains('hidden')&&!shell.inert&&load.classList.contains('hidden')&&boot.classList.contains('hidden')&&!window.RPBTutorial?.active;
 function syncLanguage(id){
  if(id!==lastSong){lang.value='ja';lastSong=id;retries=0;}
  box.hidden=id!==window.RPBGeraPo?.level.id;
@@ -28,7 +29,7 @@ function clear(){
  hideVideo();playPending=false;
 }
 function canPrefetch(){
- if(window!==window.top||document.hidden||connection?.saveData||/^(slow-2g|2g)$/.test(connection?.effectiveType||'')||window.RPBTutorial?.active||$('rpbTutorialOffer')?.open)return false;
+ if(window!==window.top||!videoEnabled()||document.hidden||connection?.saveData||/^(slow-2g|2g)$/.test(connection?.effectiveType||'')||window.RPBTutorial?.active||$('rpbTutorialOffer')?.open)return false;
  if(document.documentElement.dataset.rpbPreflight==='loading')return false;
  const entering=document.documentElement.dataset.rpbStartup==='loading'&&!boot.classList.contains('hidden');
  return entering||(!boot.classList.contains('hidden')?false:load.classList.contains('hidden')&&!shell.classList.contains('hidden')&&!shell.inert&&!play.classList.contains('active')&&!!window.CBGame?.canSwitch?.());

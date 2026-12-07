@@ -5,8 +5,8 @@
  const card=document.getElementById('rpbRigNotice'),close=document.getElementById('rpbRigNoticeClose');
  const boot=document.getElementById('boot'),shell=document.getElementById('shell'),home=document.getElementById('home'),load=document.getElementById('songLoad'),game=document.getElementById('game');
  if(!card||!close||!boot||!shell||!home||!load||!game)return;
- const key='rpb.notice.rig-2026-12.v1';
- let seen=false;try{seen=localStorage.getItem(key)==='1'}catch{}
+ const key='rpb.notice.simple-motion-036.v1';
+ let seen=false;try{seen=sessionStorage.getItem(key)==='1'}catch{}
  if(seen)return;
  const hidden=e=>e.classList.contains('hidden')||e.hidden;
  let observer,entered=Boolean(window.RPB_RESUME_LOBBY)||boot.classList.contains('boot-done');
@@ -19,7 +19,7 @@
   if(seen){if(!ready||dialogOpen)dismiss();return;}
   if(!ready||dialogOpen)return;
   seen=true;
-  try{localStorage.setItem(key,'1')}catch{}
+  try{sessionStorage.setItem(key,'1')}catch{}
   card.hidden=false;
  }
  close.addEventListener('click',dismiss);

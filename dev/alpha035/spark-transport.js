@@ -130,19 +130,21 @@ function create({allowGuest=false}={}){
  async join(id,preferred=null){return join(id,preferred);},
  async publishPartyMatch(id,size){
   if(!/^[A-F0-9]{12}$/.test(id)||!Number.isInteger(size)||size<2||size>5)throw Error('Partida de grupo inválida');
-  const bucket=size+'_public_hard',root='rpbSparkQueueV1',candidate=await request(id);
+  const root='rpbSparkQueueV1',candidate=await request(id);
   if(candidate?.meta?.host!==uid||candidate.meta.publicMatch!==true||candidate.meta.size!==size||candidate.start||candidate.prepareAt)throw Error('La partida de grupo cambió.');
+  const bucket=window.RPBExpertRoutes?.queueKey(candidate.meta)||size+'_public_hard';
   const current=await request(bucket,'GET',undefined,root,{versioned:true});if(current.value===id)return true;
   try{await request(bucket,'PUT',id,root,{etag:current.etag});return true;}catch(e){if(![401,403,412].includes(e.status))throw e;return (await request(bucket,'GET',undefined,root))===id;}
  },
  async match(meta){
-  const bucket=meta.publicMatch?meta.size+"_public_hard":meta.size+"_"+meta.song+"_"+meta.difficulty,root="rpbSparkQueueV1";
-  if(!/^[1-5]_((aiscream|nakano)_(easy|normal|hard)|public_hard)$/.test(bucket))throw Error("Formato inválido");
+  const fallback=meta.publicMatch?meta.size+"_public_hard":meta.size+"_"+meta.song+"_"+meta.difficulty;
+  const bucket=window.RPBExpertRoutes?.queueKey(meta)||fallback,root="rpbSparkQueueV1";
+  if(!/^[1-5]_((aiscream|nakano)_(easy|normal|hard)|public_hard|(aiscream|nakano|public)_hard_expert036)$/.test(bucket))throw Error("Formato inválido");
   for(let attempt=0;attempt<8;attempt++){
    const version=await request(bucket,"GET",undefined,root,{versioned:true}),existing=version.value;
    if(typeof existing==="string"&&/^[A-F0-9]{12}$/.test(existing)){
     const r=await request(existing);
-    if(r?.meta&&!r.start&&!(r.meta.publicMatch&&r.prepareAt)&&r.meta.createdAt+120000>now()&&Object.values(r.slots||{}).filter(Boolean).length<r.meta.size*2){
+    if(r?.meta&&(!window.RPBExpertRoutes||RPBExpertRoutes.queueKey(r.meta)===bucket)&&!r.start&&!(r.meta.publicMatch&&r.prepareAt)&&r.meta.createdAt+120000>now()&&Object.values(r.slots||{}).filter(Boolean).length<r.meta.size*2){
      try{return await join(existing);}catch(e){if(e.status&&![401,403].includes(e.status))throw e;}
     }
    }

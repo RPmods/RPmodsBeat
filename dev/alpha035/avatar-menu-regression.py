@@ -29,7 +29,7 @@ with ThreadingHTTPServer(('127.0.0.1',8103),Quiet) as server:
     expect(page.locator('#rpbRigNotice')).to_be_visible(timeout=3000)
     page.locator('#rpbRigNoticeClose').click()
     expect(page.locator('#rpbRigNotice')).to_be_hidden()
-    assert page.evaluate("localStorage.getItem('rpb.notice.rig-2026-12.v1')")=="1"
+    assert page.evaluate("sessionStorage.getItem('rpb.notice.simple-motion-036.v1')")=="1"
     expect(page.locator('#lobbyMotionToggle')).to_have_count(0)
     page.evaluate("""() => {
      window.avatarTrace=[];const update=CherryMotion.update;

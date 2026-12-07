@@ -55,7 +55,7 @@ window.CherryMotion=(()=>{
  function appearance(c,l={}){if(fixedWinter(c,l))return {outfit:'original',icon:null,fx:null,cloth:l.cloth};let outfit=l.accessory?.startsWith('fx-')?l.accessory.slice(3):'original';if(outfit.startsWith('zomby-')&&c!=='zomby')outfit='original';let icon=l.cloth==='winter-'+c&&winterIcons[l.accessory]?null:effectIcons[outfit]||(icons.includes(l.accessory)?l.accessory:null);let fx=l.cloth==='winter-'+c?null:l.accessory==='winter-halo'?'assets/ui/winter/halo.svg':encore.includes(outfit)?'assets/ui/encore/aurora-ring.webp':outfit==='exotic-galaxy'?`assets/ui/galaxy-${c}.svg`:outfit.startsWith('zomby-')||outfit.startsWith('legend-')?`assets/ui/${outfit}.svg`:l.accessory==='aura'?'assets/ui/aura.svg':null;return {outfit,icon,fx,cloth:l.cloth||'original'}}
  function assets(c,l={},hd=false){
   c=data[c]?c:'ruby';
-  if(fixedWinter(c,l))return [`assets/skins/winter/${c}.webp?v=winter-full1`];
+  if(fixedWinter(c,l))return [`assets/skins/winter/hd/${c}.webp?v=winter-hd1`];
   const path=`assets/rig/${c}/`,layers=[path+(hd?'base-hd.webp':'base.png')];
   for(const slot of ['cloth','hair','eyes']){
    const value=l[slot],layer=slot+'-'+value;
@@ -164,11 +164,15 @@ window.CherryMotion=(()=>{
   const key=fixedWinter(c,l)?['winter',c,hd,...urls].join('|'):[l.cloth,l.hair,...urls].join('|');
   if(textures.has(key))return textures.get(key);
   const pending=Promise.all(urls.map(image)).then(async ims=>{
+   if(!ims[0]&&fixedWinter(c,l))ims[0]=await image(`assets/skins/winter/${c}.webp?v=winter-full1`);
    if(!ims[0]&&hd)ims[0]=await image(assets(c,l)[0]);
    if(!ims[0])return null;
    if(fixedWinter(c,l)){
     const base=await image(assets(c,{},hd)[0])||await image(assets(c,{},false)[0]);
-    return base?composeWinter(c,ims[0],base,hd):null;
+    if(!base)return null;
+    const composite=composeWinter(c,ims[0],base,hd);
+    if(ims[0].naturalWidth>=1080)composite.dataset.winterArt='hd';
+    return composite;
    }
    if(ims.filter(Boolean).length===1)return ims[0];
    const size=hd?1536:768,cv=canvas(size),ctx=cv.getContext('2d');
@@ -311,18 +315,25 @@ window.CherryMotion=(()=>{
   }
   surfaceCache.set(c,points);return points;
  }
- function surfaceVertices(c,a,out=new Float32Array(surfaceUV.length)){
-  const m=data[c],points=surfaceWeights(c);
+ function surfaceVertices(c,a,out=new Float32Array(surfaceUV.length),winter=null){
+  const m=winter||data[c],points=winter?.weights||surfaceWeights(c);
   const build=strength=>{let index=0;
    for(const p of points){
-    const head=rot(p.x,p.y,m.neck,headAngle(a));
+    const head=rot(p.x,p.y,m.neck,winter?spriteAngle(a):headAngle(a));
     let x=p.x+(head[0]-p.x)*p.head,y=p.y+(head[1]-p.y)*p.head;
     if(p.arm){
      let arm=rot(p.x,p.y,p.elbow,clamp(p.side?a.re:a.le,-25,25)*.14*p.forearm*strength);
      arm=rot(arm[0],arm[1],p.shoulder,clamp((p.side?a.ra:a.la)*.72,-22,22)*strength);
      x+=(arm[0]-p.x)*p.arm;y+=(arm[1]-p.y)*p.arm;
     }
-    const root=rootPoint(a,x,y);out[index++]=root[0];out[index++]=root[1];
+    if(p.leg){
+     const sign=p.side?1:-1,angle=sign*clamp(a.legs,-12,12)*.52*strength;
+     let leg=rot(p.x,p.y,p.knee,angle*p.shin);
+     leg=rot(leg[0],leg[1],p.hip,-angle*.7);
+     x+=(leg[0]-p.x)*p.leg;y+=(leg[1]-p.y)*p.leg;
+    }
+    const root=winter?spriteRootPoint(c,a,x,y):rootPoint(a,x,y);
+    out[index++]=root[0];out[index++]=root[1];
    }
   };
   // Limit a joint only when its current pose would fold the connected texture.
@@ -396,7 +407,7 @@ window.CherryMotion=(()=>{
      job.sx=(index%cols)*cell;job.sy=Math.floor(index/cols)*cell;
      mesh.visible=true;mesh.position.set(job.sx,job.sy);mesh.scale.set(cell/480);
      mesh.texture=textureOf(job.tex);used.add(job.tex);
-     surfaceVertices(job.i.c,job.a,mesh.vertices);
+     surfaceVertices(job.i.c,job.a,mesh.vertices,job.winter);
      mesh.geometry.getBuffer('aPosition').update();
     });
     for(let index=jobs.length;index<meshes.length;index++)meshes[index].visible=false;
@@ -442,8 +453,8 @@ window.CherryMotion=(()=>{
   }
   occupiedSurfaces.set(tex,occupied);return occupied;
  }
- function drawCanvasActor(ctx,tex,m,a,c){
-  const points=surfaceVertices(c,a),padding=.65/(ctx.getTransform().a||1);
+ function drawCanvasActor(ctx,tex,m,a,c,winter=null){
+  const points=surfaceVertices(c,a,undefined,winter),padding=.65/(ctx.getTransform().a||1);
   for(const {i,j,l,u0,v0,du1,dv1,du2,dv2,det} of occupiedTriangles(tex)){
    const x0=points[i],y0=points[i+1],x1=points[j],y1=points[j+1],x2=points[l],y2=points[l+1];
    const aa=((x1-x0)*dv2-(x2-x0)*dv1)/det,bb=((y1-y0)*dv2-(y2-y0)*dv1)/det;
@@ -470,6 +481,59 @@ window.CherryMotion=(()=>{
  function spriteAngle(a){return clamp((a.head||0)*.30+(a.look||0)*.42,-2,2);}
  function spriteRoot(ctx,c,a){ctx.translate(240+a.x,data[c].floor+a.y);ctx.rotate(rad(clamp(a.body,-5,5)*.72));ctx.translate(-240,-data[c].floor);}
  function spriteRootPoint(c,a,x,y){const p=rot(x,y,[240,data[c].floor],clamp(a.body,-5,5)*.72);return [p[0]+a.x,p[1]+a.y];}
+ const winterModels=new WeakMap();
+ function registerWinter(c,tex){
+  const source=window.RPBWinterLandmarks?.[c];
+  if(!source||!tex.dataset.winterArt)return null;
+  if(winterModels.has(tex))return winterModels.get(tex);
+  const {dx,dy,k}=JSON.parse(tex.dataset.winterTransform);
+  const point=([x,y])=>[dx*480+x*k,dy*480+y*k];
+  const neck=point(source.neck),weights=[];
+  const [shoulders,elbows,hands,hips,knees]=['shoulders','elbows','hands','hips','knees'].map(key=>source[key].map(point));
+  for(const y of surfaceY)for(const x of surfaceX){
+   const side=x<neck[0]?0:1,sign=side?1:-1;
+   const shoulder=shoulders[side],elbow=elbows[side],hand=hands[side],hip=hips[side],knee=knees[side];
+   const head=1-smooth((y-neck[1]-Math.abs(x-neck[0])*.08+2)/30);
+   const arm=smooth((sign*(x-shoulder[0])+19)/43)*smooth((y-shoulder[1]+10)/30)*
+    (1-smooth((y-hand[1]+2)/28))*(1-head);
+   const leg=smooth((y-hip[1]+4)/47)*smooth(Math.abs(x-neck[0])/26)*(1-arm);
+   weights.push({x,y,side,head,arm,shoulder,elbow,forearm:smooth((y-elbow[1]+7)/24),
+    leg,hip,knee,shin:smooth((y-knee[1]+9)/32)});
+  }
+  const probes=tex.getContext('2d'),factor=tex.width/480;
+  function color(x,y){
+   const [r,g,b,a]=probes.getImageData(Math.round(x*factor),Math.round(y*factor),1,1).data;
+   return a>230&&r>140&&g>90&&r>=g&&r-b<140?`rgb(${r} ${g} ${b})`:null;
+  }
+  function face([x,y,rx,ry]){
+   const [u,v]=point([x,y]),w=rx*k,h=ry*k;
+   const shade=color(u,v+h+3)||color(u,v-h-3);
+   return {x:u,y:v,w,h,shade};
+  }
+  const model={neck,weights,eyes:source.eyes.map(face),mouth:face(source.mouth)};
+  winterModels.set(tex,model);
+  return model;
+ }
+ function winterExpression(ctx,i,a,t){
+  const model=i.winter,state=eyeState(i.c,t,i.action,Math.max(0,t-i.start),i.subtle);
+  if(state!=='open')model.eyes.forEach(({x,y,w,h,shade},index)=>{
+   if(!shade||state==='wink-left'&&index!==0||state==='wink-right'&&index!==1)return;
+   ctx.save();ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.clip();
+   const lid=state==='half'?y-h*.24:y+h*.12;
+   ctx.fillStyle=shade;ctx.fillRect(x-w,y-h,w*2,state==='half'?h*.9:h*2);
+   ctx.beginPath();ctx.moveTo(x-w*.86,lid);ctx.quadraticCurveTo(x,lid+h*.57,x+w*.86,lid);
+   ctx.strokeStyle='#413044';ctx.lineWidth=1.7;ctx.lineCap='round';ctx.stroke();ctx.restore();
+  });
+  if(Math.abs(a.face)>.63){
+   const {x,y,w,h,shade}=model.mouth;
+   if(shade){
+    ctx.fillStyle=shade;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(x-w*.72,y);ctx.quadraticCurveTo(x,y+h*(a.face>0?1:-.82),x+w*.72,y);
+    ctx.strokeStyle='#673744';ctx.lineWidth=1.45;ctx.lineCap='round';ctx.stroke();
+   }
+  }
+  i.cv.dataset.eyeFrame=state;
+ }
  // Authored eye aperture contours, in original 480-unit coordinates. No legacy blink file.
  // These are conservative overlays; preserve hair, eyebrows, glasses and original iris on open frames.
  // Eye contours traced against the actual 768px base images, then mapped
@@ -595,16 +659,18 @@ window.CherryMotion=(()=>{
    ctx.drawImage(parts.body.cv,0,parts.body.origin,480,parts.body.height);
    ctx.save();applySpriteHead(ctx,m,a);
    const state=eyeState(c,t,i.action,Math.max(0,t-i.start),i.subtle);
-   drawEyeFrame(ctx,c,parts,state);
-   i.cv.dataset.eyeFrame=state;ctx.restore();
+   // Winter artwork remains intact: move head/body by the original cast pivots,
+   // without laying original-character eyelids over an alternate face.
+   if(i.fixedSkin){ctx.drawImage(parts.head.cv,0,0,480,parts.head.height);i.cv.dataset.eyeFrame='original';}
+   else{drawEyeFrame(ctx,c,parts,state);i.cv.dataset.eyeFrame=state;}ctx.restore();
   }
   ctx.restore();
  }
  function spritePoint(c,a,x,y){const p=y<=spriteBoundary(c,x)?rot(x,y,data[c].neck,spriteAngle(a)):[x,y];return spriteRootPoint(c,a,p[0],p[1]);}
- function spritePose(a){
+ function spritePose(a,articulated=false){
   a.x=clamp(a.x,-78,78);a.y=clamp(a.y,-32,25);a.body=clamp(a.body,-5,5);
   a.head=clamp(a.head,-7,7);a.blink=0;a.hair=0;
-  for(const k of ['la','ra','le','re','legs'])a[k]=0;
+  if(!articulated)for(const k of ['la','ra','le','re','legs'])a[k]=0;
   return a;
  }
  // Five authored keyframes per direction. Interpolate position/rotation, never scale or opacity.
@@ -616,15 +682,16 @@ window.CherryMotion=(()=>{
  };
  function strikePose(action,t){const frames=strikeFrames[action.replace(/^strike-/,'')];if(!frames)return null;const b=frames.findIndex(f=>f[0]>t);if(b<0)return neutral();const l=frames[Math.max(0,b-1)],r=frames[b],q=smooth(clamp((t-l[0])/(r[0]-l[0]||1)));const a=neutral();['x','y','body','head'].forEach((key,j)=>a[key]=l[j+1]+(r[j+1]-l[j+1])*q);return a;}
  function wizzPoint(a,x,y){return spritePoint('ruby',a,x,y);}
+ const winterStrikes={left:[27,-6,-20,5,4],right:[6,-27,-5,20,-4],up:[20,-20,-16,16,12],down:[-12,12,17,-17,-11]};
  const wizzPose=spritePose,wizzAngle=spriteAngle,wizzBoundary=x=>spriteBoundary('ruby',x);
  function render(i,a,t){
   if(!i.tex)return;
-  const meshRequested=!i.fixedSkin&&!spriteMode()&&pixiMesh.wanted();
-  const job={i,a,t,tex:i.tex,meshRequested};
+  const winter=i.simple?null:i.winter,meshRequested=(winter||!i.fixedSkin&&!spriteMode())&&pixiMesh.wanted();
+  const job={i,a,t,tex:i.tex,meshRequested,winter};
   if(meshRequested&&pixiMesh.enqueue(job))return;
   commit(job);
  }
- function commit({i,a,t,tex,meshRequested,sx,sy},atlas,cell){
+ function commit({i,a,t,tex,meshRequested,winter,sx,sy},atlas,cell){
   const opacity=clamp(a.alpha),scale=i.cv.width/480,m=data[i.c];
   let ctx=i.ctx;
   if(opacity<.999){
@@ -636,13 +703,15 @@ window.CherryMotion=(()=>{
   ctx.clearRect(0,0,480,480);
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.globalAlpha=1;
   const rigidSprites=spriteMode()||i.fixedSkin;
-  const renderer=rigidSprites?(i.c==='ruby'?'wizz-sprites':'cast-sprites'):atlas?'pixi':meshRequested?'rigid-fallback':'rigid';
+  const renderer=winter?(atlas?'winter-pixi':'winter-canvas'):rigidSprites?(i.c==='ruby'?'wizz-sprites':'cast-sprites'):atlas?'pixi':meshRequested?'rigid-fallback':'rigid';
   if(i.cv.dataset.motionRenderer!==renderer)i.cv.dataset.motionRenderer=renderer;
   if(atlas)ctx.drawImage(atlas,sx,sy,cell,cell,0,0,480,480);
+  else if(winter)drawCanvasActor(ctx,tex,m,a,i.c,winter);
   else if(rigidSprites)drawSpriteActor(ctx,i,a,t);
   else drawCanvasActor(ctx,tex,m,a,i.c);
   ctx.save();
-  if(rigidSprites){spriteRoot(ctx,i.c,a);if(i.parts)applySpriteHead(ctx,m,a);}else{applyRoot(ctx,a);applyHead(ctx,m,a);}
+  if(rigidSprites){spriteRoot(ctx,i.c,a);if(i.parts)applySpriteHead(ctx,winter||m,a);}else{applyRoot(ctx,a);applyHead(ctx,m,a);}
+  if(winter)winterExpression(ctx,i,a,t);
   const expression=i.fixedSkin?null:a.face>0?i.happy:i.sad;
   // Mouth-only artwork, never blend two faces or overwrite equipped eye colors.
   if(expression&&Math.abs(a.face)>(rigidSprites?.58:.18)){
@@ -721,7 +790,7 @@ window.CherryMotion=(()=>{
    i.iconImage=icon;
    i.tex=tex;
    try{
-    if(i.fixedSkin){i.cv.dataset.skinRenderer='whole';}else if(spriteMode()){try{i.parts=spritePieces(c,tex);for(const state of ['half','closed','wink-left','wink-right'])eyelidFrame(c,i.parts,state);}catch(e){i.parts=null;console.warn('Intact sprite fallback',e);}}
+    if(i.fixedSkin){try{i.parts=spritePieces(c,tex);i.winter=registerWinter(c,tex);i.cv.dataset.skinRenderer=i.winter?'articulated':'head-body';}catch(e){i.cv.dataset.skinRenderer=i.parts?'head-body':'whole';console.warn('Winter skin intact fallback',e);}}else if(spriteMode()){try{i.parts=spritePieces(c,tex);for(const state of ['half','closed','wink-left','wink-right'])eyelidFrame(c,i.parts,state);}catch(e){i.parts=null;console.warn('Intact sprite fallback',e);}}
     render(i,i.last,i.lastTime);
     styleCostume(el,look,[],['contain'],['center']);
     el.replaceChildren(fx,cv);
@@ -745,6 +814,11 @@ window.CherryMotion=(()=>{
   const sustained=action.startsWith('sustain-');
   const base=((spriteMode()||i.fixedSkin)?strikePose(action,elapsed):null)||(sustained?choreography?.hold(action.slice(8),elapsed):choreography?.sample(action,elapsed))||sample(action,elapsed,side);
   const a=choreography?.artist?.(action,i.c,elapsed,t,base)||base;
+  const stroke=i.winter&&winterStrikes[action.replace(/^strike-/,'')];
+  if(stroke){
+   const strength=Math.sin(Math.PI*clamp(elapsed/.45));
+   ['la','ra','le','re','legs'].forEach((joint,j)=>a[joint]=stroke[j]*strength);
+  }
   if(/^(legend-|exotic-|zomby-(astral|night|nexus))/.test(i.outfit))a.fx=Math.max(a.fx,.48+.24*Math.sin(t*2.1)**2);
   if(cue.combo!==undefined&&t>=cue.combo&&t-cue.combo<choreography?.duration('combo'))choreography.mixCombo(a,t-cue.combo);
   if(cue.perfect){a.face=Math.max(a.face,.82*Math.sin(Math.PI*clamp(elapsed/.46)));a.fx=Math.max(a.fx,a.face*.7);}
@@ -768,7 +842,8 @@ window.CherryMotion=(()=>{
   const soft=action.startsWith('idle-')||action.startsWith('wardrobe-');
   const blend=smooth((t-i.transition)/(soft?.23:.055));
   for(const axis of Object.keys(a))a[axis]=(i.from?.[axis]??a[axis])*(1-blend)+a[axis]*blend;
-  if(spriteMode()||i.fixedSkin)spritePose(a);i.subtle=!!cue.subtle||!!cue.gentle;
+  if(spriteMode()||i.fixedSkin)spritePose(a,!!i.winter);i.subtle=!!cue.subtle||!!cue.gentle;
+  i.simple=onMobile()&&!!cue.secondary;
   i.last=a;i.lastTime=t;
   const mobile=document.documentElement.dataset.device==='mobile';
   const interval=1/(mobile?(cue.secondary?20:30):cue.secondary?30:60)-.001;

@@ -12,6 +12,7 @@ on:
       - 'assets/**/background*.mp4'
       - 'assets/tutorial/wizz/**'
       - 'assets/ui/loading/**'
+      - 'assets/skins/winter/**'
       - 'tools/media-manifest.mjs'
       - 'motion.js'
       - 'online.js'
@@ -82,7 +83,9 @@ jobs:
           node tools/media-manifest.mjs
           node dev/alpha035/media-cache.test.mjs
           node dev/alpha035/rhythm-tools.test.mjs
+          node dev/alpha035/expert-routes.test.cjs
           node dev/alpha035/tutorial-route.test.cjs
+          node dev/alpha035/keybind-ui.test.cjs
           node dev/alpha035/gera-po.test.mjs
           node dev/alpha035/spark-core.test.cjs
           node dev/alpha035/spark-party.test.cjs
