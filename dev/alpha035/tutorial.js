@@ -4,7 +4,7 @@
 const $=id=>document.getElementById(id), key="rpb.firstBeat.offer.v1",dirs=["left","up","down","right"],arrows=["←","↑","↓","→"];
 const classic={left:"ArrowLeft",down:"ArrowDown",up:"ArrowUp",right:"ArrowRight"},advanced={left:"a",down:"s",up:"w",right:"d"};
 const validKey=k=>/^(Arrow(Left|Right|Up|Down)|[a-z0-9])$/.test(k),label=k=>({ArrowLeft:"←",ArrowDown:"↓",ArrowUp:"↑",ArrowRight:"→"}[k]||String(k).toUpperCase());
-let newPlayer=false,firstOfferResolve=null;
+let newPlayer=false,firstOfferResolve=null,bindingEditor=null;
 try{newPlayer=!localStorage.getItem(key)&&!["cherrybeat04.profile","cherrybeat03.profile","cherrybeat02.profile","cherrybeat.profile","cherrybeat04.settings","cherrybeat03.settings","cherrybeat02.settings","rpb-alpha035-dev.profile","rpb-alpha035-dev.settings"].some(k=>localStorage.getItem(k));}catch{}
 const markOffer=v=>{newPlayer=false;try{localStorage.setItem(key,v)}catch{}};
 let active=false,first=false,stage=0,phase="idle",raf=0,token=0,gradeTime=0,config={},route=[],held=new Map(),pressed=new Set(),ctx=null,videoReady=false,returning=false,hits=0,misses=0,judged=0,pauseAt=0;
@@ -49,7 +49,7 @@ function syncIdle(){root().dataset.idleMotion="on";}
 function cueGesture(lane){if(config.effects===false||reducedMotion.matches)return;gesture={lane,at:audio().currentTime};const p=beatSprite();if(p)p.dataset.gesture=dirs[lane];}
 function mood(value){$("tutActor").dataset.mood=value;$("tutActorPortrait").dataset.face=value==="happy"?"happy":value==="miss"?"sad":"neutral";lastMood=value;setExpression($("tutActorPortrait"),expressionFor($("tutGuideTitle").textContent,value));}
 function hint(title,body,value="idle",force=false){const now=performance.now();if(!force&&now-lastHint<2200)return;lastHint=now;hintUntil=now+2200;$("tutGuideTitle").textContent=title;$("tutGuideText").textContent=body;mood(value);const el=$("tutGuideBubble");el.classList.remove("tut-pop");void el.offsetWidth;el.classList.add("tut-pop");}
-function card(title,body,actions=[],extra=null){cover().hidden=false;root().dataset.scene="dialogue";$("tutChapter").textContent=String(stage+1).padStart(2,"0")+" / 04";$("tutDialoguePortrait").dataset.face=/Uy|problema/.test(title)?"sad":/Muy bien|lograste|Holaaa/.test(title)?"happy":"neutral";setExpression($("tutDialoguePortrait"),expressionFor(title));$("tutPhase").textContent=phase==='loading'?'Preparando escenario':routeAPI().stages[stage].name;$("tutDialogueTitle").textContent=title;$("tutDialogueText").textContent=body;const controls=$("tutControls");controls.replaceChildren();if(extra)controls.append(extra);const a=$("tutActions");a.replaceChildren(...actions.map(x=>button(...x)));$("tutExit").textContent="Salir";sound("next");requestAnimationFrame(()=>a.querySelector("button")?.focus({preventScroll:true}));}
+function card(title,body,actions=[],extra=null){bindingEditor?.destroy();bindingEditor=null;cover().hidden=false;root().dataset.scene="dialogue";$("tutChapter").textContent=String(stage+1).padStart(2,"0")+" / 04";$("tutDialoguePortrait").dataset.face=/Uy|problema/.test(title)?"sad":/Muy bien|lograste|Holaaa/.test(title)?"happy":"neutral";setExpression($("tutDialoguePortrait"),expressionFor(title));$("tutPhase").textContent=phase==='loading'?'Preparando escenario':routeAPI().stages[stage].name;$("tutDialogueTitle").textContent=title;$("tutDialogueText").textContent=body;const controls=$("tutControls");controls.replaceChildren();if(extra)controls.append(extra);const a=$("tutActions");a.replaceChildren(...actions.map(x=>button(...x)));controls.closest(".tut-dialogue").scrollTop=0;$("tutExit").textContent="Salir";sound("next");requestAnimationFrame(()=>a.querySelector("button")?.focus({preventScroll:true}));}
 function setVolume(){audio().volume=Math.max(0,Math.min(1,Number(config.volume??40)/100));}
 function apply(){window.CBGame?.tutorialPreferences?.(config);setVolume();updateLabels();}
 function updateLabels(){document.querySelectorAll("#rpbTutorial .tut-key-label").forEach((e,i)=>{e.textContent=config.deviceProfile==="mobile"?arrows[i]:label(config.bindings?.[dirs[i]]||classic[dirs[i]]);$("tutLane"+i).querySelector(".tut-receptor-key").textContent=config.deviceProfile==="mobile"||config.controlMode==="classic"?"":e.textContent;});}
@@ -75,16 +75,15 @@ function showControlSettings(){
  grid.className="tut-binding-grid";
  for(const [mode,title] of [["classic","Flechas"],["advanced","WASD"],["custom","Personalizar teclas"]])select.add(new Option(title,mode));
  select.value=config.controlMode;modes.append("Elige cómo tocar",select);form.append(modes,grid);
- tip.className="tut-key-help";tip.textContent="En Personalizado las cuatro teclas aparecen vacías. Pulsa una casilla y luego la tecla que prefieras; no se permiten duplicados. Escape cancela la captura.";form.append(tip);
+ tip.className="tut-key-help";tip.textContent="Pulsa una casilla y después una tecla. Escape cancela la captura.";form.append(tip);
  card("¡El teclado es tuyo!","Elige Flechas, WASD o tus propias teclas. Primero configura las cuatro direcciones y después guardamos, ¿sí?",[["Guardar controles y continuar",()=>{
   const state=editor.snapshot();if(!state.complete){$("tutDialogueText").textContent="¡Aún falta asignar una dirección! Completa las cuatro antes de continuar.";return;}
   config.controlMode=state.mode;config.bindings=state.bindings;
-  editor.destroy();apply();sound("happy");teach(1);
+  apply();sound("happy");teach(1);
  },true]],form);
  const finishBtn=$("tutActions").querySelector("button");
- const editor=window.RPBKeybindUI.mount(grid,{mode:config.controlMode,bindings:config.bindings,onChange({mode,bindings,complete,message}){
+ const editor=bindingEditor=window.RPBKeybindUI.mount(grid,{mode:config.controlMode,bindings:config.bindings,onChange({mode,bindings,complete}){
   config.controlMode=mode;config.bindings=bindings;finishBtn.disabled=!complete;
-  const status=$("tutDialogueText");if(message&&status)status.textContent=message;
  }});
  finishBtn.disabled=!editor.snapshot().complete;
  select.onchange=()=>{editor.setMode(select.value,true);};
@@ -180,7 +179,7 @@ async function start(isFirst){if(active||!window.CBGame?.canSwitch?.())return;ac
  }
  await prepare();
 }
-function finish(completed){if(!active||returning)return;returning=true;const wasFirst=first;token++;stopClock();phase="idle";for(const n of route)n.el.remove();route=[];audio().removeAttribute("src");audio().load();video().removeAttribute("src");video().load();releaseMedia();root().close();active=false;if(completed)markOffer("completed");if(wasFirst){const resolve=firstOfferResolve;firstOfferResolve=null;resolve?.();}else window.CBGame?.menuHandoff?.();returning=false;}
+function finish(completed){if(!active||returning)return;returning=true;const wasFirst=first;bindingEditor?.destroy();bindingEditor=null;token++;stopClock();phase="idle";for(const n of route)n.el.remove();route=[];audio().removeAttribute("src");audio().load();video().removeAttribute("src");video().load();releaseMedia();root().close();active=false;if(completed)markOffer("completed");if(wasFirst){const resolve=firstOfferResolve;firstOfferResolve=null;resolve?.();}else window.CBGame?.tutorialHandoff?.();returning=false;}
 function pauseForFocus(){if(!active)return;if(phase==="playing")pauseManual(true);else if(phase==="starting"){token++;pauseAt=startAt;stopClock();phase="dialogue";showPause(true);}}
 function pauseManual(away=false){if(phase!=="playing")return;token++;pauseAt=resumePoint(away?lastRenderedAudio:audio().currentTime);stopClock();phase="dialogue";showPause(away);}
 function showPause(away){card(away?"¡Te estaba esperando!":"¿Necesitas un descanso?",away?"Pausé la canción y las notas para que no pierdas tu práctica. Cuando estés listo, continuamos desde el mismo punto.":"La música está pausada. Continúa cuando estés listo.",[["Continuar",()=>resumeStage(pauseAt),true],["Ajustar volumen",()=>{const p=document.createElement("input");p.type="range";p.min=0;p.max=100;p.value=config.volume;p.setAttribute("aria-label","Volumen de partida");p.oninput=()=>{config.volume=Number(p.value);apply();};card("Volumen de partida","Elige un volumen cómodo.",[["Continuar",()=>resumeStage(pauseAt),true]],p)}],["Repetir sección",()=>replayStage(stage)],["Salir",()=>finish(false)]]);}

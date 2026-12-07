@@ -24,7 +24,7 @@ async function prepare(){
  const images=["assets/ui/rpmods-beat-mark.webp",...["ruby","neko","guizz","meli","zomby"].map(c=>"assets/rig/"+c+"/base.png")];
  const connection=navigator.connection,saveData=!!connection?.saveData||/^(slow-2g|2g)$/.test(connection?.effectiveType||"");
  const ac=new AbortController(),started=performance.now();
- let idleTimer,finishEarly;const deferButton=document.createElement("button");deferButton.type="button";deferButton.className="secondary";deferButton.textContent="Completar descargas después";panel.querySelector(".rpb-initial-footer").append(deferButton);
+ let idleTimer,finishEarly;const deferButton=document.createElement("button");deferButton.type="button";deferButton.className="secondary";deferButton.textContent="Completar descargas después";panel.querySelector(".rpb-initial-dock").append(deferButton);
  const defer=()=>{ac.abort(Error("Descargas pendientes"));finishEarly?.();};deferButton.onclick=defer;
  const activity=()=>{clearTimeout(idleTimer);idleTimer=setTimeout(defer,35000);};
  const catalogVideos=videoEnabled?lite:[];
@@ -47,7 +47,7 @@ async function prepare(){
   $("rpbInitialTutorial").textContent=count(tutorial)+" / "+tutorial.length;
   $("rpbInitialCached").textContent=mb(sum(cached));
   $("rpbInitialDownloaded").textContent=mb(sum(network));
-  detail.textContent="Portadas "+count(covers)+"/"+covers.length+" · Tutorial "+count(tutorial)+"/"+tutorial.length+" · Música "+count(catalogAudio)+"/"+catalogAudio.length+" · Vídeos Lite "+count(catalogVideos)+"/"+catalogVideos.length+liteNote()+" · "+mb(bytes)+" / "+mb(total)+" · "+mb(sum(network))+" descargados · "+mb(sum(cached))+" recuperados de caché · "+imagesDone+"/"+images.length+" imágenes de inicio";
+  detail.textContent="Música "+count(catalogAudio)+"/"+catalogAudio.length+" · "+mb(bytes)+" / "+mb(total)+" · "+imagesDone+"/"+images.length+" imágenes de inicio";
  }
  function loadImage(url){return new Promise(resolve=>{const im=new Image();let settled=false;const end=ok=>{if(settled)return;settled=true;clearTimeout(timer);im.onload=im.onerror=null;resolve(ok)};const timer=setTimeout(()=>end(false),8000);im.onload=()=>end(true);im.onerror=()=>end(false);im.src=url;});}
  const art=Promise.all(images.map(async p=>{const ok=await loadImage(p);imagesDone++;if(!ok)imagesFailed++;update();}));

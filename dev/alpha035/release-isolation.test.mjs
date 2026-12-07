@@ -198,6 +198,13 @@ for(const [from,to] of [["music.volume=settings.volume/100;","music.volume=clamp
 for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').click()","$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').focus({preventScroll:true})"],["CBLobby.unlock();button.disabled=true;setLoadingArt('boot');","CBLobby.unlock();button.disabled=true;document.documentElement.dataset.rpbStartup='loading';setLoadingArt('boot');"],["overlay.classList.add('hidden');$('shell').inert=false},450)","overlay.classList.add('hidden');$('shell').inert=false;delete document.documentElement.dataset.rpbStartup},450)"]]){assert.equal(cinematicGame.split(from).length,2);cinematicGame=cinematicGame.replace(from,to);}
 // Reverse exact Spark-only presentation changes before the historical engine comparison.
 let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+// Remove the tutorial-only transition before checking the historical gameplay path.
+const tutorialReturn=/function tutorialHandoff\(\)\{[\s\S]*?\n\}\n(?=\$\('bootStart'\)\.onclick)/;
+assert.match(isolatedGame,tutorialReturn);
+isolatedGame=isolatedGame.replace(tutorialReturn,"")
+ .replace(",tutorialHandoff,resumeLobby:",",resumeLobby:")
+ .replace("clearTimeout(musicCue);\n  if(firstTutorial){await window.RPBTutorial.offerFirst();tutorialHandoff();return;}\n  playLobby();","clearTimeout(musicCue);if(firstTutorial)await window.RPBTutorial.offerFirst();playLobby();");
+
 // Expert arrangements keep grading, historical hashes and legacy online routes intact.
 const currentExpertSelection=/function expandedExpert\(\)\{[\s\S]*?\nfunction arenaNotes/;
 assert.match(isolatedGame,currentExpertSelection);
