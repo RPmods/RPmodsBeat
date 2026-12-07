@@ -382,8 +382,9 @@ assert.match(startup,/rpb-intro-finished/);
 assert.doesNotMatch(startup,/rpbIntroSkip/);
 for(const item of ["set-aurora","set-cherry","set-nightwave","set-jade"])assert.ok(cinematicGame.includes("id:'"+item+"'"),"New cosmetic missing: "+item);
 assert.ok(read("index.html").includes('id="rpbOfflineAccount"'));
-assert.equal(read("index.html"),read("alpha035.html"),"Default page and Alpha entry differ");
-assert.ok(read("index.html").includes("<title>RPmods Beat — Alpha 0.36</title>"));
+assert.equal(read("index.html"),read("alpha035.html"),"Default page and compatibility entry differ");
+assert.ok(read("index.html").includes("<title>RPmods Beat — Beta v2.5.3</title>"));
+assert.match(read("index.html"),/<article data-release="2\.5\.3"><header><b>Beta v2\.5\.3<\/b><span>Actual<\/span>/);
 assert.ok(!/href=["']alpha0343\.html/.test(read("index.html")),"Public UI must not link to the old build");
 assert.ok(read("index.html").includes('rpb-intro-progress'));
 assert.ok(!read("index.html").includes('rpbIntroSkip'));
@@ -405,4 +406,4 @@ const spark=JSON.parse(read("dev/alpha035/backend/database.spark-test.rules.json
 assert.ok(emulator.rpbSparkPartyV1,"Party rules must exist in the emulator");
 assert.deepEqual(spark,{".read":false,".write":false,rpbSparkV1:emulator.rpbSparkV1,rpbSparkQueueV1:emulator.rpbSparkQueueV1,rpbSparkPartyV1:emulator.rpbSparkPartyV1,rpbPartyInvitesV1:emulator.rpbPartyInvitesV1});
 for(const c of ["ruby","neko","guizz","meli","zomby"]){const p=new URL("assets/skins/winter/"+c+".webp",root);assert.ok(existsSync(p),"Missing complete winter skin: "+c);const b=readFileSync(p);assert.equal(b.toString("ascii",0,4),"RIFF");assert.equal(b.toString("ascii",8,12),"WEBP");}
-console.log("PASS default Alpha 0.35, unchanged legacy accounts, explicit offline status, isolated Spark-only rules and all entrypoint resources");
+console.log("PASS default Beta v2.5.3, unchanged legacy accounts, explicit offline status, isolated Spark-only rules and all entrypoint resources");

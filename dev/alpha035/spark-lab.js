@@ -3,13 +3,14 @@
 const $=id=>document.getElementById(id),environment=window.RPBSparkEnvironment?.resolve(location,window.RPB_SPARK_STAGING,window.CB_FIREBASE),allowed=!!environment;
 $("blocked").hidden=allowed;$("workspace").hidden=!allowed;if(!allowed)return;
 window.RPB_SPARK_ENVIRONMENT=environment.kind;
-if(environment.kind==="production"){document.title="RPmods Beat · Versus";$("onlineHeading").textContent="Versus Arena";$("onlineAccountHeading").textContent="Elige tu partida";$("onlineDescription").textContent="Tu ritmo, tu equipo. Desafía a otros artistas de 1v1 a 5v5 en partidas casuales.";$("onlineEdition").textContent="TEMPORADA 0 · RESONANCE";}
+if(environment.kind==="production"){$("onlineHeading").textContent="Versus Arena";$("onlineAccountHeading").textContent="Elige tu partida";$("onlineDescription").textContent="Tu ritmo, tu equipo. Desafía a otros artistas de 1v1 a 5v5 en partidas casuales.";}
 const transport=RPBSparkTransport.create({allowGuest:true}),Core=RPBSparkCore,Team=CBTeam33;
 let partyController=null;
-const catalog={aiscream:{title:"AI♡SCREAM！",hash:"4b09400d",durationMs:261991},nakano:{title:"Because It Was You",hash:"7ff4e961",durationMs:275342}};
 const expertRoutes=window.RPBExpertRoutes;
-const expandedExpertEnabled=environment.kind==="production"?window.CB_FIREBASE?.expertRoutes===true:new URLSearchParams(location.search).get("rpb-expert")==="1";
-const routeFor=(song,difficulty)=>expandedExpertEnabled&&difficulty==="hard"?(expertRoutes.onlineHashes[song]||catalog[song].hash):catalog[song].hash;
+const catalog=expertRoutes.onlineTracks;
+const stagedExpert=new URLSearchParams(location.search).get("rpb-expert")==="1";
+const expandedExpertEnabled=()=>environment.kind==="production"?transport.expertCatalog:stagedExpert;
+const availableSongs=()=>Object.keys(catalog).filter(song=>expandedExpertEnabled()||catalog[song].legacy);
 let leavingMatch=false,departureRetry=false;const announcedDepartures=new Set();let lastPeerRender="",departureNoticeTimer=0;
 let session=null,room=null,model=null,ledger=null,computed=null,dirty=true,accepted={},sequence=0,finalAck=false,writeBusy=false,lastWrite=-Infinity,busy=false,prepared=false,running=false,epoch=0;
 const frame=$("frame"),overlay=$("frameOverlay");let audioHeld=false;
@@ -68,7 +69,7 @@ function consume(data){
  const expanded=expertRoutes.isOnlineVersion(m);
  if(!entry||!level||m.hash!==entry.hash&&!expanded||m.durationMs!==entry.durationMs||m.revision!==Team.revision||data.slots?.[session.slot]?.uid!==transport.uid){forget();clear();transport.stop();notice('Sala incompatible o puesto no disponible.');return;}
  room=data;dirty=true;if(mixed)publicMatch=!!m.publicMatch||publicMatch;if(production)fetchNames();
- if(!model){const chart=expanded?expertRoutes.expand(m.song,level.chart):level.chart;
+ if(!model){const original=CBChart.withAlphaChords(level),chart=expanded?expertRoutes.expand(m.song,original):original;
  if(!chart||expanded&&expertRoutes.hash(entry.hash,chart)!==m.hash){forget();clear();transport.stop();notice("Actualiza el juego para abrir esta ruta de Experto.","error");return;}
  model=Core.buildRoom(chart,config(),session.id,Team);const old=data.scores?.[session.slot];const initial=old&&Core.validTrace(old.trace,model.routes[session.slot%m.size])?old.trace:"";const route=model.routes[session.slot%m.size],checkpoint=saved();
  const match=checkpoint&&checkpoint.id===session.id&&checkpoint.slot===session.slot&&checkpoint.hash===m.hash&&checkpoint.start===(data.start||0)&&checkpoint.expires>transport.now();
@@ -105,11 +106,23 @@ $("guestForm").onsubmit=e=>{e.preventDefault();authAction(async()=>{await transp
 function requireAccess(fn){if(!transport.uid){authView("warning");return;}if(transport.accessState!=="ready"){notice("Completa la comprobación de tu cuenta antes de jugar.");$("accessNotice").scrollIntoView({block:"nearest"});return;}return act(fn);}
 if(environment.kind!=="production")authView("login");else{const initialAuth=new URLSearchParams(location.search).get("auth");busy=true;transport.restore().then(restored=>{if(restored){finishAuth();if(!saved()?.id)notice("Bienvenido de nuevo a Resonance.","success");if(new URLSearchParams(location.search).get("social")==="1")setTimeout(()=>{$("arenaSocialOpen").click();},0);}else if(["login","register"].includes(initialAuth))authView(initialAuth);}).catch(()=>notice("No se pudo recuperar la sesión. Inténtalo nuevamente.","error")).finally(()=>{busy=false;render();});}
 $("signOut").onclick=()=>act(async()=>{if(session&&production&&room?.start){await exitMatch();if(session)return;}else if(session)await transport.leave(session.slot);forget();clear();transport.signOut();});
-function updateSongPreview(){const song=$("songChoice").value;const item=catalog[song];if(!item)return;const path="../../assets/"+song+"/cover.jpg";if($("arenaSongCover").getAttribute("src")!==path)$("arenaSongCover").src=path;text("arenaSongTitle",item.title);text("arenaSongLength",Math.floor(item.durationMs/60000)+":"+String(Math.floor(item.durationMs/1000)%60).padStart(2,"0"));}
-$("songChoice").addEventListener("change",updateSongPreview);updateSongPreview();if(!production)$("privateOptions").open=true;
-function matchConfig(song,difficulty,size){return {song,hash:routeFor(song,difficulty),durationMs:catalog[song].durationMs,revision:Team.revision,size,difficulty};}
+function updateSongPreview(){const song=$("songChoice").value;const item=catalog[song];if(!item)return;const path="../../"+item.path+"cover.jpg";if($("arenaSongCover").getAttribute("src")!==path)$("arenaSongCover").src=path;text("arenaSongTitle",item.title);text("arenaSongLength",Math.floor(item.durationMs/60000)+":"+String(Math.floor(item.durationMs/1000)%60).padStart(2,"0"));}
+let catalogExpanded;
+function renderSongCatalog(){
+ const expanded=expandedExpertEnabled();if(catalogExpanded===expanded)return;catalogExpanded=expanded;
+ const select=$("songChoice"),prior=select.value,ids=availableSongs();
+ select.replaceChildren(...ids.map(song=>new Option(catalog[song].title,song)));
+ if(ids.includes(prior))select.value=prior;
+ text("arenaCatalogStatus",ids.length+" canciones · selección automática al buscar partida.");
+ updateSongPreview();
+}
+$("songChoice").addEventListener("change",updateSongPreview);renderSongCatalog();if(!production)$("privateOptions").open=true;
+function matchConfig(song,difficulty,size){
+ const item=catalog[song],hash=expandedExpertEnabled()&&difficulty==="hard"?item.expertHash:item.hash;
+ return {song,hash,durationMs:item.durationMs,revision:Team.revision,size,difficulty};
+}
 function selectedConfig(){return matchConfig($("songChoice").value,$("difficulty").value,Number($("size").value));}
-function publicConfig(size){const ids=Object.keys(catalog),song=ids[Math.floor(Math.random()*ids.length)];return {...matchConfig(song,"hard",size),publicMatch:true};}
+function publicConfig(size){const ids=availableSongs(),song=ids[Math.floor(Math.random()*ids.length)];return {...matchConfig(song,"hard",size),publicMatch:true};}
 $("create").onclick=()=>requireAccess(async()=>assign(await transport.create(selectedConfig())));
 $("match").onclick=()=>requireAccess(async()=>{const choice=mixed?publicConfig(Number($("size").value)):selectedConfig();notice("Buscando rivales para tu siguiente actuación…");assign(await transport.match(choice));publicMatch=true;notice("Buscando participantes…");if(mixed)offerFallback(choice,session);});
 $("join").onclick=()=>requireAccess(async()=>assign(await transport.join($("code").value.trim().toUpperCase())));
@@ -121,7 +134,7 @@ $("closeFrame").onclick=()=>{(async()=>{if(running&&overlay.dataset.phase!=="res
 async function prepareResources(){
  const current=session,stamp=++epoch;$("closeFrame").hidden=true;framePhase("boot","Versus · Preparando escenario");showFrame(true);$("workspace").inert=true;if(automatic)arenaAudio(true);notice("Preparando canción…");
  try{
- const api=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>finish(Error("Tiempo de carga agotado")),90000);function finish(err){clearTimeout(timeout);frame.removeEventListener("load",loaded);err?reject(err):resolve(frame.contentWindow.CBGame);}function loaded(){if(epoch!==stamp||!frame.contentWindow?.CBGame?.demoPrepare)finish(Error("Motor no disponible"));else finish();}frame.addEventListener("load",loaded);frame.src="../../alpha035.html?rpb-gameplay-frame=1&v=arena1";});
+ const api=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>finish(Error("Tiempo de carga agotado")),90000);function finish(err){clearTimeout(timeout);frame.removeEventListener("load",loaded);err?reject(err):resolve(frame.contentWindow.CBGame);}function loaded(){if(epoch!==stamp||!frame.contentWindow?.CBGame?.demoPrepare)finish(Error("Motor no disponible"));else finish();}frame.addEventListener("load",loaded);frame.src="../../alpha035.html?rpb-gameplay-frame=1&v=beta253";});
  if(session!==current||stamp!==epoch)return;
  framePhase("loading","Versus · Cargando canción");const ok=await api.demoPrepare(view(),{localFirst:true,now:transport.now,submit:()=>null,record:(i,g)=>{if(session===current&&ledger.record(i,g))dirty=true;},snapshot:()=>session===current?scores():null,results:()=>finalResults(current,stamp),exit:()=>{if(session===current)void exitMatch();}},matchMedia("(max-width:700px),(pointer:coarse)").matches?"mobile":"pc");
  if(!ok||session!==current||stamp!==epoch)throw Error("No se pudo preparar el gameplay");
@@ -178,6 +191,7 @@ $("arenaFriendForm").onsubmit=e=>{e.preventDefault();socialAction(async uid=>{co
 $("arenaSocialPrivate").onclick=()=>{socialDialog.close();if(!session){arenaMode("private");$("create").focus();}else $("roomPanel").scrollIntoView({block:"start"});};
 $("shareRoomCode").onclick=async()=>{if(!session||publicMatch)return;const code=session.id,msg="Únete a mi sala privada de RPmods Beat: "+code+" — https://rpmods.github.io/RPmodsBeat/";try{if(navigator.share)await navigator.share({title:"RPmods Beat",text:msg});else{await navigator.clipboard.writeText(msg);notice("Invitación copiada. Compártela con tus amigos.");}}catch(e){if(e.name!=="AbortError")notice("Comparte el código mostrado en la sala.");}};
 function render(){
+ renderSongCatalog();
  const signed=!!transport.uid,m=room?.meta,start=room?.start?room.start+7000:0,end=start+(m?.durationMs||0),now=transport.now(),finished=!!start&&now>=end;
  $("workspace").dataset.signed=signed?"yes":"no";$("workspace").dataset.inRoom=session?"yes":"no";$("roomPanel").hidden=false;$("roomSetup").hidden=!!session;
  const access=transport.accessState,ready=access==="ready";text("accountState",!signed?"Invitado · elige tu nombre":ready?(transport.guest?"Invitado online":"RPmods ID conectado"):"Sesión iniciada");$("openGuest").hidden=!production||signed;$("openGuest").disabled=busy;$("openLogin").hidden=$("openRegister").hidden=signed;$("signOut").hidden=!signed;$("accessNotice").hidden=!signed||ready;

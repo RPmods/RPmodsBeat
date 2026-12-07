@@ -74,3 +74,41 @@ for(const level of levels){const route=level.chart.charts.hard,before=JSON.strin
 console.log("PASS room lane identity, same timestamps and holds, deterministic remap");
 
 {const route=[{t:1,d:"left"},{t:2,d:"up"},{t:3,d:"right"},{t:4,d:"down"}];const result=Core.takeoverTrace(route,"room",1,4000,2500,"p");assert.equal(result.slice(0,2),"pm");assert.equal(result.slice(2),Core.botTrace(route,"room",1,4000).slice(2));assert.equal(Core.takeoverTrace(route,"room",1,3000,2500,"p"),result.slice(0,3));console.log("PASS bot takeover preserves published grades and does not retroactively award hits");}
+
+(async()=>{
+ const vm=require("node:vm"),expertRoutes=require("./expert-routes.js");
+ const source=fs.readFileSync(path.join(__dirname,"spark-transport.js"),"utf8");
+ for(const scenario of [
+  {status:200,expanded:true},
+  {status:403,expanded:false},
+  {status:200,expanded:false,rollback:true},
+  {status:200,expanded:false,accountOnly:true}
+ ]){
+  const requests=[];
+  const sandbox={
+   URL,URLSearchParams,AbortSignal,performance,
+   location:new URL("https://fixture.invalid/"),
+   localStorage:{setItem(){}},sessionStorage:{removeItem(){}},
+   CB_FIREBASE:{expertRoutes:scenario.rollback?false:undefined},
+   RPBSparkEnvironment:{resolve:()=>({kind:"production",auth:"https://fixture.invalid/accounts:signInWithPassword",database:"https://fixture.invalid"})},
+   RPBExpertRoutes:expertRoutes,
+   async fetch(url,options){
+    const {pathname}=new URL(url);requests.push(pathname);
+    if(pathname==="/accounts:signInWithPassword"){
+     assert.equal(options.method,"POST");
+     return {ok:true,json:async()=>({idToken:"fixture",localId:"player",refreshToken:"fixture"})};
+    }
+    assert.equal(options.method,"GET");
+    const status=pathname.endsWith(expertRoutes.catalogProbe+".json")?scenario.status:200;
+    return {ok:status===200,status,json:async()=>null};
+   }
+  };
+  sandbox.window=sandbox;
+  vm.runInNewContext(source,sandbox);
+  const transport=sandbox.RPBSparkTransport.create({allowGuest:!scenario.accountOnly});
+  assert.equal(await transport.signIn("fixture@example.invalid","test"),"ready");
+  assert.equal(transport.expertCatalog,scenario.expanded);
+  assert.equal(requests.some(p=>p.endsWith(expertRoutes.catalogProbe+".json")),!scenario.accountOnly&&!scenario.rollback);
+ }
+ console.log("PASS Beta catalog activation, legacy rule fallback, rollback and account-only access");
+})().catch(error=>{console.error(error);process.exitCode=1;});

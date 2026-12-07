@@ -8,7 +8,7 @@
 5. El perfil, tickets, cosméticos y récords se guardan en localStorage por origen. Los datos de file:// no pasan automáticamente a HTTPS. El código rpmods55 es deliberadamente repetible y no es un control de seguridad.
 
 ## Uso local
-Abre index.html o usa JUGAR-ALPHA.cmd (Alpha 0.35, opcion de prueba local). Para probar el mismo flujo que Pages, inicia un servidor HTTP local en la raíz, por ejemplo `python -m http.server 8000`. En file:// no se usa fetch de archivos: se asignan directamente al reproductor. En HTTP(S) se descargan y conservan en memoria los recursos de la canción elegida (se liberan al cambiar de canción). Esto reduce cortes de red, pero no garantiza ausencia de lag en dispositivos con memoria limitada. Desactiva vídeo si es necesario.
+Abre index.html o usa JUGAR-ALPHA.cmd (lanzador local de Beta v2.5.3). Para probar el mismo flujo que Pages, inicia un servidor HTTP local en la raíz, por ejemplo `python -m http.server 8000`. En file:// no se usa fetch de archivos: se asignan directamente al reproductor. En HTTP(S) se descargan y conservan en memoria los recursos de la canción elegida (se liberan al cambiar de canción). Esto reduce cortes de red, pero no garantiza ausencia de lag en dispositivos con memoria limitada. Desactiva vídeo si es necesario.
 
 ## Música y mapas
 - AI♡SCREAM！ — AiScReam, ruta vocal anterior intacta (207/421/615).

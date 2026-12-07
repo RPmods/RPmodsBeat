@@ -1,17 +1,21 @@
-# Despliegue de rutas Experto 0.36
+# Versus Experto en Beta v2.5.3
 
-Solo y Versus local cargan las cinco rutas ampliadas. El Top 10 de Experto usa un identificador nuevo y los récords anteriores siguen guardados con la versión de su ruta. Fácil y Difícil conservan sus rutas y clasificaciones.
+Las cinco canciones pueden jugarse en Solo, Versus local y Versus en línea. En línea, las búsquedas públicas seleccionan una canción al azar y las salas privadas permiten elegirla. Los dos clientes construyen la misma ruta desde el identificador de la sala. Los acordes, pausas, repartos por jugador y marcas de las notas rápidas se conservan. Las clasificaciones de Solo siguen la identidad de cada ruta.
 
-Las notas rápidas de Versus son deterministas por sala y el multiplicador visual crece por cuartos de canción. El reloj y las ventanas de acierto se conservan. El efecto usa pulsos individuales con espacio suficiente.
+## Publicación en Firebase
 
-## Rutas ampliadas en Versus público
+1. En el proyecto `rpmodsbeat`, exporta las reglas vigentes de **Realtime Database → Reglas** y guarda el original como respaldo. Usa el archivo exportado, con las reglas de cuentas, canjes y grupos que estén publicadas.
+2. Desde la raíz de este repositorio, genera un candidato con un nombre nuevo.
 
-1. Exportar las reglas vigentes de rpmodsbeat y preparar una copia. Comparar la validación de rpbSparkV1/$code/meta y el acceso a rpbSparkQueueV1/$bucket con database.casual-candidate.json. Conservar las reglas vigentes de cuentas y grupos.
-2. Verificar ambas generaciones de sala en emulador. Guardar el respaldo de las reglas vigentes y desplegar las reglas aprobadas.
-3. Activar expertRoutes en CB_FIREBASE dentro de firebase-config.js y publicar Pages. Las nuevas búsquedas usarán las colas terminadas en _expert036. Los clientes de la versión anterior seguirán utilizando sus colas.
-4. Comprobar dos clientes por código y búsqueda pública, con la misma canción, reloj y cantidad de notas. Quitar el indicador permite revertir las nuevas búsquedas a las colas anteriores.
+   ```powershell
+   node dev/alpha035/backend/prepare-beta-versus.cjs reglas-actuales.json reglas-beta-2.5.3.json
+   ```
 
-En el emulador, el parámetro rpb-expert=1 de la Arena activa las rutas nuevas. El catálogo online contiene AI♡SCREAM！ y Because It Was You. El hash de la sala identifica qué ruta y marcador comparten los clientes.
+3. Revisa la diferencia y valida el candidato en emulador. El comando actualiza cuatro expresiones bajo `rpbSparkV1/$code/meta` y `rpbSparkQueueV1/$bucket`, conserva el resto del archivo y reconoce variantes de reglas de dos canciones con o sin las primeras rutas Experto. Si la instalación tiene expresiones personalizadas en esos puntos, el comando se detiene para conservarlas durante una revisión manual.
+4. En Firebase Console, publica el candidato revisado en **Reglas**. Luego abre de nuevo Versus en la Beta y entra con RPmods ID o como invitado. Comprueba que la sala privada muestra cinco canciones y completa una búsqueda con dos clientes.
+5. Al entrar, la Beta comprueba si Firebase admite la nueva cola de GERA GERA PO. Con reglas anteriores usa el catálogo compatible de dos canciones. Con reglas nuevas, admite las cinco y busca en las colas `_expert036`. Los clientes anteriores conservan su cola, y la Beta admite sus salas por código. `expertRoutes: false` en `firebase-config.js` permite volver temporalmente al catálogo anterior en la búsqueda.
+
+Para pruebas locales, usa `rpb-emulator=1&rpb-expert=1` en la Arena. Los identificadores y hashes se conservan para reanudar una sala existente. Las invitaciones a canciones nuevas requieren un cliente Beta.
 
 ## Emisión privada de códigos
 

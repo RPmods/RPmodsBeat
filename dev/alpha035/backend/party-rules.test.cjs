@@ -2,6 +2,7 @@
 const assert=require("node:assert/strict");
 const {initializeApp}=require("firebase-admin/app");
 const {getDatabase}=require("firebase-admin/database");
+const {onlineTracks,catalogProbe}=require("../expert-routes.js");
 if(process.env.FIREBASE_AUTH_EMULATOR_HOST!=="127.0.0.1:9099"||process.env.FIREBASE_DATABASE_EMULATOR_HOST!=="127.0.0.1:9000"||process.env.GCLOUD_PROJECT!=="demo-rpb-alpha035")throw Error("Local emulator only");
 const namespace="demo-rpb-alpha035-default-rtdb",app=initializeApp({projectId:"demo-rpb-alpha035",databaseURL:"http://127.0.0.1:9000?ns="+namespace}),db=getDatabase(app),party="FACE1234ABCD",room="FACE1234ABCE",root="rpbSparkPartyV1",TS={".sv":"timestamp"};
 async function guest(i){const r=await fetch("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({returnSecureToken:true})});assert.ok(r.ok);const p=await r.json(),m={uid:p.localId,name:"Guest "+i,char:"ruby"};await db.ref("users/"+m.uid).set({profile:{name:m.name,char:m.char},updatedAt:Date.now()});return {token:p.idToken,m};}
@@ -61,12 +62,16 @@ async function call(who,path,method="GET",value,ok=true){const r=await fetch("ht
   await call(host,path+"/members/1","DELETE",null);
   await call(peer,path+"/members/1","PUT",peer.m,false);
   await call(host,path,"DELETE",null);
-  for(const [index,song,durationMs,hash] of [[0,"aiscream",261991,"5644274c"],[1,"nakano",275342,"fe6b7059"]]){
-   const code="E036FACE000"+index,roomPath="rpbSparkV1/"+code;
-   const legacyBucket="rpbSparkQueueV1/1_public_hard",expertBucket=legacyBucket+"_expert036";
-   const meta={host:host.m.uid,createdAt:TS,size:1,song,durationMs,hash,revision:"team-sync-v2",difficulty:"hard",publicMatch:true};
+  await call(null,"rpbSparkQueueV1/"+catalogProbe,"GET",undefined,false);
+  await call(peer,"rpbSparkQueueV1/"+catalogProbe);
+  for(const [index,[song,track]] of Object.entries(onlineTracks).entries())for(let size=1;size<=5;size++){
+   const code="E036FACE00"+index+size,roomPath="rpbSparkV1/"+code;
+   const legacyBucket="rpbSparkQueueV1/"+size+"_public_hard",expertBucket=legacyBucket+"_expert036";
+   const meta={host:host.m.uid,createdAt:TS,size,song,durationMs:track.durationMs,hash:track.expertHash,revision:"team-sync-v2",difficulty:"hard",publicMatch:true};
    try{
     await call(host,roomPath+"/meta","PUT",{...meta,difficulty:"normal"},false);
+    await call(host,roomPath+"/meta","PUT",{...meta,durationMs:meta.durationMs+1},false);
+    if(!track.legacy)await call(host,roomPath+"/meta","PUT",{...meta,hash:track.hash},false);
     await call(host,roomPath+"/meta","PUT",meta);
     await call(host,roomPath+"/slots/0","PUT",{uid:host.m.uid,ready:false,at:TS});
     await call(host,legacyBucket,"PUT",code,false);
@@ -74,6 +79,7 @@ async function call(who,path,method="GET",value,ok=true){const r=await fetch("ht
     assert.equal(await call(peer,expertBucket),code);
    }finally{await db.ref(expertBucket).remove();await db.ref(roomPath).remove();}
   }
+  console.log("PASS five Expert songs across 25 public formats and legacy queue separation");
   console.log("PASS anonymous identities, party ownership, membership, max 5, launch and completion rules");
  }finally{await db.ref(path).remove();await db.ref("rpbSparkV1/"+room).remove();for(const u of users){await db.ref("users/"+u.m.uid).remove();await db.ref("friendLinks/"+u.m.uid).remove();await db.ref("rpbPartyInvitesV1/"+u.m.uid).remove();}}
 })().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)});

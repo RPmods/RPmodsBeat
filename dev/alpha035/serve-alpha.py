@@ -76,7 +76,7 @@ def main():
     with http.server.ThreadingHTTPServer((host,a.port),Handler) as server:
         port=server.server_port
         url=f"http://127.0.0.1:{port}/"+("dev/alpha035/spark-lab.html?rpb-emulator=1" if a.spark else "alpha035.html")
-        print("RPmods Beat Alpha 0.35 - prueba local",flush=True)
+        print("RPmods Beat Beta v2.5.3 - juego local",flush=True)
         print("PC:",url,flush=True)
         if a.lan:
             print("Telefono: misma red Wi-Fi privada; solo gameplay local. Usa la IPv4 de tu PC.",flush=True)

@@ -111,7 +111,18 @@ function hash(originalHash,arranged){
  for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);
  return (h>>>0).toString(16);
 }
-const onlineHashes=Object.freeze({aiscream:"5644274c",nakano:"fe6b7059"});
+// Versioned online catalog. Existing room identities for the first two songs are permanent.
+const onlineTracks=Object.freeze(Object.fromEntries(Object.entries({
+ aiscream:{title:"AI♡SCREAM！",path:"assets/aiscream/",durationMs:261991,hash:"4b09400d",expertHash:"5644274c",legacy:true},
+ nakano:{title:"Because It Was You",path:"assets/nakano/",durationMs:275342,hash:"7ff4e961",expertHash:"fe6b7059",legacy:true},
+ "yokai-watch-ed-1":{title:"Yokai Watch ED 1",path:"assets/levels/yokai-watch-ed-1/",durationMs:251690,hash:"c07a0b1",expertHash:"265ff203"},
+ "asphyxia-co-shu-nie":{title:"asphyxia",path:"assets/levels/asphyxia-co-shu-nie/",durationMs:212193,hash:"5a8e3142",expertHash:"e58feeff"},
+ "yokai-gera-gera-po":{title:'Yo-Kai Watch "GERA GERA PO" Opening 1',path:"assets/levels/yokai-gera-gera-po/",durationMs:85440,hash:"c2f5e2e3",expertHash:"7e1085f0"}
+}).map(([id,track])=>[id,Object.freeze(track)])));
+const onlineHashes=Object.freeze(Object.fromEntries(Object.entries(onlineTracks).map(([id,track])=>[id,track.expertHash])));
+const queuePattern=new RegExp(`^[1-5]_((${Object.keys(onlineTracks).join('|')})_(easy|normal|hard)|public_hard|(${Object.keys(onlineTracks).join('|')}|public)_hard_expert036)$`);
+// This read is permitted only once the three additional songs have been enabled in the rules.
+const catalogProbe="1_yokai-gera-gera-po_hard_expert036";
 function isOnlineVersion(meta){
  return meta.difficulty==="hard"&&Object.hasOwn(onlineHashes,meta.song)&&meta.hash===onlineHashes[meta.song];
 }
@@ -119,7 +130,7 @@ function queueKey(meta){
  const key=meta.publicMatch?meta.size+"_public_hard":meta.size+"_"+meta.song+"_"+meta.difficulty;
  return isOnlineVersion(meta)?key+"_expert036":key;
 }
-const api={expand,hash,onlineHashes,isOnlineVersion,queueKey};
+const api={expand,hash,onlineTracks,onlineHashes,isOnlineVersion,queueKey,queuePattern,catalogProbe};
 if(typeof module==="object"&&module.exports)module.exports=api;
 else root.RPBExpertRoutes=api;
 })(globalThis);
