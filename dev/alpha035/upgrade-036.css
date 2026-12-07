@@ -1,19 +1,21 @@
 /* Engine Evolution — control remapping, Wizz loading, and restrained impact FX. */
-.rpb-keybind-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
-.rpb-keybind-row{display:flex;gap:10px;align-items:center;text-align:left;min-width:0;padding:10px 12px;min-height:58px;border:1px solid #777eaa88;border-radius:12px;background:linear-gradient(135deg,#222b42,#111a30);color:#f5f7ff;transition:border-color .17s,transform .17s,background .17s}
+.rpb-keybind-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.rpb-keybind-row{box-sizing:border-box;display:grid;grid-template-columns:24px minmax(0,1fr);gap:6px 8px;align-items:center;align-content:center;text-align:left;min-width:0;min-height:68px;padding:9px 11px;border:1px solid #777eaa88;border-radius:12px;background:linear-gradient(135deg,#222b42,#111a30);color:#f5f7ff;transition:border-color .17s,transform .17s,background .17s}
 .rpb-keybind-row:focus-visible{outline:2px solid #b5edff;outline-offset:3px}
 .rpb-keybind-row:not(:disabled):hover{border-color:#95dfff;transform:translateY(-1px)}
 .rpb-keybind-row[data-empty=yes]{border-style:dashed;border-color:#bbaae7ab}
 .rpb-keybind-row[data-listening=yes]{background:#243952;border-color:#95edff;box-shadow:0 0 18px #86ddff30}
 .rpb-keybind-row:disabled{opacity:.83;cursor:default}
-.rpb-keybind-direction{width:26px;text-align:center;font-size:25px;color:#bbdfff;flex:none}
-.rpb-keybind-title{font-size:12px;color:#d1d9ee;min-width:0;flex:1}
-.rpb-keybind-row kbd{font-size:11px;letter-spacing:.03em;line-height:1.2;min-width:67px;text-align:center;color:#fff1cd;border-radius:7px;background:#111a2c;box-shadow:inset 0 0 0 1px #c7ac6c59;padding:7px 5px;overflow-wrap:anywhere}
-.rpb-keybind-status{color:#d9d1f8;min-height:24px;font-size:12px}
+.rpb-keybind-direction{text-align:center;font-size:22px;line-height:1;color:#bbdfff}
+.rpb-keybind-title{font-size:12px;color:#d1d9ee;min-width:0;overflow-wrap:anywhere}
+.rpb-keybind-row kbd{grid-column:1/-1;display:block;font-size:11px;letter-spacing:.03em;line-height:1.2;min-width:0;text-align:center;color:#fff1cd;border-radius:7px;background:#111a2c;box-shadow:inset 0 0 0 1px #c7ac6c59;padding:7px 5px;overflow-wrap:anywhere}
+.rpb-keybind-status{color:#d9d1f8;font-size:12px;overflow-wrap:anywhere}
+.rpb-keybind-status:empty{display:none}
 #controlSettings #bindGrid{display:block}
 #controlSettings .rpb-keybind-row{font:inherit}
-#rpbTutorial .tut-binding-grid .rpb-keybind-rows{margin:4px 0;gap:7px}
-#rpbTutorial .tut-binding-grid .rpb-keybind-row{min-height:48px;padding:6px 9px}
+#rpbTutorial .tut-binding-grid{display:block;min-width:0}
+#rpbTutorial .tut-binding-grid .rpb-keybind-rows{margin:8px 0 10px}
+#rpbTutorial .tut-binding-grid .rpb-keybind-row{padding:9px 11px}
 .rpb-wizz-loading{display:flex;align-items:flex-end;gap:12px;max-width:min(100%,780px);margin:4px auto 8px;color:#e9eeff;pointer-events:none}
 .rpb-wizz-loading[hidden]{display:none!important}
 .rpb-wizz-loading img{width:clamp(54px,9vw,98px);height:clamp(64px,12vw,115px);object-fit:contain;object-position:center bottom;flex-shrink:0;filter:drop-shadow(0 5px 12px #0009);transform:rotate(-5deg) translateY(6px)}
@@ -21,8 +23,43 @@
 .rpb-wizz-loading[data-message="1"] p{border-color:#e4c893af}
 .rpb-wizz-loading[data-message="2"] p{border-color:#a5e7bdaf}
 #boot .rpb-wizz-loading,#songLoad .rpb-wizz-loading{grid-column:1/-1;width:100%}
-#rpbInitialLoad .rpb-wizz-loading{width:100%}
+#rpbInitialLoad .rpb-wizz-loading{
+ position:relative;z-index:1;display:grid;
+ grid-template-columns:clamp(170px,28vw,350px) minmax(0,1fr);
+ align-items:end;gap:clamp(8px,2vw,30px);width:100%;max-width:930px;
+ margin:0 auto -4px;
+}
+#rpbInitialLoad .rpb-wizz-loading img{
+ width:100%;height:clamp(128px,26dvh,230px);
+ object-position:center bottom;transform:none;
+}
+#rpbInitialLoad .rpb-wizz-loading img:not([src]){visibility:hidden}
+#rpbInitialLoad .rpb-wizz-speech{
+ position:relative;min-width:0;margin-bottom:clamp(8px,2.8vh,32px);padding:12px 16px;
+ border:1px solid #bbade394;border-radius:17px 17px 17px 4px;
+ background:linear-gradient(138deg,#30254b,#192743);
+ box-shadow:0 8px 26px #050b1c80;
+}
+#rpbInitialLoad .rpb-wizz-speech::before{
+ content:"";position:absolute;bottom:14px;left:-6px;width:10px;height:10px;
+ border-left:1px solid #bbade394;border-bottom:1px solid #bbade394;
+ background:#2a2546;rotate:45deg;
+}
+#rpbInitialLoad .rpb-wizz-name{display:block;margin-bottom:4px;color:#ffbbd7;font-size:.85rem;line-height:1.15}
+#rpbInitialLoad .rpb-wizz-speech p{margin:0;padding:0;border:0;background:none;box-shadow:none;font-size:clamp(12px,1.22vw,16px)}
+#rpbInitialLoad .rpb-wizz-loading[data-message="1"] .rpb-wizz-speech{border-color:#e4c893af}
+#rpbInitialLoad .rpb-wizz-loading[data-message="2"] .rpb-wizz-speech{border-color:#a5e7bdaf}
 #pParticles .performance-particle,#eParticles .performance-particle{filter:drop-shadow(0 0 5px #ffffc8aa)}
 #boardFx .board-burst b{box-shadow:0 0 5px currentColor,0 0 11px #f3eaff99}
-@media(max-width:520px){.rpb-keybind-rows{grid-template-columns:1fr}.rpb-wizz-loading img{width:56px;height:70px}.rpb-wizz-loading p{font-size:11px;padding:8px 9px}.rpb-keybind-row{min-height:50px}}
+@media(max-width:520px){.rpb-wizz-loading img{width:64px;height:78px}.rpb-wizz-loading p{font-size:11px;padding:8px 9px}}
+@media(max-width:640px){
+ #rpbInitialLoad .rpb-wizz-loading{grid-template-columns:clamp(90px,32vw,175px) minmax(0,1fr);gap:9px}
+ #rpbInitialLoad .rpb-wizz-loading img{height:clamp(66px,15dvh,126px)}
+ #rpbInitialLoad .rpb-wizz-speech{padding:8px 9px;margin-bottom:9px}
+ #rpbInitialLoad .rpb-wizz-speech p{font-size:clamp(11px,3vw,13px);line-height:1.35}
+}
+@media(max-height:480px) and (orientation:landscape){
+ #rpbInitialLoad .rpb-wizz-loading img{height:23dvh}
+ #rpbInitialLoad .rpb-wizz-speech{padding-block:6px;margin-bottom:5px}
+}
 @media(prefers-reduced-motion:reduce){.rpb-keybind-row{transition:none}.rpb-wizz-loading img{transform:none}}

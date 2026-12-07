@@ -26,6 +26,7 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                     expect(page.locator('#rpbTutorialOffer')).to_be_visible(timeout=60000)
                     page.locator('#tutOfferNo').click()
                 expect(page.locator('#boot')).to_be_hidden(timeout=65000)
+                expect(page.locator('#songLoad')).to_be_hidden(timeout=12000)
                 page.emulate_media(reduced_motion='no-preference')
                 # Main idle must keep running even with decorative menu effects disabled.
                 page.evaluate("document.documentElement.dataset.rpbMenuFx='off'")

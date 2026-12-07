@@ -41,6 +41,7 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
         expect(page.locator('#rpbTutorialOffer')).to_be_visible(timeout=60000)
         page.locator('#tutOfferNo').click()
     expect(page.locator('#boot')).to_be_hidden(timeout=65000)
+    expect(page.locator('#songLoad')).to_be_hidden(timeout=12000)
     # A first-time player can dismiss the release notice before using lobby controls.
     expect(page.locator('#rpbRigNotice')).to_be_visible(timeout=3000)
     page.locator('#rpbRigNoticeClose').click()

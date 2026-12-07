@@ -61,6 +61,15 @@ with sync_playwright() as p:
         expect(page.locator("#rpbStudioIntro")).to_be_hidden(timeout=18000)
         assert page.evaluate("rpbNoticeHandoff")=={"disabled":True,"inert":True}
         expect(page.locator("#rpbInitialLoad")).to_be_visible(timeout=5000)
+        page.wait_for_function("""()=> {
+            const img=document.querySelector('#rpbInitialLoad .rpb-wizz-loading img');
+            return img?.src.includes('/assets/ui/loading/wizz/') && img.naturalWidth===384;
+        }""",timeout=6000)
+        assert page.evaluate("""()=>{
+            const r=sel=>document.querySelector(sel).getBoundingClientRect();
+            const wizz=r('#rpbInitialLoad .rpb-wizz-loading'),cards=r('#rpbInitialLoad .rpb-resource-grid'),bar=r('#rpbInitialProgress');
+            return wizz.height>=65 && wizz.bottom<=cards.top && cards.bottom<=bar.top;
+        }"""),"Wizz, cards and bar overlap or are out of order"
         for selector in ["#rpbInitialLoad .rpb-resource-grid","#rpbInitialProgress","#rpbInitialDetail"]:
             b=page.locator(selector).bounding_box()
             assert b and b["x"]>=-1 and b["y"]>=-1 and b["x"]+b["width"]<=width+1 and b["y"]+b["height"]<=height+1,(selector,device,b)
@@ -71,7 +80,7 @@ with sync_playwright() as p:
         assert not any("/assets/tutorial/background-lite.mp4" in u for u in media_requests),media_requests
         expect(page.locator("#rpbInitialTutorial")).to_have_text("10 / 10")
         assert "MB" in page.locator("#rpbInitialDetail").text_content()
-        assert "Portadas 5/5" in page.locator("#rpbInitialDetail").text_content()
+        assert "Música" in page.locator("#rpbInitialDetail").text_content()
         expect(page.locator("#rpbInitialCovers")).to_have_text("5 / 5")
         covers=page.evaluate("""async()=>{const status=await RPBMediaCache.status();return status.files.filter(f=>f.path.endsWith("/cover.jpg")).map(f=>f.path)}""")
         assert len(covers)==5,covers

@@ -1,7 +1,19 @@
 """Browser test of tutorial preflight, using the actual committed local audio. No production Firebase."""
-import sys, re, os
+import sys, re, os, time
 from playwright.sync_api import sync_playwright, expect
 BASE=(sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:8000").rstrip("/")
+def return_to_lobby(page,action):
+    began=time.monotonic()
+    action.click()
+    loader=page.locator("#songLoad")
+    expect(loader).to_be_visible(timeout=4000)
+    expect(loader.locator("#loadTitle")).to_have_text("Volviendo al lobby")
+    assert page.evaluate("document.getElementById('shell').inert")
+    expect(loader).to_be_hidden(timeout=12000)
+    assert time.monotonic()-began>=4.8
+    assert page.evaluate("!document.getElementById('shell').inert")
+    expect(page.locator("#home")).to_be_visible()
+
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
     shard=os.environ.get('RPB_TUTORIAL_SMOKE_SHARD','all')
@@ -54,7 +66,7 @@ with sync_playwright() as p:
         preflight_audio_count=len(audio_attempts)
         if width<700:
             # Decline once, then verify the event remains available.
-            page.locator("#tutOfferNo").click()
+            return_to_lobby(page,page.locator("#tutOfferNo"))
             expect(page.locator("#rpbTutorialOffer")).to_be_hidden()
             assert page.evaluate("localStorage.getItem('rpb.firstBeat.offer.v1')")=="declined"
             expect(page.locator("#boot")).to_have_class(re.compile("hidden"),timeout=70000)
@@ -200,7 +212,27 @@ with sync_playwright() as p:
         expect(page.locator("#tutDialogueTitle")).to_contain_text("Escuchemos a nuestro ritmo")
         page.locator("#tutActions button").first.click()
         expect(page.locator("#tutDialogueTitle")).to_contain_text("controles" if width < 700 else "El teclado es tuyo")
-        if width>=700: page.locator("#tutControls select").first.select_option("advanced")
+        if width>=700:
+            modes=page.locator("#tutControls select").first
+            modes.select_option("advanced")
+            modes.select_option("custom")
+            rows=page.locator("#tutControls .rpb-keybind-row")
+            expect(rows).to_have_count(4)
+            assert rows.evaluate_all("""rows=>{
+                const r=rows.map(e=>e.getBoundingClientRect()), status=document.querySelector('#tutControls .rpb-keybind-status').getBoundingClientRect();
+                return r[1].left-r[0].right>=10 && r[2].top-r[0].bottom>=10 && status.top>=r[3].bottom &&
+                    rows.every((e,i)=>{const k=e.querySelector('kbd').getBoundingClientRect();return k.left>=r[i].left&&k.right<=r[i].right&&k.bottom<=r[i].bottom;});
+            }""")
+            expect(page.locator("#tutActions button").first).to_be_disabled()
+            rows.nth(0).click()
+            page.keyboard.press("a")
+            rows.nth(1).click()
+            page.keyboard.press("a")
+            expect(page.locator("#tutControls .rpb-keybind-status")).to_contain_text("ya está asignada")
+            page.keyboard.press("w")
+            for i,key in enumerate(["s","d"],2):
+                rows.nth(i).click()
+                page.keyboard.press(key)
         page.locator("#tutActions button").first.click()
         if width>=700: assert page.evaluate("CBGame.tutorialPreferences().bindings.left")=="a"
         expect(page.locator("#tutDialogueTitle")).to_have_text("¡Muy bien!")
@@ -264,7 +296,7 @@ with sync_playwright() as p:
                 expect(page.locator("#tutActions button").nth(1)).to_have_text("Repetir Experto")
             expect(page.locator("#tutCover")).to_be_visible()
             assert page.evaluate("document.getElementById('tutAudio').paused")
-        page.locator("#tutActions button").first.click()
+        return_to_lobby(page,page.locator("#tutActions button").first)
         expect(page.locator("#rpbTutorial")).to_be_hidden()
         assert page.evaluate("localStorage.getItem('rpb.firstBeat.offer.v1')")=="completed"
         if width>=700:
@@ -278,7 +310,7 @@ with sync_playwright() as p:
             }""")
             page.locator("#tutActions button").first.click()
             expect(page.locator("#tutExit")).to_have_text("Cancelar / Salir")
-            page.locator("#tutExit").click()
+            return_to_lobby(page,page.locator("#tutExit"))
             expect(page.locator("#rpbTutorial")).to_be_hidden()
             assert page.evaluate("!RPBTutorial.active && document.getElementById('tutAudio').paused")
         assert not errors,errors
