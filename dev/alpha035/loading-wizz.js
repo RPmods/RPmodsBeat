@@ -54,7 +54,7 @@
       if (!portraits.has(face)) {
         const image = new Image();
         image.fetchPriority = 'low';
-        image.src = `assets/ui/loading/wizz/${face}.webp`;
+        image.src = `assets/ui/loading/wizz/${face}.webp?v=resting1`;
         portraits.set(face,image.decode().then(() => image.src, () => null));
       }
       return portraits.get(face);
