@@ -23,8 +23,16 @@ assert.match(src,/if\(demoMatch\)\{if\(demoMatch\.room\.status==='loading'&&!/);
 await scenario(false,false,undefined,180);await scenario(true,true,undefined,700);
 console.log("PASS loading: 5 seconds, reduced motion, suspended frames, cancellation, synchronized recovery guard");
 
-// Only the five illustrated loading scenes introduced together may rotate.
+// Both sizes must exist for every wallpaper in the rotation.
 const poolStart=src.indexOf("const newLoadingArt=["),poolEnd=src.indexOf("let loadingIndex=0;",poolStart);
 const rotation=vm.runInNewContext(src.slice(poolStart,poolEnd)+";loadingRotation.map(x=>x.id)");
-assert.deepEqual([...rotation].sort(),["astral-raven","guizz-cyberstage","keey-neon","meli-sakura","neon-duel"]);
-console.log("PASS exclusive new loading art rotation");
+assert.deepEqual([...rotation].sort(),[
+ "astral-raven","guizz-cyberstage","keey-neon","meli-sakura","meli-winter-sakura","neon-duel","wizz-winter-forest"
+]);
+for(const id of rotation){
+ for(const suffix of ["","-mobile"]){
+  const asset=readFileSync(new URL(`../../assets/ui/loading/${id}${suffix}.webp`,import.meta.url));
+  assert.equal(asset.toString("ascii",8,12),"WEBP",id+suffix);
+ }
+}
+console.log("PASS seven loading backgrounds with desktop and mobile assets");
