@@ -9,13 +9,20 @@ ROOT=Path(__file__).resolve().parents[2]
 ORIGIN="https://rpmods.github.io"
 URL=ORIGIN+"/RPmodsBeat/dev/alpha035/spark-lab.html?rpb-online=1"
 CODE="ABCDEF123456"
+PARTY_CODE="ABCDEF432156"
+PARTY={"meta":{"host":"fixture-user"},"open":True,"members":{
+    "0":{"uid":"fixture-user","name":"Veterano","char":"ruby","look":{"cloth":"winter-ruby"}},
+    "1":{"uid":"fixture-meli","name":"Meli","char":"meli","look":{"cloth":"winter-meli"}},
+    "2":{"uid":"fixture-gizz","name":"Gizz","char":"guizz","look":{"cloth":"violet","hair":"peach","eyes":"aqua","accessory":"moon"}},
+    "3":{"uid":"fixture-key","name":"Key","char":"neko"},
+}}
 ROOM={"meta":{"host":"fixture-user","size":5,"song":"aiscream","difficulty":"easy","hash":"4b09400d","durationMs":261991,"revision":"team-sync-v2","createdAt":int(time.time()*1000)},"slots":{str(i):{"uid":"fixture-user" if i==0 else "fixture-"+str(i),"ready":i%2==0,"at":int(time.time()*1000)} for i in range(10)}}
 with sync_playwright() as p:
     browser=p.chromium.launch()
     for w,h in [(320,568),(360,640),(393,873),(768,1024),(844,390),(1366,768),(1920,1080)]:
         ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=w<1000)
         page=ctx.new_page()
-        errors=[]; unexpected=[]; profile_writes=[]; profile_record={"profile":{"name":"Veterano","char":"ruby","coins":7500,"tickets":23,"matches":12,"wins":8,"owned":["exotic-galaxy"],"looks":{}},"updatedAt":1234,"redemptions":{"legacy":1}}
+        errors=[]; unexpected=[]; profile_writes=[]; profile_record={"profile":{"name":"Veterano","char":"ruby","coins":7500,"tickets":23,"matches":12,"wins":8,"owned":["exotic-galaxy","winter-cloth-ruby"],"looks":{"ruby":{"cloth":"winter-ruby"}}},"updatedAt":1234,"redemptions":{"legacy":1}}
         page.on("pageerror",lambda e:errors.append(str(e)))
         page.add_init_script("""window.EventSource=class extends EventTarget {constructor(){super();setTimeout(()=>this.dispatchEvent(new MessageEvent('put',{data:JSON.stringify({path:'/',data:ROOM_FIXTURE})})),10)}close(){}};""".replace("ROOM_FIXTURE",json.dumps(ROOM)))
         def route_request(route):
@@ -47,7 +54,8 @@ with sync_playwright() as p:
                     profile_writes.append(record)
                     profile_record.update(record)
                 codes={"/codes/fixture-gift.json":{"enabled":True,"repeatable":False,"coins":250,"tickets":3},"/codes/fixture-expired.json":{"enabled":True,"repeatable":False,"coins":99,"expiresAt":1},"/codes/fixture-disabled.json":{"enabled":False,"repeatable":False,"coins":100}}
-                payload=ROOM if url.path=="/rpbSparkV1/"+CODE+".json" else profile_record if url.path=="/users/fixture-user.json" else codes.get(url.path)
+                fixtures={f"/rpbSparkV1/{CODE}.json":ROOM,f"/rpbSparkPartyV1/{PARTY_CODE}.json":PARTY,"/users/fixture-user.json":profile_record,**codes}
+                payload=fixtures.get(url.path)
                 route.fulfill(body=json.dumps(payload),content_type="application/json",headers={"Access-Control-Allow-Origin":"*","Access-Control-Expose-Headers":"ETag","ETag":'"fixture-etag"'})
             else:
                 unexpected.append(route.request.url);route.abort()
@@ -94,6 +102,9 @@ with sync_playwright() as p:
         expect(page.locator("#status")).to_have_text("Listo para jugar")
         expect(page.locator("#authDialog")).to_be_hidden()
         expect(page.locator("#signOut")).to_be_visible()
+        expect(page.locator("#rpbPartySlots [data-self=yes] strong")).to_have_text("Veterano")
+        expect(page.locator("#rpbPartySlots [data-self=yes] canvas.costume-canvas")).to_be_visible()
+        assert page.evaluate("performance.getEntriesByType('resource').some(e=>e.name.includes('/assets/skins/winter/ruby.webp'))")
         geometry()
         # Public and private controls are deliberately mutually exclusive.
         expect(page.locator("#arenaModes [data-mode=public]")).to_have_attribute("aria-pressed","true")
@@ -195,5 +206,24 @@ with sync_playwright() as p:
             expect(page.locator("#rpbVersusOverlay")).to_be_hidden()
             expect(page.locator("#boot")).to_have_class(__import__("re").compile("hidden"))
             print("PASS shared RPmods ID across actual Profile and Versus",flush=True)
+        if w in (393,1366):
+            page.evaluate("(id)=>sessionStorage.setItem('rpb.spark.party.v1',JSON.stringify({id,uid:'fixture-user'}))",PARTY_CODE)
+            page.goto(URL,wait_until="domcontentloaded")
+            seats=page.locator("#rpbPartySlots .rpb-party-seat")
+            expect(seats.locator("strong")).to_have_text(["Veterano","Meli","Gizz","Key","Plaza libre"])
+            for i in range(3):
+                avatar=seats.nth(i).locator("canvas.costume-canvas")
+                expect(avatar).to_be_visible()
+                assert avatar.evaluate("""c=>{
+                    const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+                    return pixels.some((value,i)=>i%4===3&&value>0);
+                }""")
+            legacy_art=seats.nth(3).locator(".rpb-party-avatar")
+            assert legacy_art.evaluate("e=>getComputedStyle(e).backgroundImage.includes('/assets/rig/neko/base.png')")
+            for asset in ["skins/winter/meli.webp","rig/guizz/cloth-violet.png","rig/guizz/hair-peach.png","rig/guizz/eyes-aqua.png","ui/moon.svg"]:
+                assert page.evaluate("asset=>performance.getEntriesByType('resource').some(e=>e.name.includes('/assets/'+asset))",asset),asset
+            assert not errors,errors
+            geometry()
+            print("PASS rendered winter and layered outfits plus legacy party member",w,h,flush=True)
         ctx.close()
     browser.close()

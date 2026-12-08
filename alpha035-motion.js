@@ -5,6 +5,7 @@
 window.CherryMotion=(()=>{
  const PI=Math.PI,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)},rad=x=>x*PI/180;
  const data=window.CBRigData, choreography=window.RPBChoreography;
+ const assetRoot=globalThis.document?.currentScript?.dataset?.assetRoot||'';
  const imgs=new Map(),textures=new Map(),instances=new WeakMap();
  const aimStates=new WeakMap();
  function lobbyAim(el){
@@ -34,7 +35,7 @@ window.CherryMotion=(()=>{
    else costumeObserver.unobserve(target);
   }
  }):null;
- const image=url=>{if(!imgs.has(url)){let im=new Image();imgs.set(url,new Promise(resolve=>{im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=url;if(im.complete)resolve(im.naturalWidth?im:null)}));if(imgs.size>64)imgs.delete(imgs.keys().next().value)}return imgs.get(url)};
+ const image=url=>{if(!imgs.has(url)){let im=new Image();imgs.set(url,new Promise(resolve=>{im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=assetRoot+url;if(im.complete)resolve(im.naturalWidth?im:null)}));if(imgs.size>64)imgs.delete(imgs.keys().next().value)}return imgs.get(url)};
  const variants={hair:['plum','ocean','emerald','peach','silver','rose'],eyes:['aqua','amber','violet','emerald','rose'],cloth:['mint','violet','gold','rose','blue','crimson','galaxy','legend-nebula','legend-rose','epic-ocean','epic-dream','zomby-starmap','zomby-void','zomby-astral','zomby-night','zomby-nexus']};
  const materials={
   'hair-glacier-indigo':['hair-ocean','hue-rotate(21deg) saturate(1.3) brightness(1.08)'],
@@ -75,14 +76,14 @@ window.CherryMotion=(()=>{
   el.style.removeProperty('--orbit-image');
   el.style.setProperty('--equipped-size',sizes.join(','));
   el.style.setProperty('--equipped-position',positions.join(','));
-  el.style.backgroundImage=urls.map(url=>`url("${url}")`).join(',')||'none';
+  el.style.backgroundImage=urls.map(url=>`url("${assetRoot+url}")`).join(',')||'none';
   el.style.backgroundSize=sizes.join(',');
   el.style.backgroundPosition=positions.join(',');
   el.style.backgroundRepeat='no-repeat';
  }
  const staticCostumes=new WeakMap();
- function applyStatic(el,c,l,pose='idle',includeFx=true){
-  const hd=hdFor(el),look=staticLayers(c,l,pose,includeFx,hd);
+ function applyStatic(el,c,l,pose='idle',includeFx=true,hd=hdFor(el)){
+  const look=staticLayers(c,l,pose,includeFx,hd);
   const layers=assets(c,l,hd),key=[hd,l.cloth,l.hair,...look.imgs].join('|');
   let state=staticCostumes.get(el);
   if(!state||!el.contains(state.display)){

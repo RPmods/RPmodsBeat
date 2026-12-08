@@ -2,24 +2,41 @@
    All seat claims and queue publication use conditional writes; the party is never an auth bypass. */
 (()=>{"use strict";
 const ROOT="rpbSparkPartyV1",INBOX="rpbPartyInvitesV1",TS={".sv":"timestamp"},KEY="rpb.spark.party.v1",codePattern=/^[A-F0-9]{12}$/;
+const artists=["ruby","neko","guizz","meli","zomby"],cosmeticSlots=["cloth","hair","eyes","accessory"];
+function equippedLook(char,look){
+ if(look?.cloth==="winter-"+char)return {cloth:look.cloth};
+ const equipped={};
+ for(const slot of cosmeticSlots){
+  const value=look?.[slot];
+  if(typeof value==="string"&&value!=="original"&&/^[a-z0-9-]{1,32}$/.test(value))equipped[slot]=value;
+ }
+ return equipped;
+}
 function mount(opts){
  const {transport:t,assign,getSession,getRoom,config,notice,leaveMatch}=opts,$=id=>document.getElementById(id),panel=$("rpbParty");
  if(!panel)return null;
  let completedLocally="";
- let id="",party=null,uid="",busy=false,polling=false,holdUntil=0,published="",pending=false,lastRender="",own=null,ownUid="";
+ let id="",party=null,uid="",busy=false,polling=false,holdUntil=0,published="",pending=false,lastRender="",own=null,nextIdentityAt=0,nextAppearanceAt=0;
  const canAccess=()=>!!t.uid&&(t.accessState===undefined||t.accessState==="ready");
  const members=()=>Object.entries(party?.members||{}).filter(([,p])=>p?.uid).sort((a,b)=>Number(a[0])-Number(b[0]));
  const mine=()=>members().find(([,p])=>p.uid===t.uid),host=()=>party?.meta?.host===t.uid;
  const opened=()=>party?.open===true;
  const active=()=>!!party?.launch,valid=()=>t.uid&&t.uid===uid;
  const store=()=>{try{if(id)sessionStorage.setItem(KEY,JSON.stringify({id,uid}));else sessionStorage.removeItem(KEY);}catch{}};
- const reset=()=>{id="";party=null;pending=false;published="";holdUntil=0;store();render()};
+ const reset=()=>{id="";party=null;pending=false;published="";holdUntil=0;nextAppearanceAt=0;store();render()};
  const req=(path,method="GET",value,options={})=>t.request(path,method,value,ROOT,options);
  function render(){
-  const list=$("rpbPartySlots"),group=members(),leader=host(),display=id?group:[[0,ownUid===t.uid&&own?own:{uid:t.uid||"local",name:t.uid?"Tu jugador":"Tú · Invitado",char:"ruby"}]],key=JSON.stringify([id,display,t.uid,party?.launch,party?.done,party?.open,!!getSession()]);
+  const list=$("rpbPartySlots"),group=members(),leader=host(),local=own?.uid===t.uid?own:null;
+  const display=id?group.map(([slot,m])=>[slot,m.uid===t.uid&&local?local:m]):[[0,local||{uid:t.uid||"local",name:t.uid?"Tu jugador":"Tú · Invitado",char:"ruby"}]];
+  const key=JSON.stringify([id,display,t.uid,party?.launch,party?.done,party?.open,!!getSession()]);
   if(key!==lastRender){lastRender=key;list.replaceChildren();for(let i=0;i<5;i++){
    const card=document.createElement("article"),m=display[i]?.[1];card.className="rpb-party-seat";card.dataset.occupied=m?"yes":"no";card.dataset.self=m&&(m.uid===t.uid||!id)?"yes":"no";
-   if(m){const img=document.createElement("img");img.src="../../assets/rig/"+m.char+"/base.png";img.alt="";card.append(img);}
+   if(m){
+    const char=artists.includes(m.char)?m.char:"ruby",art=document.createElement("div");
+    art.className="rpb-party-avatar painted";art.setAttribute("aria-hidden","true");card.append(art);
+    if(window.CherryMotion)window.CherryMotion.applyStatic(art,char,equippedLook(char,m.look),"idle",true,false);
+    else art.style.background=`url("../../assets/rig/${char}/base.png") center / contain no-repeat`;
+   }
    else{const empty=document.createElement("span");empty.className="rpb-party-empty";empty.textContent="＋";card.append(empty);}
    const label=document.createElement("strong");label.textContent=m?m.name:"Plaza libre";card.append(label);
    const role=document.createElement("small");role.textContent=m?(!id?(t.uid?"Tú · Líder":"Elige tu nombre"):m.uid===party?.meta?.host?(m.uid===t.uid?"Tú · Líder":"Líder"):m.uid===t.uid?"Tú":"Integrante"):"Invita a un amigo";card.append(role);if(!m){const invite=document.createElement("button");invite.type="button";invite.className="rpb-party-invite";invite.textContent="Invitar";invite.disabled=!!getSession()||!!id&&!leader||active();invite.onclick=()=>{if(!canAccess())opts.requestAccess?.();else opts.openFriends?.();};card.append(invite);}else if(id&&leader&&m.uid!==t.uid&&!active()&&!getSession()){const kick=document.createElement("button");kick.type="button";kick.className="rpb-party-kick";kick.textContent="Expulsar";kick.onclick=()=>act(async()=>{if(!host()||active()||getSession()||!members().some(([slot,v])=>slot===display[i][0]&&v.uid===m.uid))return;if(opts.confirm&&!await opts.confirm("Expulsar integrante","¿Expulsar a "+m.name+" del grupo?","Expulsar"))return;await req(id+"/blocked/"+m.uid,"PUT",true);await req(id+"/members/"+display[i][0],"DELETE",null);await refresh();notice("Integrante expulsado.");});card.append(kick);}list.append(card);
@@ -35,10 +52,31 @@ function mount(opts){
   $("rpbPartyState").textContent=!id?"Puedes buscar partida solo o formar un equipo.":active()?(pending?"Reuniendo al equipo para la partida…":"Grupo vinculado a la partida actual"):leader?"Eres el líder · "+group.length+"/5 integrantes":"En el grupo · esperando al líder";
  }
  async function act(fn){if(busy||polling)return;busy=true;render();try{await fn();}catch(e){notice(e.message,"error");}finally{busy=false;render();}}
- async function identity(){const p=(await t.readProfile()).value?.profile;if(!p?.name||!["ruby","neko","guizz","meli","zomby"].includes(p.char))throw Error("Completa tu perfil o entra como invitado.");return {uid:t.uid,name:p.name,char:p.char};}
+ async function identity(){
+  const account=t.uid,p=(await t.readProfile()).value?.profile;
+  if(account!==t.uid)throw Error("La sesión cambió.");
+  if(!p?.name||!artists.includes(p.char))throw Error("Completa tu perfil o entra como invitado.");
+  const look=equippedLook(p.char,p.looks?.[p.char]);
+  return {uid:account,name:p.name,char:p.char,...(Object.keys(look).length?{look}:{})};
+ }
+ async function syncAppearance(){
+  const [slot,member]=mine()||[];
+  if(!member||own?.uid!==t.uid||getSession()||t.now()<nextAppearanceAt)return;
+  if(member.name===own.name&&member.char===own.char&&JSON.stringify(equippedLook(member.char,member.look))===JSON.stringify(own.look||{}))return;
+  const path=id+"/members/"+slot;
+  try{
+   const current=await req(path,"GET",undefined,{versioned:true});
+   if(!valid()||current.value?.uid!==t.uid)return;
+   await req(path,"PUT",own,{etag:current.etag});
+   if(valid())party.members[slot]=own;
+  }catch(e){
+   // Older Firebase rules accept the member's identity and can reject optional cosmetics.
+   if(e.status!==412)nextAppearanceAt=t.now()+60000;
+  }
+ }
  async function refresh(){try{party=await req(id);}catch(e){if(e.status===401||e.status===403){reset();notice("Ya no perteneces a este grupo.");return false;}throw e;}if(!party?.meta||!mine()){reset();notice("Ya no perteneces a este grupo.");return false;}render();return true;}
  async function ensureGroup(){
-  if(id)return;uid=t.uid;const who=await identity(),next=Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>n.toString(16).padStart(2,"0")).join("").toUpperCase();
+  if(id)return;uid=t.uid;own=await identity();const {look,...who}=own,next=Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>n.toString(16).padStart(2,"0")).join("").toUpperCase();
   await req(next+"/meta","PUT",{host:uid,createdAt:TS});
   try{await req(next+"/members/0","PUT",who);}catch(e){try{await req(next,"DELETE",null);}catch{}throw e;}
   id=next;store();await refresh();
@@ -49,7 +87,7 @@ function mount(opts){
  async function joinGroup(next,invited=false){
   if(!canAccess()){opts.requestAccess?.();return;}if(id||getSession())return;
   if(!codePattern.test(next))throw Error("Introduce un código de grupo válido.");
-  const who=await identity(),p=await req(next);if(!p?.meta||p.launch||p.blocked?.[t.uid]||(!invited&&p.open!==true))throw Error("Grupo no disponible o cerrado.");
+  own=await identity();const {look,...who}=own,p=await req(next);if(!p?.meta||p.launch||p.blocked?.[t.uid]||(!invited&&p.open!==true))throw Error("Grupo no disponible o cerrado.");
   const existing=Object.entries(p.members||{}).find(([,m])=>m?.uid===t.uid);
   if(!existing){let joined=false;for(let i=1;i<5;i++){if(p.members?.[i])continue;const path=next+"/members/"+i,v=await req(path,"GET",undefined,{versioned:true});if(v.value!==null)continue;try{await req(path,"PUT",who,{etag:v.etag});joined=true;break;}catch(e){if(![401,403,412].includes(e.status))throw e;}}if(!joined)throw Error("Grupo lleno o acceso no autorizado.");}
   uid=t.uid;id=next;store();await refresh();if(invited)await t.request(t.uid+"/"+next,"DELETE",null,INBOX);notice("Te uniste al grupo.");
@@ -70,13 +108,16 @@ function mount(opts){
  $("rpbPartyCancel").onclick=()=>act(async()=>{if(!host()||!active()||getRoom()?.start)return;if(getSession())await leaveMatch();await req(id+"/launch","DELETE",null);pending=false;published="";holdUntil=0;await refresh();});
  async function tick(){
   if(busy||polling)return;
-  if(!t.uid){own=null;ownUid="";if(uid)reset();uid='';render();return;}
+  if(!t.uid){own=null;nextIdentityAt=0;if(uid)reset();uid='';render();return;}
   if(uid&&uid!==t.uid)reset();uid=t.uid;
-  if(canAccess()&&ownUid!==uid){const current=uid;polling=true;try{const profile=await identity();if(t.uid===current){own=profile;ownUid=current;}}catch{}finally{polling=false;}if(t.uid!==current)return;render();}
+  if(canAccess()&&(own?.uid!==uid||!active()&&!getSession()&&t.now()>=nextIdentityAt)){
+   const current=uid;polling=true;try{own=await identity();nextIdentityAt=t.now()+15000;}catch{}finally{polling=false;}
+   if(t.uid!==current)return;render();
+  }
   if(!id){try{const saved=JSON.parse(sessionStorage.getItem(KEY)||"null");if(saved?.uid===uid&&codePattern.test(saved.id))id=saved.id;}catch{}if(!id){render();return;}}
   polling=true;try{
    if(!await refresh()||!valid())return;const launch=party.launch;
-   if(!launch){pending=false;published="";holdUntil=0;return;}
+   if(!launch){pending=false;published="";holdUntil=0;await syncAppearance();return;}
    const group=members(),done=party.done||{},finished=group.every(([,m])=>done[m.uid]===launch.room);
    if(host()&&(finished||done[uid]===launch.room&&t.now()-launch.at>1800000)){await req(id+"/launch","DELETE",null);pending=false;published="";return;}
    if(done[uid]===launch.room)return;if(completedLocally===launch.room){await complete(launch.room);return;}
