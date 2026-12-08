@@ -55,7 +55,10 @@ window.CherryMotion=(()=>{
  function appearance(c,l={}){if(fixedWinter(c,l))return {outfit:'original',icon:null,fx:null,cloth:l.cloth};let outfit=l.accessory?.startsWith('fx-')?l.accessory.slice(3):'original';if(outfit.startsWith('zomby-')&&c!=='zomby')outfit='original';let icon=l.cloth==='winter-'+c&&winterIcons[l.accessory]?null:effectIcons[outfit]||(icons.includes(l.accessory)?l.accessory:null);let fx=l.cloth==='winter-'+c?null:l.accessory==='winter-halo'?'assets/ui/winter/halo.svg':encore.includes(outfit)?'assets/ui/encore/aurora-ring.webp':outfit==='exotic-galaxy'?`assets/ui/galaxy-${c}.svg`:outfit.startsWith('zomby-')||outfit.startsWith('legend-')?`assets/ui/${outfit}.svg`:l.accessory==='aura'?'assets/ui/aura.svg':null;return {outfit,icon,fx,cloth:l.cloth||'original'}}
  function assets(c,l={},hd=false){
   c=data[c]?c:'ruby';
-  if(fixedWinter(c,l))return [`assets/skins/winter/${hd?'hd/':''}${c}.webp?v=winter-fit2`];
+  if(fixedWinter(c,l)){
+   const version=c==='ruby'||c==='meli'?'winter-wallpapers1':'winter-fit2';
+   return [`assets/skins/winter/${hd?'hd/':''}${c}.webp?v=${version}`];
+  }
   const path=`assets/rig/${c}/`,layers=[path+(hd?'base-hd.webp':'base.png')];
   for(const slot of ['cloth','hair','eyes']){
    const value=l[slot],layer=slot+'-'+value;

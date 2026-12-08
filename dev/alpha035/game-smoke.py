@@ -388,7 +388,11 @@ with sync_playwright() as p:
         equipped_before=page.evaluate("CBGame.profile().char")
         for char in ['ruby','neko','guizz','meli','zomby']:
             cast.select_option(char)
-            assert page.evaluate("(c)=>CherryMotion.assets(c,{cloth:'winter-'+c,hair:'silver',eyes:'aqua',accessory:'winter-snowflake'},true)",char)==['assets/skins/winter/hd/'+char+'.webp?v=winter-fit2']
+            version='winter-wallpapers1' if char in ('ruby','meli') else 'winter-fit2'
+            winter_urls=page.evaluate("""c=>[true,false].map(hd=>CherryMotion.assets(c,{
+                cloth:'winter-'+c,hair:'silver',eyes:'aqua',accessory:'winter-snowflake'
+            },hd))""",char)
+            assert winter_urls==[[f'assets/skins/winter/{tier}{char}.webp?v={version}'] for tier in ('hd/','')]
             expect(page.locator('#summonArt')).to_have_attribute('data-paint-char',char)
         assert page.evaluate("CBGame.profile().char")==equipped_before
         assert_gacha_fits()
