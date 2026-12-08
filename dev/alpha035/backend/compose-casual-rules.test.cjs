@@ -1,8 +1,8 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
-const {compose,NAMES}=require("./compose-casual-rules.cjs");
+const {compose,NAMES,sparkNamespaces}=require("./compose-casual-rules.cjs");
 const load=p=>JSON.parse(fs.readFileSync(path.join(__dirname,p),"utf8"));
-const legacy=load("../../../database.rules.json"),spark=load("database.spark-test.rules.json");
+const legacy=load("../../../database.rules.json"),spark=sparkNamespaces(load("database.casual-candidate.json"));
 const before=JSON.stringify(legacy),out=compose(legacy,spark);
 assert.equal(JSON.stringify(legacy),before);
 for(const k of Object.keys(legacy.rules))assert.deepEqual(out.rules[k],legacy.rules[k],"Legacy key changed: "+k);

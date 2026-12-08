@@ -1,6 +1,6 @@
-# RPmods Beat — Alpha 0.35.1 · Performance & Precision
+# RPmods Beat — Beta v2.5.3
 
-Novedades de la compilación: biblioteca musical con búsqueda y favoritos, gestión de descargas por archivo, calibración sonora y ajuste adaptativo de animaciones secundarias. La versión de protocolo online sigue siendo la de Alpha 0.35. Consulta [la documentación de la actualización](dev/alpha035/PERFORMANCE-PRECISION.md) y el apartado Actualizaciones dentro del juego. El historial inferior corresponde a versiones anteriores.
+La Beta amplía Versus en línea a las cinco canciones de Experto, con partidas de 1v1 a 5v5 y salas privadas. Incluye las mejoras de controles, las poses de Wizz en descarga y los ajustes de Winter Resonance. El apartado **Actualizaciones** recoge el historial. El catálogo nuevo se habilita al publicar las [reglas de Versus para Beta](dev/alpha035/backend/EXPERTO-036.md).
 
 > **Paquete Alpha 0.21 configurado para RPmodsBeat:** consulta `../LEEME-PRIMERO.txt` y `LOCAL-SYNC-0.21.md` antes de las instrucciones históricas de versiones anteriores. El Level Studio se incluye en un ZIP independiente junto al juego.
 
@@ -47,7 +47,7 @@ Consulta [PUBLICACION.md](PUBLICACION.md) para publicar en GitHub Pages, control
 
 # Cherry Beat — Alpha 0.12 · Wardrobe Refresh
 
-Prototipo estático de ritmo vocal, orientado a escritorio y adaptable a móviles. No requiere instalación ni servidor externo. Extrae el ZIP y abre `index.html`, o usa `JUGAR-ALPHA.cmd` para probar Alpha 0.35 por HTTP local. El código funciona sin módulos ni peticiones fetch locales; se puede alojar en un servidor estático.
+Prototipo estático de ritmo vocal, orientado a escritorio y adaptable a móviles. No requiere instalación ni servidor externo. Extrae el ZIP y abre `index.html`, o usa `JUGAR-ALPHA.cmd` para probar Beta v2.5.3 por HTTP local. El código funciona sin módulos ni peticiones fetch locales; se puede alojar en un servidor estático.
 
 
 ## Alpha 0.12 — Wardrobe Refresh

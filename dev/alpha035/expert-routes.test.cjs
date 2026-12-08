@@ -3,9 +3,13 @@ const fs=require("node:fs");
 const C=require("../../chart-schema.js"),E=require("./expert-routes.js"),R=require("./rhythm-tools.js");
 const Team=require("../../alpha035-team33.js"),Core=require("./spark-core.js");
 const legacy=require("./backend/catalog.cjs").tracks;
+const {updateRules}=require("./backend/prepare-beta-versus.cjs");
 const source=C.parse(fs.readFileSync(require.resolve("../../levels.js"),"utf8"));
 source.push(require("./gera-po-level.js").level);
 const expected={aiscream:696,nakano:737,"yokai-watch-ed-1":712,"asphyxia-co-shu-nie":652,"yokai-gera-gera-po":354};
+assert.deepEqual(Object.keys(E.onlineTracks).sort(),Object.keys(expected).sort());
+assert.deepEqual(Object.keys(E.onlineTracks).filter(id=>E.onlineTracks[id].legacy),legacy.map(track=>track.id));
+const chartHash=chart=>{let h=2166136261;const key=Team.revision+"|"+JSON.stringify(chart);for(let i=0;i<key.length;i++)h=Math.imul(h^key.charCodeAt(i),16777619);return (h>>>0).toString(16);};
 const identity=n=>[n.t,n.d,n.hold];
 for(const level of source.filter(l=>Object.hasOwn(expected,l.id))){
  const original=C.withAlphaChords(level),snapshot=JSON.stringify(original);
@@ -45,8 +49,13 @@ for(const level of source.filter(l=>Object.hasOwn(expected,l.id))){
  const rush=competitive.filter(n=>n.rush);
  assert.ok(rush.every(n=>!n.hold&&after.filter(q=>q.t===n.t).length===1));
  assert.ok(rush.at(-1).rush>rush[0].rush);
- const pinned=legacy.find(t=>t.id===level.id);
- if(pinned){
+ const pinned=E.onlineTracks[level.id];
+ assert.equal(pinned.title,original.title);
+ assert.equal(pinned.path,level.path);
+ assert.equal(pinned.durationMs,Math.round(original.duration*1000));
+ assert.equal(pinned.hash,chartHash(original));
+ if(pinned.legacy)assert.equal(pinned.hash,legacy.find(track=>track.id===level.id).hash);
+ {
   const upgraded=E.hash(pinned.hash,edited);
   assert.equal(upgraded,E.onlineHashes[level.id]);
   assert.notEqual(upgraded,pinned.hash);
@@ -55,6 +64,8 @@ for(const level of source.filter(l=>Object.hasOwn(expected,l.id))){
    assert.equal(E.queueKey(config),size+"_public_hard_expert036");
    assert.equal(E.queueKey({...config,hash:pinned.hash}),size+"_public_hard");
    assert.equal(E.isOnlineVersion({...config,difficulty:"normal"}),false);
+   assert.ok(E.queuePattern.test(E.queueKey({...config,publicMatch:false})));
+   assert.ok(E.queuePattern.test(E.queueKey({...config,hash:pinned.hash,publicMatch:false,difficulty:"normal"})));
    const room=Core.buildRoom(edited,config,"012345ABCDEF",Team);
    for(let slot=0;slot<size;slot++){
     const local=Team.assignedRoute(Core.roomLanes(after,"012345ABCDEF"),size,slot,edited.teamSections?.hard||[],"012345ABCDEF");
@@ -63,4 +74,13 @@ for(const level of source.filter(l=>Object.hasOwn(expected,l.id))){
   }
  }
 }
+assert.ok(E.queuePattern.test(E.catalogProbe));
+assert.equal(E.queuePattern.test("1_unknown_hard_expert036"),false);
+for(const file of ["database.casual-candidate.json","database.spark-test.rules.json","database.emulator.rules.json"]){
+ const rules=require("./backend/"+file);
+ assert.deepEqual(updateRules(rules),rules,file+" uses the shared catalog");
+}
+const custom=structuredClone(require("./backend/database.casual-candidate.json"));
+custom.rules.rpbSparkV1.$code.meta[".validate"]="newData.isString()";
+assert.throws(()=>updateRules(custom),/difiere del estándar/);
 console.log("PASS five Expert routes, progression, holds, legacy isolation, competitive rush and 1v1–5v5 route parity");

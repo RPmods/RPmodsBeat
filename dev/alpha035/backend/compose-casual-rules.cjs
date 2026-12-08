@@ -4,6 +4,10 @@ const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypt
 const NAMES=Object.freeze(["rpbSparkV1","rpbSparkQueueV1"]);
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const clone=x=>JSON.parse(JSON.stringify(x));
+function sparkNamespaces(spark){
+ const rules=spark.rules;
+ return {rules:Object.fromEntries([".read",".write",...NAMES].map(k=>[k,rules[k]]))};
+}
 function compose(legacy,spark){
  if(!object(legacy)||!object(legacy.rules)||!object(spark)||!object(spark.rules))throw Error("Expected complete Firebase rules JSON");
  const l=legacy.rules,s=spark.rules;
@@ -28,12 +32,12 @@ function main(args){
  const [input,output]=args.map(x=>path.resolve(x));
  if(input===output||fs.existsSync(output))throw Error("Output must be a new file; original rules are never overwritten");
  const raw=fs.readFileSync(input,"utf8"),legacy=JSON.parse(raw);
- const spark=JSON.parse(fs.readFileSync(path.join(__dirname,"database.spark-test.rules.json"),"utf8"));
+ const spark=sparkNamespaces(JSON.parse(fs.readFileSync(path.join(__dirname,"database.casual-candidate.json"),"utf8")));
  const result=compose(legacy,spark);
  fs.writeFileSync(output,JSON.stringify(result,null,2)+"\n",{flag:"wx"});
  console.log("Input SHA256: "+crypto.createHash("sha256").update(raw).digest("hex"));
  console.log("Candidate created: "+output);
  console.log("No Firebase deployment. Review and test against current rules before publishing.");
 }
-module.exports={compose,NAMES};
+module.exports={compose,NAMES,sparkNamespaces};
 if(require.main===module){try{main(process.argv.slice(2))}catch(e){console.error(e.message);process.exitCode=1}}

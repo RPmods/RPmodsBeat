@@ -6,6 +6,7 @@ function rankPath(song,diff,hash){if(!/^[a-z0-9-]{1,60}$/.test(song)||!["easy","
 function create({allowGuest=false}={}){
  if(!environment)throw Error("Entorno de pruebas no autorizado");
  let token=null,uid=null,stream=null,code=null,data=null,offset=0,base=performance.now(),wall=Date.now(),clockReady=false,refreshToken=null,expiresAt=0,refreshing=null,authEpoch=0,accessState='signed-out',email="";
+ let expertCatalog=false;
  const listeners=new Set();let online=false,writes=0;
  const sessionKey="rpb.resonance.auth.session.v1",guestKey="rpb.resonance.guest.session.v1";let guest=false;
  function storedSession(){try{const account=JSON.parse(localStorage.getItem(sessionKey)||sessionStorage.getItem(sessionKey)||"null");return account|| (allowGuest?JSON.parse(sessionStorage.getItem(guestKey)||"null"):null);}catch{return null;}}
@@ -26,9 +27,15 @@ function create({allowGuest=false}={}){
  }
  async function checkAccess(){
   accessState="checking";
+  expertCatalog=false;
+  const epoch=authEpoch;
   try{await refreshAuth();
-   await request("1_aiscream_easy","GET",undefined,"rpbSparkQueueV1");accessState="ready";
-  }catch(e){accessState=[401,403].includes(e.status)?"rules":"connection";}
+   const root="rpbSparkQueueV1",probe=window.RPBExpertRoutes?.catalogProbe;
+   const catalog=allowGuest&&environment.kind==="production"&&window.CB_FIREBASE?.expertRoutes!==false&&probe
+    ?request(probe,"GET",undefined,root).then(()=>true,()=>false):false;
+   const [,supported]=await Promise.all([request("1_aiscream_easy","GET",undefined,root),catalog]);
+   if(epoch===authEpoch){expertCatalog=supported;accessState="ready";}
+  }catch(e){if(epoch===authEpoch)accessState=[401,403].includes(e.status)?"rules":"connection";}
   return accessState;
  }
  function now(){return wall+performance.now()-base+offset;}
@@ -68,7 +75,7 @@ function create({allowGuest=false}={}){
  function stop(){stream?.close();stream=null;code=null;data=null;online=false;}
  async function provision(meta){const bytes=crypto.getRandomValues(new Uint8Array(6)),id=Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();await request(id+"/meta","PUT",{...meta,host:uid,createdAt:TS});try{await request(id+"/slots/0","PUT",{uid,ready:false,at:TS});}catch(e){try{await request(id,"DELETE",null);}catch{}throw e;}return id;}
  async function join(id,preferred=null){if(!/^[A-F0-9]{12}$/.test(id))throw Error("Código inválido");const room=await request(id);if(!room?.meta)throw Error("Sala inexistente");if(room.meta.createdAt+1800000<=now())throw Error("La sala caducó");const own=Object.entries(room.slots||{}).find(([,s])=>s?.uid===uid);if(own){if(Number.isFinite(room.departures?.[own[0]]))throw Error('Ya abandonaste esta partida.');if(!room.start){try{await request(id+"/slots/"+own[0],"PUT",{uid,ready:false,at:TS});}catch(e){const updated=await request(id);if(!updated?.start||updated.slots?.[own[0]]?.uid!==uid)throw e;}}watch(id);return {id,slot:Number(own[0])};}if(room.start||room.meta.publicMatch&&room.prepareAt)throw Error("La partida ya comenzó");const order=room.meta.publicMatch?[...Array.from({length:room.meta.size},(_,i)=>room.meta.size+i),...Array.from({length:room.meta.size-1},(_,i)=>i+1)]:Array.from({length:room.meta.size*2-1},(_,i)=>i+1);if(preferred!==null){if(!Number.isInteger(preferred)||preferred<1||preferred>=room.meta.size)throw Error('Puesto de grupo inválido');order.splice(0,order.length,preferred);}else if(room.meta.publicMatch)order.sort((a,b)=>{const ac=Object.keys(room.slots||{}).filter(k=>room.slots[k]&&(Number(k)<room.meta.size)===(a<room.meta.size)).length,bc=Object.keys(room.slots||{}).filter(k=>room.slots[k]&&(Number(k)<room.meta.size)===(b<room.meta.size)).length;return ac-bc||a-b;});for(const i of order){if(room.slots?.[i])continue;try{const key=id+"/slots/"+i,version=await request(key,"GET",undefined,"rpbSparkV1",{versioned:true});if(version.value!==null)continue;await request(key,"PUT",{uid,ready:false,at:TS},"rpbSparkV1",{etag:version.etag});watch(id);return {id,slot:i};}catch(e){if(![401,403,412].includes(e.status))throw e;}}const updated=await request(id);const claimed=Object.entries(updated?.slots||{}).find(([,s])=>s?.uid===uid);if(claimed){watch(id);return {id,slot:Number(claimed[0])};}throw Error("Sala llena o acceso no autorizado");}
- return {get uid(){return uid;},get guest(){return guest;},get email(){return email;},get accessState(){return accessState;},get connected(){return online;},get writes(){return writes;},get data(){return data;},now,request,watch,stop,
+ return {get uid(){return uid;},get guest(){return guest;},get email(){return email;},get accessState(){return accessState;},get expertCatalog(){return expertCatalog&&accessState==='ready';},get connected(){return online;},get writes(){return writes;},get data(){return data;},now,request,watch,stop,
  subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},
  async readProfile(){if(!uid)throw Error("Sesión requerida");return request(uid,"GET",undefined,"users",{versioned:true});},
  async writeProfile(record,etag){if(!uid||!etag)throw Error("Sesión requerida");return request(uid,"PUT",record,"users",{etag});},
@@ -139,7 +146,8 @@ function create({allowGuest=false}={}){
  async match(meta){
   const fallback=meta.publicMatch?meta.size+"_public_hard":meta.size+"_"+meta.song+"_"+meta.difficulty;
   const bucket=window.RPBExpertRoutes?.queueKey(meta)||fallback,root="rpbSparkQueueV1";
-  if(!/^[1-5]_((aiscream|nakano)_(easy|normal|hard)|public_hard|(aiscream|nakano|public)_hard_expert036)$/.test(bucket))throw Error("Formato inválido");
+  const pattern=window.RPBExpertRoutes?.queuePattern||/^[1-5]_((aiscream|nakano)_(easy|normal|hard)|public_hard|(aiscream|nakano|public)_hard_expert036)$/;
+  if(!pattern.test(bucket))throw Error("Formato inválido");
   for(let attempt=0;attempt<8;attempt++){
    const version=await request(bucket,"GET",undefined,root,{versioned:true}),existing=version.value;
    if(typeof existing==="string"&&/^[A-F0-9]{12}$/.test(existing)){
