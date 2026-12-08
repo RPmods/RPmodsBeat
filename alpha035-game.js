@@ -1080,8 +1080,8 @@ const newLoadingArt=[
  {id:'astral-raven',portrait:'54% 28%',landscape:'center 21%'},
  {id:'meli-sakura',portrait:'75% 26%',landscape:'center 23%'},
  {id:'keey-neon',portrait:'41% 27%',landscape:'center 16%'},
- {id:'wizz-winter-forest',portrait:'44% 30%',landscape:'center 25%'},
- {id:'meli-winter-sakura',portrait:'52% 23%',landscape:'center 22%'}
+ {id:'wizz-winter-forest',portrait:'41% 30%',landscape:'center 25%'},
+ {id:'meli-winter-sakura',portrait:'39% 23%',landscape:'center 22%'}
 ];
 const firstLoadingArt=Math.floor(Math.random()*newLoadingArt.length);
 const loadingRotation=[
