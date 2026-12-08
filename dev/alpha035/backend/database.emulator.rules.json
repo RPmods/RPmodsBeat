@@ -140,6 +140,24 @@
             "char": {
               ".validate": "newData.val() === root.child('users').child(auth.uid).child('profile/char').val() && newData.val().matches(/^(ruby|neko|guizz|meli|zomby)$/)"
             },
+            "look": {
+              ".validate": "newData.hasChild('cloth') || newData.hasChild('hair') || newData.hasChild('eyes') || newData.hasChild('accessory')",
+              "cloth": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9-]{1,32}$/) && newData.val() === root.child('users').child(auth.uid).child('profile').child('looks').child(newData.parent().parent().child('char').val()).child('cloth').val()"
+              },
+              "hair": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9-]{1,32}$/) && newData.val() === root.child('users').child(auth.uid).child('profile').child('looks').child(newData.parent().parent().child('char').val()).child('hair').val()"
+              },
+              "eyes": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9-]{1,32}$/) && newData.val() === root.child('users').child(auth.uid).child('profile').child('looks').child(newData.parent().parent().child('char').val()).child('eyes').val()"
+              },
+              "accessory": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9-]{1,32}$/) && newData.val() === root.child('users').child(auth.uid).child('profile').child('looks').child(newData.parent().parent().child('char').val()).child('accessory').val()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
             "$other": {
               ".validate": false
             }

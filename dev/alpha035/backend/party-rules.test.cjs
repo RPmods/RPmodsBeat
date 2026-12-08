@@ -31,6 +31,15 @@ async function call(who,path,method="GET",value,ok=true){const r=await fetch("ht
   await call(host,path+"/open","PUT",true);
   await call(peer,path+"/members/1","PUT",{...peer.m,name:"Fake"},false);
   await call(peer,path+"/members/1","PUT",peer.m);
+  const look={cloth:"winter-ruby",hair:"peach",eyes:"aqua",accessory:"moon"};
+  await db.ref("users/"+peer.m.uid+"/profile/looks/ruby").set({...look,cosmeticVersion:2});
+  await call(peer,path+"/members/1","PUT",{...peer.m,look:{...look,inventory:"secret"}},false);
+  await call(peer,path+"/members/1","PUT",{...peer.m,look:{cloth:"winter-meli"}},false);
+  await call(host,path+"/members/1/look","PUT",look,false);
+  await call(peer,path+"/members/1","PUT",{...peer.m,look});
+  assert.deepEqual((await call(host,path)).members[1].look,look);
+  await call(peer,path+"/members/1","PUT",peer.m);
+  assert.equal((await call(host,path)).members[1].look,undefined);
   await call(peer,path+"/members/2","PUT",peer.m,false);
   await call(third,path+"/members/2","PUT",third.m);
   await call(fourth,path+"/members/3","PUT",fourth.m);
@@ -80,6 +89,6 @@ async function call(who,path,method="GET",value,ok=true){const r=await fetch("ht
    }finally{await db.ref(expertBucket).remove();await db.ref(roomPath).remove();}
   }
   console.log("PASS five Expert songs across 25 public formats and legacy queue separation");
-  console.log("PASS anonymous identities, party ownership, membership, max 5, launch and completion rules");
+  console.log("PASS anonymous identities, party ownership, equipped looks, membership, max 5, launch and completion rules");
  }finally{await db.ref(path).remove();await db.ref("rpbSparkV1/"+room).remove();for(const u of users){await db.ref("users/"+u.m.uid).remove();await db.ref("friendLinks/"+u.m.uid).remove();await db.ref("rpbPartyInvitesV1/"+u.m.uid).remove();}}
 })().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)});
