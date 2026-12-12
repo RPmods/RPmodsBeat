@@ -30,7 +30,7 @@ with sync_playwright() as playwright:
     for page, player in [(a, "pc"), (b, "mobile")]:
         page.on("pageerror", lambda error: errors.append(str(error)))
         enter(page, player, ARENA)
-        assert "Beta v2.5.3" in page.title()
+        assert "Beta v2.6.0" in page.title()
         assert page.locator("#songChoice option").evaluate_all("options=>options.map(option=>option.value)") == list(SONGS)
 
     for song, route_hash in SONGS.items():

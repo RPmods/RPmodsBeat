@@ -21,7 +21,7 @@ async function prepare(){
  const tutorialArt=Object.keys(manifest).filter(p=>p.startsWith("assets/tutorial/wizz/")&&p.endsWith(".png"));
  const videoEnabled=window.CBGame?.tutorialPreferences?.()?.video!==false;
  const tutorial=[tutorialAudio,...tutorialArt,...(videoEnabled?[tutorialHD]:[])].filter(p=>manifest[p]);
- const images=["assets/ui/rpmods-beat-mark.webp",...["ruby","neko","guizz","meli","zomby"].map(c=>"assets/rig/"+c+"/base.png")];
+ const images=["assets/ui/rpmods-beat-mark.webp",...RPBArtists.ids.map(c=>"assets/rig/"+c+"/base.png")];
  const connection=navigator.connection,saveData=!!connection?.saveData||/^(slow-2g|2g)$/.test(connection?.effectiveType||"");
  const ac=new AbortController(),started=performance.now();
  let idleTimer,finishEarly;const deferButton=document.createElement("button");deferButton.type="button";deferButton.className="secondary";deferButton.textContent="Completar descargas después";panel.querySelector(".rpb-initial-dock").append(deferButton);

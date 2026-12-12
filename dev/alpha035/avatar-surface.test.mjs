@@ -5,7 +5,30 @@ import {createRequire} from 'node:module';
 const root=new URL('../../',import.meta.url),read=p=>readFileSync(new URL(p,root),'utf8');
 const choreography=createRequire(import.meta.url)('./choreography.js');
 const window={RPBChoreography:choreography};
-for(const path of ['rig-data.js','character-regions.js','alpha035-motion.js'])vm.runInNewContext(read(path),{window});
+for(const path of ['dev/alpha035/artists.js','rig-data.js','character-regions.js','alpha035-motion.js'])vm.runInNewContext(read(path),{window});
+const activeCast=['ruby','neko','guizz','zomby'];
+assert.deepEqual([...window.RPBArtists.ids],activeCast);
+assert.deepEqual(Object.keys(window.CBRigData).sort(),[...activeCast].sort());
+assert.deepEqual(Object.keys(window.RPBCharacterRegions).sort(),[...activeCast].sort());
+for(const char of activeCast){
+ const file=readFileSync(new URL('assets/poses/'+char+'.webp',root));
+ assert.equal(file.toString('ascii',8,12),'WEBP');
+}
+const previous={
+ name:'Perfil guardado',char:'meli',coins:920,tickets:7,best:{test:5600},history:[{score:5600}],
+ looks:{meli:{cloth:'winter-meli'},ruby:{hair:'rose'}},
+ owned:['winter-set-meli','set-encore-meli','winter-cloth-meli','hair-rose','winter-item-candy'],
+ gachaHistory:[{id:'winter-set-meli'},{id:'hair-rose'}]
+};
+window.RPBArtists.migrate(previous);
+assert.deepEqual(JSON.parse(JSON.stringify(previous)),{
+ name:'Perfil guardado',char:'ruby',coins:920,tickets:7,best:{test:5600},history:[{score:5600}],
+ looks:{ruby:{hair:'rose'}},owned:['hair-rose','winter-item-candy'],gachaHistory:[{id:'hair-rose'}]
+});
+const migrated=JSON.stringify(previous);
+window.RPBArtists.migrate(previous);
+assert.equal(JSON.stringify(previous),migrated);
+console.log('PASS four authored posesheets and idempotent legacy profile migration');
 const motion=window.CherryMotion,{uv,indices}=motion.surfaceTopology();
 const clips=['idle-lobby','greet','strike-left','strike-right','strike-up','strike-down','victory','defeat','wardrobe-bow','wardrobe-spin','wardrobe-dance','wardrobe-pose','wardrobe-cheer','reward-elite','victory-idle','defeat-idle'];
 let poses=0;
@@ -23,7 +46,7 @@ for(const c of Object.keys(window.CBRigData))for(const clip of clips)for(let fra
 const edges=new Map();
 for(let k=0;k<indices.length;k+=3){const tri=Array.from(indices.slice(k,k+3));for(let i=0;i<3;i++){const pair=[tri[i],tri[(i+1)%3]].sort((a,b)=>a-b).join(':');edges.set(pair,(edges.get(pair)||0)+1);}}
 for(const [edge,count] of edges){assert.ok(count===1||count===2);if(count===1){const [a,b]=edge.split(':').map(Number);assert.ok(uv[a*2]===uv[b*2]&&(uv[a*2]===0||uv[a*2]===1)||uv[a*2+1]===uv[b*2+1]&&(uv[a*2+1]===0||uv[a*2+1]===1),'internal open edge '+edge);}}
-console.log('PASS connected avatar topology and',poses,'non-folding poses across all five artists');
+console.log('PASS connected avatar topology and',poses,'non-folding poses across all four artists');
 
 // Wizz's rendered pose is rigid within each of its two image layers.
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -36,7 +59,7 @@ for(const clip of clips)for(let frame=0;frame<=60;frame++){
  for(const [a,b] of pairs)assert.ok(Math.abs(distance(motion.wizzPoint(pose,...a),motion.wizzPoint(pose,...b))-distance(a,b))<1e-6,'Wizz image stretched');
 }
 const game=read('alpha035-game.js');
-const catalog=new Function('charNames',game.slice(game.indexOf('const catalog='),game.indexOf('function migrateCosmetics'))+';return catalog;')({ruby:'WizzSv',neko:'Keeylongas',guizz:'GuizzMurdock',meli:'Meli Meli',zomby:'Zombyexx'});
+const catalog=new Function('charNames',game.slice(game.indexOf('const catalog='),game.indexOf('function migrateCosmetics'))+';return catalog;')({ruby:'WizzSv',neko:'Keeylongas',guizz:'GuizzMurdock',zomby:'Zombyexx'});
 const available=catalog.filter(i=>!i.character||i.character==='ruby');
 const byId=new Map(catalog.map(i=>[i.id,i]));
 for(const item of available){
@@ -62,4 +85,4 @@ for(const c of Object.keys(window.CBRigData)){
  const states=new Set(Array.from({length:600},(_,i)=>motion.eyeState(c,i/100,'idle-lobby',0)));
  for(const state of ['open','half','closed'])assert.ok(states.has(state));
 }
-console.log('PASS all five artists: four five-keyframe strikes, fixed scale, discrete blink and wink states');
+console.log('PASS all four artists: four five-keyframe strikes, fixed scale, discrete blink and wink states');

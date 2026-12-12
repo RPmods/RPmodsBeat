@@ -151,9 +151,9 @@ with sync_playwright() as p:
         lead=page.evaluate("__rpbLobbyShown-__rpbMusicStart")
         assert 1600<=lead<=2500,lead
         assert page.locator('link[rel="icon"]').get_attribute("href")=="assets/ui/rpmods-beat-32.png"
-        expect(page.locator("#boot .rpb-load-brand strong")).to_have_text("Beta v2.5.3")
+        expect(page.locator("#boot .rpb-load-brand strong")).to_have_text("Beta v2.6.0")
         expect(page.locator("a[href='alpha0343.html']")).to_have_count(0)
-        assert page.title()=="RPmods Beat — Beta v2.5.3"
+        assert page.title()=="RPmods Beat — Beta v2.6.0"
         expect(page.locator("#rpbCrystalBalance")).to_have_text("0")
         expect(page.locator("#rpbShardBalance")).to_have_text("0")
         expect(page.locator("#rpbLobbyLevel")).to_have_text("Nivel 1")
@@ -167,10 +167,10 @@ with sync_playwright() as p:
         expect(page.locator("#runway #boardTurnCount")).to_have_count(1)
         assert page.locator("#verticalTargets span").evaluate_all("(nodes) => nodes.map(n => n.dataset.dir)") == ["left","up","down","right"]
         assert page.locator(".touchkeys button").evaluate_all("(nodes) => nodes.map(n => n.dataset.key)") == ["left","up","down","right"]
-        artist=page.locator('#lobbyCast [data-artist="meli"]')
+        artist=page.locator('#lobbyCast [data-artist="neko"]')
         artist.click()
         expect(artist).to_have_attribute("aria-pressed","true")
-        expect(page.locator("#lobbyName")).to_have_text("Meli Meli")
+        expect(page.locator("#lobbyName")).to_have_text("Keeylongas")
         page.locator('#lobbyCast [data-artist="ruby"]').click()
         page.locator("#event01Open").click()
         expect(page.locator("#event01Dialog")).to_be_visible()
@@ -238,7 +238,7 @@ with sync_playwright() as p:
             for row in [layout["actions"],layout["controls"],layout["cast"]]:
                 assert len(row)>=2 and all(abs(x["y"]-row[0]["y"])<=2 and x["w"]>=44 and x["h"]>=44 for x in row),layout
                 assert all(a["r"]<=b["x"]+1 for a,b in zip(row,row[1:])),layout
-            assert len(layout["cast"])==5 and layout["libraryHidden"],layout
+            assert len(layout["cast"])==4 and layout["libraryHidden"],layout
             assert abs(layout["actions"][0]["w"]-layout["actions"][1]["w"])<=2,layout
         if device=="mobile":
             expect(page.locator(".rpb-mobile-nav")).to_be_visible()
@@ -386,9 +386,9 @@ with sync_playwright() as p:
         cast=page.locator('#rpbWinterCast')
         expect(cast).to_be_visible()
         equipped_before=page.evaluate("CBGame.profile().char")
-        for char in ['ruby','neko','guizz','meli','zomby']:
+        for char in ['ruby','neko','guizz','zomby']:
             cast.select_option(char)
-            version='winter-wallpapers1' if char in ('ruby','meli') else 'winter-fit2'
+            version='winter-wallpapers1' if char=='ruby' else 'winter-fit2'
             winter_urls=page.evaluate("""c=>[true,false].map(hd=>CherryMotion.assets(c,{
                 cloth:'winter-'+c,hair:'silver',eyes:'aqua',accessory:'winter-snowflake'
             },hd))""",char)
@@ -397,7 +397,7 @@ with sync_playwright() as p:
         assert page.evaluate("CBGame.profile().char")==equipped_before
         assert_gacha_fits()
         page.locator('[data-gacha-panel="rewards"]').click()
-        expect(page.locator('#featuredRewards .gacha-item')).to_have_count(5)
+        expect(page.locator('#featuredRewards .gacha-item')).to_have_count(4)
         page.keyboard.press("Escape")
         banner=page.locator('#summonTabs [data-banner="zomby"]')
         banner.click()

@@ -38,16 +38,24 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                 page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/f'rpb-performance-lobby-{device}.png'))
                 page.evaluate("""() => {
                     const stage=document.createElement('div');stage.id='motionAudit';
-                    stage.style.cssText='position:fixed;inset:0;z-index:99999;background:#1d2037;display:grid;grid-template-columns:repeat(5,1fr);align-items:center';
-                    window.auditActors=['ruby','neko','guizz','meli','zomby'].map(c=>{
+                    stage.style.cssText='position:fixed;inset:0;z-index:99999;background:#1d2037;display:grid;grid-template-columns:repeat(4,1fr);align-items:center';
+                    window.auditActors=['ruby','neko','guizz','zomby'].map(c=>{
                         const el=document.createElement('div');el.style.cssText='position:relative;aspect-ratio:1;width:100%;max-height:90vh';
                         const label=document.createElement('b');label.textContent=c;label.style.cssText='position:absolute;bottom:0;color:white';
-                        el.append(label);stage.append(el);return {el,c,look:{hair:'ocean',cloth:'violet',eyes:'aqua'}};
+                        el.append(label);stage.append(el);return {el,c,look:{}};
                     });document.body.append(stage);
                     window.auditFrame=(action,time)=>auditActors.forEach(({el,c,look})=>CherryMotion.update(el,c,look,action,time,action,1,{start:0}));
                     auditFrame('idle-lobby',1);
                 }""")
                 page.wait_for_function("auditActors.every(({el})=>el.classList.contains('motion-ready'))",timeout=20000)
+                for clip,time,pose in [('greet',.6,'greeting'),('strike-up',.17,'hit'),('victory',.58,'celebration'),('defeat',.35,'miss')]:
+                    page.wait_for_function("""([clip,time,pose])=>{
+                        auditFrame(clip,time);
+                        return auditActors.every(({el})=>el.querySelector('.motion-canvas')?.dataset.poseImage===pose);
+                    }""",arg=[clip,time,pose],timeout=12000)
+                    page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/f'rpb-authored-{pose}-{device}.png'))
+                page.evaluate("auditActors.forEach(a=>a.look={hair:'ocean',cloth:'violet',eyes:'aqua'});auditFrame('idle-lobby',1)")
+                page.wait_for_function("auditActors.every(({el})=>JSON.parse(el.querySelector('canvas')?.dataset.motionLook||'{}').cloth==='violet')")
                 page.evaluate("auditFrame('idle-lobby',1.5)")
                 page.wait_for_timeout(200)
                 page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/f'rpb-performance-cast-{device}.png'))
@@ -58,16 +66,15 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                     page.evaluate('([clip,time])=>auditFrame(clip,time+.1)',[clip,time]);page.wait_for_timeout(100)
                     frames.append(page.locator('#motionAudit canvas').first.screenshot())
                 assert len(set(frames))>=6,'direction and result poses must be distinct'
-                assert page.locator('#motionAudit canvas').first.get_attribute('data-motion-renderer')=='wizz-sprites'
+                assert page.locator('#motionAudit canvas').first.get_attribute('data-motion-renderer')=='stage-poses'
                 # The same illustrated jacket must decode and fit every artist.
                 page.evaluate("auditActors.forEach(a=>a.look.cloth='stage-regalia');auditFrame('idle-lobby',3)")
                 page.wait_for_timeout(900);page.evaluate("auditFrame('idle-lobby',3.2)");page.wait_for_timeout(100)
                 page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/f'rpb-performance-regalia-{device}.png'))
-                assert page.evaluate("auditActors.every(({el,c})=>el.querySelector('canvas').dataset.motionRenderer===(c==='ruby'?'wizz-sprites':'cast-sprites'))")
+                assert page.evaluate("auditActors.every(({el,c})=>el.querySelector('canvas').dataset.motionRenderer==='stage-poses')")
                 if device=='pc':
                     # Switching renderers replaces each instance asynchronously.
-                    # Warm WebGL first, then wait for all five new canvases before
-                    # submitting a single synchronous batch, not five mount callbacks.
+                    # Warm WebGL, wait for the new canvases and submit one synchronized batch.
                     assert page.evaluate("""async () => {
                         CherryMotion.setLegacyDiagnostics(true);
                         RPBRenderPreferences.apply({pcPixiCharacters:true},'pc');
@@ -83,7 +90,7 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                     })""",timeout=20000)
                     page.evaluate("auditFrame('idle-lobby',3.7)")
                     try:
-                        page.wait_for_function("CherryMotion.pixiStatus().state==='ready'&&CherryMotion.pixiStatus().peakBatch>=5",timeout=20000)
+                        page.wait_for_function("CherryMotion.pixiStatus().state==='ready'&&CherryMotion.pixiStatus().peakBatch>=4",timeout=20000)
                     except Exception:
                         print('BATCH DIAGNOSTIC',page.evaluate("({status:CherryMotion.pixiStatus(),actors:auditActors.map(a=>({c:a.c,renderer:a.el.querySelector('canvas')?.dataset.motionRenderer}))})"),flush=True)
                         raise
@@ -92,7 +99,7 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                     page.wait_for_function("auditActors.every(({el})=>el.querySelector('canvas').dataset.motionRenderer==='rigid-fallback')")
                     page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/'rpb-performance-fallback.png'))
                 assert not errors,errors
-                print('PASS',device,'lobby idle, four strikes, win/loss loops, five actors and renderer recovery',flush=True)
+                print('PASS',device,'lobby idle, four authored poses, equipped outfits and renderer recovery',flush=True)
                 page.close()
             browser.close()
     finally:

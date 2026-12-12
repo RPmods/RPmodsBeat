@@ -1,0 +1,132 @@
+/* Studio lighting, consistent controls and timing feedback for the Beta stage. */
+body[data-rpb-layout=stage],
+body[data-rpb-public=yes] {
+  --stage-lobby-art: url('../../assets/ui/stage-evolution/rooftop-studio.webp');
+  --arena-art: url('../../assets/ui/loading/studio-afterglow.webp');
+  --studio-aperture: url('../../assets/ui/stage-evolution/resonance-aperture.webp');
+  --resonance-vault: var(--studio-aperture);
+  --studio-amber: #ffc89e;
+  --studio-iris: #b9abff;
+  --stage-action: #ffc89e;
+}
+@media (max-width: 820px) {
+  body[data-rpb-layout=stage],
+  body[data-rpb-public=yes] {
+    --stage-lobby-art: url('../../assets/ui/stage-evolution/rooftop-studio-compact.webp');
+    --arena-art: url('../../assets/ui/loading/studio-afterglow-mobile.webp');
+    --studio-aperture: url('../../assets/ui/stage-evolution/resonance-aperture-compact.webp');
+  }
+}
+
+body[data-rpb-layout=stage] #shell #home .lobby-stage {
+  border-color: #947082 !important;
+  background-position: center 78% !important;
+}
+body[data-rpb-layout=stage] #shell #home #lobbyCast {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+body[data-rpb-layout=stage] #shell #home #lobbyCast .selected {
+  outline: 1px solid var(--studio-amber);
+  outline-offset: -2px;
+}
+body[data-rpb-layout=stage] #shell #home .lobby-bottom .lobby-play {
+  background: linear-gradient(100deg, #ffceab, #efad9e) !important;
+  border-color: #ffe1cc !important;
+  color: #291727 !important;
+}
+body[data-rpb-layout=stage] #shell .sectionhead {
+  background: linear-gradient(95deg, #2b20397a, transparent 74%);
+}
+body[data-rpb-layout=stage] #shell .sectionhead h1 {
+  text-wrap: balance;
+}
+body[data-rpb-layout=stage] #shell #play .track {
+  border-color: #8b7194 !important;
+  box-shadow: inset 0 -12px 36px #100e2c66;
+}
+body[data-rpb-layout=stage] #shell #play .track-option.selected {
+  box-shadow: inset 3px 0 var(--studio-amber);
+}
+body[data-rpb-layout=stage] #shell :is(#shop, #inventory, #profile) .sectionhead h1 {
+  color: #fff1e8;
+}
+body[data-rpb-layout=stage] #shell :is(#shop, #inventory) .shop-item:focus-within {
+  border-color: var(--studio-iris);
+}
+body[data-rpb-layout=stage] #shell #inventory .wardrobe-sprite {
+  filter: drop-shadow(0 10px 14px #12092490);
+}
+html[data-device] body[data-rpb-layout=stage] #shell #gacha .summon-showcase[data-banner] {
+  --banner-art: var(--studio-aperture);
+}
+html[data-device] body[data-rpb-layout=stage] #shell #gacha #summonArt::before {
+  background: radial-gradient(ellipse at 50% 83%, #ffe0be5c, transparent 32%) !important;
+}
+body[data-rpb-layout=stage] .rpb-resonance[data-presentation]:not([data-presentation=still]) {
+  background: linear-gradient(#130e27dd, #17112930 54%, #141123e8 91%),
+    var(--studio-aperture) center / cover;
+}
+body[data-rpb-layout=stage] .rpb-prize-stage {
+  isolation: isolate;
+}
+body[data-rpb-layout=stage] .rpb-prize-stage[data-arriving=yes]::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 46%, color-mix(in srgb, var(--rarity) 50%, transparent), transparent 64%);
+  animation: stage-prize-light var(--prize-arrival, 650ms) cubic-bezier(.23,.68,.26,1) both;
+}
+@keyframes stage-prize-light {
+  0% { opacity: 0; transform: scale(.64); }
+  38% { opacity: .7; }
+  100% { opacity: 0; transform: scale(1.06); }
+}
+
+#game[data-lane=vertical] .runway {
+  background: repeating-linear-gradient(to right, #0e1227ed 0%,
+    #211a3af0 calc(25% - 1px), #8e83b888 calc(25% - 1px), #8e83b888 25%) !important;
+}
+#game[data-lane=vertical] .vertical-targets [data-judgement=perfect] { --impact: #fff3c2; }
+#game[data-lane=vertical] .vertical-targets [data-judgement=great] { --impact: #c6e5ff; }
+#game[data-lane=vertical] .vertical-targets [data-judgement=good] { --impact: #bceac8; }
+#game[data-lane=vertical] .vertical-targets [data-judgement=miss] { --impact: #ff899b; }
+#game[data-lane=vertical][data-mobile-hud-effects=on] .vertical-targets .hit[data-judgement] {
+  animation: stage-receptor-impact .28s ease-out;
+}
+@keyframes stage-receptor-impact {
+  0% { outline: 2px solid var(--impact); box-shadow: inset 0 0 14px var(--impact); }
+  100% { outline: 2px solid transparent; box-shadow: none; }
+}
+#game[data-lane=vertical][data-judgement=miss] #timingLabel { color: #ffb2bd; }
+#game[data-lane=vertical][data-judgement=perfect] #timingLabel { color: #fff0bd; }
+body[data-rpb-layout=stage] #resultOverlay :is(.cin-heading, .winner-stage) {
+  border-color: #96728a;
+}
+#rpbTutorial[data-pose-art=yes][data-effects=on] .tut-motion-sprite[data-gesture] .tut-idle-sprite {
+  visibility: hidden;
+}
+#rpbTutorial[data-pose-art=yes][data-effects=on] .tut-motion-sprite[data-gesture]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url('../../assets/poses/ruby.webp?v=stage1') top left / 200% 200% no-repeat;
+}
+body[data-rpb-public=yes] .arena-banner {
+  background: linear-gradient(104deg, #181328ee, #1c193b80 66%), var(--arena-art) center 54% / cover;
+}
+body[data-rpb-public=yes] #match,
+body[data-rpb-public=yes] #rpbPartyStart {
+  background: linear-gradient(105deg, #ffceab, #efa9a2) !important;
+  border-color: #ffe1cc !important;
+  color: #29182e;
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-rpb-layout=stage] .rpb-prize-stage[data-arriving=yes]::before,
+  #game[data-lane=vertical][data-mobile-hud-effects=on] .vertical-targets .hit[data-judgement] {
+    animation: none;
+  }
+  #rpbTutorial[data-pose-art=yes][data-effects=on] .tut-motion-sprite[data-gesture] .tut-idle-sprite { visibility: visible; }
+  #rpbTutorial[data-pose-art=yes][data-effects=on] .tut-motion-sprite[data-gesture]::after { display: none; }
+}

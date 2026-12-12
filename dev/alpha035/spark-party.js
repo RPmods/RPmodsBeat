@@ -2,7 +2,8 @@
    All seat claims and queue publication use conditional writes; the party is never an auth bypass. */
 (()=>{"use strict";
 const ROOT="rpbSparkPartyV1",INBOX="rpbPartyInvitesV1",TS={".sv":"timestamp"},KEY="rpb.spark.party.v1",codePattern=/^[A-F0-9]{12}$/;
-const artists=["ruby","neko","guizz","meli","zomby"],cosmeticSlots=["cloth","hair","eyes","accessory"];
+const {ids:artists,active:activeArtist,isStored}=window.RPBArtists;
+const cosmeticSlots=["cloth","hair","eyes","accessory"];
 function equippedLook(char,look){
  if(look?.cloth==="winter-"+char)return {cloth:look.cloth};
  const equipped={};
@@ -32,9 +33,9 @@ function mount(opts){
   if(key!==lastRender){lastRender=key;list.replaceChildren();for(let i=0;i<5;i++){
    const card=document.createElement("article"),m=display[i]?.[1];card.className="rpb-party-seat";card.dataset.occupied=m?"yes":"no";card.dataset.self=m&&(m.uid===t.uid||!id)?"yes":"no";
    if(m){
-    const char=artists.includes(m.char)?m.char:"ruby",art=document.createElement("div");
+    const char=activeArtist(m.char),art=document.createElement("div");
     art.className="rpb-party-avatar painted";art.setAttribute("aria-hidden","true");card.append(art);
-    if(window.CherryMotion)window.CherryMotion.applyStatic(art,char,equippedLook(char,m.look),"idle",true,false);
+    if(window.CherryMotion)window.CherryMotion.applyStatic(art,char,char===m.char?equippedLook(char,m.look):{},"idle",true,false);
     else art.style.background=`url("../../assets/rig/${char}/base.png") center / contain no-repeat`;
    }
    else{const empty=document.createElement("span");empty.className="rpb-party-empty";empty.textContent="＋";card.append(empty);}
@@ -55,8 +56,8 @@ function mount(opts){
  async function identity(){
   const account=t.uid,p=(await t.readProfile()).value?.profile;
   if(account!==t.uid)throw Error("La sesión cambió.");
-  if(!p?.name||!artists.includes(p.char))throw Error("Completa tu perfil o entra como invitado.");
-  const look=equippedLook(p.char,p.looks?.[p.char]);
+  if(!p?.name||!isStored(p.char))throw Error("Completa tu perfil o entra como invitado.");
+  const look=artists.includes(p.char)?equippedLook(p.char,p.looks?.[p.char]):{};
   return {uid:account,name:p.name,char:p.char,...(Object.keys(look).length?{look}:{})};
  }
  async function syncAppearance(){

@@ -58,7 +58,7 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
     };
    }""")
    # Verify the actual composited head switches through both winks and blink frames.
-   for c in ['ruby','neko','guizz','meli','zomby']:
+   for c in ['ruby','neko','guizz','zomby']:
     states=page.evaluate("""async c=>{
      const el=document.getElementById('actor'),look={hair:'ocean',cloth:'mint',eyes:'aqua'};
      await CherryMotion.warm(c,look);
@@ -79,7 +79,7 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
     assert states==['open','half','closed','wink-left','wink-right'],(c,states)
    # Full seasonal outfits must preserve the source illustration and move without deforming.
    for device in ['pc','mobile']:
-    for c in ['ruby','neko','guizz','meli','zomby']:
+    for c in ['ruby','neko','guizz','zomby']:
      result=page.evaluate("""async ([c,device])=>{
       document.documentElement.dataset.device=device;
       const el=document.getElementById('actor'),look={cloth:'winter-'+c};
@@ -152,7 +152,7 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
     if backend=='webgl':
      page.evaluate('CherryMotion.setLegacyDiagnostics(true)')
      assert page.evaluate('CherryMotion.warmRenderer()'),'WebGL initialization failed'
-    for c in ['ruby','neko','guizz','meli','zomby']:
+    for c in ['ruby','neko','guizz','zomby']:
      for look_index,look in enumerate([{},dict(hair='ocean',cloth='mint',eyes='aqua'),dict(hair='silver',cloth='gold',eyes='violet'),dict(hair='plum',cloth='stage-regalia',accessory='fx-legend-solar-arc'),dict(hair='ocean',cloth='lunar-brocade',accessory='fx-exotic-aurora-pulse')]):
       for clip,age in [('entry',.12),('exit',.75),('idle-lobby',1),('greet',.65),('strike-left',.13),('strike-right',.13),('strike-up',.15),('strike-down',.14),('victory',.58),('defeat',.35),('wardrobe-wave',.65),('wardrobe-bow',.86),('wardrobe-spin',.74),('wardrobe-dance',.85),('wardrobe-think',.8),('wardrobe-pose',.85),('wardrobe-cheer',.8),('victory-idle',.6),('defeat-idle',.8),('reward-elite',.51),('sustain-left',.8),('sustain-right',.8),('sustain-up',.8),('sustain-down',.8)]:
        result=page.evaluate('([c,look,clip,age])=>alphaAudit(c,look,clip,age)',[c,look,clip,age])
@@ -166,8 +166,8 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
        cases+=1
      print('PASS opaque sleeve, neck, hem and limb coverage',backend,c,flush=True)
    assert not errors,errors
-   print('PASS',cases,'actual Canvas/WebGL frames, five artists and five costume variants',flush=True)
-   for c in ['ruby','neko','guizz','meli','zomby']:
+   print('PASS',cases,'actual Canvas/WebGL frames, four artists and five costume variants',flush=True)
+   for c in ['ruby','neko','guizz','zomby']:
     page.evaluate("""async c=>{
      const el=document.querySelector('#actor'),look={cloth:'winter-'+c};
      await CherryMotion.warm(c,look);
@@ -186,11 +186,11 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
    file_page=browser.new_page(viewport={'width':640,'height':640})
    file_errors=[];file_page.on('pageerror',lambda e:file_errors.append(str(e)))
    file_page.goto(local.as_uri())
-   for c in ['ruby','neko','guizz','meli','zomby']:
+   for c in ['ruby','neko','guizz','zomby']:
     file_page.evaluate("""async c=>{document.documentElement.dataset.device='pc';RPBRenderPreferences.apply({pcPixiCharacters:false},'pc');const look={hair:'ocean',cloth:'mint'};await CherryMotion.warm(c,look);const el=document.getElementById('actor');CherryMotion.update(el,c,look,'greet',1,c,1,{start:0});}""",c)
     file_page.wait_for_function("c=>document.querySelector('#actor.motion-ready canvas')?.dataset.character===c",arg=c,timeout=15000)
    assert not file_errors,file_errors
-   print('PASS file protocol Canvas compatibility for all five artists',flush=True)
+   print('PASS file protocol Canvas compatibility for all four artists',flush=True)
    browser.close()
  finally:
   server.shutdown();thread.join()

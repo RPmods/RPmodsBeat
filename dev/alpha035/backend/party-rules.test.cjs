@@ -34,7 +34,7 @@ async function call(who,path,method="GET",value,ok=true){const r=await fetch("ht
   const look={cloth:"winter-ruby",hair:"peach",eyes:"aqua",accessory:"moon"};
   await db.ref("users/"+peer.m.uid+"/profile/looks/ruby").set({...look,cosmeticVersion:2});
   await call(peer,path+"/members/1","PUT",{...peer.m,look:{...look,inventory:"secret"}},false);
-  await call(peer,path+"/members/1","PUT",{...peer.m,look:{cloth:"winter-meli"}},false);
+  await call(peer,path+"/members/1","PUT",{...peer.m,look:{cloth:"winter-neko"}},false);
   await call(host,path+"/members/1/look","PUT",look,false);
   await call(peer,path+"/members/1","PUT",{...peer.m,look});
   assert.deepEqual((await call(host,path)).members[1].look,look);

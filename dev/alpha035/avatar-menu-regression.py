@@ -71,17 +71,17 @@ with ThreadingHTTPServer(('127.0.0.1',8103),Quiet) as server:
      print('PASS decoded assets:',mask_result,flush=True)
      page.emulate_media(reduced_motion='no-preference')
      page.wait_for_timeout(4800)
-     for c in ['ruby','neko','guizz','meli','zomby']:
+     for c in ['ruby','neko','guizz','zomby']:
       for hair,cloth in [('ocean','violet'),('peach','gold'),('emerald','blue')]:
        page.evaluate("([c,hair,cloth])=>{localStorage.setItem('rpb.avatar-motion.v1','off');CBGame.useProfile({...CBGame.profile(),char:c,looks:{[c]:{hair,cloth,eyes:'violet',accessory:'fx-legend-prism-bloom',cosmeticVersion:2}}})}",[c,hair,cloth])
        page.wait_for_timeout(450)
        page.locator('#wardrobeSprite').screenshot(path=str(out/f'{c}-{hair}-{cloth}.png'))
-     print('PASS captured 15 real wardrobe combinations across all five artists',flush=True)
-     for c in ['ruby','neko','guizz','meli','zomby']:
+     print('PASS captured 12 real wardrobe combinations across all four artists',flush=True)
+     for c in ['ruby','neko','guizz','zomby']:
       page.evaluate("c=>{CBGame.useProfile({...CBGame.profile(),char:c,looks:{[c]:{hair:'ocean',cloth:'mint',eyes:'aqua',accessory:'moon',cosmeticVersion:2}}});document.querySelector('.sidebar [data-page=home]').click()}",c)
       page.locator('#lobbyGreeting').click();page.wait_for_timeout(650)
       page.locator('#home .lobby-stage').screenshot(path=str(out/f'live-sleeves-{c}.png'))
-     print('PASS captured actual live lobby greetings for all five artists',flush=True)
+     print('PASS captured actual live lobby greetings for all four artists',flush=True)
     page.close()
    browser.close()
  finally:

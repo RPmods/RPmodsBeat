@@ -98,7 +98,7 @@ function create({allowGuest=false}={}){
    catch(e){if(e.status!==412)throw e;}
   }throw Error("El récord cambió en otro dispositivo. Inténtalo nuevamente.");
  },
- async socialDirectory(){if(!uid)throw Error("Sesión requerida");const p=(await request(uid,"GET",undefined,"users"))?.profile;if(!p||typeof p.name!=="string"||p.name.length<1||p.name.length>24||!["ruby","neko","guizz","meli","zomby"].includes(p.char))throw Error("Completa tu perfil de RPmods ID antes de agregar amigos.");await request(uid,"PUT",{name:p.name,char:p.char},"publicProfiles");return request(uid,"GET",undefined,"friendLinks");},
+ async socialDirectory(){if(!uid)throw Error("Sesión requerida");const p=(await request(uid,"GET",undefined,"users"))?.profile;if(!p||typeof p.name!=="string"||p.name.length<1||p.name.length>24||!(window.RPBArtists?.isStored(p.char)??["ruby","neko","guizz","zomby"].includes(p.char)))throw Error("Completa tu perfil de RPmods ID antes de agregar amigos.");await request(uid,"PUT",{name:p.name,char:p.char},"publicProfiles");return request(uid,"GET",undefined,"friendLinks");},
  async socialLinks(){if(!uid)throw Error("Sesión requerida");return request(uid,"GET",undefined,"friendLinks");},
  async socialFriend(other,action){if(!uid||typeof other!=="string"||!/^[-_a-zA-Z0-9]{1,128}$/.test(other)||other===uid)throw Error("ID de jugador inválido");const a="friendLinks/"+uid+"/"+other,b="friendLinks/"+other+"/"+uid;const stamp={".sv":"timestamp"};let patch;
  if(action==="add")patch={[a]:{status:"pending-out",createdAt:stamp},[b]:{status:"pending-in",createdAt:stamp}};
