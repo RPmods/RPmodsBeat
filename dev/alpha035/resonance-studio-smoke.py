@@ -109,6 +109,14 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
     for step,index in enumerate(premium):
      expect(page.locator('.rpb-prize-counter')).to_have_text(f'RECOMPENSA {index+1} / 10')
      expect(page.locator('.rpb-pull-signals li[aria-current=step]')).to_have_count(1)
+     assert page.locator('.rpb-prize-art').evaluate('''el=>{
+       const animations=el.getAnimations().filter(animation=>!animation.effect.pseudoElement);
+       return animations.length>0&&animations.every(animation=>animation.effect.getKeyframes().every(frame=>{
+         const transform=frame.transform||'none';
+         const matrix=new DOMMatrixReadOnly(transform);
+         return !frame.filter&&(!frame.scale||frame.scale==='none'||frame.scale==='1')&&Math.abs(matrix.a-1)<.00001&&Math.abs(matrix.d-1)<.00001;
+       }));
+     }'''), 'Prize animation changes the equipped artwork scale or colors'
      expect(page.locator('.rpb-prize-next')).to_be_enabled(timeout=7000)
      expect(page.locator('.rpb-pull-signals li[data-revealed=yes]')).to_have_count(10-len(premium)+step+1)
      expect(page.locator('.rpb-resonance')).to_have_attribute('data-rarity',tiers[index])

@@ -38,10 +38,10 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                 page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/f'rpb-performance-lobby-{device}.png'))
                 if device=='pc':
                     lobby=page.locator('#lobbyDancer .motion-canvas')
-                    expect(lobby).to_have_attribute('data-pose-pixels','1024',timeout=15000)
+                    expect(lobby).to_have_attribute('data-pose-pixels','1536',timeout=15000)
                     page.locator('#lobbyGreeting').click()
                     expect(lobby).to_have_attribute('data-pose-image','greeting',timeout=2500)
-                    expect(lobby).to_have_attribute('data-pose-pixels','1024')
+                    expect(lobby).to_have_attribute('data-pose-pixels','1536')
                 page.evaluate("""() => {
                     const stage=document.createElement('div');stage.id='motionAudit';
                     stage.style.cssText='position:fixed;inset:0;z-index:99999;background:#1d2037;display:grid;grid-template-columns:repeat(4,1fr);align-items:center';
@@ -50,7 +50,7 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                         const label=document.createElement('b');label.textContent=c;label.style.cssText='position:absolute;bottom:0;color:white';
                         el.append(label);stage.append(el);return {el,c,look:{}};
                     });document.body.append(stage);
-                    window.auditFrame=(action,time)=>auditActors.forEach(({el,c,look})=>CherryMotion.update(el,c,look,action,time,action,1,{start:0,quiet:true}));
+                    window.auditFrame=(action,time,start=0)=>auditActors.forEach(a=>a.motion=CherryMotion.update(a.el,a.c,a.look,action,time,action+start,1,{start,quiet:true,final:true}));
                     window.auditShape=()=>auditActors.map(({el,c})=>{
                         const cv=el.querySelector('canvas'),w=cv.width;
                         const rgba=cv.getContext('2d').getImageData(0,0,w,w).data;
@@ -88,49 +88,72 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                     frames.append(page.locator('#motionAudit canvas').first.screenshot())
                 assert len(set(frames))>=6,'direction and result poses must be distinct'
                 assert page.locator('#motionAudit canvas').first.get_attribute('data-motion-renderer')=='stage-poses'
-                # Every equipped costume shares the same cel timeline and canvas dimensions.
-                for full in (False,True):
-                    page.evaluate("""full=>{
-                        auditActors.forEach(a=>a.look=full?{cloth:'winter-'+a.c}:{cloth:'violet',hair:'ocean',eyes:'aqua'});
-                        auditFrame('idle-lobby',3);
-                    }""",full)
-                    page.wait_for_function("""full=>auditActors.every(({el,c})=>{
-                        const cv=el.querySelector('canvas'),look=JSON.parse(cv?.dataset.motionLook||'{}');
-                        return cv?.dataset.poseImage==='idle'&&look.cloth===(full?'winter-'+c:'violet');
-                    })""",arg=full)
-                    page.wait_for_function("""() => {
-                        auditFrame('victory',.05);
-                        return auditActors.every(({el})=>el.querySelector('canvas')?.dataset.poseImage==='celebration');
-                    }""",timeout=15000)
-                    sizes=page.locator('#motionAudit .motion-canvas').evaluate_all('nodes=>nodes.map(c=>[c.width,c.height])')
-                    page.evaluate("auditFrame('idle-lobby',1.4)")
-                    assert page.locator('#motionAudit [data-pose-blending]').count()==4
-                    page.evaluate("auditFrame('idle-lobby',1.465)")
-                    assert page.locator('#motionAudit [data-pose-blending]').count()==4
-                    page.evaluate("auditFrame('idle-lobby',1.58)")
-                    assert page.locator('#motionAudit [data-pose-blending]').count()==0
-                    assert sizes==page.locator('#motionAudit .motion-canvas').evaluate_all('nodes=>nodes.map(c=>[c.width,c.height])')
-                # Audit RGBA silhouette dimensions in the desktop preview and compact mobile stage.
+                # Compare real pixels in protected areas throughout each gesture, after factoring out the small translation.
+                page.evaluate("""() => {
+                    const anchors=[[146,74,188,104],[218,271,43,107],[174,379,126,72]];
+                    window.auditColors=()=>auditActors.map(({el,c,motion})=>{
+                        const cv=el.querySelector('canvas'),scale=cv.width/480,ctx=cv.getContext('2d');
+                        const dx=Math.round(Math.max(-10,Math.min(10,motion.x*.38))*scale);
+                        const dy=Math.round(Math.max(-11,Math.min(8,motion.y*.38))*scale);
+                        const irises=CBRigData[c].eyes.map(([x,y,w,h])=>[x-w*.4,y-h*.45,w*.8,h*.5]);
+                        return [...anchors,...irises].map(([x,y,w,h])=>ctx.getImageData(Math.round(x*scale)+dx,Math.round(y*scale)+dy,
+                          Math.round(w*scale),Math.round(h*scale)).data);
+                    });
+                    window.auditDifference=(before)=>{
+                        const after=auditColors();
+                        return after.map((actor,i)=>actor.map((region,j)=>{
+                            const base=before[i][j];
+                            let count=0,delta=0;
+                            for(let k=0;k<region.length;k++)if(Math.abs(region[k]-base[k])>2){
+                                count++;delta+=Math.abs(region[k]-base[k]);
+                            }
+                            return {fraction:count/region.length,mean:delta/region.length};
+                        }));
+                    };
+                }""")
                 for outfit in ('original','winter','layered'):
                     page.evaluate("""outfit=>{
-                        auditActors.forEach(a=>a.look=outfit==='original'?{}:outfit==='winter'?{cloth:'winter-'+a.c}:{cloth:'violet',hair:'ocean',eyes:'aqua'});
+                        const fixtures={
+                            ruby:{cloth:'legend-rose',hair:'plum',eyes:'aqua',accessory:'moon'},
+                            neko:{cloth:'legend-rose',hair:'silver',eyes:'amber',accessory:'moon'},
+                            guizz:{cloth:'legend-rose',hair:'plum',eyes:'aqua',accessory:'fx-legend-rose'},
+                            zomby:{cloth:'zomby-starmap',hair:'emerald',eyes:'emerald',accessory:'moon'}
+                        };
+                        auditActors.forEach(a=>a.look=outfit==='original'?{}:outfit==='winter'?{cloth:'winter-'+a.c}:fixtures[a.c]);
                         auditFrame('idle-lobby',4);
                     }""",outfit)
-                    pixels=1024 if device=='pc' else 440
-                    page.wait_for_function("""pixels=>auditActors.every(({el})=>{
+                    pixels=1536 if device=='pc' else 768
+                    page.wait_for_function("""([pixels,outfit])=>auditActors.every(({el,look})=>{
                         const cv=el.querySelector('.motion-canvas');
-                        return Number(cv?.dataset.posePixels)===pixels&&cv.dataset.poseImage==='idle';
-                    })""",arg=pixels,timeout=15000)
-                    page.evaluate("auditFrame('idle-lobby',4.18)")
+                        return Number(cv?.dataset.posePixels)===pixels&&cv.dataset.poseImage==='idle'&&cv.dataset.motionLook===JSON.stringify(look);
+                    })""",arg=[pixels,outfit],timeout=15000)
+                    page.evaluate("""() => {
+                        auditFrame('idle-lobby',4.18);
+                        window.idleColors=auditColors();
+                    }""")
                     idle=page.evaluate('auditShape()')
-                    for action,time,pose in [('greet',.59,'greeting'),('strike-up',.19,'hit'),('victory',.62,'celebration'),('defeat',.39,'miss')]:
-                        # Rewind to sample the settled pose. Interrupted fades are covered above.
-                        page.evaluate('([action,time])=>{auditFrame("idle-lobby",4.6);auditFrame(action,time)}',[action,time])
-                        assert page.locator(f'#motionAudit [data-pose-image={pose}]').count()==4
-                        for before,after in zip(idle,page.evaluate('auditShape()')):
-                            assert before['w']==after['w'] and after['pixels']==pixels,(outfit,before,after)
-                            assert abs(before['height']-after['height'])<=max(3,before['w']*.014),(outfit,action,before,after)
-                            assert abs(before['head']-after['head'])<=max(3,before['head']*.10),(outfit,action,before,after)
+                    for action,active_pose,peak in [('greet','greeting',.57),('strike-up','hit',.19),('victory','celebration',.58),('defeat','miss',.35)]:
+                        page.evaluate("auditFrame('idle-lobby',10,10)")
+                        for age in (.04,.12,peak,peak+.15,1.05,1.5,1.97):
+                            page.evaluate('([action,age])=>auditFrame(action,10+age,10)',[action,age])
+                            if age==peak:
+                                assert page.locator(f'#motionAudit [data-pose-image={active_pose}]').count()==4
+                            colors=page.evaluate("auditDifference(idleColors)")
+                            for before,after,regions in zip(idle,page.evaluate('auditShape()'),colors):
+                                assert before['w']==after['w'] and after['pixels']==pixels,(outfit,before,after)
+                                assert abs(before['height']-after['height'])<=2,(outfit,action,age,before,after)
+                                assert abs(before['head']-after['head'])<=2,(outfit,action,age,before,after)
+                                assert all(r['mean']<.4 and r['fraction']<.037 for r in regions),(outfit,action,age,before,regions)
+                        if action=='greet':
+                            page.evaluate("auditFrame('greet',14,14);auditFrame('greet',14.65,14)")
+                            page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/f'rpb-continuity-greet-{outfit}-{device}.png'))
+                        page.evaluate("auditFrame('idle-lobby',16.22,16)")
+                        assert all(r['mean']<.4 and r['fraction']<.037 for c in page.evaluate("auditDifference(idleColors)") for r in c)
+                    # Replaying a greeting continues from the current sleeve displacement.
+                    page.evaluate("auditFrame('greet',30,30);auditFrame('greet',30.57,30)")
+                    before=page.locator('#motionAudit canvas').first.screenshot()
+                    page.evaluate("auditFrame('greet',30.57,30.57)")
+                    assert page.locator('#motionAudit canvas').first.screenshot()==before
                 # The same illustrated jacket must decode and fit every artist.
                 page.evaluate("auditActors.forEach(a=>a.look={cloth:'stage-regalia',hair:'ocean',eyes:'aqua'});auditFrame('idle-lobby',3)")
                 page.wait_for_timeout(900);page.evaluate("auditFrame('idle-lobby',3.2)");page.wait_for_timeout(100)
