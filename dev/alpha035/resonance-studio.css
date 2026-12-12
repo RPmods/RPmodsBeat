@@ -135,7 +135,7 @@ body[data-rpb-layout=stage]>#gachaReveal :is(.pull-heading,.pull-grid,.gacha-rew
   body[data-rpb-layout=stage]>#gachaReveal .gacha-reward-pager span {min-width:48px}
   body[data-rpb-layout=stage]>#gachaReveal .close-rewards {min-width:112px;font-size:11px;padding:6px!important;flex:1 1 auto}
 }
-@keyframes resonanceActorArrival {0%,20%{opacity:0;transform:translateY(20px) scale(.9);filter:brightness(0)}48%{opacity:1;filter:brightness(.25)}76%{filter:brightness(1.12);transform:translateY(-3px) scale(1.015)}100%{opacity:1;filter:none;transform:none}}
+@keyframes resonanceActorArrival {0%,20%{opacity:0;transform:translateY(20px)}66%{opacity:1;transform:translateY(-3px)}100%{opacity:1;transform:translateY(0)}}
 @keyframes resonanceNameArrival {0%,52%{opacity:0;translate:16px 0}100%{opacity:1;translate:0 0}}
 @keyframes resonanceGateDrift {50%{rotate:5deg;scale:1.025}}
 @keyframes resonanceGoldSweep {0%{opacity:0;translate:-60% 0}30%{opacity:1}100%{opacity:0;translate:60% 0}}

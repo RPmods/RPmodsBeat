@@ -9,9 +9,11 @@ with sync_playwright() as p:
         errors=[]
         warnings=[]
         failures=[]
+        pixi_requests=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
         page.on("console",lambda message:warnings.append(message.text) if message.type=="warning" else None)
         page.on("requestfailed",lambda request:failures.append(request.url) if request.url.startswith(BASE+"/") else None)
+        page.on("request",lambda request:pixi_requests.append(request.url) if "/vendor/pixi/" in request.url else None)
         def route(r):
             if r.request.url.startswith(BASE+"/"): r.continue_()
             else: r.abort()
@@ -54,7 +56,7 @@ with sync_playwright() as p:
         page.wait_for_function("document.getElementById('music').currentTime > .5",timeout=15000)
         page.wait_for_function("RPBPixiNotes.status()==='pixi-webgl'",timeout=15000)
         assert page.evaluate("PIXI.VERSION")== "8.19.0"
-        assert page.evaluate("performance.getEntriesByType('resource').filter(e=>e.name.includes('/vendor/pixi/')).length")==1
+        assert len(pixi_requests)==1, pixi_requests
         page.evaluate("document.getElementById('music').currentTime=CBChart.startFor(CHERRY_LEVELS[0].chart,'normal')+.05")
         page.wait_for_function("document.getElementById('hud').classList.contains('visible')")
         page.wait_for_function("document.querySelector('#notesLayer.rpb-pixi-active canvas') && RPBPixiNotes.snapshot().notes>0",timeout=15000)
