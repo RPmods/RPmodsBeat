@@ -22,7 +22,35 @@ function releaseMedia(){mediaAbort?.abort();mediaAbort=null;for(const url of med
 function mediaURL(result){if(!result?.blob)return result?.url;const url=URL.createObjectURL(result.blob);mediaURLs.add(url);return url;}
 async function expressionImage(name){const path="assets/tutorial/wizz/"+name+".png";let url=versioned(path);const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),3500);try{const r=await window.RPBMediaCache?.playbackSource(path,{signal:ac.signal});if(r?.blob)url=URL.createObjectURL(r.blob);}catch{}finally{clearTimeout(timer);}return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>{if(url.startsWith("blob:")){URL.revokeObjectURL(url);url=versioned(path);im.src=url;}else resolve(null);};im.src=url;});}
 function expressionFor(title,value){if(value==='miss'||/Uy|problema|No pasa nada/.test(title))return 'worried';if(/lograste|Última frase/.test(title))return 'proud';if(/combo/.test(title))return 'cheer';if(/Qué tal|cómodo|ajust/.test(title))return 'think';if(/dorada|Dos notas|Dos a la vez|desafío/.test(title))return 'surprised';if(value==='happy'||/Muy bien|Holaaa|Eso es/.test(title))return 'happy';if(/larga|Mantén|Mira|Pulsa|ritmo|Subimos/.test(title))return 'explain';return 'neutral';}
-function setExpression(el,name){if(!el||el.dataset.expression===name)return;el.dataset.expression=name;const run=(portraitVersions.get(el)||0)+1;portraitVersions.set(el,run);let job=expressionCache.get(name);if(!job){job=expressionImage(name);expressionCache.set(name,job);job.then(im=>{if(!im&&expressionCache.get(name)===job)expressionCache.delete(name);});}job.then(im=>{if(portraitVersions.get(el)!==run)return;if(!im){delete el.dataset.expressionReady;return;}let layer=el.querySelector('.tut-expression');if(!layer){layer=document.createElement('img');layer.className='tut-expression';layer.alt='';layer.setAttribute('aria-hidden','true');(el.querySelector('.tut-idle-sprite')||el).append(layer);}layer.src=im.src;el.dataset.expressionReady='yes';});}
+function setExpression(el,name){
+ if(!el||el.dataset.expression===name)return;
+ el.dataset.expression=name;
+ const run=(portraitVersions.get(el)||0)+1;portraitVersions.set(el,run);
+ let pending=expressionCache.get(name);
+ if(!pending){
+  pending=expressionImage(name);expressionCache.set(name,pending);
+  pending.then(im=>{if(!im&&expressionCache.get(name)===pending)expressionCache.delete(name);});
+ }
+ pending.then(im=>{
+  if(portraitVersions.get(el)!==run)return;
+  if(!im){
+   el.querySelectorAll('.tut-expression').forEach(layer=>layer.remove());
+   delete el.dataset.expressionReady;delete el.dataset.expression;
+   return;
+  }
+  const host=el.querySelector('.tut-idle-sprite')||el;
+  const previous=[...host.querySelectorAll('.tut-expression')].at(-1);
+  for(const earlier of host.querySelectorAll('.tut-expression'))if(earlier!==previous)earlier.remove();
+  const layer=document.createElement('img');
+  layer.className='tut-expression';
+  layer.alt='';layer.setAttribute('aria-hidden','true');layer.src=im.src;
+  host.append(layer);el.dataset.expressionReady='yes';
+  if(previous&&config.effects!==false&&!reducedMotion.matches&&layer.animate){
+   const transition=layer.animate([{opacity:0},{opacity:1}],{duration:140,easing:'ease-out'});
+   transition.finished.then(()=>previous.remove(),()=>previous.remove());
+  }else previous?.remove();
+ });
+}
 // Keep rhythmic motion on the artwork layer, independent of outer reaction animations.
 let gesture=null;
 const beatSprite=()=>$("tutActorPortrait").querySelector(".tut-motion-sprite");
@@ -49,7 +77,7 @@ function syncIdle(){root().dataset.idleMotion="on";}
 let poseArt;
 function warmPoseArt(){
  poseArt??=new Image();
- if(!poseArt.src)poseArt.src="assets/poses/ruby.webp?v=stage1";
+ if(!poseArt.src)poseArt.src="assets/poses/ruby-encore.webp?v=2";
  poseArt.decode().then(()=>root().dataset.poseArt="yes",()=>{poseArt=null;});
 }
 function cueGesture(lane){if(config.effects===false||reducedMotion.matches)return;gesture={lane,at:audio().currentTime};const p=beatSprite();if(p)p.dataset.gesture=dirs[lane];}

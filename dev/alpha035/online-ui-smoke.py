@@ -196,6 +196,12 @@ with sync_playwright() as p:
             arena=page.frame_locator("#rpbVersusFrame")
             expect(arena.locator('#arenaModes [data-mode="private"]')).to_have_attribute("aria-pressed","true")
             expect(arena.locator("#arenaJoinArea")).to_be_visible()
+            expect(arena.locator(".arena-inline-title")).to_be_visible()
+            expect(arena.locator(".arena-banner")).to_be_hidden()
+            expect(page.locator("#versus #rpbVersusOverlay")).to_be_visible()
+            assert page.locator("#rpbVersusOverlay").evaluate("panel=>getComputedStyle(panel).position!=='fixed'")
+            expect(arena.locator("#rpbPartyCreatePrivate")).to_be_visible()
+
             expect(arena.locator("#match")).to_be_hidden()
             arena.locator("#onlineBack").click()
             expect(page.locator("#rpbVersusOverlay")).to_be_hidden()

@@ -60,7 +60,7 @@
             ".validate": "newData.isString() && newData.val().matches(/^[A-F0-9]{12}$/)"
           },
           "size": {
-            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 2 && newData.val() <= 5 && newData.val() === root.child('rpbSparkV1').child(newData.parent().child('room').val()).child('meta/size').val()"
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 5 && newData.val() === root.child('rpbSparkV1').child(newData.parent().child('room').val()).child('meta').child('size').val() && (newData.val() !== 1 || (newData.parent().child('mode').val() === 'private' && newData.parent().child('opponent').exists())) && (newData.val() === 1 || !newData.parent().child('opponent').exists())"
           },
           "mode": {
             ".validate": "newData.val() === 'private' || newData.val() === 'public'"
@@ -70,11 +70,14 @@
           },
           "$other": {
             ".validate": false
+          },
+          "opponent": {
+            ".validate": "newData.isString() && newData.val() !== auth.uid && newData.parent().child('size').val() === 1 && root.child('rpbSparkV1').child(newData.parent().child('room').val()).child('meta').child('duelParty').val() === $party && root.child('rpbSparkV1').child(newData.parent().child('room').val()).child('meta').child('duelOpponent').val() === newData.val() && (newData.parent().parent().child('members/1/uid').val() === newData.val() || newData.parent().parent().child('members/2/uid').val() === newData.val() || newData.parent().parent().child('members/3/uid').val() === newData.val() || newData.parent().parent().child('members/4/uid').val() === newData.val())"
           }
         },
         "done": {
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('launch').exists() && (data.parent().parent().child('members/0/uid').val() === auth.uid || data.parent().parent().child('members/1/uid').val() === auth.uid || data.parent().parent().child('members/2/uid').val() === auth.uid || data.parent().parent().child('members/3/uid').val() === auth.uid || data.parent().parent().child('members/4/uid').val() === auth.uid)",
+            ".write": "(auth != null && auth.uid === $uid && data.parent().parent().child('launch').exists() && (data.parent().parent().child('members/0/uid').val() === auth.uid || data.parent().parent().child('members/1/uid').val() === auth.uid || data.parent().parent().child('members/2/uid').val() === auth.uid || data.parent().parent().child('members/3/uid').val() === auth.uid || data.parent().parent().child('members/4/uid').val() === auth.uid)) && (!data.parent().parent().child('launch/opponent').exists() || auth.uid === data.parent().parent().child('meta/host').val() || auth.uid === data.parent().parent().child('launch/opponent').val())",
             ".validate": "newData.val() === data.parent().parent().child('launch/room').val()"
           }
         },

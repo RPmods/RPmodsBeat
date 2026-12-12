@@ -1,0 +1,172 @@
+/* Coffer light stays behind the artwork and the controls stay above the scene. */
+.rpb-resonance .rpb-resonance-case {
+  width:min(55vw,490px,65dvh);
+  aspect-ratio:10/9;
+  height:auto;
+  filter:drop-shadow(0 22px 24px #02000cb0);
+}
+.rpb-resonance .rpb-resonance-case :is(.case-closed,.case-open) {
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  transform:none;
+  animation:none;
+  transition:opacity 230ms ease-out;
+}
+.rpb-resonance[data-phase=anticipation] .rpb-resonance-case {
+  animation:rpbCofferLift 840ms cubic-bezier(.14,.58,.17,1) both;
+}
+.rpb-resonance[data-phase=release] .rpb-resonance-case {
+  animation:rpbCofferLand 650ms cubic-bezier(.19,.75,.3,1) both;
+}
+.rpb-resonance[data-phase=release] .rpb-resonance-case .case-open {
+  clip-path:none;
+  opacity:1;
+}
+.rpb-resonance[data-phase=release] .rpb-resonance-case .case-closed {opacity:0}
+.rpb-resonance .coffer-seam {
+  position:absolute;
+  inset:56% 12% auto;
+  height:1px;
+  background:linear-gradient(90deg,transparent,var(--rarity),#fff,var(--rarity),transparent);
+  box-shadow:0 0 18px 3px var(--rarity);
+  opacity:0;
+}
+.rpb-resonance[data-phase=anticipation] .coffer-seam {animation:rpbCofferSeam 800ms ease-out both}
+.coffer-audio-ring,.coffer-beam,.coffer-trails {position:absolute;pointer-events:none;opacity:0}
+.coffer-audio-ring {
+  inset:22% 29%;
+  border:1px solid var(--rarity);
+  border-radius:50%;
+  box-shadow:0 0 38px color-mix(in srgb,var(--rarity),transparent 50%);
+}
+.coffer-beam {
+  inset:0 15% 30%;
+  background:conic-gradient(from -27deg at 50% 96%,transparent,var(--rarity) 25deg,transparent 54deg);
+  mask-image:linear-gradient(transparent,#000 54%,transparent);
+}
+.rpb-resonance[data-rarity=exotic] .coffer-beam {
+  background:conic-gradient(from -50deg at 50% 96%,transparent,#78ffef 23deg,transparent 37deg,#fff4e1 50deg,#ff80dc 62deg,transparent 100deg);
+}
+.rpb-resonance[data-phase=release] .coffer-audio-ring {animation:rpbCofferWave 850ms ease-out both}
+.rpb-resonance[data-phase=release] .coffer-beam {animation:rpbCofferBeam 1.1s ease-out both}
+.rpb-resonance:is([data-phase=charge],[data-phase=anticipation]) .coffer-trails {inset:0;opacity:1}
+.coffer-trails i {
+  position:absolute;
+  left:calc(7% + var(--track)*9%);
+  top:5%;
+  width:2px;
+  height:clamp(45px,13vh,126px);
+  background:linear-gradient(transparent,var(--rarity),white);
+  opacity:0;
+  animation:rpbCofferTrack 690ms calc(230ms + var(--track)*70ms) ease-in both;
+}
+.rpb-resonance[data-phase=spotlight] .rpb-prize-stage h2 {
+  animation:rpbCofferTitle 520ms calc(var(--prize-arrival)*.48) both;
+}
+@keyframes rpbCofferTrack {
+  0% {translate:calc(var(--drift)*12vw) -24vh;rotate:calc(var(--drift)*19deg);opacity:0}
+  38% {opacity:.83}
+  100% {translate:calc(var(--drift)*-12vw) 44vh;rotate:calc(var(--drift)*19deg);opacity:0}
+}
+@keyframes rpbCofferLift {from{translate:0 0}to{translate:0 -11px;filter:drop-shadow(0 10px 28px var(--rarity))}}
+@keyframes rpbCofferLand {from{translate:0 -11px}35%{translate:0 4px}to{translate:0 0}}
+@keyframes rpbCofferSeam {from{opacity:0;scale:.25 1}to{opacity:1;scale:1 1}}
+@keyframes rpbCofferWave {from{scale:.24;opacity:.95}to{scale:1.48;opacity:0}}
+@keyframes rpbCofferBeam {0%{scale:.65 .32;opacity:0}22%{scale:1 1;opacity:.55}to{scale:1.1 1;opacity:0}}
+@keyframes rpbCofferTitle {from{opacity:0;translate:0 .6em}to{opacity:1;translate:none}}
+@media(max-width:720px) {
+  .rpb-resonance .rpb-resonance-case {width:min(80vw,55dvh,430px)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .rpb-resonance .rpb-resonance-case,.rpb-resonance .rpb-resonance-case img,
+  .rpb-resonance[data-phase=spotlight] .rpb-prize-stage h2 {animation:none;transition:none}
+}
+
+/* Versus shares the lobby navigation; the game itself may occupy the viewport. */
+#rpbVersusOverlay:not([hidden]) {width:100%;min-width:0}
+#rpbVersusFrame {display:block;width:100%;height:var(--arena-height,630px);border:0;background:transparent}
+#versus[data-arena-open] :is(.versus-gateway,#rpbTraining) {display:none!important}
+#rpbVersusOverlay[data-playing] {position:fixed;z-index:180;inset:0;background:#0b0f20}
+#rpbVersusOverlay[data-playing] #rpbVersusFrame {height:100dvh}
+body[data-arena-embedded] {background:transparent!important;min-height:0!important}
+body[data-arena-embedded] main {padding:0!important;max-width:none;margin:0}
+body[data-arena-embedded] .arena-banner {display:none!important}
+body[data-arena-embedded] :is(#rpbParty,#roomPanel,#setupPanel) {box-shadow:none!important}
+body[data-arena-embedded] #workspace {margin-top:8px}
+.arena-inline-title {display:none}
+body[data-arena-embedded] .arena-inline-title {display:block;margin:0;font-size:clamp(1.2rem,2.8vw,1.85rem)}
+#rpbParty [hidden],#roomSetup [hidden] {display:none!important}
+#rpbPartyCreatePrivate {min-height:44px}
+#rpbPartyDuel {
+  background:linear-gradient(120deg,#2e2144,#202035);
+  border:1px solid #af88c06b;
+  border-radius:10px;
+  padding:12px;
+  margin:10px 0;
+}
+#rpbPartyDuel summary {cursor:pointer;font-weight:750}
+#rpbPartyDuel form {display:grid;gap:8px;padding-top:10px}
+#rpbPartyDuel select {width:100%}
+#rpbPartyInviteList>div {display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0}
+#rpbPartyInviteList>div>span {flex:1 1 110px}
+#arenaSocial #arenaFriendForm {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px}
+#arenaSocial [data-list-empty] {padding:12px;color:#ccc1dc}
+#arenaSocial button,#rpbPartyInviteList button {min-height:42px}
+@media(max-width:520px) {
+  #arenaSocial #arenaFriendForm {grid-template-columns:1fr}
+  #rpbPartyDuel button {width:100%;min-height:44px}
+}
+
+/* Keep note lanes prominent and reserve predictable space for artist reactions. */
+@media(min-width:900px) {
+  #game[data-mobile-layout=no][data-lane=vertical]:is([data-mode=solo],[data-mode=duel],[data-team-size="2"]) .hud {
+    --pc-lane:clamp(278px,31vw,492px);
+    --pc-gap:clamp(10px,1.4vw,24px);
+  }
+  #game[data-mobile-layout=no][data-lane=vertical][data-mode=team][data-team-size="2"] .stage .squad-team {
+    top:11%;
+    gap:8px!important;
+  }
+}
+#game .stage .squad-member.local-player {border-color:#dbbef2aa}
+#game .stage .squad-member[data-turn=live] {box-shadow:inset 0 0 16px #d5adf129}
+
+#arenaSocial .arena-friend-avatar {
+  position:relative;
+  flex:none;
+  display:block;
+  width:45px;
+  height:45px;
+  border:1px solid #927fa45c;
+  border-radius:8px;
+  background:#1b1934;
+  overflow:hidden;
+}
+#arenaSocial .arena-friend-avatar canvas {width:100%;height:100%;object-fit:contain}
+@media(orientation:portrait) and (max-width:640px) {
+  #game[data-mobile-layout=yes][data-lane=vertical][data-mode=solo] .rhythm {
+    grid-template-columns:var(--side) minmax(0,1fr) 4px!important;
+  }
+  #game[data-mobile-layout=yes][data-lane=vertical][data-mode=solo] :is(.rhythm-head,.runway,.rhythm-foot,.touchkeys) {
+    grid-column:2!important;
+  }
+}
+
+@media(prefers-reduced-motion:no-preference) {
+  #rpbTutorial[data-pose-art=yes][data-effects=on] .tut-motion-sprite .tut-idle-sprite {
+    visibility:visible;
+    transition:opacity 125ms ease-out;
+  }
+  #rpbTutorial[data-pose-art=yes][data-effects=on] .tut-motion-sprite::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    background:url("../../assets/poses/ruby-encore.webp?v=2") top left / 200% 200% no-repeat;
+    opacity:0;
+    transition:opacity 125ms ease-out;
+  }
+  #rpbTutorial[data-pose-art=yes][data-effects=on] .tut-motion-sprite[data-gesture] .tut-idle-sprite {opacity:0}
+  #rpbTutorial[data-pose-art=yes][data-effects=on] .tut-motion-sprite[data-gesture]::after {opacity:1;background-image:url("../../assets/poses/ruby-encore.webp?v=2")}
+}

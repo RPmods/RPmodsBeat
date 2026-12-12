@@ -67,8 +67,30 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                     frames.append(page.locator('#motionAudit canvas').first.screenshot())
                 assert len(set(frames))>=6,'direction and result poses must be distinct'
                 assert page.locator('#motionAudit canvas').first.get_attribute('data-motion-renderer')=='stage-poses'
+                # Every equipped costume shares the same cel timeline and canvas dimensions.
+                for full in (False,True):
+                    page.evaluate("""full=>{
+                        auditActors.forEach(a=>a.look=full?{cloth:'winter-'+a.c}:{cloth:'violet',hair:'ocean',eyes:'aqua'});
+                        auditFrame('idle-lobby',3);
+                    }""",full)
+                    page.wait_for_function("""full=>auditActors.every(({el,c})=>{
+                        const cv=el.querySelector('canvas'),look=JSON.parse(cv?.dataset.motionLook||'{}');
+                        return cv?.dataset.poseImage==='idle'&&look.cloth===(full?'winter-'+c:'violet');
+                    })""",arg=full)
+                    page.wait_for_function("""() => {
+                        auditFrame('victory',.05);
+                        return auditActors.every(({el})=>el.querySelector('canvas')?.dataset.poseImage==='celebration');
+                    }""",timeout=15000)
+                    sizes=page.locator('#motionAudit .motion-canvas').evaluate_all('nodes=>nodes.map(c=>[c.width,c.height])')
+                    page.evaluate("auditFrame('idle-lobby',1.4)")
+                    assert page.locator('#motionAudit [data-pose-blending]').count()==4
+                    page.evaluate("auditFrame('idle-lobby',1.465)")
+                    assert page.locator('#motionAudit [data-pose-blending]').count()==4
+                    page.evaluate("auditFrame('idle-lobby',1.58)")
+                    assert page.locator('#motionAudit [data-pose-blending]').count()==0
+                    assert sizes==page.locator('#motionAudit .motion-canvas').evaluate_all('nodes=>nodes.map(c=>[c.width,c.height])')
                 # The same illustrated jacket must decode and fit every artist.
-                page.evaluate("auditActors.forEach(a=>a.look.cloth='stage-regalia');auditFrame('idle-lobby',3)")
+                page.evaluate("auditActors.forEach(a=>a.look={cloth:'stage-regalia',hair:'ocean',eyes:'aqua'});auditFrame('idle-lobby',3)")
                 page.wait_for_timeout(900);page.evaluate("auditFrame('idle-lobby',3.2)");page.wait_for_timeout(100)
                 page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/f'rpb-performance-regalia-{device}.png'))
                 assert page.evaluate("auditActors.every(({el,c})=>el.querySelector('canvas').dataset.motionRenderer==='stage-poses')")
