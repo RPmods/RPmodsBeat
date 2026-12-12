@@ -78,8 +78,9 @@ function create({allowGuest=false}={}){
   if(!account)return;
   const profile=(await request(account,"GET",undefined,"users"))?.profile;
   if(uid!==account)throw Error("La sesión cambió.");
-  if(!profile?.name||profile.name.length>24||!window.RPBArtists?.isStored(profile.char))throw Error("Completa tu perfil de RPmods ID.");
-  const {name,char}=profile,look=window.RPBArtists.equippedLook(char,profile.looks?.[char]);
+  const knownArtist=window.RPBArtists?.isStored(profile?.char)??["ruby","neko","guizz","zomby"].includes(profile?.char);
+  if(!profile?.name||profile.name.length>24||!knownArtist)throw Error("Completa tu perfil de RPmods ID.");
+  const {name,char}=profile,look=window.RPBArtists?.equippedLook(char,profile.looks?.[char])||{};
   const snapshot={name,char,...(Object.keys(look).length?{look}:{})};
   try{await request(account,"PUT",snapshot,"publicProfiles");}
   catch(e){if(!snapshot.look||![401,403].includes(e.status))throw e;await request(account,"PUT",{name,char},"publicProfiles");}
