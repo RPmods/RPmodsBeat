@@ -163,10 +163,10 @@ body[data-arena-embedded] .arena-inline-title {display:block;margin:0;font-size:
     content:"";
     position:absolute;
     inset:0;
-    background:url("../../assets/poses/ruby-encore.webp?v=2") top left / 200% 200% no-repeat;
+    background:var(--tutorial-pose-image) top left / 200% 200% no-repeat;
     opacity:0;
     transition:opacity 125ms ease-out;
   }
   #rpbTutorial[data-pose-art=yes][data-effects=on] .tut-motion-sprite[data-gesture] .tut-idle-sprite {opacity:0}
-  #rpbTutorial[data-pose-art=yes][data-effects=on] .tut-motion-sprite[data-gesture]::after {opacity:1;background-image:url("../../assets/poses/ruby-encore.webp?v=2")}
+  #rpbTutorial[data-pose-art=yes][data-effects=on] .tut-motion-sprite[data-gesture]::after {opacity:1;background-image:var(--tutorial-pose-image)}
 }
