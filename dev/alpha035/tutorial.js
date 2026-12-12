@@ -54,40 +54,37 @@ function setExpression(el,name){
 // Keep rhythmic motion on the artwork layer, independent of outer reaction animations.
 let gesture=null;
 const beatSprite=()=>$("tutActorPortrait").querySelector(".tut-motion-sprite");
+const gesturePeaks=[[-5,-2,-6],[0,-9,0],[0,4,0],[5,-2,6]];
+const ease=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t);};
+function gestureAt(t){
+ if(!gesture)return [0,0,0];
+ const age=Math.max(0,t-gesture.at);
+ const rise=ease(age/.14),fall=1-ease((age-.14)/.34);
+ return gesturePeaks[gesture.lane].map((peak,i)=>((1-rise)*gesture.from[i]+rise*peak)*fall);
+}
 function resetBeat(){gesture=null;const p=beatSprite();if(p){p.style.transform="none";delete p.dataset.gesture;}}
 function animateBeat(t){
  const p=beatSprite();if(!p)return;
  if(config.effects===false||reducedMotion.matches){resetBeat();return;}
  const beat=(t-.318)/routeAPI().beat,frac=beat-Math.floor(beat),bounce=Math.pow(Math.max(0,Math.cos(frac*Math.PI*2)),2),sway=Math.sin(beat*Math.PI);
- // Percentages retain the same visible amplitude at phone and desktop sizes.
- let x=sway*.65,y=-2.2*bounce,tilt=sway*1.4;
- if(gesture){
-  const age=t-gesture.at;
-  if(age<0||age>=.48){gesture=null;delete p.dataset.gesture;}
-  else{
-   const envelope=Math.sin(Math.PI*age/.48);
-   const offsets=[[-5,-2,-6],[0,-9,0],[0,4,0],[5,-2,6]][gesture.lane];
-   x+=offsets[0]*envelope;y+=offsets[1]*envelope;tilt+=offsets[2]*envelope;
-  }
- }
+ if(gesture&&t-gesture.at>=.48){gesture=null;delete p.dataset.gesture;}
+ const [dx,dy,turn]=gestureAt(t);
+ const x=sway*.65+dx,y=-2.2*bounce+dy,tilt=sway*1.4+turn;
  p.style.transform="translate3d("+x.toFixed(2)+"%,"+y.toFixed(2)+"%,0) rotate("+tilt.toFixed(2)+"deg)";
 }
-// Idle is an independent, subtle character animation, not a hit effect or beat pose.
+// Idle is an independent, subtle character animation.
 function syncIdle(){root().dataset.idleMotion="on";}
-let poseArt;
-function warmPoseArt(){
- const tier=config.deviceProfile==="pc"&&devicePixelRatio>1.25?"-hd":"";
- const path=`assets/poses/ruby-encore${tier}.webp?v=3`;
- if(poseArt?.getAttribute("src")!==path){poseArt=new Image();poseArt.src=path;}
- const image=poseArt;
- image.decode().then(()=>{
-  if(image!==poseArt)return;
-  root().style.setProperty("--tutorial-pose-image",`url("${image.src}")`);
-  root().dataset.poseArt="yes";
- },()=>{if(poseArt===image)poseArt=null;});
+function cueGesture(lane){
+ if(config.effects===false||reducedMotion.matches)return;
+ const at=audio().currentTime;
+ gesture={lane,at,from:gestureAt(at)};
+ const p=beatSprite();if(p)p.dataset.gesture=dirs[lane];
 }
-function cueGesture(lane){if(config.effects===false||reducedMotion.matches)return;gesture={lane,at:audio().currentTime};const p=beatSprite();if(p)p.dataset.gesture=dirs[lane];}
-function mood(value){$("tutActor").dataset.mood=value;$("tutActorPortrait").dataset.face=value==="happy"?"happy":value==="miss"?"sad":"neutral";lastMood=value;setExpression($("tutActorPortrait"),expressionFor($("tutGuideTitle").textContent,value));}
+function mood(value){
+ $("tutActor").dataset.mood=value;
+ $("tutActorPortrait").dataset.face=value==="happy"?"happy":value==="miss"?"sad":"neutral";
+ lastMood=value;
+}
 function hint(title,body,value="idle",force=false){const now=performance.now();if(!force&&now-lastHint<2200)return;lastHint=now;hintUntil=now+2200;$("tutGuideTitle").textContent=title;$("tutGuideText").textContent=body;mood(value);const el=$("tutGuideBubble");el.classList.remove("tut-pop");void el.offsetWidth;el.classList.add("tut-pop");}
 function card(title,body,actions=[],extra=null){bindingEditor?.destroy();bindingEditor=null;cover().hidden=false;root().dataset.scene="dialogue";$("tutChapter").textContent=String(stage+1).padStart(2,"0")+" / 04";$("tutDialoguePortrait").dataset.face=/Uy|problema/.test(title)?"sad":/Muy bien|lograste|Holaaa/.test(title)?"happy":"neutral";setExpression($("tutDialoguePortrait"),expressionFor(title));$("tutPhase").textContent=phase==='loading'?'Preparando escenario':routeAPI().stages[stage].name;$("tutDialogueTitle").textContent=title;$("tutDialogueText").textContent=body;const controls=$("tutControls");controls.replaceChildren();if(extra)controls.append(extra);const a=$("tutActions");a.replaceChildren(...actions.map(x=>button(...x)));controls.closest(".tut-dialogue").scrollTop=0;$("tutExit").textContent="Salir";sound("next");requestAnimationFrame(()=>a.querySelector("button")?.focus({preventScroll:true}));}
 function setVolume(){audio().volume=Math.max(0,Math.min(1,Number(config.volume??40)/100));}
@@ -180,7 +177,7 @@ function tick(){if(phase!=="playing")return;const now=performance.now();if(docum
  for(const n of route){if(n.stage!==stage||n.status==="hit"||n.status==="miss"){n.el.hidden=true;continue;}if(n.status==="holding"){n.el.style.setProperty("--tail",(Math.max(0,n.t+n.hold-t)/routeAPI().leadFor(n)*$("tutBoard").clientHeight*.86)+"px");if(t>=n.t+n.hold){settle(n,n.grade,n.delta);continue;}n.el.hidden=false;n.el.style.top="82%";continue;}if(t>n.t+routeAPI().windowFor(stage)[2]){settle(n,"Miss");continue;}const lead=routeAPI().leadFor(n);const y=82-(n.t-t)/lead*86;n.el.hidden=y< -10||y>110;n.el.style.top=y+"%";n.el.style.setProperty("--tail",(n.hold/lead*($("tutBoard").clientHeight*.86))+"px");}
  if(raw>=s.to||(lastStage&&audio().ended)){for(const n of route.filter(n=>n.stage===stage&&n.status!=="hit"&&n.status!=="miss"))settle(n,"Miss");endStage();return;}raf=requestAnimationFrame(tick);}
 function waitMedia(el,ms,signal){return new Promise((resolve,reject)=>{if(signal?.aborted)return reject(Error("cancelado"));let timer;const done=e=>{clearTimeout(timer);el.removeEventListener("loadeddata",ok);el.removeEventListener("error",bad);signal?.removeEventListener("abort",cancel);e?reject(e):resolve();};const ok=()=>done(),bad=()=>done(Error("No se pudo decodificar el recurso")),cancel=()=>done(Error("cancelado"));el.addEventListener("loadeddata",ok,{once:true});el.addEventListener("error",bad,{once:true});signal?.addEventListener("abort",cancel,{once:true});timer=setTimeout(()=>done(Error("Tiempo de carga agotado")),ms);el.load();});}
-async function start(isFirst){if(active||!window.CBGame?.canSwitch?.())return;active=true;returning=false;first=isFirst;token++;const k=token;markOffer("accepted");config=readConfig();warmPoseArt();stage=0;phase="loading";hits=misses=judged=combo=bestCombo=0;lastHint=-Infinity;hintUntil=0;shownChords.clear();seenCues.clear();clearCue();mood("idle");root().dataset.stage="0";root().dataset.effects=config.effects===false?"off":"on";syncIdle();resetBeat();held.clear();pressed.clear();refreshStats();$("tutProgress").value=0;$("tutPhase").textContent="Preparando escenario";$("tutGrade").textContent="";updateLabels();window.CBLobby?.stop(true);if($("event01Dialog")?.open)$("event01Dialog").close();if(!root().open)root().showModal();try{routeAPI().validate();}catch{card("Tutorial no disponible","La ruta necesita una corrección.",[["Volver",()=>finish(false),true]]);return;}route=routeAPI().notes.map(n=>{const el=document.createElement("div");el.className="tut-note";el.dataset.rush=n.rush?"yes":"no";el.dataset.hold=n.hold?"yes":"no";el.innerHTML=arrowMarkup(n.lane);el.hidden=true;$("tutLane"+n.lane).append(el);return {...n,status:"pending",el}});
+async function start(isFirst){if(active||!window.CBGame?.canSwitch?.())return;active=true;returning=false;first=isFirst;token++;const k=token;markOffer("accepted");config=readConfig();stage=0;phase="loading";hits=misses=judged=combo=bestCombo=0;lastHint=-Infinity;hintUntil=0;shownChords.clear();seenCues.clear();clearCue();mood("idle");root().dataset.stage="0";root().dataset.effects=config.effects===false?"off":"on";syncIdle();resetBeat();held.clear();pressed.clear();refreshStats();$("tutProgress").value=0;$("tutPhase").textContent="Preparando escenario";$("tutGrade").textContent="";updateLabels();window.CBLobby?.stop(true);if($("event01Dialog")?.open)$("event01Dialog").close();if(!root().open)root().showModal();try{routeAPI().validate();}catch{card("Tutorial no disponible","La ruta necesita una corrección.",[["Volver",()=>finish(false),true]]);return;}route=routeAPI().notes.map(n=>{const el=document.createElement("div");el.className="tut-note";el.dataset.rush=n.rush?"yes":"no";el.dataset.hold=n.hold?"yes":"no";el.innerHTML=arrowMarkup(n.lane);el.hidden=true;$("tutLane"+n.lane).append(el);return {...n,status:"pending",el}});
  const a=audio(),v=video();releaseMedia();const ac=new AbortController();mediaAbort=ac;v.hidden=true;v.preload="auto";videoReady=false;let audioPrepared=false;
  const alive=()=>k===token&&!ac.signal.aborted;
  const verifyAudio=()=>{const finalNote=Math.max(...route.map(n=>n.t+n.hold));if(!Number.isFinite(a.duration)||a.duration<finalNote+.24)throw Error("Duración de audio incompatible");};

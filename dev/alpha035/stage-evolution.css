@@ -99,19 +99,16 @@ body[data-rpb-layout=stage] .rpb-prize-stage[data-arriving=yes]::before {
   0% { outline: 2px solid var(--impact); box-shadow: inset 0 0 14px var(--impact); }
   100% { outline: 2px solid transparent; box-shadow: none; }
 }
+/* Move the performer off the runway without shrinking the equipped portrait. */
+#game .hud.outro .dancer { transform: translateY(8px); }
+#game .hud.outro.exit-stage .dancer { transform: translateY(clamp(0px,2vh,16px)); }
+@media (max-width: 650px) and (orientation: portrait) {
+  #game .hud.outro .dancer { transform: none; }
+}
 #game[data-lane=vertical][data-judgement=miss] #timingLabel { color: #ffb2bd; }
 #game[data-lane=vertical][data-judgement=perfect] #timingLabel { color: #fff0bd; }
 body[data-rpb-layout=stage] #resultOverlay :is(.cin-heading, .winner-stage) {
   border-color: #96728a;
-}
-#rpbTutorial[data-pose-art=yes][data-effects=on] .tut-motion-sprite[data-gesture] .tut-idle-sprite {
-  visibility: hidden;
-}
-#rpbTutorial[data-pose-art=yes][data-effects=on] .tut-motion-sprite[data-gesture]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: url('../../assets/poses/ruby.webp?v=stage1') top left / 200% 200% no-repeat;
 }
 body[data-rpb-public=yes] .arena-banner {
   background: linear-gradient(104deg, #181328ee, #1c193b80 66%), var(--arena-art) center 54% / cover;
@@ -127,6 +124,4 @@ body[data-rpb-public=yes] #rpbPartyStart {
   #game[data-lane=vertical][data-mobile-hud-effects=on] .vertical-targets .hit[data-judgement] {
     animation: none;
   }
-  #rpbTutorial[data-pose-art=yes][data-effects=on] .tut-motion-sprite[data-gesture] .tut-idle-sprite { visibility: visible; }
-  #rpbTutorial[data-pose-art=yes][data-effects=on] .tut-motion-sprite[data-gesture]::after { display: none; }
 }

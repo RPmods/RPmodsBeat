@@ -817,6 +817,14 @@ with sync_playwright() as p:
             expect(avatar).to_be_visible()
             a=avatar.bounding_box()
             assert a and a["width"]>0 and a["height"]>0,(device,a)
+            assert avatar.evaluate("""el=>{
+                const hud=el.closest('.hud'),oldTransition=el.style.transition;
+                const wasOutro=hud.classList.contains('outro');
+                el.style.transition='none';hud.classList.add('outro');
+                const transform=new DOMMatrixReadOnly(getComputedStyle(el).transform);
+                hud.classList.toggle('outro',wasOutro);el.style.transition=oldTransition;
+                return Math.abs(transform.a-1)<.00001&&Math.abs(transform.d-1)<.00001;
+            }"""), 'The outro must keep the avatar at its gameplay scale'
             page.evaluate("const a=document.getElementById('music');a.currentTime=Math.max(0,a.duration-0.25)")
             expect(page.locator("#resultOverlay")).to_be_visible(timeout=20000)
             art=page.locator("#teamReview .cin-rows.solo .cin-art")
