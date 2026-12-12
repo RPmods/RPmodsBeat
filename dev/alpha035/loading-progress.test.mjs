@@ -27,7 +27,7 @@ console.log("PASS loading: 5 seconds, reduced motion, suspended frames, cancella
 const poolStart=src.indexOf("const newLoadingArt=["),poolEnd=src.indexOf("let loadingIndex=0;",poolStart);
 const rotation=vm.runInNewContext(src.slice(poolStart,poolEnd)+";loadingRotation.map(x=>x.id)");
 assert.deepEqual([...rotation].sort(),[
- "astral-raven","guizz-cyberstage","keey-neon","meli-sakura","meli-winter-sakura","neon-duel","wizz-winter-forest"
+ "astral-raven","guizz-cyberstage","keey-neon","neon-duel","studio-afterglow","wizz-winter-forest"
 ]);
 for(const id of rotation){
  for(const suffix of ["","-mobile"]){
@@ -35,4 +35,4 @@ for(const id of rotation){
   assert.equal(asset.toString("ascii",8,12),"WEBP",id+suffix);
  }
 }
-console.log("PASS seven loading backgrounds with desktop and mobile assets");
+console.log("PASS six loading backgrounds with desktop and mobile assets");

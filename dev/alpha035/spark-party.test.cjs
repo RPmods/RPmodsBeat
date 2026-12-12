@@ -1,6 +1,6 @@
 /* Party orchestration regression, using isolated fake transports and DOM. */
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
-const src=fs.readFileSync(path.join(__dirname,"spark-party.js"),"utf8");
+const src=["artists.js","spark-party.js"].map(name=>fs.readFileSync(path.join(__dirname,name),"utf8")).join("\n");
 let clock=10000,sequence=0,published=null;
 const db={},rooms={},invites={};
 const copy=v=>v==null?null:JSON.parse(JSON.stringify(v));
@@ -9,7 +9,7 @@ function put(base,parts,value){const key=parts.pop();let o=base;for(const k of p
 function client(uid){
  const elements={},storage={},node=()=>({children:[],dataset:{},textContent:"",value:"5",hidden:false,disabled:false,setAttribute(){},append(...c){this.children.push(...c)},replaceChildren(...c){this.children=c}});
  const $=id=>elements[id]??=node();$("roomSetup").dataset.mode="public";
- const profile=uid==="Host"?{name:uid,char:"meli",looks:{meli:{cloth:"winter-meli",hair:"silver",outfit:"original"}}}:{name:uid,char:"ruby",looks:{ruby:{cloth:"violet",hair:"peach",eyes:"aqua",accessory:"moon"}}};
+ const profile=uid==="Host"?{name:uid,char:"neko",looks:{neko:{cloth:"winter-neko",hair:"silver",outfit:"original"}}}:{name:uid,char:"ruby",looks:{ruby:{cloth:"violet",hair:"peach",eyes:"aqua",accessory:"moon"}}};
  let rejectLooks=uid==="Host";
  let session=null,groupError="",joinedSlot=null;
  const t={uid,now:()=>clock,readProfile:async()=>({value:{profile:copy(profile)}}),request:async(p,m="GET",v,root="rpbSparkV1",opts={})=>{
@@ -29,19 +29,19 @@ function client(uid){
  assert.equal(a.$("rpbPartySlots").children[0].dataset.occupied,"yes");assert.equal(a.controller.count(),1);assert.equal(a.$("rpbPartyShare").hidden,true);assert.equal(a.$("rpbPartyJoinBox").hidden,false);
  assert.equal(a.$("rpbPartySlots").children[1].dataset.occupied,"no");
  await a.controller.tick();assert.equal(a.$("rpbPartySlots").children[0].children[1].textContent,"Host");
- assert.deepEqual(a.preview(0),{char:"meli",look:{cloth:"winter-meli"}});
+ assert.deepEqual(a.preview(0),{char:"neko",look:{cloth:"winter-neko"}});
  await a.controller.inviteFriend("Peer");assert.ok(a.controller.has());const privateId=Object.keys(db)[0];assert.equal(invites.Peer[privateId],"Host");assert.match(a.$("rpbPartyCode").textContent,/Solo amigos/);
  b.$("rpbPartyInput").value=privateId;await b.$("rpbPartyJoin").onclick();assert.equal(b.controller.has(),false);
  await a.$("rpbPartyCreate").onclick();const id=a.$("rpbPartyCode").textContent;assert.equal(id,privateId);assert.match(id,/^[A-F0-9]{12}$/);assert.equal(a.$("rpbPartyShare").hidden,false);assert.equal(a.$("rpbPartyJoinBox").hidden,true);
  b.$("rpbPartyInput").value=id;await b.$("rpbPartyJoin").onclick();assert.ok(b.controller.has());await a.controller.tick();
  assert.equal(a.$("rpbPartySlots").children.length,5);assert.equal(a.controller.count(),2);assert.equal(b.controller.count(),2);assert.equal(b.$("rpbPartyFriends").disabled,true);
- assert.deepEqual(a.preview(0),{char:"meli",look:{cloth:"winter-meli"}});
- assert.deepEqual(b.preview(0),{char:"meli",look:{}});
+ assert.deepEqual(a.preview(0),{char:"neko",look:{cloth:"winter-neko"}});
+ assert.deepEqual(b.preview(0),{char:"neko",look:{}});
  assert.equal(a.error,"Grupo abierto por código.");
  await b.controller.tick();await a.controller.tick();
  assert.deepEqual(a.preview(1),{char:"ruby",look:b.profile.looks.ruby});
  a.allowLooks();clock+=61000;await a.controller.tick();await b.controller.tick();
- assert.deepEqual(b.preview(0),{char:"meli",look:{cloth:"winter-meli"}});
+ assert.deepEqual(b.preview(0),{char:"neko",look:{cloth:"winter-neko"}});
  b.profile.looks.ruby={cloth:"original",accessory:"bad/value"};clock+=16000;await b.controller.tick();await a.controller.tick();
  assert.deepEqual(a.preview(1),{char:"ruby",look:{}});
  assert.equal(db[id].members[1].look,undefined);

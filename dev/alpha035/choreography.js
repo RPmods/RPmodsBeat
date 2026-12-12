@@ -146,13 +146,6 @@
    greet:[[0,{}],[.24,{x:4,y:3,body:4,head:4}],[.53,{x:-5,y:-5,body:-5,head:-6,ra:-29,re:16,face:.75,fx:.55}],
     [.85,{x:-4,y:-2,head:-3,ra:-24,re:8,look:.6,face:.92}],[1.19,{y:2,head:5,ra:-19,re:13,face:.75}],
     [1.6,{x:2,ra:4,head:-2,face:.34}],[1.91,{}]]},
-  meli:{period:5.05,blink:1.25,settle:.68,idle:[
-   [0,{}],[.8,{x:-2,y:-2,head:4,la:4}],[1.56,{x:-4,y:-4,body:-3,head:6,look:-.5,la:7}],
-   [2.46,{x:-1,head:1}],[3.34,{x:3,y:-3,body:3,head:-6,ra:-6,look:.5}],
-   [4.36,{x:1,y:-1,head:-2}],[5.05,{}]],
-   greet:[[0,{}],[.24,{x:2,y:-4,head:-3,la:8,ra:-9,face:.59}],[.58,{y:13,body:7,head:8,la:-12,ra:12,blink:1}],
-    [.88,{y:10,body:5,head:7,la:-8,ra:8,blink:.8}],[1.23,{y:-5,head:-5,la:18,le:-16,face:1,fx:.46}],
-    [1.52,{head:1,la:15,le:10,face:.8}],[1.94,{}]]},
   zomby:{period:5.4,blink:3.05,settle:.83,idle:[
    [0,{}],[.85,{x:4,y:-2,body:3,head:-3}],[1.67,{x:6,y:-4,body:5,head:-6,ra:-11,look:.85}],
    [2.48,{x:5,y:-2,body:3,head:-3}],[3.41,{x:-4,y:1,body:-3,head:6,look:-.6}],

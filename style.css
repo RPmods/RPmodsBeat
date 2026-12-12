@@ -203,7 +203,6 @@ body{background:radial-gradient(ellipse at 75% 0,#2a2d57 0,transparent 45%),radi
 .home-cast .character-art{animation:castfloat 4.4s ease-in-out infinite}
 .home-cast .character-art:nth-child(2){animation-delay:-1.2s}.home-cast .character-art:nth-child(3){animation-delay:-2.1s}.home-cast .character-art:nth-child(4){animation-delay:-3s}
 .character-art[data-paint-char='guizz'],.review-art[data-paint-char='guizz'],.team-art[data-paint-char='guizz'],.gacha-art[data-paint-char='guizz'],.wardrobe-sprite[data-paint-char='guizz']{transform:scale(.96) translateY(2%)}
-.character-art[data-paint-char='meli'],.review-art[data-paint-char='meli'],.team-art[data-paint-char='meli'],.gacha-art[data-paint-char='meli'],.wardrobe-sprite[data-paint-char='meli']{transform:scale(.95) translateY(1.8%)}
 /* Modern gameplay trimming */
 .game .hud{background:linear-gradient(180deg,rgba(4,6,16,.08),rgba(4,6,16,.02))}
 .game .matchtop{align-items:center}
@@ -323,7 +322,6 @@ body{background:radial-gradient(ellipse at 75% 0,#2a2d57 0,transparent 45%),radi
 .shop-item.exclusive{border-color:rgba(137,232,255,.35)}
 .shop-item .item-art{position:relative;height:170px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 10%,color-mix(in srgb,var(--item-color) 42%, transparent),transparent 48%),linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.06)}
 .item-character{position:absolute;inset:8px 10px 10px;background-repeat:no-repeat;background-size:contain;background-position:center bottom;filter:drop-shadow(0 14px 16px rgba(0,0,0,.35))}
-.item-character[data-paint-char='meli']{transform:translateY(4%)}
 .item-character[data-paint-char='guizz']{transform:translateY(2%)}
 .item-kind{position:absolute;top:10px;left:10px;font-size:10px;font-weight:900;letter-spacing:1.4px;color:#ffe4f2;background:rgba(33,35,62,.9);padding:6px 8px;border-radius:999px;border:1px solid rgba(255,182,225,.2)}
 .shop-item h3{font-size:17px;line-height:1.1;letter-spacing:-.02em}
@@ -344,7 +342,6 @@ body{background:radial-gradient(ellipse at 75% 0,#2a2d57 0,transparent 45%),radi
 .center-stage{display:grid;grid-template-rows:1fr auto auto;align-items:end;min-height:580px;overflow:hidden}
 .center-stage .wardrobe-glow{position:absolute;inset:auto 10% 14% 10%;height:34%;border-radius:50%;background:radial-gradient(ellipse,rgba(255,167,214,.26),transparent 68%);pointer-events:none}
 .center-stage .wardrobe-sprite{width:min(100%,340px);height:410px;justify-self:center;align-self:center;background-repeat:no-repeat;background-size:contain;background-position:center bottom;filter:drop-shadow(0 22px 24px rgba(0,0,0,.34))}
-.center-stage .wardrobe-sprite[data-paint-char='meli']{transform:translateY(3%)}
 .center-stage .wardrobe-bottom{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:6px}
 .center-stage .wardrobe-bottom strong{font-size:clamp(24px,2vw,34px);letter-spacing:-.04em}
 #equipCharacter{margin-top:12px}
@@ -400,7 +397,6 @@ body{overflow-y:scroll}
 .gacha-track{align-items:stretch}
 .gacha-track .gacha-item,.pull-grid .gacha-item,.featured-rewards .gacha-item.hero{justify-content:start;align-content:start}
 .gacha-art,.legend-preview,.gacha-history-art,.galaxy-variant{background-position:center calc(100% + var(--art-lift,0px))!important;background-size:contain!important;background-repeat:no-repeat!important}
-.gacha-art[data-paint-char='meli'],.legend-preview[data-paint-char='meli'],.gacha-history-art[data-paint-char='meli'],.galaxy-variant[data-paint-char='meli']{--art-lift:14px}
 .gacha-art[data-paint-char='guizz'],.legend-preview[data-paint-char='guizz'],.gacha-history-art[data-paint-char='guizz'],.galaxy-variant[data-paint-char='guizz']{--art-lift:6px}
 .gacha-track .gacha-item{grid-template-rows:auto minmax(96px,1fr) auto auto}
 .gacha-track .gacha-art{min-height:96px}

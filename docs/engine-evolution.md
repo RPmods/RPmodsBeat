@@ -16,12 +16,12 @@ Status: first foundation PR, still Alpha 0.36 in production. Target Alpha 0.40 o
 5. Validate scenes, progressive resources and real device performance. Publish only after migration, score parity and storage/network compatibility pass.
 
 ## Winter art acceptance
-Character IDs: ruby (Wizz), neko (Keeylongas), guizz (GizzMurdock), meli (Meli), zomby (Zombyexx).
+Character IDs: ruby (Wizz), neko (Keeylongas), guizz (GizzMurdock), zomby (Zombyexx).
 - Source: separate full-body illustration for each artist, at least 1536×1536 native where possible; transparent alpha and matching original line/shading style. A low-resolution sheet enlarged to 1536 is not accepted as native HD.
 - Runtime: standard 768 and HD 1536 variants made from the same master; original square coordinate frame, consistent center, original body/face scale and floor baseline (verify against original base). No per-frame resizing. Use lossless/quality-checked WebP with transparent edges. Inspect over dark and light backgrounds at 100% and 200%.
 - Draw hats, hair, glasses, ornaments, raven and garment together. No combining incompatible heads and hats, no overlapping old/new headwear, no visible polygon cuts, no ghost fragments, no blurry clothing.
 - Motion: neutral, idle, left/right/up/down, holds, victory/defeat, miss/perfect and expressions. Use properly authored complete pose/expression images or artist-specific rigid attachments with intentional overlap and matching landmarks; never copy face masks from unrelated art. Keep each costume identity consistent across all frames. Preserve current pose timing and existing normal skins.
-- Acceptance: side-by-side against original character and prior skin, same preview bounds in lobby, gacha, closet, gameplay and results. Compare feet and eye landmarks, alpha border, texture tier and frame transitions; manually check seams and face during movement. Test all five in desktop/mobile, not only ruby and meli. Do not enable new art until all five pass.
+- Acceptance: side-by-side against original character and prior skin, same preview bounds in lobby, gacha, closet, gameplay and results. Compare feet and eye landmarks, alpha border, texture tier and frame transitions; manually check seams and face during movement. Test all four on desktop and mobile before enabling new art.
 
 ## Targets (not measured results)
 Desktop target 60 FPS / 16.7ms per frame; mobile target 60 where sustainable, graceful quality reduction without score changes, 30 FPS compatibility minimum on supported low-tier test devices. Compare frame-time percentiles and input-to-judgement traces, not average FPS alone. Monitor WebGL loss/recovery, cold/warm loads, decoded textures and 5v5. Keep user video preferences and accessibility. Budget compressed assets before deployment and inspect Pages usage, Firebase operations and bandwidth against the current plan.

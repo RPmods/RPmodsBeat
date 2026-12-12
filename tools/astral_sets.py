@@ -1,7 +1,7 @@
 from pathlib import Path
 from PIL import Image
 import numpy as np
-A=Path(__file__).resolve().parents[1]/'assets'; y,x=np.mgrid[:480,:480]; chars=['ruby','neko','guizz','meli']; patterns={'epic-ocean':('mint',(120,240,230),0),'epic-dream':('violet',(231,196,255),1),'legend-nebula':('violet',(220,197,255),2),'legend-rose':('rose',(255,196,220),3)}
+A=Path(__file__).resolve().parents[1]/'assets'; y,x=np.mgrid[:480,:480]; chars=['ruby','neko','guizz']; patterns={'epic-ocean':('mint',(120,240,230),0),'epic-dream':('violet',(231,196,255),1),'legend-nebula':('violet',(220,197,255),2),'legend-rose':('rose',(255,196,220),3)}
 for c in chars:
  for file in sorted((A/'hd').glob(c+'-*.png')):
   pose=file.stem[len(c)+1:]

@@ -12,7 +12,7 @@ CODE="ABCDEF123456"
 PARTY_CODE="ABCDEF432156"
 PARTY={"meta":{"host":"fixture-user"},"open":True,"members":{
     "0":{"uid":"fixture-user","name":"Veterano","char":"ruby","look":{"cloth":"winter-ruby"}},
-    "1":{"uid":"fixture-meli","name":"Meli","char":"meli","look":{"cloth":"winter-meli"}},
+    "1":{"uid":"fixture-raven","name":"Zombyexx","char":"zomby","look":{"cloth":"winter-zomby"}},
     "2":{"uid":"fixture-gizz","name":"Gizz","char":"guizz","look":{"cloth":"violet","hair":"peach","eyes":"aqua","accessory":"moon"}},
     "3":{"uid":"fixture-key","name":"Key","char":"neko"},
 }}
@@ -210,7 +210,7 @@ with sync_playwright() as p:
             page.evaluate("(id)=>sessionStorage.setItem('rpb.spark.party.v1',JSON.stringify({id,uid:'fixture-user'}))",PARTY_CODE)
             page.goto(URL,wait_until="domcontentloaded")
             seats=page.locator("#rpbPartySlots .rpb-party-seat")
-            expect(seats.locator("strong")).to_have_text(["Veterano","Meli","Gizz","Key","Plaza libre"])
+            expect(seats.locator("strong")).to_have_text(["Veterano","Zombyexx","Gizz","Key","Plaza libre"])
             for i in range(3):
                 avatar=seats.nth(i).locator("canvas.costume-canvas")
                 expect(avatar).to_be_visible()
@@ -220,7 +220,7 @@ with sync_playwright() as p:
                 }""")
             legacy_art=seats.nth(3).locator(".rpb-party-avatar")
             assert legacy_art.evaluate("e=>getComputedStyle(e).backgroundImage.includes('/assets/rig/neko/base.png')")
-            for asset in ["skins/winter/meli.webp","rig/guizz/cloth-violet.png","rig/guizz/hair-peach.png","rig/guizz/eyes-aqua.png","ui/moon.svg"]:
+            for asset in ["skins/winter/zomby.webp","rig/guizz/cloth-violet.png","rig/guizz/hair-peach.png","rig/guizz/eyes-aqua.png","ui/moon.svg"]:
                 assert page.evaluate("asset=>performance.getEntriesByType('resource').some(e=>e.name.includes('/assets/'+asset))",asset),asset
             assert not errors,errors
             geometry()

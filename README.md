@@ -1,6 +1,6 @@
-# RPmods Beat — Beta v2.5.3
+# RPmods Beat — Beta v2.6.0
 
-La Beta amplía Versus en línea a las cinco canciones de Experto, con partidas de 1v1 a 5v5 y salas privadas. Incluye las mejoras de controles, las poses de Wizz en descarga y los ajustes de Winter Resonance. El apartado **Actualizaciones** recoge el historial. El catálogo nuevo se habilita al publicar las [reglas de Versus para Beta](dev/alpha035/backend/EXPERTO-036.md).
+Studio Afterglow incorpora tres escenarios originales y poses dibujadas para los cuatro artistas. Versus en línea admite las cinco canciones de Experto, con partidas de 1v1 a 5v5 y salas privadas. Incluye las mejoras de controles, las poses de Wizz en descarga y los ajustes de Winter Resonance. El apartado **Actualizaciones** recoge el historial. El catálogo nuevo se habilita al publicar las [reglas de Versus para Beta](dev/alpha035/backend/EXPERTO-036.md).
 
 > **Paquete Alpha 0.21 configurado para RPmodsBeat:** consulta `../LEEME-PRIMERO.txt` y `LOCAL-SYNC-0.21.md` antes de las instrucciones históricas de versiones anteriores. El Level Studio se incluye en un ZIP independiente junto al juego.
 
@@ -53,7 +53,6 @@ Prototipo estático de ritmo vocal, orientado a escritorio y adaptable a móvile
 ## Alpha 0.12 — Wardrobe Refresh
 - Rediseño del vestidor: personaje central más grande, filtros laterales, resumen de equipamiento y panel de inventario dedicado.
 - Rediseño de la tienda: hero lateral con spotlight dinámico, mejor jerarquía visual y vista previa ampliada del cosmético seleccionado.
-- Ajuste visual para Meli Meli y GizzMurdock en los previews, bajando unos píxeles la composición para evitar recortes visibles en boina / sombrero.
 - Se mantienen las mismas mecánicas locales, gacha y economía de la Alpha 0.11.
 
 ## Juego
@@ -63,7 +62,7 @@ Prototipo estático de ritmo vocal, orientado a escritorio y adaptable a móvile
 - Música y vídeo sincronizados al audio. La victoria comienza desde el inicio del tema y permite silenciarlo. En la transición a resultados se presenta una pantalla separada de evaluación. Los cuatro personajes utilizan poses PNG y movimientos interpolados, no un rig esquelético.
 
 ## Colección y economía
-Cuatro personajes: Ruby, Neko, GizzMurdock y Meli Meli. Tienda, vestidor y gacha comparten el mismo perfil local. Un ticket vale 40 BC; rarezas 8% legendario, 27% épico, 65% raro. Duplicados reembolsan 15 BC. Los premios se pueden equipar inmediatamente. Las tres variantes legendarias añaden capas gráficas propias (alas, lazo/volantes y capa) a la vestimenta base, además de colores y accesorios. No implican dinero real ni ventajas competitivas. Las máscaras de GizzMurdock y Meli Meli son aproximaciones por región/color.
+Cuatro personajes: Ruby, Neko, GizzMurdock y Zombyexx. Tienda, vestidor y gacha comparten el mismo perfil local. Un ticket vale 40 BC; rarezas 8% legendario, 27% épico, 65% raro. Duplicados reembolsan 15 BC. Los premios se pueden equipar inmediatamente. Las tres variantes legendarias añaden capas gráficas propias (alas, lazo/volantes y capa) a la vestimenta base, además de colores y accesorios. No implican dinero real ni ventajas competitivas. Las máscaras de GizzMurdock y Zombyexx son aproximaciones por región/color.
 
 ## Datos y limitaciones
 Perfil, inventario, tickets, monedas y controles se guardan en localStorage, conservando la clave de versiones anteriores. Si se cambia de ruta de archivo u origen, el navegador puede usar otro almacenamiento. Sin backend, la economía es editable localmente y no hay rollback ni anti-cheat online. Los mapas de la Alpha 0.5 se conservan; no se ha reeditado auditivamente la sincronización. Easy 207, Normal 421, Hard 615 movimientos. El vídeo y la canción son recursos proporcionados para pruebas locales; no están cubiertos por MIT y requieren autorización para publicación pública. Se conservan los créditos en el juego.
@@ -75,12 +74,12 @@ Perfil, inventario, tickets, monedas y controles se guardan en localStorage, con
 ## Alpha 0.11 — Astral Finale
 - El escenario de equipos usa un único actor por participante y un HUD transparente. Los carriles individuales siguen siendo fijos.
 - Rareza Exótico (2%): Astral Galaxy, un desbloqueo compartido con cuatro acabados específicos de personaje, texturas por pose y halo SVG. Legendario 8%, épico 27%, raro 63%. No hay dinero real.
-- Se corrigieron fragmentos desconectados de Meli y Gizz, se centraron sus sprites y se desplazaron las máscaras al mismo tiempo. Las animaciones son poses 2D interpoladas, no un rig esquelético.
+- Se corrigieron fragmentos desconectados de Gizz, se centraron sus sprites y se desplazaron las máscaras al mismo tiempo. Las animaciones son poses 2D interpoladas, no un rig esquelético.
 - Verificación: Chromium con HTML y recursos incrustados, reloj y multimedia simulados para pruebas rápidas; se comprobaron los cinco tamaños de Versus, práctica Perfect, 15 distribuciones (3 dificultades x 5 tamaños), resultados y tirada exótica. No equivale a una partida completa con audio real. Segunda prueba visual interrumpida por límite de ejecución.
 - Sigue siendo local con bots. Conservar una copia del perfil anterior antes de cambiar de carpeta; localStorage con file:// depende del navegador.
 
 ## Alpha 0.11 — Astral Finale
-- Personajes WizzSv, Keeylongas, GizzMurdock y Meli Meli.
+- Personajes WizzSv, Keeylongas, GizzMurdock y Zombyexx.
 - Vestidor y selección unificados, inventario completo por defecto.
 - Código local de pruebas `rpmods55`: 10 tickets por canje, ilimitado. NO es seguridad de administración. Retirar antes de producción online.
 - Gacha x1/x10: diez tiradas independientes, una animación centrada en la recompensa de mayor rareza. Tasas 2/8/27/63%. Dos sets épicos, dos legendarios, uno exótico. Los premios viejos siguen en el inventario.

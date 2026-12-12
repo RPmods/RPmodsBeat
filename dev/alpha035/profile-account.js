@@ -7,7 +7,7 @@
  // Firebase omits empty arrays/objects and can return sparse arrays as maps.
  function canonical(v){if(v===null||v===undefined)return null;if(typeof v!=="object")return v;const out={};for(const k of Object.keys(v).sort()){const c=canonical(v[k]);if(c!==null)out[k]=c;}return Object.keys(out).length?out:null;}
  const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
- function valid(p){return !!p&&typeof p.name==="string"&&p.name.trim().length>0&&p.name.length<=24&&["ruby","neko","guizz","meli","zomby"].includes(p.char)&&["coins","tickets","matches","wins"].every(k=>Number.isInteger(p[k])&&p[k]>=0&&p[k]<=100000000);}
+ function valid(p){return !!p&&typeof p.name==="string"&&p.name.trim().length>0&&p.name.length<=24&&window.RPBArtists.isStored(p.char)&&["coins","tickets","matches","wins"].every(k=>Number.isInteger(p[k])&&p[k]>=0&&p[k]<=100000000);}
  function msg(s){status.textContent=s;}
  function screen(v){view=v;render();msg("");}
  function render(){

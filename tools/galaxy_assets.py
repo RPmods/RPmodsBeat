@@ -2,9 +2,9 @@ from pathlib import Path
 from PIL import Image,ImageDraw
 import numpy as np
 from scipy.ndimage import label,find_objects,binary_dilation
-A=Path(__file__).resolve().parents[1]/'assets'; poses=['idle','ready','left','right','up','down','perfect','miss','victory']; chars=['ruby','neko','guizz','meli']
+A=Path(__file__).resolve().parents[1]/'assets'; poses=['idle','ready','left','right','up','down','perfect','miss','victory']; chars=['ruby','neko','guizz']
 # Clean disconnected remnants of adjacent sprite cells, then align all corresponding masks.
-for c in ['meli','guizz']:
+for c in ['guizz']:
  for p in poses:
   path=A/'hd'/f'{c}-{p}.png'; im=Image.open(path).convert('RGBA'); a=np.array(im); lab,n=label(a[:,:,3]>35); counts=np.bincount(lab.ravel()); counts[0]=0; main=lab==counts.argmax(); yy,xx=np.where(main); dx=round(240-(xx.min()+xx.max())/2)
   bad=np.zeros(main.shape,bool)
@@ -14,7 +14,7 @@ for c in ['meli','guizz']:
   for f in [path,*list((A/'cosmetics').glob(f'{c}-{p}-*.png'))]:
    arr=np.array(Image.open(f).convert('RGBA'));arr[bad]=0; old=Image.fromarray(arr); new=Image.new('RGBA',old.size);new.paste(old,(dx,0));new.save(f,optimize=True)
 # Pose-aligned textile patterns. Preserve original shading and outline using the garment mask.
-colors={'ruby':(np.array([201,74,181]),np.array([85,117,255])),'neko':(np.array([64,193,239]),np.array([131,85,232])),'guizz':(np.array([122,75,239]),np.array([72,214,234])),'meli':(np.array([180,67,150]),np.array([60,182,162]))}
+colors={'ruby':(np.array([201,74,181]),np.array([85,117,255])),'neko':(np.array([64,193,239]),np.array([131,85,232])),'guizz':(np.array([122,75,239]),np.array([72,214,234]))}
 for c in chars:
  for pi,p in enumerate(poses):
   base=Image.open(A/'hd'/f'{c}-{p}.png').convert('RGBA'); arr=np.array(base); mask=np.array(Image.open(A/'cosmetics'/f'{c}-{p}-cloth-violet.png').convert('RGBA'))[:,:,3]; y,x=np.indices(mask.shape); v=arr[:,:,:3].max(2)/255.; ca,cb=colors[c]; q=(np.sin(x*.025+y*.018)+np.sin(y*.043-x*.014)+2)/4; rgb=(ca[None,None,:]*q[:,:,None]+cb[None,None,:]*(1-q[:,:,None]))*(.30+.9*v[:,:,None]); rgb=np.clip(rgb,0,255).astype('uint8'); out=Image.fromarray(np.dstack((rgb,mask)),'RGBA'); stars=Image.new('RGBA',base.size); d=ImageDraw.Draw(stars); rng=np.random.default_rng(120+pi)

@@ -1,9 +1,9 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title RPmods Beat - Beta v2.5.3
+title RPmods Beat - Beta v2.6.0
 echo.
-echo RPmods Beat - Beta v2.5.3
+echo RPmods Beat - Beta v2.6.0
 echo 1. Jugar localmente en PC
 echo 2. Probar PC y telefono en la misma red Wi-Fi privada (solo local)
 echo 3. Casual Lite con dos cuentas de prueba en este PC

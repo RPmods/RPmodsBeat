@@ -5,6 +5,12 @@ const root=new URL("../../",import.meta.url);
 const stable="f784ee3f36b896abea3bdf72ea6631e76f98f98c",alpha="0b055f13841d51b40dcd04839a8f4c31afbd2c1a";
 const read=path=>readFileSync(new URL(path,root),"utf8");
 const at=(sha,path)=>execFileSync("git",["show",sha+":"+path],{cwd:root,encoding:"utf8",maxBuffer:32*1024*1024});
+const previousRoster="const characters=['ruby','neko','guizz','meli','zomby'],charNames={ruby:'WizzSv',neko:'Keeylongas',guizz:'GuizzMurdock',meli:'Meli Meli',zomby:'Zombyexx'};";
+const oldProfileArtist="profile.char=characters.includes(profile.char)?profile.char:'ruby';";
+function beforeCastRetirement(src){
+ return src.replace("const {ids:characters,names:charNames}=RPBArtists;RPBArtists.migrate(profile);",previousRoster+oldProfileArtist)
+  .replace("RPBArtists.migrate(profile);",oldProfileArtist);
+}
 // HUD and lobby rendering are verified in desktop342.mock, pixi-notes and game-smoke.
 // Retain the historical comparison for the clock, scoring, accounts and economy.
 function withoutViewChanges(src){
@@ -149,7 +155,11 @@ function withoutLegacyHUD(markup){
 }
 const legacyLink='<a class="secondary" href="alpha035.html" style="display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none">Volver a Alpha 0.35 (versión pública)</a>';
 for(const path of ["game.js","motion.js","online.js","team33.js","alpha-notice.js","firebase-config.js"]){
- const normalize=path==="game.js"?withoutViewChanges:v=>v;
+ const normalize=path==="game.js"?src=>withoutViewChanges(beforeCastRetirement(src)):v=>v;
+ if(path==="motion.js"){
+  assert.equal(read(path).replace("guizz:.88,zomby","guizz:.88,meli:.77,zomby"),at(stable,path));
+  continue;
+ }
  assert.equal(normalize(read(path)),normalize(at(stable,path)),"Stable asset changed: "+path);
  if(path==="team33.js"){
   // Reverse only the reviewed chord grouping additions before the exact historical comparison.
@@ -163,7 +173,16 @@ for(const path of ["game.js","motion.js","online.js","team33.js","alpha-notice.j
   assert.equal(routing,at(alpha,path),"Validated team routing changed outside reviewed chord additions");
  }
 }
-assert.equal(withoutLegacyHUD(read("alpha0343.html").replace(legacyLink,"")),withoutLegacyHUD(at(stable,"index.html")));
+function withoutRetiredLegacyCard(src){
+ return src.replace(/<button class="charcard" data-char="meli">.*?<\/button>/,"")
+  .replace('<script src="dev/alpha035/artists.js?v=1"></script>',"")
+  .replace(/((?:rig-data\.js|game\.js|style\.css))(?:\?v=[^"]+)?(?=")/g,"$1")
+  .replace("Wizz · Meli Meli · Guizz · Keeylongas","Wizz · Gizz · Keeylongas · Zombyexx")
+  .replace(", Meli Meli y Zombyexx"," y Zombyexx")
+  .replace("para los cinco personajes","para los cuatro personajes")
+  .replace(">05 / 05</span></div><div class=\"chargrid",">04 / 04</span></div><div class=\"chargrid");
+}
+assert.equal(withoutRetiredLegacyCard(withoutLegacyHUD(read("alpha0343.html").replace(legacyLink,""))),withoutRetiredLegacyCard(withoutLegacyHUD(at(stable,"index.html"))));
 let online=at(alpha,"online.js");
 online=online.replace("$('accountOpen').textContent=logged?'Mi cuenta':'Iniciar sesión'","$('accountOpen').textContent=logged?'Mi cuenta':valid?'Iniciar sesión':'Cuenta y progreso'").replace("!valid?'Firebase sin configurar'","!valid?'Progreso local · cuentas anteriores en Alpha 0.34.3'").replace(":'Inicia sesión desde Perfil para buscar jugadores reales.'",":valid?'Inicia sesión desde Perfil para buscar jugadores reales.':'Casual Lite online aún no está habilitado; puedes jugar localmente.'").replace("$('accountLogin').disabled=$('accountRegister').disabled=authBusy;","$('accountLogin').disabled=$('accountRegister').disabled=authBusy||!valid;$('accountReset').disabled=authBusy||!valid;");
 online=online.replace("function authView(view){for(","function authView(view){if(!valid)view='offline';$('rpbLegacyAccount').hidden=valid;for(").replace("if(!authBusy)authView(b.dataset.authView)","if(valid&&!authBusy)authView(b.dataset.authView)");
@@ -197,7 +216,7 @@ for(const [from,to] of [["let grid=$(id),items=[...grid.children].filter(x=>x.ma
 for(const [from,to] of [["music.volume=settings.volume/100;","music.volume=clamp(Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.5,0,1);"],["music.volume=settings.volume/100*Math.min(1,raw/1.4);","music.volume=clamp((Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.5)*clamp(Number.isFinite(raw)?raw/1.4:0,0,1),0,1);"],["const q=Math.min(1,(now-start)/1000);celebration.volume=settings.volume/100*.65*q;","const q=clamp((now-start)/1000,0,1);celebration.volume=clamp((Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.5)*.65*q,0,1);"]]){assert.equal(cinematicGame.split(from).length,2);cinematicGame=cinematicGame.replace(from,to);}
 for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').click()","$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').focus({preventScroll:true})"],["CBLobby.unlock();button.disabled=true;setLoadingArt('boot');","CBLobby.unlock();button.disabled=true;document.documentElement.dataset.rpbStartup='loading';setLoadingArt('boot');"],["overlay.classList.add('hidden');$('shell').inert=false},450)","overlay.classList.add('hidden');$('shell').inert=false;delete document.documentElement.dataset.rpbStartup},450)"]]){assert.equal(cinematicGame.split(from).length,2);cinematicGame=cinematicGame.replace(from,to);}
 // Reverse exact Spark-only presentation changes before the historical engine comparison.
-let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n").replace("delete $('game').dataset.judgement;","");
 // Remove the tutorial-only transition before checking the historical gameplay path.
 const tutorialReturn=/function tutorialHandoff\(\)\{[\s\S]*?\n\}\n(?=\$\('bootStart'\)\.onclick)/;
 assert.match(isolatedGame,tutorialReturn);
@@ -281,10 +300,10 @@ for(const [from,to] of [["function reset(){window.RPBAdaptiveMotion?.reset();RPB
 for(const [from,to,count] of [["let urls=[path+'song.mp3',...(settings.video?[path+file]:[])],loaded=[];if(location.protocol==='file:'){loaded=urls;$('songProgressLoad').value=85;}else{const resources=await RPBMediaCache.load(urls,{signal:ac.signal,onProgress:({fraction,states})=>{if(ac.signal.aborted||loadAbort!==ac)return;$('songProgressLoad').value=Math.max($('songProgressLoad').value,Math.min(85,fraction*85));$('songLoadStatus').textContent=states.map((s,i)=>(i?'Vídeo':'Audio')+': '+(s.source==='cache'?'guardado':s.done?'listo':s.source==='checking'?'comprobando…':(s.bytes/1e6).toFixed(1)+' MB')).join(' · ');}});if(ac.signal.aborted)throw ac.signal.reason;warmMedia=resources.every(r=>r.cached);for(const resource of resources){const obj=URL.createObjectURL(resource.blob);mediaURLs.push(obj);loaded.push(obj);}}","let urls=[path+'song.mp3',...(settings.video?[path+file]:[])],loaded=[];for(let [i,url] of urls.entries()){if(location.protocol==='file:'){loaded.push(url);$('songProgressLoad').value=(i+1)/urls.length*85;continue}let res=await fetch(url,{signal:ac.signal});if(!res.ok)throw Error('HTTP '+res.status);let size=Number(res.headers.get('content-length')),reader=res.body?.getReader();let blob;if(reader){let chunks=[],n=0;while(true){let {value,done}=await reader.read();if(done)break;chunks.push(value);n+=value.length;if(size)$('songProgressLoad').value=Math.min(85,(i+n/size)/urls.length*85);$('songLoadStatus').textContent=`${i===0?'Audio':'Vídeo'} · ${(n/1048576).toFixed(1)} MB descargados`}blob=new Blob(chunks,{type:i?'video/mp4':'audio/mpeg'})}else blob=await res.blob();let obj=URL.createObjectURL(blob);mediaURLs.push(obj);loaded.push(obj);$('songProgressLoad').value=(i+1)/urls.length*85}",1],["let warmMedia=cachedSong===key;const loadTimeout=","const loadTimeout=",1],["(warmMedia?'Recursos guardados · preparando partida…':'Finalizando preparación…');if(demoMatch)","'Finalizando preparación…';if(demoMatch)",1],["finishLoadingProgress($('songProgressLoad'),ac.signal,RPBMediaCache.readyDuration(warmMedia))","finishLoadingProgress($('songProgressLoad'),ac.signal)",2],["const visibleFor=Math.max(0,(warmMedia?150:750)-(performance.now()-openedAt));","const visibleFor=Math.max(0,750-(performance.now()-openedAt));",1],["if(loadAbort!==ac||ac.signal.aborted&&ac.signal.reason!==loadTimeout)","if(ac.signal.aborted&&ac.signal.reason!==loadTimeout)",1]]){assert.equal(isolatedGame.split(from).length,count+1,'Media preparation isolation anchor');isolatedGame=isolatedGame.replaceAll(from,to);}
 
 // Display-only correction; preserve persisted IDs and historical gameplay comparison.
-assert.equal(isolatedGame.split("guizz:'GizzMurdock'").length,2);
+assert.ok(read("dev/alpha035/artists.js").includes('guizz:"GizzMurdock"'));
 for(const file of ["index.html","alpha035.html","motion-lab.html"]){const page=read(file);assert.ok(page.includes("GizzMurdock"),file);assert.ok(!page.includes("GuizzMurdock"),file);}
 for(const file of ["index.html","alpha035.html"])assert.match(read(file),/data-char="guizz"[\s\S]*?<h2>GizzMurdock<\/h2>/);
-isolatedGame=isolatedGame.replace("guizz:'GizzMurdock'","guizz:'GuizzMurdock'");
+
 // Alpha 0.35 chord/scroll additions: test actual behavior before exact historical source normalization.
 const ChordSchema=(await import("../../chart-schema.js")).default;
 const ChordTeam=(await import("../../alpha035-team33.js")).default;
@@ -373,6 +392,11 @@ for(const [modified,original] of [
  assert.ok(isolatedGame.includes(modified),"Engine Evolution VFX anchor");
  isolatedGame=isolatedGame.replace(modified,original);
 }
+isolatedGame=beforeCastRetirement(isolatedGame)
+ .replace("delete $('game').dataset.judgement;","")
+ .replace("$('game').dataset.judgement=g;","")
+ .replace("receptor.dataset.judgement=g;","")
+ .replace('cuatro atuendos festivos','cinco atuendos festivos');
 const activeLines=withoutViewChanges(isolatedGame).split("\n");
 const baselineLines=withoutViewChanges(cinematicGame).split("\n");
 for(const [index,line] of activeLines.entries())assert.equal(line,baselineLines[index],"Normalized game line "+(index+1));
@@ -383,8 +407,8 @@ assert.doesNotMatch(startup,/rpbIntroSkip/);
 for(const item of ["set-aurora","set-cherry","set-nightwave","set-jade"])assert.ok(cinematicGame.includes("id:'"+item+"'"),"New cosmetic missing: "+item);
 assert.ok(read("index.html").includes('id="rpbOfflineAccount"'));
 assert.equal(read("index.html"),read("alpha035.html"),"Default page and compatibility entry differ");
-assert.ok(read("index.html").includes("<title>RPmods Beat — Beta v2.5.3</title>"));
-assert.match(read("index.html"),/<article data-release="2\.5\.3"><header><b>Beta v2\.5\.3<\/b><span>Actual<\/span>/);
+assert.ok(read("index.html").includes("<title>RPmods Beat — Beta v2.6.0</title>"));
+assert.match(read("index.html"),/<article data-release="2\.6\.0"><header><b>Beta v2\.6\.0 · Studio Afterglow<\/b><span>Actual<\/span>/);
 assert.ok(!/href=["']alpha0343\.html/.test(read("index.html")),"Public UI must not link to the old build");
 assert.ok(read("index.html").includes('rpb-intro-progress'));
 assert.ok(!read("index.html").includes('rpbIntroSkip'));
@@ -405,5 +429,5 @@ const emulator=JSON.parse(read("dev/alpha035/backend/database.emulator.rules.jso
 const spark=JSON.parse(read("dev/alpha035/backend/database.spark-test.rules.json")).rules;
 assert.ok(emulator.rpbSparkPartyV1,"Party rules must exist in the emulator");
 assert.deepEqual(spark,{".read":false,".write":false,rpbSparkV1:emulator.rpbSparkV1,rpbSparkQueueV1:emulator.rpbSparkQueueV1,rpbSparkPartyV1:emulator.rpbSparkPartyV1,rpbPartyInvitesV1:emulator.rpbPartyInvitesV1});
-for(const c of ["ruby","neko","guizz","meli","zomby"]){const p=new URL("assets/skins/winter/"+c+".webp",root);assert.ok(existsSync(p),"Missing complete winter skin: "+c);const b=readFileSync(p);assert.equal(b.toString("ascii",0,4),"RIFF");assert.equal(b.toString("ascii",8,12),"WEBP");}
-console.log("PASS default Beta v2.5.3, unchanged legacy accounts, explicit offline status, isolated Spark-only rules and all entrypoint resources");
+for(const c of ["ruby","neko","guizz","zomby"]){const p=new URL("assets/skins/winter/"+c+".webp",root);assert.ok(existsSync(p),"Missing complete winter skin: "+c);const b=readFileSync(p);assert.equal(b.toString("ascii",0,4),"RIFF");assert.equal(b.toString("ascii",8,12),"WEBP");}
+console.log("PASS default Beta v2.6.0, legacy account compatibility, isolated Spark-only rules and all entrypoint resources");
