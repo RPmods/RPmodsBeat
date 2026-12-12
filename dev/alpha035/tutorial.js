@@ -76,9 +76,15 @@ function animateBeat(t){
 function syncIdle(){root().dataset.idleMotion="on";}
 let poseArt;
 function warmPoseArt(){
- poseArt??=new Image();
- if(!poseArt.src)poseArt.src="assets/poses/ruby-encore.webp?v=2";
- poseArt.decode().then(()=>root().dataset.poseArt="yes",()=>{poseArt=null;});
+ const tier=config.deviceProfile==="pc"&&devicePixelRatio>1.25?"-hd":"";
+ const path=`assets/poses/ruby-encore${tier}.webp?v=3`;
+ if(poseArt?.getAttribute("src")!==path){poseArt=new Image();poseArt.src=path;}
+ const image=poseArt;
+ image.decode().then(()=>{
+  if(image!==poseArt)return;
+  root().style.setProperty("--tutorial-pose-image",`url("${image.src}")`);
+  root().dataset.poseArt="yes";
+ },()=>{if(poseArt===image)poseArt=null;});
 }
 function cueGesture(lane){if(config.effects===false||reducedMotion.matches)return;gesture={lane,at:audio().currentTime};const p=beatSprite();if(p)p.dataset.gesture=dirs[lane];}
 function mood(value){$("tutActor").dataset.mood=value;$("tutActorPortrait").dataset.face=value==="happy"?"happy":value==="miss"?"sad":"neutral";lastMood=value;setExpression($("tutActorPortrait"),expressionFor($("tutGuideTitle").textContent,value));}
