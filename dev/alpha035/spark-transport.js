@@ -73,8 +73,20 @@ function create({allowGuest=false}={}){
   current.onerror=()=>{if(stream===current){online=false;emit();}};
  }
  function stop(){stream?.close();stream=null;code=null;data=null;online=false;}
- async function provision(meta){const bytes=crypto.getRandomValues(new Uint8Array(6)),id=Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();await request(id+"/meta","PUT",{...meta,host:uid,createdAt:TS});try{await request(id+"/slots/0","PUT",{uid,ready:false,at:TS});}catch(e){try{await request(id,"DELETE",null);}catch{}throw e;}return id;}
- async function join(id,preferred=null){if(!/^[A-F0-9]{12}$/.test(id))throw Error("Código inválido");const room=await request(id);if(!room?.meta)throw Error("Sala inexistente");if(room.meta.createdAt+1800000<=now())throw Error("La sala caducó");const own=Object.entries(room.slots||{}).find(([,s])=>s?.uid===uid);if(own){if(Number.isFinite(room.departures?.[own[0]]))throw Error('Ya abandonaste esta partida.');if(!room.start){try{await request(id+"/slots/"+own[0],"PUT",{uid,ready:false,at:TS});}catch(e){const updated=await request(id);if(!updated?.start||updated.slots?.[own[0]]?.uid!==uid)throw e;}}watch(id);return {id,slot:Number(own[0])};}if(room.start||room.meta.publicMatch&&room.prepareAt)throw Error("La partida ya comenzó");const order=room.meta.publicMatch?[...Array.from({length:room.meta.size},(_,i)=>room.meta.size+i),...Array.from({length:room.meta.size-1},(_,i)=>i+1)]:Array.from({length:room.meta.size*2-1},(_,i)=>i+1);if(preferred!==null){if(!Number.isInteger(preferred)||preferred<1||preferred>=room.meta.size)throw Error('Puesto de grupo inválido');order.splice(0,order.length,preferred);}else if(room.meta.publicMatch)order.sort((a,b)=>{const ac=Object.keys(room.slots||{}).filter(k=>room.slots[k]&&(Number(k)<room.meta.size)===(a<room.meta.size)).length,bc=Object.keys(room.slots||{}).filter(k=>room.slots[k]&&(Number(k)<room.meta.size)===(b<room.meta.size)).length;return ac-bc||a-b;});for(const i of order){if(room.slots?.[i])continue;try{const key=id+"/slots/"+i,version=await request(key,"GET",undefined,"rpbSparkV1",{versioned:true});if(version.value!==null)continue;await request(key,"PUT",{uid,ready:false,at:TS},"rpbSparkV1",{etag:version.etag});watch(id);return {id,slot:i};}catch(e){if(![401,403,412].includes(e.status))throw e;}}const updated=await request(id);const claimed=Object.entries(updated?.slots||{}).find(([,s])=>s?.uid===uid);if(claimed){watch(id);return {id,slot:Number(claimed[0])};}throw Error("Sala llena o acceso no autorizado");}
+ async function publishAppearance(){
+  const account=uid;
+  if(!account)return;
+  const profile=(await request(account,"GET",undefined,"users"))?.profile;
+  if(uid!==account)throw Error("La sesión cambió.");
+  const knownArtist=window.RPBArtists?.isStored(profile?.char)??["ruby","neko","guizz","zomby"].includes(profile?.char);
+  if(!profile?.name||profile.name.length>24||!knownArtist)throw Error("Completa tu perfil de RPmods ID.");
+  const {name,char}=profile,look=window.RPBArtists?.equippedLook(char,profile.looks?.[char])||{};
+  const snapshot={name,char,...(Object.keys(look).length?{look}:{})};
+  try{await request(account,"PUT",snapshot,"publicProfiles");}
+  catch(e){if(!snapshot.look||![401,403].includes(e.status))throw e;await request(account,"PUT",{name,char},"publicProfiles");}
+ }
+ async function provision(meta){await publishAppearance().catch(()=>{});const bytes=crypto.getRandomValues(new Uint8Array(6)),id=Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();await request(id+"/meta","PUT",{...meta,host:uid,createdAt:TS});try{await request(id+"/slots/0","PUT",{uid,ready:false,at:TS});}catch(e){try{await request(id,"DELETE",null);}catch{}throw e;}return id;}
+ async function join(id,preferred=null){if(!/^[A-F0-9]{12}$/.test(id))throw Error("Código inválido");const room=await request(id);if(!room?.meta)throw Error("Sala inexistente");if(room.meta.duelOpponent&&![room.meta.host,room.meta.duelOpponent].includes(uid))throw Error("Este duelo está reservado para dos integrantes del grupo.");if(room.meta.createdAt+1800000<=now())throw Error("La sala caducó");const own=Object.entries(room.slots||{}).find(([,s])=>s?.uid===uid);if(own){if(Number.isFinite(room.departures?.[own[0]]))throw Error('Ya abandonaste esta partida.');if(!room.start){try{await request(id+"/slots/"+own[0],"PUT",{uid,ready:false,at:TS});}catch(e){const updated=await request(id);if(!updated?.start||updated.slots?.[own[0]]?.uid!==uid)throw e;}}watch(id);return {id,slot:Number(own[0])};}if(room.start||room.meta.publicMatch&&room.prepareAt)throw Error("La partida ya comenzó");const order=room.meta.publicMatch?[...Array.from({length:room.meta.size},(_,i)=>room.meta.size+i),...Array.from({length:room.meta.size-1},(_,i)=>i+1)]:Array.from({length:room.meta.size*2-1},(_,i)=>i+1);if(preferred!==null){if(!Number.isInteger(preferred)||preferred<1||preferred>=room.meta.size)throw Error('Puesto de grupo inválido');order.splice(0,order.length,preferred);}else if(room.meta.publicMatch)order.sort((a,b)=>{const ac=Object.keys(room.slots||{}).filter(k=>room.slots[k]&&(Number(k)<room.meta.size)===(a<room.meta.size)).length,bc=Object.keys(room.slots||{}).filter(k=>room.slots[k]&&(Number(k)<room.meta.size)===(b<room.meta.size)).length;return ac-bc||a-b;});await publishAppearance().catch(()=>{});for(const i of order){if(room.slots?.[i])continue;try{const key=id+"/slots/"+i,version=await request(key,"GET",undefined,"rpbSparkV1",{versioned:true});if(version.value!==null)continue;await request(key,"PUT",{uid,ready:false,at:TS},"rpbSparkV1",{etag:version.etag});watch(id);return {id,slot:i};}catch(e){if(![401,403,412].includes(e.status))throw e;}}const updated=await request(id);const claimed=Object.entries(updated?.slots||{}).find(([,s])=>s?.uid===uid);if(claimed){watch(id);return {id,slot:Number(claimed[0])};}throw Error("Sala llena o acceso no autorizado");}
  return {get uid(){return uid;},get guest(){return guest;},get email(){return email;},get accessState(){return accessState;},get expertCatalog(){return expertCatalog&&accessState==='ready';},get connected(){return online;},get writes(){return writes;},get data(){return data;},now,request,watch,stop,
  subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},
  async readProfile(){if(!uid)throw Error("Sesión requerida");return request(uid,"GET",undefined,"users",{versioned:true});},
@@ -98,13 +110,18 @@ function create({allowGuest=false}={}){
    catch(e){if(e.status!==412)throw e;}
   }throw Error("El récord cambió en otro dispositivo. Inténtalo nuevamente.");
  },
- async socialDirectory(){if(!uid)throw Error("Sesión requerida");const p=(await request(uid,"GET",undefined,"users"))?.profile;if(!p||typeof p.name!=="string"||p.name.length<1||p.name.length>24||!(window.RPBArtists?.isStored(p.char)??["ruby","neko","guizz","zomby"].includes(p.char)))throw Error("Completa tu perfil de RPmods ID antes de agregar amigos.");await request(uid,"PUT",{name:p.name,char:p.char},"publicProfiles");return request(uid,"GET",undefined,"friendLinks");},
+ publishAppearance,
+ async socialDirectory(){if(!uid)throw Error("Sesión requerida");await publishAppearance();return request(uid,"GET",undefined,"friendLinks");},
  async socialLinks(){if(!uid)throw Error("Sesión requerida");return request(uid,"GET",undefined,"friendLinks");},
  async socialFriend(other,action){if(!uid||typeof other!=="string"||!/^[-_a-zA-Z0-9]{1,128}$/.test(other)||other===uid)throw Error("ID de jugador inválido");const a="friendLinks/"+uid+"/"+other,b="friendLinks/"+other+"/"+uid;const stamp={".sv":"timestamp"};let patch;
  if(action==="add")patch={[a]:{status:"pending-out",createdAt:stamp},[b]:{status:"pending-in",createdAt:stamp}};
  else if(action==="accept")patch={[a]:{status:"accepted",createdAt:stamp},[b]:{status:"accepted",createdAt:stamp}};
  else if(action==="remove")patch={[a]:null,[b]:null};else throw Error("Acción inválida");
  return request("","PATCH",patch,"");},
+ async findPublicProfiles(name){
+  if(typeof name!=="string"||name.length<1||name.length>24)return {};
+  return (await request("","GET",undefined,"publicProfiles",{query:{orderBy:JSON.stringify("name"),equalTo:JSON.stringify(name),limitToFirst:10}}))||{};
+ },
  async publicProfile(id){if(typeof id!=="string"||!/^[-_a-zA-Z0-9]{1,128}$/.test(id))return null;return request(id,"GET",undefined,"publicProfiles");},
  async signIn(email,password){
   const p=await authCall("signInWithPassword",{email,password,returnSecureToken:true});adopt(p,email);

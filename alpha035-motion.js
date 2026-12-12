@@ -49,7 +49,63 @@ window.CherryMotion=(()=>{
  materials['cloth-stage-regalia']=['cloth-violet','none'];
  materials['cloth-lunar-brocade']=['cloth-blue','none'];
  const fixedWinter=(c,l={})=>!!data[c]&&l.cloth==='winter-'+c;
- const poseSheet=(c,l)=>stagePoses&&['cloth','hair','eyes'].every(k=>!l[k]||l[k]==='original')?image(`assets/poses/${c}.webp?v=stage1`):null;
+ const dyeColors={"hair-plum":"#8752b0","hair-ocean":"#437ec4","hair-emerald":"#368c72","hair-peach":"#b76a42","hair-silver":"#b9c1d4","hair-rose":"#d379a2","eyes-aqua":"#37c6d8","eyes-amber":"#e9a335","eyes-violet":"#9b62e5","eyes-emerald":"#43c87d","eyes-rose":"#e978ad","cloth-mint":"#43a98c","cloth-violet":"#7660bf","cloth-gold":"#bb903c","cloth-rose":"#b34c79","cloth-blue":"#4779bd","cloth-crimson":"#b8334d","cloth-galaxy":"#4f55a0","cloth-legend-nebula":"#7159b2","cloth-legend-rose":"#af426c","cloth-epic-ocean":"#287e89","cloth-epic-dream":"#7953ac","cloth-zomby-starmap":"#47719e","cloth-zomby-void":"#3d4c9e","cloth-zomby-astral":"#a17a39","cloth-zomby-night":"#6d4592","cloth-zomby-nexus":"#4650a7"};
+ const poseTextures=new Map();
+ function poseSheet(c,l={}){
+  const base=image(`assets/poses/${c}-${fixedWinter(c,l)?'winter':'encore'}.webp?v=2`);
+  if(fixedWinter(c,l))return base;
+  const dyes=['cloth','hair','eyes'].map(slot=>{
+   if(slot==='cloth'&&l[slot]?.startsWith('zomby-')&&c!=='zomby')return null;
+   const key=slot+'-'+l[slot];
+   const [variant,filter]=materials[key]||[key,'none'];
+   return dyeColors[variant]?[dyeColors[variant],filter,variant]:null;
+  });
+  if(!dyes.some(Boolean))return base;
+  const key=JSON.stringify([c,dyes]);
+  if(poseTextures.has(key))return poseTextures.get(key);
+  const pending=Promise.all([base,image(`assets/poses/${c}-regions.webp?v=2`)]).then(([art,regions])=>{
+   if(!art||!regions||art.width!==regions.width||art.height!==regions.height)return null;
+   const output=canvas(art.width),ctx=output.getContext('2d',{willReadFrequently:true});
+   ctx.drawImage(regions,0,0);
+   const mask=ctx.getImageData(0,0,output.width,output.height).data;
+   ctx.clearRect(0,0,output.width,output.height);
+   const colors=dyes.map(dye=>{
+    if(!dye)return null;
+    ctx.filter=dye[1];ctx.fillStyle=dye[0];ctx.fillRect(0,0,1,1);ctx.filter='none';
+    const [r,g,b]=ctx.getImageData(0,0,1,1).data;
+    return {channels:[r,g,b],low:Math.min(r,g,b),space:Math.max(r,g,b)-Math.min(r,g,b),pattern:/galaxy|^cloth-(?:legend|epic|zomby)/.test(dye[2])};
+   });
+   ctx.clearRect(0,0,1,1);ctx.drawImage(art,0,0);
+   const pixels=ctx.getImageData(0,0,output.width,output.height),rgba=pixels.data;
+   for(let i=0;i<rgba.length;i+=4){
+    if(rgba[i+3]===0)continue;
+    const r=rgba[i],g=rgba[i+1],b=rgba[i+2],dark=Math.min(r,g,b),light=Math.max(r,g,b);
+    for(let region=0;region<3;region++){
+     const tint=colors[region],weight=mask[i+region]/255;
+     if(!tint||!weight)continue;
+     const depth=region===2?(light-dark)*.94:Math.min(light,(light-dark)*.5+light*tint.space/420);
+     const silver=region===1&&tint.space<38;
+     const strength=silver?depth*.27:depth;
+     const top=silver?Math.min(255,light*1.22+13):light;
+     let sparkle=0;
+     if(tint.pattern&&region===0){
+      const x=(i/4)%output.width,y=Math.floor(i/(4*output.width));
+      if((x+3*y)%31<2&&(3*x+y)%43<2)sparkle=18;
+     }
+     for(let channel=0;channel<3;channel++){
+      const hue=(tint.channels[channel]-tint.low)/(tint.space||1);
+      const colored=top-strength*(1-hue)+sparkle;
+      rgba[i+channel]+=(colored-rgba[i+channel])*weight;
+     }
+    }
+   }
+   ctx.putImageData(pixels,0,0);
+   return output;
+  }).catch(()=>null);
+  poseTextures.set(key,pending);
+  if(poseTextures.size>8)poseTextures.delete(poseTextures.keys().next().value);
+  return pending;
+ }
  const winterIcons={'winter-snowflake':'snowflake','winter-bell':'bell','winter-candy':'candy','winter-halo':'snowflake'};
  const encore=['exotic-aurora-pulse','legend-solar-arc','legend-prism-bloom'];
  const accessoryImage=icon=>winterIcons[icon]?`assets/ui/winter/${winterIcons[icon]}.svg`:icon==='encore-crescent'?'assets/ui/encore/crescent-clip.webp':`assets/ui/${icon}.svg`;
@@ -70,7 +126,7 @@ window.CherryMotion=(()=>{
   }
   // Retired provisional winter overlay; keep existing cosmetic IDs and base recolor.
   // Retired shared bolero overlay: it obscured the original costume.
-  return layers.map(url=>url+'?v=avatar4');
+  return layers.map(url=>url+(c==='ruby'&&url.includes('/eyes-')?'?v=encore2':'?v=avatar4'));
  }
  function staticLayers(c,l={},pose='idle',includeFx=true,hd=false){let v=appearance(c,l),a=assets(c,l,hd).reverse(),sizes=a.map(()=> 'contain'),positions=a.map(()=> 'center');if(v.icon){a.unshift(accessoryImage(v.icon));sizes.unshift('11% auto');positions.unshift(v.icon==='crown'?'50% 3%':'77% 25%')}if(v.fx&&includeFx){a.push(v.fx);sizes.push('contain');positions.push('center')}return {imgs:a,sizes,positions,...v}}
  function styleCostume(el,look,urls=look.imgs,sizes=look.sizes,positions=look.positions){
@@ -623,27 +679,38 @@ window.CherryMotion=(()=>{
   if(action==='idle-lobby'&&age%9>=8.15)return 3;
   return -1;
  }
- const intactOffsets=[[-3,-3,-2],[0,-10,0],[0,6,3],[5,-4,-3]];
- const strikeOffsets={left:[-6,-1,-2],right:[6,-1,2],up:[0,-8,0],down:[0,5,0]};
  function authoredRoot(ctx,i,a){
-  const frame=i.stageFrame;
-  const direction=frame===0&&strikeOffsets[i.action?.slice(7)];
-  const offset=direction||(!i.poseSheet&&intactOffsets[frame]);
-  if(offset)spriteRoot(ctx,i.c,{x:offset[0],y:offset[1],body:offset[2]});
-  else if(frame<0&&!i.subtle&&i.action?.startsWith('idle-'))ctx.translate(clamp(a.x*.22,-3,3),clamp(a.y*.24,-3,3));
+  const reduced=i.subtle?.32:1;
+  ctx.translate(clamp(a.x*.38,-10,10)*reduced,clamp(a.y*.38,-11,8)*reduced);
  }
- function drawAuthoredActor(ctx,i,tex,a){
-  const frame=i.stageFrame,cel=i.poseSheet&&frame>=0;
+ function drawAuthoredActor(ctx,i,tex,a,t){
+  const target=i.poseSheet?i.stageFrame+1:0;
+  let blend=i.celBlend;
+  if(!blend||t<blend.at||i.subtle){
+   const weights=[0,0,0,0,0];weights[target]=1;
+   blend=i.celBlend={target,at:t,weights};
+  }
+  const progress=smooth((t-blend.at)/.125);
+  const weights=blend.weights.map((weight,frame)=>weight*(1-progress)+(frame===blend.target?progress:0));
+  if(target!==blend.target)i.celBlend={target,at:t,weights};
   ctx.save();
   authoredRoot(ctx,i,a);
-  if(cel){
-   const edge=i.poseSheet.naturalWidth/2;
-   ctx.drawImage(i.poseSheet,frame%2*edge,Math.floor(frame/2)*edge,edge,edge,0,0,480,480);
-  }else ctx.drawImage(tex,0,0,480,480);
+  // The layer is cleared before drawing. Add the premultiplied cel weights
+  // so coincident parts stay opaque while contours overlap during the dissolve.
+  ctx.globalCompositeOperation='lighter';
+  for(const [frame,weight] of weights.entries()){
+   if(weight<.002)continue;
+   ctx.globalAlpha=weight;
+   if(!frame){ctx.drawImage(tex,0,0,480,480);continue;}
+   const edge=i.poseSheet.width/2,index=frame-1;
+   ctx.drawImage(i.poseSheet,index%2*edge,Math.floor(index/2)*edge,edge,edge,0,0,480,480);
+  }
   ctx.restore();
-  if(i.cv.dataset.eyeFrame!=='original')i.cv.dataset.eyeFrame='original';
-  const pose=cel?['hit','celebration','miss','greeting'][frame]:frame>=0?'equipped':'idle';
+  i.cv.dataset.eyeFrame='original';
+  const pose=['idle','hit','celebration','miss','greeting'][target];
   if(i.cv.dataset.poseImage!==pose)i.cv.dataset.poseImage=pose;
+  const transitioning=target!==blend.target||weights.some((weight,frame)=>frame!==target&&weight>.002);
+  if(transitioning!==i.cv.hasAttribute('data-pose-blending'))i.cv.toggleAttribute('data-pose-blending',transitioning);
  }
  // Five authored keyframes per direction. Interpolate position/rotation, never scale or opacity.
  const strikeFrames={
@@ -657,7 +724,7 @@ window.CherryMotion=(()=>{
  const wizzPose=spritePose,wizzAngle=spriteAngle,wizzBoundary=x=>spriteBoundary('ruby',x);
  function render(i,a,t){
   if(!i.tex)return;
-  const meshRequested=!i.fixedSkin&&!spriteMode()&&pixiMesh.wanted();
+  const meshRequested=!i.authored&&!i.fixedSkin&&!spriteMode()&&pixiMesh.wanted();
   const job={i,a,t,tex:i.tex,meshRequested};
   if(meshRequested&&pixiMesh.enqueue(job))return;
   commit(job);
@@ -674,10 +741,10 @@ window.CherryMotion=(()=>{
   ctx.clearRect(0,0,480,480);
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.globalAlpha=1;
   const rigidSprites=spriteMode()||i.fixedSkin;
-  const renderer=i.fixedSkin?'winter-rigid':i.authored?'stage-poses':rigidSprites?(i.c==='ruby'?'wizz-sprites':'cast-sprites'):atlas?'pixi':meshRequested?'rigid-fallback':'rigid';
+  const renderer=i.authored?'stage-poses':i.fixedSkin?'winter-rigid':rigidSprites?(i.c==='ruby'?'wizz-sprites':'cast-sprites'):atlas?'pixi':meshRequested?'rigid-fallback':'rigid';
   if(i.cv.dataset.motionRenderer!==renderer)i.cv.dataset.motionRenderer=renderer;
   if(atlas)ctx.drawImage(atlas,sx,sy,cell,cell,0,0,480,480);
-  else if(i.authored)drawAuthoredActor(ctx,i,tex,a);
+  else if(i.authored)drawAuthoredActor(ctx,i,tex,a,t);
   else if(rigidSprites)drawSpriteActor(ctx,i,a,t);
   else drawCanvasActor(ctx,tex,a,i.c);
   ctx.save();
@@ -755,9 +822,9 @@ window.CherryMotion=(()=>{
   i.icon=look.icon;
   i.outfit=look.outfit;
   const faces=(i.fixedSkin||i.authored?[]:spriteMode()?['happy','sad']:['happy','sad','blink']).map(face=>faceImage(c,face).then(img=>i[face]=img));
-  // Replacements are authored for the original clothes. Keep equipped texture layers intact.
+  // Decode the atlas independently of the neutral outfit so it never delays the first frame.
   if(i.authored)poseSheet(c,l)?.then(sheet=>{
-   if(sheet?.naturalWidth>0&&sheet.naturalWidth===sheet.naturalHeight){
+   if(sheet?.width>0&&sheet.width===sheet.height){
     i.poseSheet=sheet;
     i.renderAt=undefined;
    }
@@ -822,7 +889,7 @@ window.CherryMotion=(()=>{
   const blend=smooth((t-i.transition)/(soft?.23:.055));
   for(const axis of Object.keys(a))a[axis]=(i.from?.[axis]??a[axis])*(1-blend)+a[axis]*blend;
   if(spriteMode()||i.fixedSkin)spritePose(a);
-  i.subtle=!!cue.subtle||!!cue.gentle;
+  i.subtle=!!cue.subtle;
   if(i.authored)i.stageFrame=authoredFrame(action,elapsed,t>=cue.combo&&t-cue.combo<.55,i.subtle);
   i.last=a;i.lastTime=t;
   const mobile=document.documentElement.dataset.device==='mobile';
@@ -834,5 +901,5 @@ window.CherryMotion=(()=>{
   }
   return a;
  }
- return {update,mount,assets,appearance,staticLayers,applyStatic,actions,durations,sample,warm:(c,l)=>Promise.all([texture(c,l,!onMobile()),...(fixedWinter(c,l)?[]:spriteMode()?['happy','sad']:['happy','sad','blink']).map(face=>faceImage(c,face))]),vertices,wizzPoint,wizzBoundary,wizzAngle,wizzPose,spritePoint,spritePose,spriteAngle,eyeState,auditEyeFrame,strikeFrames,strikePose,setLegacyDiagnostics:enabled=>{legacyDiagnostics=enabled===true;},engine:'continuous-avatar',surfaceVertices,surfaceTopology:()=>({uv:surfaceUV,indices:surfaceIndex}),backend:()=>spriteMode()?'Canvas 2D sprites':pixiMesh.status().state==='ready'?'PixiJS continuo':'Canvas 2D continuo',warmRenderer:()=>spriteMode()?Promise.resolve(false):pixiMesh.warm(),pixiStatus:pixiMesh.status,pixiCanvas:pixiMesh.canvas};
+ return {update,mount,assets,appearance,staticLayers,applyStatic,actions,durations,sample,warm:(c,l)=>Promise.all([texture(c,l,!onMobile()),...(stagePoses&&spriteMode()?[poseSheet(c,l)]:(fixedWinter(c,l)?[]:spriteMode()?['happy','sad']:['happy','sad','blink']).map(face=>faceImage(c,face)))]),vertices,wizzPoint,wizzBoundary,wizzAngle,wizzPose,spritePoint,spritePose,spriteAngle,eyeState,auditEyeFrame,strikeFrames,strikePose,setLegacyDiagnostics:enabled=>{legacyDiagnostics=enabled===true;},engine:'continuous-avatar',surfaceVertices,surfaceTopology:()=>({uv:surfaceUV,indices:surfaceIndex}),backend:()=>spriteMode()?'Canvas 2D sprites':pixiMesh.status().state==='ready'?'PixiJS continuo':'Canvas 2D continuo',warmRenderer:()=>spriteMode()?Promise.resolve(false):pixiMesh.warm(),pixiStatus:pixiMesh.status,pixiCanvas:pixiMesh.canvas};
 })();

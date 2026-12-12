@@ -362,6 +362,52 @@ assert.ok(auditChart.charts.hard.slice(1).every((n,i)=>Math.round((n.t-auditChar
 assert.equal(isolatedGame.split("(!upcoming||upcoming.t-t>ahead+1.0)").length,2);
 assert.ok(read("dev/alpha035/encore.css").includes("animation:rpbNotesReturn 140ms"));
 isolatedGame=isolatedGame.replace("(!upcoming||upcoming.t-t>ahead+1.0)","(!upcoming||upcoming.t-t>ahead+.38)");
+// Remove only the cosmetic snapshot wiring before comparing the historical game logic.
+for(const [newArt,oldArt] of [
+  [
+    "paint(el,id,'idle',custom,peerAppearance.get(el))",
+    "paint(el,id,'idle',custom)"
+  ],
+  [
+    "const rival=demoRival(),rivalChar=characters.includes(rival?.char)?rival.char:other(),rivalArt=$('bSprite');\n peerAppearance.delete(rivalArt);if(rival)peerAppearance.set(rivalArt,RPBArtists.equippedLook(rivalChar,rival.look));\n setSprite(rivalArt,rivalChar,false);",
+    "setSprite($('bSprite'),other(),false);"
+  ],
+  [
+    "const peerAppearance=new WeakMap();\nfunction actorLook(el,c,custom){return peerAppearance.get(el)||(custom?lookFor(c):emptyLook());}\nfunction demoRival(){const room=demoMatch?.room;return room?.roster?.[room.team==='cherry'?room.size:0];}\n",
+    ""
+  ],
+  [
+    "el.dataset.custom!=='no',peerAppearance.get(el)",
+    "el.dataset.custom!=='no'"
+  ],
+  [
+    "look=actorLook(el,c,custom);",
+    "look=custom?lookFor(c):emptyLook();"
+  ],
+  [
+    "actorLook(art,char,art.dataset.motionCustom==='yes')",
+    "art.dataset.motionCustom==='yes'?lookFor(char):emptyLook()"
+  ],
+  [
+    "if(characters.includes(peer?.char)){c=peer.char;m.char=c;m.look=RPBArtists.equippedLook(c,peer.look);}",
+    ""
+  ],
+  [
+    "if(m.look)peerAppearance.set(art,m.look);",
+    ""
+  ],
+  [
+    "!m.side&&m.idx===localSlot(),m.look",
+    "!m.side&&m.idx===localSlot()"
+  ],
+  [
+    "if(!mine&&m.char===peer?.char)m.look=RPBArtists.equippedLook(m.char,peer.look);",
+    ""
+  ]
+]){
+ assert.ok(isolatedGame.includes(newArt), "Encore cosmetic anchor");
+ isolatedGame=isolatedGame.replaceAll(newArt,oldArt);
+}
 // Verify the new presentation contract and reverse only its reviewed delta for historical comparison.
 assert.ok(isolatedGame.includes("function hudStart(){return Math.max(0,CBChart.startFor(chart,diff))}"));
 assert.ok(isolatedGame.includes("let showHud=raw>=showAt;"));

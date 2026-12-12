@@ -414,7 +414,11 @@ with sync_playwright() as p:
         scene=page.locator("dialog.rpb-resonance").bounding_box()
         assert scene and abs(scene["width"]-width)<=1 and abs(scene["height"]-height)<=1,scene
         expect(page.locator(".rpb-resonance .case-open")).to_have_js_property("complete",True)
-        expect(page.locator(".rpb-resonance .case-lid")).to_have_count(1)
+        expect(page.locator(".rpb-resonance .coffer-seam")).to_have_count(1)
+        for pose,asset in [("closed","coffer-latched"),("open","coffer-unsealed")]:
+            chest=page.locator(".rpb-resonance .case-"+pose)
+            expect(chest).to_have_attribute("src",f"assets/ui/encore/{asset}.webp")
+            chest.evaluate("img=>img.decode()")
         expect(page.locator("#rpbGachaSkip")).to_be_visible()
         # Ordinary single rewards must automatically reach the compact summary without a prize stage click.
         expect(page.locator("#gachaReveal")).to_be_visible(timeout=10000)

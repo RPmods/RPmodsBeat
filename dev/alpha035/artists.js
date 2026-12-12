@@ -15,5 +15,15 @@ function migrate(profile){
  if(Array.isArray(profile.owned))profile.owned=profile.owned.filter(id=>!retiredItems.has(id));
  if(Array.isArray(profile.gachaHistory))profile.gachaHistory=profile.gachaHistory.filter(item=>!retiredItems.has(item?.id));
 }
-window.RPBArtists=Object.freeze({names,ids,active,migrate,isStored:id=>ids.includes(id)||id===retired});
+function equippedLook(char,look){
+ if(!ids.includes(char))return {};
+ if(look?.cloth==="winter-"+char)return {cloth:look.cloth};
+ const equipped={};
+ for(const slot of ["cloth","hair","eyes","accessory"]){
+  const value=look?.[slot];
+  if(typeof value==="string"&&value!=="original"&&/^[a-z0-9-]{1,32}$/.test(value))equipped[slot]=value;
+ }
+ return equipped;
+}
+window.RPBArtists=Object.freeze({names,ids,active,equippedLook,migrate,isStored:id=>ids.includes(id)||id===retired});
 })();

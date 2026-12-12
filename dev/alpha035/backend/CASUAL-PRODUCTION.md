@@ -30,3 +30,23 @@ La revisión requiere publicar el candidato actualizado: se elimina la condició
 Public matchmaking uses one bucket per team size (N_public_hard); the host picks a song from the validated online catalog and all clients consume the room metadata. Empty seats receive deterministic virtual participants every 3500 ms; authenticated players take priority until prepareAt. The host locks preparation, actual authenticated seats must all acknowledge ready before start, and bot traces are computed from room ID and note times without writing fake users or scores. Casual results have no rank or server reward. Private rooms retain manual configuration and full human readiness.
 Existing accounts read users/UID/profile by authenticated UID before displaying their identity. Login never creates or replaces a missing profile. New profile creation is explicit; ordinary saves use an ETag and preserve non-profile fields, stop on conflict, and do not import guest progress. The existing legacy rules still trust client-side profile economy; do not treat this as a secure ranked economy. Cloud rename and code redemption are intentionally disabled until their transactional integration is complete.
 Deploy only after the emulator and browser regressions pass. Compare actual production rules to the candidate; the existing legacy namespaces are unchanged, and only rpbSparkV1/rpbSparkQueueV1 are updated. No production Firebase write/deployment is performed by this pull request.
+
+## Duelos 1v1 dentro de un grupo
+
+Usa una exportación vigente de **Realtime Database → Reglas**. Genera el
+candidato con el script de esta actualización y compara los cambios antes de
+publicarlo en el proyecto de Firebase del juego.
+
+```sh
+node dev/alpha035/backend/prepare-encore-rules.cjs reglas-actuales.json reglas-encore.json
+```
+
+El candidato añade la reserva del rival a las salas de 1v1, valida que pertenezca
+al grupo y limita los puestos del duelo al líder y a ese rival. Si la exportación
+incluye el directorio público, permite sincronizar las cuatro piezas cosméticas
+equipadas en el personaje activo. Conserva la validación de las rutas de Experto
+y los demás nodos de la exportación.
+
+Para comprobar el flujo, crea un grupo con tres cuentas, elige a una como rival
+y comienza el duelo. La otra cuenta debe poder seguir viendo el grupo sin
+ocupar una plaza. Al finalizar, las tres deben poder preparar otra partida.

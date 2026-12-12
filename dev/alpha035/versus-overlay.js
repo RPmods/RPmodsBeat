@@ -1,19 +1,24 @@
 /* Keep Versus in the existing lobby; never restart boot or expose auth data to the parent. */
 (()=>{"use strict";
  if(location.origin!=="https://rpmods.github.io"||!/^\/RPmodsBeat\/(?:index\.html|alpha035\.html)?$/.test(location.pathname))return;
- const dialog=document.getElementById("rpbVersusOverlay"),frame=document.getElementById("rpbVersusFrame");
- if(!dialog||!frame)return;
+ const arena=document.getElementById("versus"),panel=document.getElementById("rpbVersusOverlay"),frame=document.getElementById("rpbVersusFrame");
+ if(!arena||!panel||!frame)return;
  let previousFocus=null;
  if(window.RPB_RESUME_LOBBY){try{const raw=sessionStorage.getItem("rpb.resonance.cpu");sessionStorage.removeItem("rpb.resonance.cpu");history.replaceState(null,"",location.pathname);if(window.CBGame?.resumeLobby?.()){if(raw){const config=JSON.parse(raw);window.CBGame.startCpuMatch(config);}else window.CBGame.menuHandoff?.();}}catch{window.CBGame?.resumeLobby?.();}}
  function open(url){
-  if(dialog.open)return;
+  if(!arena.classList.contains("active"))document.querySelector('.nav[data-page="versus"]')?.click();
+  if(!panel.hidden){
+   if(url.searchParams.has("friends"))frame.contentWindow?.postMessage({type:"rpb-versus-open-friends"},location.origin);
+   return;
+  }
   previousFocus=document.activeElement;
   for(const id of ["accountDialog","settingsDialog"])document.getElementById(id)?.close?.();
   window.CBLobby?.play?.();
-  frame.src=url.href;dialog.showModal();
+  frame.src=url.href;panel.hidden=false;arena.dataset.arenaOpen="";
  }
  function close(resume=true){
-  if(dialog.open)dialog.close();frame.removeAttribute("src");
+  panel.hidden=true;delete panel.dataset.playing;delete arena.dataset.arenaOpen;
+  frame.style.removeProperty("--arena-height");frame.removeAttribute("src");
   if(resume){window.CBLobby?.play?.();window.CBGame?.menuHandoff?.();}
   if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});
   previousFocus=null;window.dispatchEvent(new Event("rpb-versus-return"));
@@ -25,10 +30,14 @@
   if(url.origin!==location.origin||url.pathname!=="/RPmodsBeat/dev/alpha035/spark-lab.html"||url.searchParams.get("rpb-online")!=="1")return;
   event.preventDefault();open(url);
  });
- dialog.addEventListener("cancel",event=>{event.preventDefault();frame.contentWindow?.postMessage({type:"rpb-versus-request-close"},location.origin);});
+
  window.addEventListener("message",event=>{
-  if(event.origin!==location.origin||event.source!==frame.contentWindow||!dialog.open)return;
+  if(event.origin!==location.origin||event.source!==frame.contentWindow||panel.hidden)return;
   const data=event.data;if(data?.type==="rpb-versus-close")close();
+  else if(data?.type==="rpb-versus-layout"){
+   if(typeof data.playing==="boolean")panel.toggleAttribute("data-playing",data.playing);
+   if(Number.isFinite(data.height))frame.style.setProperty("--arena-height",Math.max(300,Math.min(2800,Math.ceil(data.height)+6))+"px");
+  }
   else if(data?.type==="rpb-versus-audio"){if(data.playing===true)window.CBLobby?.stop?.(true);else if(data.playing===false)window.CBLobby?.play?.();}
   else if(data?.type==="rpb-versus-cpu"){
    const c=data.config;if(!c||!["aiscream","nakano"].includes(c.song)||!["easy","normal","hard"].includes(c.difficulty)||!Number.isInteger(c.size)||c.size<1||c.size>5)return;

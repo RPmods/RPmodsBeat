@@ -9,9 +9,9 @@
  const labels={rare:"RARO",epic:"ÉPICO",legendary:"LEGENDARIO",exotic:"EXÓTICO"};
  const durations={rare:4400,epic:5000,legendary:5600,exotic:6200};
  const liteDurations={rare:3600,epic:3900,legendary:4200,exotic:4600};
- const timing={release:.45,reveal:.64};
+ const timing={release:.51,reveal:.74};
  const art="assets/ui/performance/";
- const sprites=[art+"resonance-seal.webp",art+"resonance-core.webp","assets/ui/resonance-case-closed.png","assets/ui/resonance-case-open.png"];
+ const sprites=[art+"resonance-seal.webp",art+"resonance-core.webp","assets/ui/encore/coffer-latched.webp","assets/ui/encore/coffer-unsealed.webp"];
  const compactSeal=art+"resonance-seal-compact.webp";
  const gate="assets/ui/resonance/resonance-gate-v2.png";
  const warmed=new Map();
@@ -114,7 +114,8 @@
   try{
    const seal=lite||compactArt()?compactSeal:sprites[0];
    scene.className="rpb-resonance";
-   scene.dataset.rarity=p.rarity;
+   const premium=["legendary","exotic"].includes(p.rarity);
+   scene.dataset.rarity="rare";
    scene.dataset.presentation=reduced?"still":lite?"lite":"full";
    scene.dataset.phase="charge";
    scene.dataset.count=String(count);
@@ -130,10 +131,12 @@
      <img class="rpb-gate-prop" src="${gate}" alt="" width="1254" height="1254">
      ${reduced?"":`<img class="rpb-seal" src="${seal}" alt="" width="600" height="600">`}
      <i class="rpb-resonance-wave"></i>
+     ${reduced?"":`<div class="coffer-audio-ring"></div><div class="coffer-beam"></div>
+      <div class="coffer-trails">${Array.from({length:count===10?10:3},(_,i)=>`<i style="--track:${i};--drift:${i%2?-1:1}"></i>`).join("")}</div>`}
      <div class="rpb-resonance-case">
-      <img class="case-closed" src="${sprites[2]}" alt="" width="480" height="450">
-      <img class="case-open" src="${sprites[3]}" alt="" width="480" height="450">
-      ${reduced?"":`<img class="case-lid" src="${sprites[3]}" alt="" width="480" height="450"><i class="case-flare"></i>`}
+      <img class="case-closed" src="${sprites[2]}" alt="" width="600" height="540">
+      <img class="case-open" src="${sprites[3]}" alt="" width="600" height="540">
+      ${reduced?"":'<i class="case-flare"></i><i class="coffer-seam"></i>'}
       ${reduced?"":`<img class="case-core" src="${sprites[1]}" alt="" width="420" height="420">`}
      </div>
      <div class="rpb-signal-sparks"></div>
@@ -296,8 +299,18 @@
    burstAt=performance.now()/1000;
    if(!reduced)session.frame=requestAnimationFrame(animate);
    button.focus({preventScroll:true});
-   const release=setTimeout(()=>{scene.dataset.phase="release";status.textContent="Abriendo cofre";},p.release);
-   active.timers.push(release,setTimeout(reveal,p.reveal));
+   const charge=setTimeout(()=>{
+    if(!premium||reduced)return;
+    scene.dataset.phase="anticipation";
+    scene.dataset.rarity=p.rarity;
+    status.textContent=p.rarity==="exotic"?"Señal exótica detectada":"Resonancia legendaria";
+   },Math.round(p.release*.69));
+   const release=setTimeout(()=>{
+    scene.dataset.rarity=p.rarity;
+    scene.dataset.phase="release";
+    status.textContent="Abriendo cofre";
+   },p.release);
+   active.timers.push(charge,release,setTimeout(reveal,p.reveal));
    if(sound&&!reduced)active.audio=playSound(p,volume);
    return pulls.length?-1:p.duration;
   }catch{
