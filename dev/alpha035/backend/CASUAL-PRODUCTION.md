@@ -67,3 +67,15 @@ enviar actividad. Las solicitudes de ingreso están reservadas a amigos del
 líder en una party disponible. Aceptarlas envía una invitación existente y
 el solicitante confirma el ingreso antes de ocupar una de las cinco plazas.
 Publica el candidato revisado en Realtime Database para habilitar las dos rutas.
+
+### Formatos privados del grupo
+
+Con la exportación actual de Realtime Database, genera un candidato para Firebase.
+
+```sh
+node dev/alpha035/backend/prepare-party-formats.cjs reglas-actuales.json reglas-versus.json
+```
+
+El archivo añade las rutas sociales y la reserva de plazas del 2v2 y todos contra todos. Compáralo con la exportación actual y publícalo en **Realtime Database → Reglas**. El script genera un archivo local.
+
+En una party de hasta cinco, el líder puede elegir un rival para 1v1, asignar un aliado y dos rivales para 2v2 o seleccionar entre tres y cinco participantes en total para jugar todos contra todos. Quienes quedan en espera conservan su plaza en la party. Todos contra todos comparte la misma ruta de Experto entre los participantes.

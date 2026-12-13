@@ -1,5 +1,6 @@
 """Local emulator regression for the compact arena, social inbox and a party duel."""
 import json
+import os
 from urllib.request import Request, urlopen
 from uuid import uuid4
 from playwright.sync_api import sync_playwright, expect
@@ -35,8 +36,10 @@ def social(page, tab="friends"):
 
 
 with sync_playwright() as playwright:
-    browser = playwright.chromium.launch()
-    players = [player(label) for label in ["Leader", "Rival", "Guest"]]
+    browser = playwright.chromium.launch(executable_path=os.getenv("RPB_CHROMIUM"))
+    format_name = os.getenv("RPB_PARTY_FORMAT", "duel")
+    count = int(os.getenv("RPB_PARTY_SIZE", "3"))
+    players = [player(label) for label in ["Leader", "Rival", "Guest", "Fourth", "Fifth"][:count]]
     pages = []
     errors = []
     for i, (name, email) in enumerate(players):
@@ -55,7 +58,7 @@ with sync_playwright() as playwright:
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert page.evaluate("document.querySelector('main').getBoundingClientRect().height<=innerHeight+2")
         pages.append(page)
-    host, rival, guest = pages
+    host, rival, guest = pages[:3]
     rival.locator('#arenaViews [data-view="match"]').click()
     expect(rival.locator("#arenaFormats")).to_be_visible()
     expect(rival.locator("#rpbParty")).to_be_hidden()
@@ -87,8 +90,7 @@ with sync_playwright() as playwright:
     host.locator("#arenaGroupActivity").get_by_role("button", name="Aceptar").click()
     host.locator("#arenaSocialClose").click()
     expect(rival.locator("#arenaActivityToast")).to_contain_text("invitó", timeout=18000)
-    rival.locator("#arenaActivityToastOpen").click()
-    rival.locator("#arenaGroupActivity").get_by_role("button", name="Unirme").click()
+    rival.locator("#arenaActivityAccept").click()
     for page in [host, rival]:
         expect(page.locator('#rpbPartySlots [data-occupied="yes"]')).to_have_count(2, timeout=18000)
 
@@ -97,19 +99,31 @@ with sync_playwright() as playwright:
     host.locator("#rpbPartyCreate").click()
     code = host.locator("#rpbPartyCode")
     expect(code).to_be_visible()
-    guest.locator("#rpbPartyCodesOpen").click()
-    guest.locator("#rpbPartyInput").fill(code.inner_text())
-    guest.locator("#rpbPartyJoin").click()
-    guest.locator("#rpbPartyCodesClose").click()
+    for page in pages[2:]:
+        page.locator("#rpbPartyCodesOpen").click()
+        page.locator("#rpbPartyInput").fill(code.inner_text())
+        page.locator("#rpbPartyJoin").click()
+        page.locator("#rpbPartyCodesClose").click()
     host.locator("#rpbPartyCodesClose").click()
-    expect(host.locator('#rpbPartySlots [data-occupied="yes"]')).to_have_count(3, timeout=15000)
+    expect(host.locator('#rpbPartySlots [data-occupied="yes"]')).to_have_count(count, timeout=15000)
     host.locator("#rpbPartyDuel summary").click()
-    host.locator("#rpbPartyDuelOpponent").select_option(label=players[1][0])
+    host.locator("#rpbPartyFormat").select_option(format_name)
+    playing = count
+    if format_name == "duel":
+        host.locator("#rpbPartyDuelOpponent").select_option(label=players[1][0])
+        playing = 2
+    elif format_name == "pairs":
+        playing = 4
     host.locator("#rpbPartyDuelStart").click()
-    expect(guest.locator("#rpbPartyState")).to_contain_text("Hay un duelo en curso", timeout=18000)
-    expect(guest.locator("#frameOverlay")).to_be_hidden()
-    for page in [host, rival]:
+    if format_name != "duel":
+        expect(host.locator("#roomCode")).to_have_text("2v2 privado del grupo" if format_name == "pairs" else "Todos contra todos", timeout=15000)
+
+    for page in pages[playing:]:
+        expect(page.locator("#rpbPartyState")).to_contain_text("Hay una partida interna en curso", timeout=18000)
+        expect(page.locator("#frameOverlay")).to_be_hidden()
+    for page in pages[:playing]:
         expect(page.locator("#frameOverlay")).to_have_attribute("data-phase", "playing", timeout=110000)
-        expect(page.locator("#roster .slot")).to_have_count(2)
+        expect(page.locator("#roster .slot:visible")).to_have_count(playing)
+    print(f"PASS {format_name} with {playing} players and {count-playing} in waiting", flush=True)
     assert not errors, errors
-    print("PASS compact phone views, friend request, presence, join approval, invite notification and reserved 1v1 with an observer", flush=True)
+    print("PASS compact phone views, friend request, presence, join approval, invite notification and direct invitation acceptance", flush=True)
