@@ -16,17 +16,15 @@ function extend(source) {
  const room = output.rules.rpbSparkV1.$code;
  const party = output.rules.rpbSparkPartyV1.$party;
  const meta = room.meta;
- const oldMatch = "!newData.child('groupMatch').exists() && !newData.child('format').exists() && !newData.child('seats').exists()";
- const reservedMatch = "newData.hasChildren(['groupMatch','format','seats'])";
- if (!meta[".validate"].includes(reservedMatch)) meta[".validate"] = all([meta[".validate"], any([all([oldMatch]), reservedMatch])]);
  const parent = "newData.parent()";
  const group = groupPath + ".child(" + parent + ".child('groupMatch').val())";
  meta.groupMatch = {".validate": all([
   "newData.isString()", "newData.val().matches(/^[A-F0-9]{12}$/)",
+  parent+".hasChildren(['format','seats'])",
   "!"+parent+".child('publicMatch').exists()", "!"+parent+".child('duelParty').exists()",
   group+".child('meta/host').val() === auth.uid", "!"+group+".child('launch').exists()"
  ])};
- meta.format = {".validate": "(newData.val() === 'pairs' || newData.val() === 'free') && newData.parent().child('difficulty').val() === 'hard'"};
+ meta.format = {".validate": "(newData.val() === 'pairs' || newData.val() === 'free') && newData.parent().child('difficulty').val() === 'hard' && newData.parent().child('groupMatch').exists()"};
  const shape = (node, n) => all(slots.map(i => (i<n?"":"!")+node+".child('seats/"+i+"').exists()"));
  const format = (node, size, type) => all([node+".child('size').val() === "+size,node+".child('format').val() === '"+type+"'"]);
  meta.seats = {".validate": any([
