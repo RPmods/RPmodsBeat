@@ -1,11 +1,64 @@
-/* Bounded accent effects; mobile uses fewer particles and no blur filters. */
-#game .performance-particle{width:clamp(14px,1.4vw,25px);height:clamp(14px,1.4vw,25px);background:url('../../assets/ui/motion/beat-glint.webp') center/contain no-repeat;animation:performanceGlint 780ms var(--particle-delay,0ms) cubic-bezier(.12,.65,.2,1) both;filter:drop-shadow(0 0 5px #ffc6f1);will-change:transform,opacity}
-#game .performance-particle[data-grade=perfect]{filter:drop-shadow(0 0 7px #ffdd91);width:26px;height:26px}
-@keyframes performanceGlint{0%{opacity:0;transform:scale(.2)}15%{opacity:1}65%{opacity:.95}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(85deg) scale(.25)}}
-#game .board-burst b{width:6px;height:6px;box-shadow:0 0 7px currentColor;animation-duration:.62s}
-#game .board-burst[data-grade=perfect] b{width:8px;height:8px;clip-path:polygon(50% 0,62% 36%,100% 50%,62% 64%,50% 100%,38% 64%,0 50%,38% 36%)}
-#game .board-burst::after{content:'';position:absolute;left:-23px;top:-10px;width:46px;height:25px;background:radial-gradient(ellipse,currentColor,transparent 70%);animation:performanceHit 440ms ease-out both;pointer-events:none}
-@keyframes performanceHit{from{opacity:.55;transform:scale(.5)}to{opacity:0;transform:scale(1.7)}}
+/* Brief, bounded accent lights. Each accent occupies its own layer. */
+#game .performance-particle{
+ width:clamp(8px,1.2vw,17px);height:clamp(8px,1.2vw,17px);
+ color:#bfefff;background:currentColor;
+ animation:performanceGlint 680ms var(--particle-delay,0ms) cubic-bezier(.16,.62,.23,1) both
+}
+#game .performance-particle[data-grade=great]{color:#e0c9ff}
+#game .performance-particle[data-grade=perfect]{color:#ffe4a4}
+@keyframes performanceGlint{
+ 0%{opacity:0;transform:scale(.32)}14%{opacity:.92}
+ 100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(62deg) scale(.16)}
+}
+:is(#boardFx,.lobby-beat-sparks,#pParticles,#bParticles) [data-shape=prism]{
+ clip-path:polygon(50% 0,92% 42%,55% 100%,8% 54%)
+}
+:is(#boardFx,.lobby-beat-sparks,#pParticles,#bParticles) [data-shape=star]{
+ clip-path:polygon(50% 0,62% 36%,100% 50%,62% 64%,50% 100%,38% 64%,0 50%,38% 36%);
+ background:linear-gradient(48deg,currentColor,#fffdf3 50%,currentColor)
+}
+:is(#boardFx,.lobby-beat-sparks,#pParticles,#bParticles) [data-shape=trail]{
+ width:13px;height:3px;border-radius:50%;background:linear-gradient(90deg,transparent,currentColor 75%,#fff4dd)
+}
+#boardFx .board-burst b[data-shape]{
+ width:7px;height:7px;box-shadow:none;transform-origin:center;
+ animation:beatShard 480ms var(--fx-delay) cubic-bezier(.12,.67,.27,1) both
+}
+#boardFx .board-burst b[data-shape=trail]{width:15px;height:3px}
+#boardFx .board-burst[data-grade=tap]::before{animation-duration:200ms;opacity:.55}
+#boardFx .board-burst[data-grade=tap] b{animation-duration:220ms}
+#boardFx .board-burst[data-grade=great]{color:#d8c5ff}
+#boardFx .board-burst[data-grade=perfect]{color:#ffdf92}
+#boardFx .board-burst[data-accent=hold]{color:#9fffe7}
+#boardFx .board-burst[data-accent=hold]::before{border-style:double;border-width:4px}
+#boardFx .board-burst[data-accent=combo]::before{inset:-16px;border-style:dashed;--shock:1.8}
+#boardFx .board-burst[data-accent=combo] b[data-shape=star]{width:11px;height:11px}
+#boardFx .board-burst[data-grade=perfect]::after,#boardFx .board-burst[data-accent=hold]::after{
+ content:'';position:absolute;inset:-5px -21px;border-radius:50%;
+ background:radial-gradient(ellipse,white,currentColor 24%,transparent 68%);
+ animation:beatRing 390ms ease-out both
+}
+@keyframes beatRing{from{opacity:.64;transform:scale(.65)}to{opacity:0;transform:scale(1.85)}}
+@keyframes beatShard{
+ 0%{opacity:0;transform:rotate(var(--fx-angle)) scale(.2)}
+ 17%{opacity:1}
+ 100%{opacity:0;transform:translate(var(--fx-x),var(--fx-y)) rotate(var(--fx-angle)) scale(.13)}
+}
+.lobby-beat-sparks{
+ pointer-events:none;position:absolute;top:63%;left:50%;width:0;height:0;z-index:4;color:#ffe3a4
+}
+.lobby-beat-sparks i{
+ position:absolute;width:12px;height:12px;background:currentColor;
+ animation:beatShard 870ms var(--fx-delay) cubic-bezier(.12,.67,.27,1) both
+}
+.lobby-beat-sparks i:nth-child(3n+2){color:#ebc6fe}
+.lobby-beat-sparks i:nth-child(3n){color:#bdf3ff}
+.lobby-beat-sparks::before{
+ content:'';position:absolute;inset:-12px -57px;border:1px solid currentColor;border-radius:50%;
+ animation:beatRing 730ms ease-out both
+}
+html[data-rpb-menu-fx=off] .lobby-beat-sparks{display:none}
+@media(prefers-reduced-motion:reduce){.lobby-beat-sparks{display:none!important}}
 #game .cast-spark i{width:11px;height:11px;background:url('../../assets/ui/motion/beat-glint.webp') center/contain no-repeat;filter:drop-shadow(0 0 5px currentColor)}
 #game .cast-spark.burst i{animation-duration:.72s}
 #game .cast-spark::before{content:'';position:absolute;inset:-35px;border:1px solid currentColor;border-radius:50%;opacity:0}
@@ -26,7 +79,8 @@ html[data-rpb-menu-fx=off] #shell .motion-fx,#game[data-rpb-motion=false] .motio
 .rpb-resonance .rpb-prize-art .motion-fx{opacity:.75}
 .rpb-resonance[data-phase=spotlight] .rpb-prize-tier{animation:performanceTier 1.8s ease-out both}
 @keyframes performanceTier{0%,30%{opacity:0;letter-spacing:.7em;transform:translateY(12px)}100%{opacity:1;letter-spacing:.26em;transform:none}}
-html[data-device=mobile] #game .performance-particle{filter:none;width:15px;height:15px}
+html[data-device=mobile] #game .performance-particle{filter:none;width:10px;height:10px}
+html[data-device=mobile] #game .performance-particle[data-shape=trail]{height:2px}
 @media(max-width:760px){.rpb-prize-rays i{left:50%;top:35%;width:3px;height:22px}}
 @media(prefers-reduced-motion:reduce){#game :is(.performance-particle,.cast-spark,.board-burst),.rpb-prize-rays{display:none!important}.motion-fx,.rpb-resonance .rpb-prize-stage::after,.rpb-resonance .rpb-prize-art::before,.rpb-resonance .rpb-prize-tier{animation:none!important}}
 
