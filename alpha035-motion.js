@@ -638,9 +638,76 @@ window.CherryMotion=(()=>{
   const y=Math.round(clamp(a.y*.38,-11,8)*reduced*pixels);
   ctx.setTransform(pixels,0,0,pixels,x,y);
  }
- function drawAuthoredActor(ctx,i,tex,a){
+ // Registered cel art from the original pose sheets. The exposed drawing is
+ // limited to the sleeve area, so the equipped face, torso and feet stay fixed.
+ const celGuides={
+  ruby:[[128,125,132,207],[125,125,129,204]],
+  neko:[[127,124,120,204],[125,127,124,211]],
+  guizz:[[132,130,130,213],[129,127,122,208]],
+  zomby:[[132,125,122,218],[126,125,121,218]]
+ };
+ const celCache=new Map();
+ function poseCels(c,winter,hd){
+  const key=[c,winter,hd].join(':');
+  if(celCache.has(key))return celCache.get(key);
+  const kind=winter?'winter':'encore';
+  const url=`assets/poses/${c}-${kind}${hd?'-hd':''}.webp?v=3`;
+  const pending=loadImage(url).then(sheet=>{
+   if(!sheet||sheet.width!==sheet.height)return null;
+   const [left,right,top,bottom]=celGuides[c][Number(winter)];
+   const start=top-26,end=bottom+16;
+   const width=hd?1536:768,ratio=width/300;
+   const topPx=Math.round(start*ratio),y=topPx*480/width;
+   const makePlate=()=>{const cv=canvas(width);cv.height=Math.ceil((end-start)*ratio);return cv};
+   const mask=makePlate(),maskCtx=mask.getContext('2d');
+   maskCtx.setTransform(ratio,0,0,ratio,0,-topPx);
+   maskCtx.filter=`blur(${ratio*1.35}px)`;
+   for(const [edge,mirror] of [[left,false],[right,true]]){
+    const upper=Math.max(116,top-20);
+    const points=[[38,upper],[edge-21,upper],[edge-12,top+4],[edge,top+29],
+     [edge-1,top+44],[edge-14,bottom+10],[38,bottom+10]];
+    maskCtx.beginPath();
+    for(const [x,y] of points)maskCtx.lineTo(mirror?300-x:x,y);
+    maskCtx.closePath();maskCtx.fill();
+   }
+   const edge=sheet.width/2,frames=[0,1,2,3].map(frame=>{
+    const ink=makePlate(),paint=ink.getContext('2d');
+    paint.imageSmoothingQuality='high';
+    paint.drawImage(sheet,edge*(frame%2),edge*Math.floor(frame/2),edge,edge,0,-topPx,width,width);
+    paint.globalCompositeOperation='destination-in';paint.drawImage(mask,0,0);
+    return ink;
+   });
+   return {y,mask,height:mask.height*480/width,frames};
+  }).catch(()=>null);
+  celCache.set(key,pending);
+  if(celCache.size>12)celCache.delete(celCache.keys().next().value);
+  return pending;
+ }
+ function drawAuthoredActor(ctx,i,tex,a,t){
   ctx.save();authoredRoot(ctx,i,a);
   ctx.drawImage(tex,0,0,480,480);
+  const cels=i.cels;
+  if(cels){
+   // Blend complete premultiplied pixels, including transparency where an
+   // arm moved away. Retriggers start from the currently displayed mixture.
+   let target=i.stageFrame;
+   // Up tracks the two raised hands, down uses the open, low-armed cel.
+   // Keep the artist's original handedness for side strikes.
+   if(target===0&&i.action?.endsWith('-up'))target=1;
+   if(target===0&&i.action?.endsWith('-down'))target=2;
+   if(!i.celBlend||t<i.celBlend.at||i.subtle)i.celBlend={at:t,target:-1,from:[0,0,0,0]};
+   const blend=i.celBlend,progress=smooth((t-blend.at)/.105);
+   const weights=blend.from.map((weight,j)=>weight*(1-progress)+(j===blend.target?progress:0));
+   if(target!==blend.target)i.celBlend={at:t,target,from:weights};
+   const total=weights.reduce((sum,w)=>sum+w,0);
+   if(total>.002){
+    ctx.globalCompositeOperation='destination-out';ctx.globalAlpha=total;
+    ctx.drawImage(cels.mask,0,cels.y,480,cels.height);
+    ctx.globalCompositeOperation='lighter';
+    for(const [j,w] of weights.entries())if(w>0){ctx.globalAlpha=w;ctx.drawImage(cels.frames[j],0,cels.y,480,cels.height)}
+   }
+   i.cv.dataset.cel=total>.1?'illustrated':'rest';
+  }
   ctx.restore();
   i.cv.dataset.eyeFrame='original';
   const gesture=['idle','hit','celebration','miss','greeting'][i.stageFrame+1];
@@ -678,7 +745,7 @@ window.CherryMotion=(()=>{
   const renderer=i.authored?'stage-poses':i.fixedSkin?'winter-rigid':rigidSprites?(i.c==='ruby'?'wizz-sprites':'cast-sprites'):atlas?'pixi':meshRequested?'rigid-fallback':'rigid';
   if(i.cv.dataset.motionRenderer!==renderer)i.cv.dataset.motionRenderer=renderer;
   if(atlas)ctx.drawImage(atlas,sx,sy,cell,cell,0,0,480,480);
-  else if(i.authored)drawAuthoredActor(ctx,i,tex,a);
+  else if(i.authored)drawAuthoredActor(ctx,i,tex,a,t);
   else if(rigidSprites)drawSpriteActor(ctx,i,a,t);
   else drawCanvasActor(ctx,tex,a,i.c);
   ctx.save();
@@ -762,6 +829,13 @@ window.CherryMotion=(()=>{
    i.iconImage=icon;
    i.tex=tex;
    if(i.authored)i.cv.dataset.posePixels=String(tex.width);
+   // Hair and fabric variants use the complete equipped drawing and the same
+   // directional movement until an illustrated cel exists for that costume.
+   if(i.authored&&(i.fixedSkin||[l.cloth,l.hair].every(value=>!value||value==='original'))){
+    poseCels(c,i.fixedSkin,hd).then(cels=>{
+     if(instances.get(el)===i&&cels)i.cels=cels;
+    });
+   }
    try{
     if(i.fixedSkin)i.cv.dataset.skinRenderer='whole';
     else if(spriteMode()&&!i.authored){try{i.parts=spritePieces(c,tex);for(const state of ['half','closed','wink-left','wink-right'])eyelidFrame(c,i.parts,state);}catch(e){i.parts=null;console.warn('Intact sprite fallback',e);}}

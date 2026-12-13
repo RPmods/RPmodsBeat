@@ -727,6 +727,7 @@ with sync_playwright() as p:
             page.locator("#videoEnabled").check()
             playback_quality="lite" if device=="mobile" else "hd"
             page.locator("#videoQuality").select_option(playback_quality)
+            page.locator("#"+("mobileParticles" if device=="mobile" else "pcParticles")).check()
             page.locator("#saveSettings").click()
             print("PASS video preference persistence",device,flush=True)
             click_page("play")
@@ -800,6 +801,21 @@ with sync_playwright() as p:
             assert page.locator("#tint").evaluate("e=>Number(getComputedStyle(e).opacity)===0"),"video dimmed during intro"
             page.evaluate("""() => {const c=CHERRY_LEVELS.find(x=>x.id==='yokai-watch-ed-1').chart;document.getElementById('music').currentTime=CBChart.startFor(c,'normal')+.05;}""")
             page.wait_for_function("document.getElementById('hud').classList.contains('visible') && !document.getElementById('game').classList.contains('chart-intro')")
+            # The real input path emits a short receptor accent and an
+            # independent graded burst without sharing the artwork layer.
+            page.evaluate("""() => {
+                const settings=JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings'));
+                const chart=CHERRY_LEVELS.find(x=>x.id==='yokai-watch-ed-1').chart;
+                const note=chart.charts.normal.find(n=>n.t>=music.currentTime+.05&&!n.hold);
+                music.currentTime=note.t+settings.offset/1000;
+                const key=settings.bindings[note.d];
+                window.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}));
+                window.dispatchEvent(new KeyboardEvent('keyup',{key,bubbles:true}));
+            }""")
+            expect(page.locator('#boardFx [data-grade=tap] b')).to_have_count(2 if device=="mobile" else 3,timeout=1500)
+            expect(page.locator('#boardFx [data-grade=perfect] [data-shape=star]').first).to_be_attached(timeout=1500)
+            expect(page.locator('#boardFx .board-burst')).to_have_count(0,timeout=2000)
+            print("PASS receptor accent and graded burst lifecycle",device,flush=True)
             if device=="mobile":
                 for button in ["#pauseBtn","#fullBtn"]:
                     size=page.locator(button).bounding_box()

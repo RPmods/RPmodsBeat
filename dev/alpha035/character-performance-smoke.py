@@ -28,6 +28,20 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                 expect(page.locator('#boot')).to_be_hidden(timeout=65000)
                 expect(page.locator('#songLoad')).to_be_hidden(timeout=12000)
                 page.emulate_media(reduced_motion='no-preference')
+                # Exercise the real lobby trigger and the match emitters under
+                # each device's effects preference.
+                page.evaluate("""() => {
+                    const menu=document.getElementById('rpbMenuFx');
+                    menu.checked=true;menu.dispatchEvent(new Event('change'));
+                }""")
+                page.locator('#lobbyGreeting').click()
+                expect(page.locator('.lobby-beat-sparks i')).to_have_count(14 if device=='pc' else 8)
+                expect(page.locator('.lobby-beat-sparks')).to_have_count(0,timeout=2500)
+                page.emulate_media(reduced_motion='reduce')
+                page.locator('#lobbyGreeting').click()
+                expect(page.locator('.lobby-beat-sparks')).to_have_count(0)
+                page.wait_for_function("!document.getElementById('lobbyGreeting').dataset.playing")
+                page.emulate_media(reduced_motion='no-preference')
                 # Main idle must keep running even with decorative menu effects disabled.
                 page.evaluate("document.documentElement.dataset.rpbMenuFx='off'")
                 page.wait_for_function("document.querySelector('#lobbyDancer .motion-canvas')?.dataset.motionRenderer",timeout=20000)
@@ -133,6 +147,11 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                         window.idleColors=auditColors();
                     }""")
                     idle=page.evaluate('auditShape()')
+                    if outfit!='layered':
+                        page.wait_for_function("""()=>{
+                            auditFrame('idle-lobby',5);
+                            return auditActors.every(({el})=>el.querySelector('canvas').hasAttribute('data-cel'));
+                        }""",timeout=15000)
                     for action,active_pose,peak in [('greet','greeting',.57),('strike-up','hit',.19),('victory','celebration',.58),('defeat','miss',.35)]:
                         page.evaluate("auditFrame('idle-lobby',10,10)")
                         for age in (.04,.12,peak,peak+.15,1.05,1.5,1.97):
@@ -145,11 +164,14 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                                 assert abs(before['height']-after['height'])<=2,(outfit,action,age,before,after)
                                 assert abs(before['head']-after['head'])<=2,(outfit,action,age,before,after)
                                 assert all(r['mean']<.4 and r['fraction']<.037 for r in regions[:-2]),(outfit,action,age,before,regions)
-                                assert all(r['mean']<.05 and r['fraction']<.003 for r in regions[-2:]),(outfit,action,age,'sleeve pixels changed',regions[-2:])
+                                if outfit=='layered':
+                                    assert all(r['mean']<.05 and r['fraction']<.003 for r in regions[-2:]),(outfit,action,age,'equipped sleeve changed',regions[-2:])
+                            if outfit!='layered' and age==peak and action in ('greet','strike-up','victory'):
+                                assert page.locator('#motionAudit [data-cel=illustrated]').count()==4
                         if action=='greet':
                             page.evaluate("auditFrame('greet',14,14);auditFrame('greet',14.65,14)")
                             page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/f'rpb-continuity-greet-{outfit}-{device}.png'))
-                        page.evaluate("auditFrame('idle-lobby',16.22,16)")
+                        page.evaluate("auditFrame('idle-lobby',16,16);auditFrame('idle-lobby',16.22,16)")
                         assert all(r['mean']<.4 and r['fraction']<.037 for c in page.evaluate("auditDifference(idleColors)") for r in c)
                     # Replaying a greeting continues from the current illustration position.
                     page.evaluate("auditFrame('greet',30,30);auditFrame('greet',30.57,30)")
@@ -188,7 +210,7 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                     page.wait_for_function("auditActors.every(({el})=>el.querySelector('canvas').dataset.motionRenderer==='rigid-fallback')")
                     page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/'rpb-performance-fallback.png'))
                 assert not errors,errors
-                print('PASS',device,'lobby idle, four gestures with intact sleeves, equipped outfits and renderer recovery',flush=True)
+                print('PASS',device,'lobby idle, illustrated gestures, intact customized outfits, lobby effects and renderer recovery',flush=True)
                 page.close()
             browser.close()
     finally:

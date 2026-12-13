@@ -17,6 +17,7 @@ function withoutViewChanges(src){
  return src.replaceAll("\r\n","\n")
   // Particle lifecycle is presentation-only. Retain the surrounding judge logic.
   .replace(/function particles\([\s\S]*?(?=function (?:effectsAllowed|judge|mark)\()/,"function particlesVisual(){}\n")
+  .replace(";lobbyBurst();};",";};")
   .replace(",domNotesActive=false","")
   .replace("art.dataset.item=item.id;paint(art,item.character","paint(art,item.character")
   .replace(/\n if\(g==='miss'\)s\.comboAccent=undefined;\n else if\(g==='perfect'&&s\.combo>0&&s\.combo%5===0\)s\.comboAccent=t;/,"")
@@ -429,15 +430,6 @@ assert.ok(oldBindingsStart>=0&&oldBindingsEnd>oldBindingsStart,"Historical keybo
 const currentBinding=/let rpbBindingEditor=null;[\s\S]*?(?=function fadeCelebration\(token\))/;
 assert.equal((isolatedGame.match(currentBinding)||[]).length,1,"Engine Evolution keyboard editor anchor");
 isolatedGame=isolatedGame.replace(currentBinding,cinematicGame.slice(oldBindingsStart,oldBindingsEnd));
-for(const [modified,original] of [
- ["count=mobile?(g==='perfect'?8:5):(g==='perfect'?18:g==='great'?12:7)","count=mobile?(g==='perfect'?5:3):(g==='perfect'?12:g==='great'?7:4)"],
- ["while(layer.childElementCount>45)layer.firstElementChild.remove();","while(layer.childElementCount>36)layer.firstElementChild.remove();"],
- ["const count=settings.deviceProfile==='mobile'?(grade==='perfect'?7:4):grade==='perfect'?12:grade==='tap'?6:8;","const count=settings.deviceProfile==='mobile'?(grade==='perfect'?4:2):grade==='perfect'?8:grade==='tap'?3:5;"],
- ["while(layer.childElementCount>=16)layer.firstElementChild.remove();","while(layer.childElementCount>=12)layer.firstElementChild.remove();"],
-]){
- assert.ok(isolatedGame.includes(modified),"Engine Evolution VFX anchor");
- isolatedGame=isolatedGame.replace(modified,original);
-}
 isolatedGame=beforeCastRetirement(isolatedGame)
  .replace("delete $('game').dataset.judgement;","")
  .replace("$('game').dataset.judgement=g;","")
