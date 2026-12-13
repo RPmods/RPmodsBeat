@@ -1411,6 +1411,7 @@ async function finishSpark(){
    card.append(label,points);list.append(card);
   }
   $('reviewStage').classList.add('hidden');$('teamWinner').classList.add('hidden');
+  $('winnerStage').classList.remove('hidden','team-result');
   board.replaceChildren(heading,list);board.classList.remove('hidden');
  }else startTeamReview({members,totals,names,plan,partial});
  dismissSongLoad();
