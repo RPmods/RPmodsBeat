@@ -8,7 +8,7 @@ function get(base,parts){return parts.reduce((o,k)=>o?.[k],base);}
 function put(base,parts,value){const key=parts.pop();let o=base;for(const k of parts)o=o[k]??={};if(value===null)delete o[key];else o[key]=copy(value);}
 function client(uid){
  const elements={},storage={},node=()=>({children:[],dataset:{},textContent:"",value:"5",hidden:false,disabled:false,setAttribute(){},append(...c){this.children.push(...c)},replaceChildren(...c){this.children=c}});
- const $=id=>elements[id]??=node();$("roomSetup").dataset.mode="public";
+ const $=id=>elements[id]??=node();$("roomSetup").dataset.mode="public";const format=$("rpbPartyFormat");format.value="duel";format.children=[node(),node(),node()];Object.defineProperty(format,"selectedOptions",{get:()=>[format.children[0]]});
  const profile=uid==="Host"?{name:uid,char:"neko",looks:{neko:{cloth:"winter-neko",hair:"silver",outfit:"original"}}}:{name:uid,char:"ruby",looks:{ruby:{cloth:"violet",hair:"peach",eyes:"aqua",accessory:"moon"}}};
  let rejectLooks=uid==="Host";
  let session=null,groupError="",joinedSlot=null;
@@ -58,7 +58,7 @@ function client(uid){
  await a.$("rpbPartyDuelForm").onsubmit({preventDefault(){}});
  assert.equal(db[id].launch.opponent,"Peer");assert.equal(rooms[a.session.id].meta.size,1);
  await c.controller.tick();assert.equal(c.session,null);
- assert.match(c.$("rpbPartyState").textContent,/duelo en curso/);
+ assert.match(c.$("rpbPartyState").textContent,/partida interna en curso/);
  await b.controller.tick();await a.controller.tick();assert.equal(b.session.slot,1);
  const duel=a.session.id;clock+=1000;rooms[duel].start=clock;
  await c.controller.complete(duel);assert.equal(db[id].done.Observer,undefined);

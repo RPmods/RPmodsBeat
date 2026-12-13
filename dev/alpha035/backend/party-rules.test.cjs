@@ -86,6 +86,29 @@ async function call(who,path,method="GET",value,ok=true){const r=await fetch("ht
    await call(host,path+"/done/"+host.m.uid,"PUT",duel);
    await call(host,path+"/launch","DELETE",null);
   }finally{await db.ref(duelPath).remove();}
+  for(const [index,format,count] of [[0,"pairs",4],[1,"free",3],[2,"free",4],[3,"free",5]]){
+   const reserved="FACE0000F10"+index,match="rpbSparkV1/"+reserved;
+   const players=[host,peer,third,fourth,fifth].slice(0,count);
+   const seats=Object.fromEntries(players.map((player,slot)=>[slot,player.m.uid]));
+   const size=Math.ceil(count/2);
+   const options={host:host.m.uid,createdAt:TS,size,song:"aiscream",hash:track.expertHash,difficulty:"hard",durationMs:track.durationMs,revision:"team-sync-v2",groupMatch:party,format,seats};
+   await call(host,match+"/meta","PUT",{...options,seats:{...seats,2:extra.m.uid}},false);
+   await call(host,match+"/meta","PUT",{...options,seats:{...seats,2:peer.m.uid}},false);
+   await call(host,match+"/meta","PUT",options);
+   const launch={room:reserved,size,mode:"private",at:TS,format,seats};
+   await call(host,path+"/launch","PUT",{...launch,seats:{...seats,1:third.m.uid}},false);
+   await call(host,path+"/launch","PUT",launch);
+   await call(extra,match+"/slots/1","PUT",{uid:extra.m.uid,ready:false,at:TS},false);
+   await call(host,match+"/prepareAt","PUT",TS,false);
+   for(const [slot,player] of players.entries())await call(player,match+"/slots/"+slot,"PUT",{uid:player.m.uid,ready:false,at:TS});
+   await call(host,match+"/prepareAt","PUT",TS);
+   await call(host,match+"/start","PUT",TS,false);
+   for(const [slot,player] of players.entries())await call(player,match+"/slots/"+slot,"PUT",{uid:player.m.uid,ready:true,at:TS});
+   await call(host,match+"/start","PUT",TS);
+   if(count<5)await call(fifth,path+"/done/"+fifth.m.uid,"PUT",reserved,false);
+   await call(host,path+"/launch","DELETE",null);
+   await db.ref(match).remove();
+  }
   const gamePath="rpbSparkV1/"+room;
   await db.ref(gamePath+"/meta").update({createdAt:Date.now()-8000,durationMs:260000});
   await db.ref(gamePath+"/slots/0").set({uid:host.m.uid,ready:true,at:Date.now()});

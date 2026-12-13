@@ -229,6 +229,8 @@ isolatedGame=isolatedGame.replace(tutorialReturn,"")
 const currentExpertSelection=/function expandedExpert\(\)\{[\s\S]*?\nfunction arenaNotes/;
 assert.match(isolatedGame,currentExpertSelection);
 isolatedGame=isolatedGame.replace(currentExpertSelection,"function selectedNotes(){return chart.charts[diff]}\nfunction arenaNotes");
+isolatedGame=isolatedGame.replace("room.config.free?'Mejor rival':room.roster", "room.roster");
+isolatedGame=isolatedGame.replace(/ retrigger\(\$\('resultOverlay'\),'result-enter'\);\n if\(result\.ranking\)\{[\s\S]*?\n \}else startTeamReview\(\{members,totals,names,plan,partial\}\);\n dismissSongLoad\(\);/," retrigger($('resultOverlay'),'result-enter');startTeamReview({members,totals,names,plan,partial});dismissSongLoad();");
 for(const [from,to] of [
  ["const candidate=RPBExpertRoutes.expand(l.id,playable);const expert=candidate&&!CBChart.validate(candidate,true).errors.length?candidate:null;songs[l.id]={chart:playable,expert,expertHash:expert?RPBExpertRoutes.hash(chartHash(playable),expert):null,path","songs[l.id]={chart:playable,path"],
  ["if(!onlineMatch&&!onlinePreparing||mode==='versus'&&diff==='hard'){RPBRhythmTools.markRush(notes,diff,arenaNotes(),mode==='versus');","if(!onlineMatch&&!onlinePreparing){RPBRhythmTools.markRush(notes,diff,arenaNotes());"],

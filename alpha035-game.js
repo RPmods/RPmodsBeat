@@ -1392,7 +1392,29 @@ async function finishSpark(){
  $('rewardText').textContent=partial?'Confirmaciones recibidas: '+result.confirmed+'/'+result.total+'. Pueden faltar registros.':'Resultados sincronizados · '+result.confirmed+'/'+result.total+' jugadores.';
  renderResultMetrics();$('againBtn').textContent='Volver a Versus';$('resultHome').textContent='Salir de resultados';
  $('hud').classList.remove('visible');$('resultOverlay').classList.remove('hidden');$('resultOverlay').classList.toggle('team-mode',teamSize>1);
- retrigger($('resultOverlay'),'result-enter');startTeamReview({members,totals,names,plan,partial});dismissSongLoad();
+ retrigger($('resultOverlay'),'result-enter');
+ if(result.ranking){
+  const ranking=result.ranking,active=ranking.filter(player=>!player.exited),leaders=active.filter(player=>player.points===active[0]?.points);
+  const localWon=leaders.some(player=>player.slot===result.ownSlot);
+  $('resultMode').textContent='TODOS CONTRA TODOS';
+  $('resultTitle').textContent=partial?'Resultado provisional':localWon?(leaders.length>1?'Empate en el primer puesto':'Victoria'):active.length?'Clasificación final':'Sin jugadores activos';
+  $('resultScore').previousElementSibling.textContent='TU PUNTUACIÓN';
+  $('resultBot').previousElementSibling.textContent='MEJOR RIVAL';
+  const board=$('teamReview'),heading=document.createElement('h2'),list=document.createElement('ol');
+  heading.textContent='Clasificación individual';list.className='ffa-review-grid';
+  list.style.setProperty('--count',ranking.length);
+  for(const player of ranking){
+   const card=document.createElement('li');card.className='ffa-result-card';
+   const label=document.createElement('b'),points=document.createElement('strong');
+   label.textContent=player.name+(player.slot===result.ownSlot?' (tú)':'');
+   points.textContent=player.exited?'Abandonó':num(player.points);
+   card.append(label,points);list.append(card);
+  }
+  $('reviewStage').classList.add('hidden');$('teamWinner').classList.add('hidden');
+  $('winnerStage').classList.remove('hidden','team-result');
+  board.replaceChildren(heading,list);board.classList.remove('hidden');
+ }else startTeamReview({members,totals,names,plan,partial});
+ dismissSongLoad();
 }
 function abortDemo(){if(!demoMatch)return;demoMatch=null;music.playbackRate=1;delete $('game').dataset.demo;run++;loadAbort?.abort();cancelAnimationFrame(raf);music.pause();video.pause();clearSkillInput();held.clear();activeHold=null;window.RPBPixiNotes?.reset();clearRPBEvents();endReview();state='menu';$('songLoad').classList.add('hidden');$('game').classList.add('hidden');$('game').classList.remove('is-paused');$('skillPanel').hidden=false;$('restartBtn').hidden=false;$('shell').classList.remove('hidden');}
 async function demoPrepare(room,hooks,device){
@@ -1418,7 +1440,7 @@ async function demoStart(room){
  }
  // Use the existing seven-second synchronization window for the title.
  await start();
- if(demoMatch===m){$('game').focus({preventScroll:true});$('skillPanel').hidden=true;$('restartBtn').hidden=true;document.querySelector('.bot-dancer b').textContent=room.roster?.[room.team==='cherry'?room.size:0]?.name||'Rival P1';}
+ if(demoMatch===m){$('game').focus({preventScroll:true});$('skillPanel').hidden=true;$('restartBtn').hidden=true;document.querySelector('.bot-dancer b').textContent=room.config.free?'Mejor rival':room.roster?.[room.team==='cherry'?room.size:0]?.name||'Rival P1';}
  return demoMatch===m;
 }
 window.CBGame={menuHandoff:()=>menuHandoff(),tutorialHandoff,resumeLobby:()=>{if(state!=='menu')return false;settings.deviceProfile=['pc','mobile'].includes(settings.deviceProfile)?settings.deviceProfile:detectedDevice();store.set('settings',settings);applySettings();for(const id of ['alphaNotice','rpbStudioIntro','deviceChooser']){$(id).hidden=true;$(id).inert=false;}$('boot').classList.add('hidden');$('shell').inert=false;page('home');CBLobby.play();return true;},startCpuMatch:config=>{if(!config||!songs[config.song]||!['easy','normal','hard'].includes(config.difficulty)||!Number.isInteger(config.size)||config.size<1||config.size>5||state!=='menu'||CBOnline.room||CBOnline.busy)return false;page('versus');prepareLocalQueue(false,config);return true;},demoPrepare,demoStart,demoAbort:abortDemo,refreshDevGacha:()=>{if(pageId==='gacha'&&!spinBusy){renderGacha();showcase()}},devProgressClaim:action=>{if(!window.RPB_DEV_MODE||CBOnline.active||!CBGame.canSwitch()||!window.RPBProgress)return false;try{if(!RPBProgress.claim(profile,action,Date.now()))return false;store.set('profile',profile);syncProfile();return true}catch(e){console.warn('RPB local reward',e);return false}},onlineRoomChanged:data=>{if(!onlineMatch||state==='results')return;if(!data){returnToMenu('versus');$('onlineStatus').textContent='La sala se cerró.';return;}checkOnlineDeparture();},newProfile,useProfile,restoreGuest:()=>useProfile(guestProfile()),importGuest:data=>{if(window.RPBAccountProfile?.signed)throw Error('Cierra sesión antes de importar progreso de invitado.');if(window.CBOnline?.active||!window.CBGame.canSwitch())throw Error('Solo se permite importar como invitado, fuera de una partida.');useProfile(data);store.set('profile',profile);},profile:()=>JSON.parse(JSON.stringify(profile)),roomClosed:()=>{onlinePreparing=false;loadAbort?.abort();if(!$('songLoad').classList.contains('return-loading'))dismissSongLoad();$('songCancel').classList.add('hidden')},canSwitch:()=>state==='menu'&&!spinBusy&&!onlinePreparing,songs:()=>Object.entries(songs).map(([id,x])=>({id,title:x.chart.title})),makeConfig:(song,diff,size,botLevel)=>({song,diff,size,botLevel,hash:chartHash(songs[song].chart),duration:songs[song].chart.duration,version:'0310'}),quickConfig:()=>{const pref=$('quickDiff').value||'any',song=CB31.pick(Object.keys(songs)),d=CB31.chooseDifficulty(pref);return {...CBGame.makeConfig(song,d,teamSize===1?2:teamSize,'standard'),quickPreference:pref,quickDuel:teamSize===1}},quickCatalogKey:()=>CB31.hash(Object.keys(songs).sort().map(id=>id+':'+chartHash(songs[id].chart)).join('|')).toString(16),botName:(i,side,seed)=>CB31.roster(seed)[(side?5:0)+i],quickLocal:()=>prepareLocalQueue(true),roomConfig:()=>({song:songId,diff:$('vsDiff').value,size:teamSize,botLevel:$('botVersus').value,hash:chartHash(chart),duration:chart.duration,version:'0310'}),checkRoom:m=>!!songs[m.song]&&m.version==='0310'&&chartHash(songs[m.song].chart)===m.hash&&['easy','normal','hard'].includes(m.diff)&&['rookie','standard','expert'].includes(m.botLevel)&&Number.isInteger(m.size)&&m.size>=1&&m.size<=5,onlinePrepare:m=>{if(!CBGame.checkRoom(m))return;mode='versus';teamSize=m.size;botLevel=m.botLevel;diff=m.diff;pickSong(m.song);onlinePreparing=true;prepareSong()},onlineStart:m=>{onlineMatch=m;onlinePreparing=false;finishWaiting=false;mode='versus';teamSize=m.meta.size;diff=m.meta.diff;botLevel=m.meta.botLevel;pickSong(m.meta.song);showSongLoad();$('songReady').classList.add('hidden');const bar=$('songProgressLoad');bar.value=Math.max(bar.value,85);bar.classList.remove('finalizing');$('songCancel').classList.add('hidden');$('songLoadStatus').textContent='Sincronizando partida…';bar.value=100;start()}};

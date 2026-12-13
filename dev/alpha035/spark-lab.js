@@ -22,7 +22,26 @@ function showFrame(visible){
  overlay.hidden=!visible;
  if(embedded)parent.postMessage({type:"rpb-versus-layout",playing:visible},location.origin);
 }
-function resultSnapshot(){const m=room.meta,virtual=bots(),traces=Object.fromEntries(Object.entries(accepted).map(([k,v])=>[k,v.trace]));traces[session.slot]=accepted[session.slot]?.final?accepted[session.slot].trace:ledger.snapshot();for(const slot of virtual)traces[slot]=virtualTrace(slot,m.durationMs);const confirmed=Array.from({length:m.size*2},(_,slot)=>virtual.includes(slot)||(slot===session.slot?finalAck||accepted[slot]?.final:accepted[slot]?.final)).filter(Boolean).length;return {traces:Array.from({length:m.size*2},(_,slot)=>traces[slot]||""),scores:Core.calculate(model,traces,room.start+7000).teamScores,confirmed,total:m.size*2};}
+const internalRoom=m=>!!(m?.duelParty||m?.groupMatch);
+const matchSeats=m=>m?.seats?Object.keys(m.seats).map(Number):Array.from({length:(m?.size||0)*2},(_,i)=>i);
+function freeRanking(snapshot){
+ const m=room.meta;
+ return matchSeats(m).map(slot=>({
+  slot, exited:Number.isFinite(room.departures?.[slot]),
+  name:partyController?.appearance(m.seats[slot])?.name||profileNames.get(m.seats[slot])||"Jugador "+(slot+1),
+  points:snapshot.teamPerformance[slot<m.size?"cherry":"nova"][slot%m.size].points
+ })).sort((a,b)=>Number(a.exited)-Number(b.exited)||b.points-a.points||a.slot-b.slot);
+}
+function freeScores(snapshot){
+ const ranking=freeRanking(snapshot),own=ranking.find(p=>p.slot===session.slot);
+ const rival=ranking.find(p=>p.slot!==session.slot&&!p.exited);
+ return {ranking,teamScores:{cherry:{total:own.points},nova:{total:rival?.points||0}}};
+}
+function resultSnapshot(){const m=room.meta,virtual=bots(),traces=Object.fromEntries(Object.entries(accepted).map(([k,v])=>[k,v.trace]));traces[session.slot]=accepted[session.slot]?.final?accepted[session.slot].trace:ledger.snapshot();if(m.format!=="free")for(const slot of virtual)traces[slot]=virtualTrace(slot,m.durationMs);const confirmed=matchSeats(m).map(slot=>virtual.includes(slot)||(slot===session.slot?finalAck||accepted[slot]?.final:accepted[slot]?.final)).filter(Boolean).length;if(m.format==="free"){
+ const {ranking,teamScores}=freeScores(Core.calculate(model,traces,room.start+7000));
+ const rival=ranking.find(p=>p.slot!==session.slot&&!p.exited);
+ return {ranking,ownSlot:session.slot,traces:[traces[session.slot]||"",traces[rival?.slot]||""],scores:teamScores,confirmed,total:matchSeats(m).length};
+ }return {traces:Array.from({length:m.size*2},(_,slot)=>traces[slot]||""),scores:Core.calculate(model,traces,room.start+7000).teamScores,confirmed,total:m.size*2};}
 async function finalResults(current,stamp){framePhase("results","Versus · Sincronizando resultados");const end=room.start+7000+room.meta.durationMs,deadline=performance.now()+Math.max(0,end-transport.now())+10000;while(session===current&&stamp===epoch&&room?.start){void flush();if(session!==current||stamp!==epoch||!room?.start)return null;const result=resultSnapshot();if(transport.now()>=end&&(result.confirmed===result.total||performance.now()>=deadline)){framePhase("results","Versus · Resultado");$("closeFrame").textContent="Volver a Versus";return result;}if(performance.now()>=deadline)return result;await new Promise(resolve=>setTimeout(resolve,250));}return null;}
 const storageKey=()=>transport.uid?"rpb-alpha035-dev.spark."+transport.uid:null;
 let savedTrace=null,lastComputed=-Infinity;
@@ -52,7 +71,7 @@ let messageResolve=null;
 function dismissMessage(answer){if(!messageResolve)return;const done=messageResolve;messageResolve=null;if(messageDialog.open)messageDialog.close();done(answer);}
 function ask(title,body,accept,cancel="Cancelar"){if(messageResolve)dismissMessage(false);text("arenaMessageTitle",title);text("arenaMessageText",body);text("arenaMessageAccept",accept);text("arenaMessageCancel",cancel);messageDialog.showModal();return new Promise(resolve=>{messageResolve=resolve;});}
 $("arenaMessageAccept").onclick=()=>dismissMessage(true);$("arenaMessageCancel").onclick=$("arenaMessageClose").onclick=()=>dismissMessage(false);messageDialog.addEventListener("cancel",e=>{e.preventDefault();dismissMessage(false);});
-async function returnLobby(){if(busy)return;if(session&&!(await ask("Volver al lobby","Saldrás de la sala actual. Tu cuenta seguirá conectada.","Volver al lobby","Continuar aquí")))return;await act(async()=>{stopSearch();if(session&&production&&room?.start){await exitMatch();if(session)return;}else{if(session){if(room?.meta?.duelParty)await partyController?.complete(session.id);await transport.leave(session.slot);}forget();clear();}if(embedded)parent.postMessage({type:"rpb-versus-close"},location.origin);else{try{sessionStorage.setItem("rpb.resonance.return","1");}catch{}location.replace("../../index.html?resume=lobby");}});}
+async function returnLobby(){if(busy)return;if(session&&!(await ask("Volver al lobby","Saldrás de la sala actual. Tu cuenta seguirá conectada.","Volver al lobby","Continuar aquí")))return;await act(async()=>{stopSearch();if(session&&production&&room?.start){await exitMatch();if(session)return;}else{if(session){if(internalRoom(room?.meta))await partyController?.complete(session.id);await transport.leave(session.slot);}forget();clear();}if(embedded)parent.postMessage({type:"rpb-versus-close"},location.origin);else{try{sessionStorage.setItem("rpb.resonance.return","1");}catch{}location.replace("../../index.html?resume=lobby");}});}
 $("onlineBack").onclick=e=>{e.preventDefault();returnLobby();};
 window.addEventListener("message",e=>{
  if(!embedded||e.origin!==location.origin||e.source!==parent)return;
@@ -62,17 +81,29 @@ window.addEventListener("message",e=>{
 function offerFallback(config,current){stopSearch();searchStarted=performance.now();cpuSeed=current.id;}
 function bots(){const virtual=room?.meta?.publicMatch?Core.filledSlots(room.slots,room.meta.size,transport.now()-room.meta.createdAt,!!room.prepareAt||!!room.start):[];return [...new Set([...virtual,...Object.keys(room?.departures||{}).map(Number).filter(i=>Number.isInteger(i)&&i>=0&&i<room.meta.size*2)])];}
 function virtualTrace(slot,elapsed){const route=model.routes[slot%model.size],departed=room.departures?.[slot];return Number.isFinite(departed)?Core.takeoverTrace(route,session.id,slot,elapsed,Math.max(0,departed-room.start-7000),accepted[slot]?.trace||""):Core.botTrace(route,session.id,slot,elapsed);}
-function renderPeerFeed(){if(!production||!running||!session||!room?.start||!model)return;const snapshot=scores(),nodes=[];for(let i=0;i<room.meta.size*2;i++){if(i===session.slot)continue;const team=i<room.meta.size?"cherry":"nova",peer=snapshot.teamPerformance?.[team]?.[i%room.meta.size],uid=room.slots?.[i]?.uid;if(!peer)continue;const name=profileNames.get(uid)|| (uid?"Jugador "+(i%room.meta.size+1):CB31.roster(session.id)[(team==="nova"?5:0)+i%room.meta.size]);const bot=Number.isFinite(room.departures?.[i]);const grade=peer.lastAction?.grade;nodes.push({name,team,bot,grade,hits:peer.hits,misses:peer.judged-peer.hits});if(bot&&!announcedDepartures.has(i)){announcedDepartures.add(i);const toast=$("arenaDepartureToast");toast.textContent=name+" salió de la partida. Un bot ocupa su lugar.";toast.hidden=false;clearTimeout(departureNoticeTimer);departureNoticeTimer=setTimeout(()=>toast.hidden=true,5000);}}const key=JSON.stringify(nodes);if(key===lastPeerRender)return;lastPeerRender=key;const list=$("arenaPeerFeed");list.hidden=false;list.replaceChildren();for(const v of nodes){const el=document.createElement("span");el.dataset.team=v.team;el.dataset.grade=v.grade||"";el.textContent=v.name+(v.bot?" · BOT":"")+" · "+({perfect:"Perfect",great:"Great",good:"Good",miss:"Fallo"}[v.grade]||"En espera")+" · "+v.hits+" ✓ / "+v.misses+" ✕";list.append(el);}}
+function renderPeerFeed(){if(!production||!running||!session||!room?.start||!model)return;const snapshot=scores(),nodes=[];for(const i of matchSeats(room.meta)){if(i===session.slot)continue;const team=i<room.meta.size?"cherry":"nova",peer=snapshot.teamPerformance?.[team]?.[i%room.meta.size],uid=room.slots?.[i]?.uid;if(!peer)continue;const name=profileNames.get(uid)|| (uid?"Jugador "+(i%room.meta.size+1):CB31.roster(session.id)[(team==="nova"?5:0)+i%room.meta.size]);const bot=Number.isFinite(room.departures?.[i]);const grade=peer.lastAction?.grade;nodes.push({name,team,bot,free:room.meta.format==="free",grade,hits:peer.hits,misses:peer.judged-peer.hits});if(bot&&!announcedDepartures.has(i)){announcedDepartures.add(i);const toast=$("arenaDepartureToast");toast.textContent=name+" salió de la partida. "+(room.meta.format==="free"?"":" Un bot ocupa su lugar.")+"";toast.hidden=false;clearTimeout(departureNoticeTimer);departureNoticeTimer=setTimeout(()=>toast.hidden=true,5000);}}const key=JSON.stringify(nodes);if(key===lastPeerRender)return;lastPeerRender=key;const list=$("arenaPeerFeed");list.hidden=false;list.replaceChildren();for(const v of nodes){const el=document.createElement("span");el.dataset.team=v.team;el.dataset.grade=v.grade||"";el.textContent=v.name+(v.bot?(v.free?" · Salió":" · BOT"):"")+" · "+({perfect:"Perfect",great:"Great",good:"Good",miss:"Fallo"}[v.grade]||"En espera")+" · "+v.hits+" ✓ / "+v.misses+" ✕";list.append(el);}}
 const profileNames=new Map(),profileArts=new Map(),profilePending=new Set();
 function fetchNames(){for(const slot of Object.values(room?.slots||{})){const id=slot?.uid;if(!id||profileNames.has(id)||profilePending.has(id))continue;profilePending.add(id);(id===transport.uid?transport.readProfile().then(x=>x.value?.profile):transport.publicProfile(id)).then(p=>{if(p?.name)profileNames.set(id,String(p.name).slice(0,24));else profileNames.set(id,"");if(p?.char)profileArts.set(id,{char:RPBArtists.active(p.char),...(id===transport.uid?{looks:p.looks||{}}:{look:RPBArtists.equippedLook(p.char,p.look)})});lastRoster="";}).catch(()=>{profileNames.set(id,"");}).finally(()=>profilePending.delete(id));}}
-function config(){const m=room?.meta;return m?{song:m.song,title:catalog[m.song]?.title,duration:m.durationMs/1000,hash:m.hash,revision:m.revision,difficulty:m.difficulty,size:m.size}:null;}
-function view(){const c=config();if(!c||!session)return null;return {id:session.id,size:c.size,slot:session.slot%c.size,team:session.slot<c.size?"cherry":"nova",status:room.start?"scheduled":"loading",startAt:room.start?room.start+7000:null,config:c,identity:{name:profileNames.get(transport.uid)||"Jugador",...(profileArts.get(transport.uid)||{})},roster:Array.from({length:c.size*2},(_,slot)=>{const member=room.slots?.[slot],index=slot%c.size,side=slot>=c.size;const publicArt=profileArts.get(member?.uid),groupArt=partyController?.appearance(member?.uid);
+function config(){const m=room?.meta;return m?{song:m.song,title:catalog[m.song]?.title,duration:m.durationMs/1000,hash:m.hash,revision:m.revision,difficulty:m.difficulty,size:m.size,free:m.format==="free"}:null;}
+function view(){const c=config();if(!c||!session)return null;
+ if(c.free){
+  const snapshot=scores(true),ranking=snapshot.ranking;
+  const rival=ranking.find(p=>p.slot!==session.slot&&!p.exited);
+  const avatar=slot=>{
+   const id=room.meta.seats[slot],art=partyController?.appearance(id)||profileArts.get(id);
+   return {name:ranking.find(p=>p.slot===slot)?.name||"Rival",char:art?.char,look:art?.look};
+  };
+  return {id:session.id,size:1,slot:0,team:"cherry",status:room.start?"scheduled":"loading",startAt:room.start?room.start+7000:null,
+   config:{...c,size:1},identity:{...avatar(session.slot),...(profileArts.get(transport.uid)||{})},
+   roster:[avatar(session.slot),avatar(rival?.slot)],ownReceipts:[...ledger.snapshot()].flatMap((g,i)=>g==="-"?[]:[i]),...snapshot};
+ }
+ return {id:session.id,size:c.size,slot:session.slot%c.size,team:session.slot<c.size?"cherry":"nova",status:room.start?"scheduled":"loading",startAt:room.start?room.start+7000:null,config:c,identity:{name:profileNames.get(transport.uid)||"Jugador",...(profileArts.get(transport.uid)||{})},roster:Array.from({length:c.size*2},(_,slot)=>{const member=room.slots?.[slot],index=slot%c.size,side=slot>=c.size;const publicArt=profileArts.get(member?.uid),groupArt=partyController?.appearance(member?.uid);
  const char=groupArt?.char||publicArt?.char,look=RPBArtists.equippedLook(char,groupArt?.look||publicArt?.look);
  return {name:member?(groupArt?.name||profileNames.get(member.uid)||"Jugador "+(index+1)):CB31.roster(session.id)[(side?5:0)+index],char,look};}),ownReceipts:[...ledger.snapshot()].flatMap((g,i)=>g==="-"?[]:[i]),...scores(true)};}
 function scores(force=false){
  if(!model||!ledger)return {};
- if(!computed||(dirty||room?.start&&bots().length)&&(force||performance.now()-lastComputed>=100)){lastComputed=performance.now();const traces=Object.fromEntries(Object.entries(accepted).map(([k,v])=>[k,v.trace]));traces[session.slot]=ledger.snapshot();if(room.start)for(const slot of bots())traces[slot]=virtualTrace(slot,Math.max(0,transport.now()-room.start-7000));computed=Core.calculate(model,traces,(room.start||0)+7000);dirty=false;}
- return {...computed,performance:computed.teamPerformance[session.slot<model.size?"cherry":"nova"][session.slot%model.size]};
+ if(!computed||(dirty||room?.start&&bots().length)&&(force||performance.now()-lastComputed>=100)){lastComputed=performance.now();const traces=Object.fromEntries(Object.entries(accepted).map(([k,v])=>[k,v.trace]));traces[session.slot]=ledger.snapshot();if(room.start&&room.meta.format!=="free")for(const slot of bots())traces[slot]=virtualTrace(slot,Math.max(0,transport.now()-room.start-7000));computed=Core.calculate(model,traces,(room.start||0)+7000);dirty=false;}
+ return {...computed,...(room.meta.format==="free"?freeScores(computed):{}),performance:computed.teamPerformance[session.slot<model.size?"cherry":"nova"][session.slot%model.size]};
 }
 let arenaReturnTimer=0;
 function arenaReturn(){
@@ -125,7 +156,7 @@ $("verifyCheck").onclick=()=>act(async()=>{await transport.verifyAgain();notice(
 $("guestForm").onsubmit=e=>{e.preventDefault();authAction(async()=>{await transport.signGuest($("guestName").value);finishAuth();notice("Invitado conectado. Ya puedes buscar partidas.","success");});};
 function requireAccess(fn){if(!transport.uid){authView("warning");return;}if(transport.accessState!=="ready"){notice("Completa la comprobación de tu cuenta antes de jugar.");$("accessNotice").scrollIntoView({block:"nearest"});return;}return act(fn);}
 if(environment.kind!=="production")authView("login");else{const initialAuth=new URLSearchParams(location.search).get("auth");busy=true;transport.restore().then(restored=>{if(restored){finishAuth();if(!saved()?.id)notice("Bienvenido de nuevo a Resonance.","success");if(new URLSearchParams(location.search).get("social")==="1")setTimeout(()=>{$("arenaSocialOpen").click();},0);}else if(["login","register"].includes(initialAuth))authView(initialAuth);}).catch(()=>notice("No se pudo recuperar la sesión. Inténtalo nuevamente.","error")).finally(()=>{busy=false;render();});}
-$("signOut").onclick=()=>act(async()=>{if(session&&production&&room?.start){await exitMatch();if(session)return;}else if(session){if(room?.meta?.duelParty)await partyController?.complete(session.id);await transport.leave(session.slot);}forget();clear();transport.signOut();});
+$("signOut").onclick=()=>act(async()=>{if(session&&production&&room?.start){await exitMatch();if(session)return;}else if(session){if(internalRoom(room?.meta))await partyController?.complete(session.id);await transport.leave(session.slot);}forget();clear();transport.signOut();});
 function updateSongPreview(){const song=$("songChoice").value;const item=catalog[song];if(!item)return;const path="../../"+item.path+"cover.jpg";if($("arenaSongCover").getAttribute("src")!==path)$("arenaSongCover").src=path;text("arenaSongTitle",item.title);text("arenaSongLength",Math.floor(item.durationMs/60000)+":"+String(Math.floor(item.durationMs/1000)%60).padStart(2,"0"));}
 let catalogExpanded;
 function renderSongCatalog(){
@@ -146,7 +177,7 @@ function publicConfig(size){const ids=availableSongs(),song=ids[Math.floor(Math.
 $("create").onclick=()=>requireAccess(async()=>assign(await transport.create(selectedConfig())));
 $("match").onclick=()=>requireAccess(async()=>{const choice=mixed?publicConfig(Number($("size").value)):selectedConfig();notice("Buscando rivales para tu siguiente actuación…");assign(await transport.match(choice));publicMatch=true;notice("Buscando participantes…");if(mixed)offerFallback(choice,session);});
 $("join").onclick=()=>requireAccess(async()=>assign(await transport.join($("code").value.trim().toUpperCase())));
-$("leave").onclick=()=>{if(production&&room?.start)return exitMatch();return act(async()=>{if(session){if(room?.meta?.duelParty)await partyController?.complete(session.id);await transport.leave(session.slot);}forget();clear();notice("Saliste de la sala.");});};
+$("leave").onclick=()=>{if(production&&room?.start)return exitMatch();return act(async()=>{if(session){if(internalRoom(room?.meta))await partyController?.complete(session.id);await transport.leave(session.slot);}forget();clear();notice("Saliste de la sala.");});};
 $("ready").onclick=()=>act(()=>transport.ready(session.slot));
 $("start").onclick=()=>{if(partyController?.blocks())return;act(()=>automatic&&!room?.prepareAt?transport.prepare():transport.start());};
 async function exitMatch(){const current=session;if(!current){closeFrame();return;}if(leavingMatch)return;if(!production){closeFrame();render();void flush();return;}leavingMatch=true;try{const started=!!room?.start,finished=started&&transport.now()>=room.start+7000+room.meta.durationMs;await flush();if(started&&!finished)await transport.depart(current.slot);await partyController?.complete(current.id);await transport.leave(current.slot);if(session===current){forget();clear();notice(finished?"Partida finalizada. Puedes buscar otra.":"Saliste de la partida. Tu equipo continúa jugando.");}}catch(e){departureRetry=true;closeFrame();notice("No se pudo confirmar la salida. Pulsa Salir de sala para reintentar.","error");}finally{leavingMatch=false;render();}}
@@ -154,7 +185,7 @@ $("closeFrame").onclick=()=>{(async()=>{if(running&&overlay.dataset.phase!=="res
 async function prepareResources(){
  const current=session,stamp=++epoch;$("closeFrame").hidden=true;framePhase("boot","Versus · Preparando escenario");showFrame(true);$("workspace").inert=true;if(automatic)arenaAudio(true);notice("Preparando canción…");
  try{
- const api=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>finish(Error("Tiempo de carga agotado")),90000);function finish(err){clearTimeout(timeout);frame.removeEventListener("load",loaded);err?reject(err):resolve(frame.contentWindow.CBGame);}function loaded(){if(epoch!==stamp||!frame.contentWindow?.CBGame?.demoPrepare)finish(Error("Motor no disponible"));else finish();}frame.addEventListener("load",loaded);frame.src="../../alpha035.html?rpb-gameplay-frame=1&v=beta253";});
+ const api=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>finish(Error("Tiempo de carga agotado")),90000);function finish(err){clearTimeout(timeout);frame.removeEventListener("load",loaded);err?reject(err):resolve(frame.contentWindow.CBGame);}function loaded(){if(epoch!==stamp||!frame.contentWindow?.CBGame?.demoPrepare)finish(Error("Motor no disponible"));else finish();}frame.addEventListener("load",loaded);frame.src="../../alpha035.html?rpb-gameplay-frame=1&v=arena-formats";});
  if(session!==current||stamp!==epoch)return;
  framePhase("loading","Versus · Cargando canción");const ok=await api.demoPrepare(view(),{localFirst:true,now:transport.now,submit:()=>null,record:(i,g)=>{if(session===current&&ledger.record(i,g))dirty=true;},snapshot:()=>session===current?scores():null,results:()=>finalResults(current,stamp),exit:()=>{if(session===current)void exitMatch();}},matchMedia("(max-width:700px),(pointer:coarse)").matches?"mobile":"pc");
  if(!ok||session!==current||stamp!==epoch)throw Error("No se pudo preparar el gameplay");
@@ -164,7 +195,7 @@ async function prepareResources(){
 $("prepare").onclick=()=>act(async()=>{autoFailed=false;await prepareResources();});
 async function launchMatch(){if(!prepared||!room?.start)return;arenaAudio(true);framePhase("playing","Versus · Inicio sincronizado");const current=session,stamp=epoch;running=true;$("closeFrame").hidden=true;showFrame(true);$("workspace").inert=true;const started=await frame.contentWindow.CBGame.demoStart(view());if(session!==current||stamp!==epoch)return;if(!started){running=false;arenaAudio(false);showFrame(false);$("workspace").inert=false;autoLaunchFailed=true;throw Error("Pulsa Jugar para habilitar el audio y entrar.");}framePhase("playing","Versus · Partida");$("closeFrame").hidden=false;}
 $("launch").onclick=()=>act(launchMatch);
-async function coordinate(){if(!automatic||busy||leavingMatch||departureRetry||!session||!room||!transport.connected||running||messageResolve||partyController?.blocks()||performance.now()<nextCoordinatorAttempt)return;const m=room.meta,virtual=bots(),full=Array.from({length:m.size*2},(_,i)=>!!room.slots?.[i]||virtual.includes(i)).every(Boolean),all=full&&Array.from({length:m.size*2},(_,i)=>room.slots?.[i]?.ready===true||virtual.includes(i)).every(Boolean),host=m.host===transport.uid;if(room.start&&transport.now()>=room.start+7000+m.durationMs)return;if(!room.start&&!room.prepareAt&&(publicMatch||m.duelParty)&&host&&full){nextCoordinatorAttempt=performance.now()+2500;await act(()=>transport.prepare());return;}if((room.prepareAt||room.start)&&!prepared&&!autoFailed){await act(async()=>{try{await prepareResources();}catch(e){autoFailed=true;throw e;}});return;}if(room.prepareAt&&!room.start&&host&&all&&prepared){nextCoordinatorAttempt=performance.now()+2500;await act(()=>transport.start());return;}if(room.start&&prepared&&!autoLaunchFailed)await act(launchMatch);}
+async function coordinate(){if(!automatic||busy||leavingMatch||departureRetry||!session||!room||!transport.connected||running||messageResolve||partyController?.blocks()||performance.now()<nextCoordinatorAttempt)return;const m=room.meta,virtual=bots(),full=matchSeats(m).map(i=>!!room.slots?.[i]||virtual.includes(i)).every(Boolean),all=full&&matchSeats(m).map(i=>room.slots?.[i]?.ready===true||virtual.includes(i)).every(Boolean),host=m.host===transport.uid;if(room.start&&transport.now()>=room.start+7000+m.durationMs)return;if(!room.start&&!room.prepareAt&&(publicMatch||internalRoom(m))&&host&&full){nextCoordinatorAttempt=performance.now()+2500;await act(()=>transport.prepare());return;}if((room.prepareAt||room.start)&&!prepared&&!autoFailed){await act(async()=>{try{await prepareResources();}catch(e){autoFailed=true;throw e;}});return;}if(room.prepareAt&&!room.start&&host&&all&&prepared){nextCoordinatorAttempt=performance.now()+2500;await act(()=>transport.start());return;}if(room.start&&prepared&&!autoLaunchFailed)await act(launchMatch);}
 async function flush(){
  if(!session||!ledger||!room?.start||finalAck||writeBusy||!transport.connected)return;
  const now=transport.now(),start=room.start+7000,end=start+room.meta.durationMs,final=now>=end;
@@ -196,28 +227,42 @@ if(arenaUI){
  $("rpbPartyCodesClose").onclick=()=>$("rpbPartyCodes").close();
 }
 const socialDialog=$("arenaSocial");
+$("workspace").before(socialDialog);
+function closeSocial(restoreFocus=false){
+ socialDialog.hidden=true;
+ $("arenaSocialOpen").setAttribute("aria-expanded","false");
+ if(restoreFocus)$("arenaSocialOpen").focus();
+}
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"&&!socialDialog.hidden&&!document.querySelector("dialog[open]"))closeSocial(true);
+});
 const ids=/^[-_a-zA-Z0-9]{1,128}$/,groupCodes=/^[A-F0-9]{12}$/,
  presenceRoot="rpbSocialPresenceV1",joinRoot="rpbPartyJoinRequestsV1",inviteRoot="rpbPartyInvitesV1";
 const emptySocial=()=>({links:{},invites:{},requests:{},presence:new Map()});
 let social=emptySocial(),socialUid="",socialEpoch=0,socialReading=null,lastPulse=-Infinity,lastRead=-Infinity,
- lastPublishedGroup=null,presenceReady=null,toastTimer=0,activeTab="friends";
-const socialProfiles=new Map(),seenActivity=new Set();
+ lastPublishedGroup=null,presenceReady=null,toastTimer=0,activeTab="friends",friendsKey="";
+const socialProfiles=new Map(),seenActivity=new Set(),sentInvites=new Map();
 function openSocialTab(tab){
  activeTab=tab;
  for(const b of $("arenaSocialTabs").children)b.setAttribute("aria-pressed",String(b.dataset.tab===tab));
  for(const pane of socialDialog.querySelectorAll("[data-social-pane]"))pane.hidden=pane.dataset.socialPane!==tab;
 }
 function hideActivity(){clearTimeout(toastTimer);$("arenaActivityToast").hidden=true;}
-function activityToast(message,tab="activity"){
- if(running||socialDialog.open&&activeTab===tab)return;
+function activityToast(message,tab="activity",code=""){
+ if(running||(!code&&!socialDialog.hidden&&activeTab===tab))return;
  const toast=$("arenaActivityToast");toast.dataset.tab=tab;
  text("arenaActivityToastText",message);toast.hidden=false;
- clearTimeout(toastTimer);toastTimer=setTimeout(hideActivity,5500);
+ for(const [id,accept] of [["arenaActivityAccept",true],["arenaActivityReject",false]]){
+  const button=$(id);button.hidden=!code;
+  button.disabled=accept&&(!!session||!!partyController?.has());
+  button.onclick=()=>respondInvite(code,accept);
+ }
+ clearTimeout(toastTimer);toastTimer=setTimeout(hideActivity,code?16000:5500);
 }
 function resetSocial(uid){
  socialUid=uid;socialEpoch++;socialReading=null;socialDirectoryUid=null;social=emptySocial();
- socialProfiles.clear();seenActivity.clear();hideActivity();badges(0);
- lastPulse=lastRead=-Infinity;lastPublishedGroup=presenceReady=null;
+ socialProfiles.clear();seenActivity.clear();sentInvites.clear();hideActivity();badges(0);
+ friendsKey="";lastPulse=lastRead=-Infinity;lastPublishedGroup=presenceReady=null;
 }
 function badges(count){
  for(const id of ["arenaSocialBadge","arenaActivityBadge"]){text(id,count>9?"9+":String(count));$(id).hidden=!count;}
@@ -242,9 +287,16 @@ function friendAction(id,action,label){
 }
 function renderFriends(){
  const list=$("arenaFriends"),filter=$("arenaFriendFilter").value.trim().toLocaleLowerCase();
- list.replaceChildren();
  const friends=Object.entries(social.links).filter(([id,v])=>ids.test(id)&&v?.status==="accepted"&&person(id).toLocaleLowerCase().includes(filter));
  friends.sort(([a],[b])=>Number(social.presence.has(b))-Number(social.presence.has(a))||person(a).localeCompare(person(b),"es"));
+ const canInvite=!!partyController&&(!partyController.has()||!!partyController.availableCode())&&!session;
+ const canRequest=!!partyController&&!partyController.has()&&!session;
+ const key=JSON.stringify([filter,presenceReady,canInvite,canRequest,friends.map(([id])=>[
+  id,socialProfiles.get(id),social.presence.has(id),social.presence.get(id)?.group,(sentInvites.get(id)||0)>transport.now()
+ ])]);
+ if(key===friendsKey)return;
+ friendsKey=key;list.replaceChildren();
+
  for(const [id] of friends){
   const artist=socialProfiles.get(id),presence=social.presence.get(id),row=document.createElement("div"),
    portrait=document.createElement("span"),info=document.createElement("div"),name=document.createElement("strong"),
@@ -252,14 +304,16 @@ function renderFriends(){
   row.className="social-row";row.dataset.online=presence?"yes":"no";
   portrait.className="arena-friend-avatar";portrait.setAttribute("aria-hidden","true");
   if(artist?.char&&window.CherryMotion)CherryMotion.applyStatic(portrait,RPBArtists.active(artist.char),RPBArtists.equippedLook(artist.char,artist.look),"idle",false,false);
-  name.textContent=artist?.name||id;state.textContent=presence?"● En Versus":"Sin actividad en Versus";info.append(name,state);
+  name.textContent=artist?.name||id;state.textContent=presence?"En línea · Versus":presenceReady===true?"Desconectado de Versus":"Estado sin confirmar";info.append(name,state);
   actions.className="actions";
-  if(partyController&&(!partyController.has()||partyController.availableCode())&&!session){
-   actions.append(socialButton("Invitar",()=>socialAction(async()=>{
-    if(await partyController.inviteFriend(id))text("arenaSocialStatus","Invitación enviada.");
-   })));
+  if(presence&&canInvite){
+   const sent=(sentInvites.get(id)||0)>transport.now();
+   const invite=socialButton(sent?"Enviada ✓":"+ Invitar",()=>socialAction(async()=>{
+    if(await partyController.inviteFriend(id)){sentInvites.set(id,transport.now()+20000);renderFriends();text("arenaSocialStatus","Invitación enviada a "+person(id)+".");}
+   }));
+   invite.disabled=sent;actions.append(invite);
   }
-  if(groupCodes.test(presence?.group||"")&&partyController&&!partyController.has()&&!session){
+  if(canRequest&&groupCodes.test(presence?.group||"")){
    actions.append(socialButton("Solicitar unirme",()=>socialAction(async uid=>{
     await transport.request(id+"/"+uid,"PUT",{group:presence.group,at:{".sv":"timestamp"}},joinRoot);
     text("arenaSocialStatus","Solicitud enviada. Recibirás una invitación si la aceptan.");
@@ -270,16 +324,27 @@ function renderFriends(){
  }
  listEmpty(list,filter?"No hay amigos con ese nombre.":"Aún no tienes amigos. Puedes agregar a alguien por nombre o RPmods ID.");
 }
+function respondInvite(code,accept){
+ return socialAction(async uid=>{
+  if(!Object.hasOwn(social.invites,code))return;
+  if(accept){
+   if(!await partyController?.acceptInvite(code)){
+    openSocial("activity");
+    text("arenaSocialStatus","Comprueba si el grupo sigue disponible o si ya perteneces a otro.");
+    return;
+   }
+   closeSocial();arenaView("party");
+  }else await transport.request(uid+"/"+code,"DELETE",null,inviteRoot);
+  hideActivity();await refreshSocial(uid);
+ });
+}
 function renderActivity(){
  const groups=$("arenaGroupActivity"),requests=$("arenaRequests");
  groups.replaceChildren();requests.replaceChildren();
  for(const [code,from] of inviteEntries()){
-  const accept=socialButton("Unirme",()=>socialAction(async uid=>{
-   if(await partyController?.acceptInvite(code)){socialDialog.close();arenaView("party");await refreshSocial(uid);}
-   else text("arenaSocialStatus","Comprueba que el grupo sigue disponible y que saliste de tu grupo anterior.");
-  }));
+  const accept=socialButton("Unirme",()=>respondInvite(code,true));
   accept.disabled=!!session||!!partyController?.has();
-  const reject=socialButton("Rechazar",()=>socialAction(async uid=>{await transport.request(uid+"/"+code,"DELETE",null,inviteRoot);await refreshSocial(uid);}));
+  const reject=socialButton("Rechazar",()=>respondInvite(code,false));
   addActivity(groups,person(from),"Te invitó a su grupo",[accept,reject]);
  }
  for(const [from,v] of joinEntries()){
@@ -352,14 +417,17 @@ async function loadSocial(uid){
   ...validLinks.filter(([,v])=>v?.status==="pending-in").map(([id,v])=>["friend:"+id+":"+v.createdAt,person(id)+" te envió una solicitud de amistad."])
  ];
  const unseen=pending.filter(([key])=>!seenActivity.has(key));
+ seenActivity.clear();
  for(const [key] of pending)seenActivity.add(key);
  badges(pending.length);
- if(unseen.length)activityToast(unseen.length===1?unseen[0][1]:unseen.length+" avisos nuevos en Amigos.");
+ const invitation=unseen.find(([key])=>key.startsWith("invite:"));
+ if(invitation)activityToast(invitation[1],"activity",invitation[0].slice(7));
+ else if(unseen.length)activityToast(unseen.length===1?unseen[0][1]:unseen.length+" avisos nuevos en Amigos.");
  else if(!initial){
   const online=[...presence.keys()].filter(id=>old.links[id]?.status==="accepted"&&!old.presence.has(id));
   if(online.length)activityToast(online.length===1?person(online[0])+" se conectó a Versus.":online.length+" amigos se conectaron a Versus.","friends");
  }
- if(socialDialog.open){renderFriends();renderActivity();}
+ if(!socialDialog.hidden){renderFriends();renderActivity();}
 }
 function refreshSocial(uid){
  if(socialUid!==uid)resetSocial(uid);
@@ -372,7 +440,7 @@ function refreshSocial(uid){
 }
 function openSocial(tab="friends"){
  if(!transport.uid){authView("warning");return;}
- if(!socialDialog.open)socialDialog.showModal();
+ socialDialog.hidden=false;$("arenaSocialOpen").setAttribute("aria-expanded","true");
  hideActivity();openSocialTab(tab);
  text("arenaSocialUID",transport.uid);text("arenaSocialStatus","Cargando…");
  socialAction(async uid=>{
@@ -382,8 +450,8 @@ function openSocial(tab="friends"){
   await refreshSocial(uid);text("arenaSocialStatus","");
  });
 }
-$("arenaSocialOpen").onclick=()=>openSocial();
-$("arenaSocialClose").onclick=()=>socialDialog.close();
+$("arenaSocialOpen").onclick=()=>socialDialog.hidden?openSocial():closeSocial();
+$("arenaSocialClose").onclick=()=>closeSocial(true);
 $("arenaSocialRefresh").onclick=()=>socialAction(async uid=>{await refreshSocial(uid);text("arenaSocialStatus","Lista actualizada.");});
 $("arenaFriendFilter").oninput=renderFriends;
 for(const b of $("arenaSocialTabs").children)b.onclick=()=>openSocialTab(b.dataset.tab);
@@ -404,7 +472,7 @@ $("arenaFriendForm").onsubmit=e=>{e.preventDefault();socialAction(async uid=>{
  await transport.socialFriend(other,"add");$("arenaFriendID").value="";await refreshSocial(uid);
  text("arenaSocialStatus","Solicitud enviada.");
 });};
-$("arenaSocialPrivate").onclick=()=>{socialDialog.close();arenaView("party");};
+$("arenaSocialPrivate").onclick=()=>{closeSocial();arenaView("party");};
 setInterval(()=>{
  const uid=transport.uid||"";
  if(uid!==socialUid)resetSocial(uid);
@@ -425,10 +493,10 @@ function render(){
  for(const id of ["create","match","join","size","songChoice","difficulty"])$(id).disabled=busy||!!session||partyActive||(["create","match","join"].includes(id)&&grouped)||(["size","songChoice","difficulty"].includes(id)&&!isLeader);
  if(arenaUI){$("roomSetup").dataset.grouped=grouped?"yes":"no";$("rpbPartyStart").hidden=!grouped||!!session;text("rpbPartyStart",$("roomSetup").dataset.mode==="private"?"Crear sala con el equipo":"Buscar partida en equipo");text("arenaPlayHint",!signed?"Puedes jugar como invitado con solo un nombre.":!ready?"Comprueba tu acceso antes de jugar.":partyActive?"Tu equipo ya está vinculado a una partida.":grouped&&!isLeader?"El líder selecciona el formato e inicia la partida.":grouped?partySize+" jugadores en tu equipo · elige "+partySize+"v"+partySize+" o superior.": "Puedes buscar rivales sin invitar a nadie.");}
  $("signOut").disabled=busy;$("guestSubmit").disabled=busy;text("guestSubmit",busy?"Conectando…":"Jugar como invitado");$("guestForm").hidden=!production;if(arenaUI){updateFormats();for(const b of $("arenaModes").children)b.disabled=busy||!!session||partyActive||!isLeader;$("arenaSocialOpen").disabled=busy||running;}
- if(socialDialog.open&&(!signed||$("arenaSocialUID").textContent!==transport.uid))socialDialog.close();
+ if(!socialDialog.hidden&&(!signed||$("arenaSocialUID").textContent!==transport.uid))closeSocial();
  $("status").textContent=!signed?"Elige una modalidad":!ready?"Acceso pendiente":!session?"Listo para jugar":!room?"Conectando sala…":finished?"Partida finalizada":start?now<start?"Inicio en "+Math.ceil((start-now)/1000)+" s":"Partida en curso":room?.prepareAt?"Preparando escenario":publicMatch?"Buscando jugadores":"Esperando jugadores";
- const groupDuel=!!room?.meta?.duelParty;
- text("roomCode",groupDuel?"Duelo privado del grupo":session&&(!publicMatch||!production)?"Código: "+session.id:"");
+ const groupDuel=!!internalRoom(room?.meta);
+ text("roomCode",groupDuel?m.format==="free"?"Todos contra todos":m.format==="pairs"?"2v2 privado del grupo":"Duelo privado del grupo":session&&(!publicMatch||!production)?"Código: "+session.id:"");
  $("copyRoomCode").hidden=!session||groupDuel||(publicMatch&&production);
  $("shareRoomCode").hidden=!production||!session||groupDuel||publicMatch||!!room?.start;
  const virtual=bots(),preview=virtual.length,cpuNames=preview?CB31.roster(session.id):[];
@@ -445,7 +513,7 @@ function render(){
     const fragment=document.createDocumentFragment();
     for(let side=0;side<2;side++){
      const team=document.createElement("div");team.className="team";
-     const heading=document.createElement("strong");heading.textContent=side?"TEAM NOVA":"TEAM CHERRY";team.append(heading);
+     const heading=document.createElement("strong");heading.textContent=m.format==="free"?(side?"Rivales · B":"Rivales · A"):side?"TEAM NOVA":"TEAM CHERRY";team.append(heading);
      for(let i=0;i<m.size;i++){const el=document.createElement("div");el.className="slot";el.append(document.createElement("span"),document.createElement("span"));team.append(el);}
      fragment.append(team);
     }
@@ -455,6 +523,7 @@ function render(){
     const slot=side*m.size+i,s=room.slots?.[slot],el=roster.children[side].children[i+1],bot=virtual.includes(slot);
     const flags={ready:s?.ready?"yes":"no",occupied:s?"yes":"no",self:slot===session.slot?"yes":"no",cpu:bot?"yes":"no"};
     for(const [key,value] of Object.entries(flags))if(el.dataset[key]!==value)el.dataset[key]=value;
+    el.hidden=!!m.seats&&!m.seats[slot];
     const name=slot===session.slot?"Tú":s?(profileNames.get(s.uid)||"Jugador "+(i+1)):bot?cpuNames[side?5+i:i]:"Buscando…";
     const state=s?.ready?"✓":s?"…":bot?"✓":"—";
     if(el.children[0].textContent!==name)el.children[0].textContent=name;
@@ -462,16 +531,16 @@ function render(){
    }
   }
  }
- const all=!!m&&Array.from({length:m.size*2},(_,i)=>room.slots?.[i]?.ready===true||virtual.includes(i)).every(Boolean);
- const full=!!m&&Array.from({length:m.size*2},(_,i)=>!!room.slots?.[i]||virtual.includes(i)).every(Boolean);$("prepare").hidden=automatic?!autoFailed:!m||prepared||running||finished;$("ready").hidden=automatic||!m||!!start||!!room?.slots?.[session?.slot]?.ready;
- $("start").hidden=!m||!!start||m.host!==transport.uid||(automatic&&(!!room?.prepareAt||!!m.publicMatch||!!m.duelParty));$("launch").hidden=!m||!start||!prepared||running||finished||(automatic&&!autoLaunchFailed);$("leave").hidden=!session;text("leave",publicMatch&&!room?.prepareAt&&!room?.start?"Cancelar búsqueda":"Salir de sala");
+ const all=!!m&&matchSeats(m).map(i=>room.slots?.[i]?.ready===true||virtual.includes(i)).every(Boolean);
+ const full=!!m&&matchSeats(m).map(i=>!!room.slots?.[i]||virtual.includes(i)).every(Boolean);$("prepare").hidden=automatic?!autoFailed:!m||prepared||running||finished;$("ready").hidden=automatic||!m||!!start||!!room?.slots?.[session?.slot]?.ready;
+ $("start").hidden=!m||!!start||m.host!==transport.uid||(automatic&&(!!room?.prepareAt||!!m.publicMatch||internalRoom(m)));$("launch").hidden=!m||!start||!prepared||running||finished||(automatic&&!autoLaunchFailed);$("leave").hidden=!session;text("leave",publicMatch&&!room?.prepareAt&&!room?.start?"Cancelar búsqueda":"Salir de sala");
  $("prepare").disabled=busy;$("ready").disabled=busy||!prepared||!transport.connected;$("start").disabled=busy||!(automatic?full:all)||!transport.connected;$("launch").disabled=busy;$("leave").disabled=busy;
- text("roomProgress",m?(Object.values(room.slots||{}).filter(Boolean).length+preview)+"/"+m.size*2+" jugadores"+(room.prepareAt||start?" · "+(Object.values(room.slots||{}).filter(x=>x?.ready).length+preview)+"/"+m.size*2+" preparados":" · Esperando equipo"):"Elige una modalidad para comenzar");const s=scores();text("scores",s.teamScores&&(!production||start)?"Cherry "+s.teamScores.cherry.total+" · Nova "+s.teamScores.nova.total+" · Tus aciertos "+s.performance.hits:"");
+ text("roomProgress",m?(Object.values(room.slots||{}).filter(Boolean).length+preview)+"/"+matchSeats(m).length+" jugadores"+(room.prepareAt||start?" · "+(Object.values(room.slots||{}).filter(x=>x?.ready).length+preview)+"/"+matchSeats(m).length+" preparados":" · Esperando equipo"):"Elige una modalidad para comenzar");const s=scores();text("scores",s.ranking?s.ranking.map(p=>p.name+" "+p.points).join(" · "):s.teamScores&&(!production||start)?"Cherry "+s.teamScores.cherry.total+" · Nova "+s.teamScores.nova.total+" · Tus aciertos "+s.performance.hits:"");
  text("net",session?(transport.connected?"Conectado":"Reconectando…"):"");
- $("result").hidden=!finished;if(finished){const count=Object.values(accepted).filter(x=>x.final).length+preview,total=m.size*2;$("result").textContent=(count===total?"Resultado final":"Esperando resultados · "+count+"/"+total)+" · "+(s.teamScores.cherry.total===s.teamScores.nova.total?"Empate":s.teamScores.cherry.total>s.teamScores.nova.total?"Cherry gana":"Nova gana");}
+ $("result").hidden=!finished;if(finished&&s.ranking){const eligible=s.ranking.filter(p=>!p.exited);const winners=eligible.filter(p=>p.points===eligible[0]?.points);text("result",winners.length>1?"Empate · "+winners.map(p=>p.name).join(", "):winners[0]?"Lidera "+winners[0].name:"Sin jugadores activos");}else if(finished){const count=Object.values(accepted).filter(x=>x.final).length+preview,total=m.size*2;$("result").textContent=(count===total?"Resultado final":"Esperando resultados · "+count+"/"+total)+" · "+(s.teamScores.cherry.total===s.teamScores.nova.total?"Empate":s.teamScores.cherry.total>s.teamScores.nova.total?"Cherry gana":"Nova gana");}
 }
 window.addEventListener("storage",e=>{if(!production||e.key!=="rpb.resonance.auth.session.v1"||e.newValue!==null||transport.guest)return;clear();transport.signOut();notice("Tu sesión se ha cerrado.","info");render();});
-if(arenaUI){$("arenaViews").after($("rpbParty"));$("rpbParty").hidden=false;partyController=window.RPBSparkParty?.mount({transport,openFriends:()=>openSocial(),confirm:ask,requestAccess:()=>{if(!transport.uid)authView("warning");else if(transport.accessState!=="ready")notice("Comprueba tu conexión y el acceso a Versus.","error");},getSession:()=>session,getRoom:()=>room,assign:(s,isPublic)=>{assign(s);publicMatch=isPublic;render();},config:(mode,size)=>{if(mode==="private")return {...selectedConfig(),size};return publicConfig(size);},notice,leaveMatch:async()=>{if(session){if(room?.meta?.duelParty)await partyController?.complete(session.id);await transport.leave(session.slot);}forget();clear();}});}
+if(arenaUI){$("arenaViews").after($("rpbParty"));$("rpbParty").hidden=false;partyController=window.RPBSparkParty?.mount({transport,openFriends:()=>openSocial(),confirm:ask,requestAccess:()=>{if(!transport.uid)authView("warning");else if(transport.accessState!=="ready")notice("Comprueba tu conexión y el acceso a Versus.","error");},getSession:()=>session,getRoom:()=>room,assign:(s,isPublic)=>{assign(s);publicMatch=isPublic;render();},config:(mode,size,formation)=>{if(formation){const {publicMatch,...config}=publicConfig(size);return config;}if(mode==="private")return {...selectedConfig(),size};return publicConfig(size);},notice,leaveMatch:async()=>{if(session){if(internalRoom(room?.meta))await partyController?.complete(session.id);await transport.leave(session.slot);}forget();clear();}});}
 if(arenaUI)$("rpbPartyInvites").onclick=()=>openSocial("activity");
 setInterval(()=>{render();renderPeerFeed();},200);setInterval(coordinate,350);setInterval(()=>{save();flush();},2000);render();
 })();

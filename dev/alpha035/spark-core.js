@@ -37,8 +37,8 @@ function buildRoom(chart,config,id,Team){
  const source=chart.charts[config.difficulty],size=config.size,sections=chart.teamSections?.[config.difficulty]||[];
  const base=Array.isArray(source)&&config.difficulty==='hard'?roomLanes(source,id):source;
  if(!Array.isArray(base)||!Number.isInteger(size)||size<1||size>5)throw Error("Configuración inválida");
- const plan=size>=3?Team.plan(base,size,sections,id):null;
- const routes=size===1?[base]:size===2?Team.splitRoutes(base,2):plan.routes;
+ const plan=size>=3&&!config.free?Team.plan(base,size,sections,id):null;
+ const routes=config.free?Array(size).fill(base):size===1?[base]:size===2?Team.splitRoutes(base,2):plan.routes;
  return {base,plan,routes,size,Team};
 }
 function calculate(room,traces,startAt){

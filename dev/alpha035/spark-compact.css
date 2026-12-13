@@ -80,3 +80,36 @@ body[data-rpb-public=yes] #rpbPartyDuelForm label{margin:0}
  body[data-rpb-public=yes] #workspace[data-signed=no] #setupPanel .auth-actions{display:none}
  body[data-rpb-public=yes] .arena-banner .arena-mark{width:24px}
 }
+
+/* Social tray uses the same layout as the arena, including on touch screens. */
+body[data-rpb-public=yes] main{max-width:1560px;padding-inline:clamp(10px,2vw,30px)}
+body[data-rpb-public=yes] #arenaSocial:not([hidden]){
+ display:block;width:100%;max-width:none;max-height:none;margin:0 0 12px;
+ border-color:#846fa2;background:linear-gradient(120deg,#25213d,#142238 68%);box-shadow:0 12px 32px #05071250
+}
+#arenaFriends,#arenaGroupActivity,#arenaRequests{display:grid;gap:8px}
+#arenaSocial [data-social-pane=activity]{max-height:360px;overflow:auto}
+#arenaFriends{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));max-height:280px;overflow:auto}
+#arenaSocial .social-row{padding:8px;margin:0;min-height:52px;border-color:#6c6b9b88;background:#202943}
+#arenaSocial .social-row[data-online] small::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#a5a8bb}
+#arenaSocial .social-row[data-online=yes] small::before{background:#72f0b3;box-shadow:0 0 8px #72f0b366}
+#arenaSocial .social-row button:first-child:not(:disabled),#arenaActivityAccept{background:#d8f6b2;color:#142324;border-color:#d8f6b2}
+#arenaSocial .arena-friend-search{max-width:460px}
+#arenaSocialTabs{max-width:620px}
+#arenaActivityToast{flex-wrap:wrap;border-color:#cfbded}
+#arenaActivityToastText{flex:1 1 100%;font-weight:800}
+#rpbPartyLineup{grid-column:1/-1;display:grid;gap:5px}
+#rpbPartyLineup label{display:flex;align-items:center;gap:8px}
+#rpbPartyLineup select{margin-left:auto;min-width:120px}
+#rpbPartyLineup[hidden]{display:none}
+@media(min-width:900px) and (min-height:660px){
+ body[data-rpb-public=yes] .arena-banner{padding:18px 24px!important}
+ body[data-rpb-public=yes] #workspace[data-in-room=no]>.rpb-party,
+ body[data-rpb-public=yes] #workspace #setupPanel{padding:18px}
+ body[data-rpb-public=yes] #workspace>.rpb-party :is(.rpb-party-avatar,.rpb-party-empty){height:clamp(100px,23vh,215px)}
+ body[data-rpb-public=yes] .rpb-party-seat{padding:10px 5px}
+ body[data-rpb-public=yes] .rpb-party-seat strong{font-size:13px}
+ body[data-rpb-public=yes] #workspace>.rpb-party .rpb-party-slots{gap:9px}
+}
+#roster .slot[hidden],#rpbPartyDuelForm [hidden],#arenaActivityToast button[hidden]{display:none!important}
+#arenaSocialOpen[aria-expanded=true]{border-color:#c5a7f5;background:#342953}
