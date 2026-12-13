@@ -212,6 +212,79 @@
           ".validate": "newData.isString()"
         }
       }
+    },
+    "rpbSocialPresenceV1": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (root.child('friendLinks').child(auth.uid).child($uid).child('status').val() === 'accepted' && root.child('friendLinks').child($uid).child(auth.uid).child('status').val() === 'accepted'))",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChild('at')",
+        "at": {
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "group": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-F0-9]{12}$/) && root.child('rpbSparkPartyV1').child(newData.val()).child('meta/host').val() === auth.uid && !root.child('rpbSparkPartyV1').child(newData.val()).child('launch').exists()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "rpbPartyJoinRequestsV1": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$from": {
+          ".write": "auth != null && $from !== $uid && ((!newData.exists() && (auth.uid === $uid || auth.uid === $from)) || (newData.exists() && auth.uid === $from && root.child('friendLinks').child($from).child($uid).child('status').val() === 'accepted' && root.child('friendLinks').child($uid).child($from).child('status').val() === 'accepted' && (!data.exists() || data.child('at').val() + 60000 <= now || data.child('group').val() !== newData.child('group').val()) && newData.child('group').val() === root.child('rpbSocialPresenceV1').child($uid).child('group').val() && root.child('rpbSocialPresenceV1').child($uid).child('at').val() + 55000 > now && root.child('rpbSparkPartyV1').child(newData.child('group').val()).child('meta/host').val() === $uid && !root.child('rpbSparkPartyV1').child(newData.child('group').val()).child('launch').exists() && !root.child('rpbSparkPartyV1').child(newData.child('group').val()).child('blocked').child($from).exists()))",
+          ".validate": "newData.hasChildren(['at','group'])",
+          "at": {
+            ".validate": "newData.isNumber() && newData.val() === now"
+          },
+          "group": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-F0-9]{12}$/)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "friendLinks": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$other": {
+          ".read": "auth != null && (auth.uid === $uid || auth.uid === $other)",
+          ".write": "auth != null && $uid !== $other && (auth.uid === $uid || auth.uid === $other) && (!newData.exists() || (!data.exists() && root.child('publicProfiles').child($uid).exists() && root.child('publicProfiles').child($other).exists() && ((auth.uid === $uid && newData.child('status').val() === 'pending-out') || (auth.uid === $other && newData.child('status').val() === 'pending-in'))) || (newData.child('status').val() === 'accepted' && ((auth.uid === $uid && data.child('status').val() === 'pending-in' && root.child('friendLinks').child($other).child($uid).child('status').val() === 'pending-out') || (auth.uid === $other && data.child('status').val() === 'pending-out' && root.child('friendLinks').child($other).child($uid).child('status').val() === 'pending-in'))))",
+          ".validate": "newData.hasChildren(['status','createdAt'])",
+          "status": {
+            ".validate": "newData.val() === 'pending-in' || newData.val() === 'pending-out' || newData.val() === 'accepted'"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 1000 && newData.val() >= now - 60000"
+          },
+          "$otherField": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "publicProfiles": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid && newData.exists()",
+        ".validate": "newData.hasChildren(['name','char'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24 && newData.val() === root.child('users').child($uid).child('profile').child('name').val()"
+        },
+        "char": {
+          ".validate": "newData.val() === 'ruby' || newData.val() === 'neko' || newData.val() === 'guizz' || newData.val() === 'meli' || newData.val() === 'zomby'"
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      ".indexOn": [
+        "name"
+      ],
+      ".read": "auth != null && query.orderByChild === 'name' && query.equalTo !== null && query.limitToFirst != null && query.limitToFirst <= 10"
     }
   }
 }

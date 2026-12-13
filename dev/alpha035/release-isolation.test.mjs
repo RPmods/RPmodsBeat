@@ -466,6 +466,7 @@ assert.ok(read("dev/alpha035/spark-staging-config.js").includes("window.RPB_SPAR
 const emulator=JSON.parse(read("dev/alpha035/backend/database.emulator.rules.json")).rules;
 const spark=JSON.parse(read("dev/alpha035/backend/database.spark-test.rules.json")).rules;
 assert.ok(emulator.rpbSparkPartyV1,"Party rules must exist in the emulator");
-assert.deepEqual(spark,{".read":false,".write":false,rpbSparkV1:emulator.rpbSparkV1,rpbSparkQueueV1:emulator.rpbSparkQueueV1,rpbSparkPartyV1:emulator.rpbSparkPartyV1,rpbPartyInvitesV1:emulator.rpbPartyInvitesV1});
+const arenaRuleKeys=["rpbSparkV1","rpbSparkQueueV1","rpbSparkPartyV1","rpbPartyInvitesV1","rpbSocialPresenceV1","rpbPartyJoinRequestsV1","publicProfiles","friendLinks"];
+assert.deepEqual(spark,{".read":false,".write":false,...Object.fromEntries(arenaRuleKeys.map(key=>[key,emulator[key]]))});
 for(const c of ["ruby","neko","guizz","zomby"]){const p=new URL("assets/skins/winter/"+c+".webp",root);assert.ok(existsSync(p),"Missing complete winter skin: "+c);const b=readFileSync(p);assert.equal(b.toString("ascii",0,4),"RIFF");assert.equal(b.toString("ascii",8,12),"WEBP");}
 console.log("PASS default Beta v2.6.0, legacy account compatibility, isolated Spark-only rules and all entrypoint resources");

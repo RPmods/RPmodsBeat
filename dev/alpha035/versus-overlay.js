@@ -8,7 +8,7 @@
  function open(url){
   if(!arena.classList.contains("active"))document.querySelector('.nav[data-page="versus"]')?.click();
   if(!panel.hidden){
-   if(url.searchParams.has("friends"))frame.contentWindow?.postMessage({type:"rpb-versus-open-friends"},location.origin);
+   if(url.searchParams.has("friends")||url.searchParams.get("social")==="1")frame.contentWindow?.postMessage({type:"rpb-versus-open-friends"},location.origin);
    return;
   }
   previousFocus=document.activeElement;
@@ -36,7 +36,11 @@
   const data=event.data;if(data?.type==="rpb-versus-close")close();
   else if(data?.type==="rpb-versus-layout"){
    if(typeof data.playing==="boolean")panel.toggleAttribute("data-playing",data.playing);
-   if(Number.isFinite(data.height))frame.style.setProperty("--arena-height",Math.max(300,Math.min(2800,Math.ceil(data.height)+6))+"px");
+   if(Number.isFinite(data.height)){
+    const available=Math.min(620,window.innerHeight-Math.max(0,frame.getBoundingClientRect().top)-12);
+    const height=Math.max(300,Math.min(2800,Math.ceil(data.height)+6),data.modal===true?available:0);
+    frame.style.setProperty("--arena-height",height+"px");
+   }
   }
   else if(data?.type==="rpb-versus-audio"){if(data.playing===true)window.CBLobby?.stop?.(true);else if(data.playing===false)window.CBLobby?.play?.();}
   else if(data?.type==="rpb-versus-cpu"){

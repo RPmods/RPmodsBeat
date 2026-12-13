@@ -19,6 +19,18 @@ async function call(who,path,method="GET",value,ok=true){const r=await fetch("ht
   await call(peer,path+"/open","PUT",true,false);
   await db.ref("friendLinks/"+host.m.uid+"/"+peer.m.uid).set({status:"accepted"});
   await db.ref("friendLinks/"+peer.m.uid+"/"+host.m.uid).set({status:"accepted"});
+  const pulse="rpbSocialPresenceV1/"+host.m.uid;
+  const joinRequest="rpbPartyJoinRequestsV1/"+host.m.uid+"/"+peer.m.uid;
+  await call(peer,pulse,"PUT",{at:TS,group:party},false);
+  await call(host,pulse,"PUT",{at:TS,group:party});
+  assert.equal((await call(peer,pulse)).group,party);
+  await call(extra,pulse,"GET",undefined,false);
+  await call(extra,joinRequest,"PUT",{at:TS,group:party},false);
+  await call(peer,joinRequest,"PUT",{at:TS,group:party});
+  await call(peer,joinRequest,"PUT",{at:TS,group:party},false);
+  await call(peer,joinRequest,"GET",undefined,false);
+  assert.equal((await call(host,joinRequest)).group,party);
+  await call(host,joinRequest,"DELETE",null);
   const invitePath="rpbPartyInvitesV1/"+peer.m.uid+"/"+party;
   await call(extra,invitePath,"PUT",extra.m.uid,false);
   await call(host,invitePath,"PUT",host.m.uid);
@@ -109,5 +121,5 @@ async function call(who,path,method="GET",value,ok=true){const r=await fetch("ht
   }
   console.log("PASS five Expert songs across 25 public formats and legacy queue separation");
   console.log("PASS anonymous identities, party ownership, equipped looks, membership, max 5, launch and completion rules");
- }finally{await db.ref(path).remove();await db.ref("rpbSparkV1/"+room).remove();for(const u of users){await db.ref("users/"+u.m.uid).remove();await db.ref("friendLinks/"+u.m.uid).remove();await db.ref("rpbPartyInvitesV1/"+u.m.uid).remove();}}
+ }finally{await db.ref(path).remove();await db.ref("rpbSparkV1/"+room).remove();for(const u of users)for(const key of ["users","friendLinks","rpbPartyInvitesV1","rpbSocialPresenceV1","rpbPartyJoinRequestsV1"])await db.ref(key+"/"+u.m.uid).remove();}
 })().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)});

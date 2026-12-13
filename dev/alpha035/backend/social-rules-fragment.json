@@ -1,0 +1,38 @@
+{
+  "rules": {
+    "rpbSocialPresenceV1": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (root.child('friendLinks').child(auth.uid).child($uid).child('status').val() === 'accepted' && root.child('friendLinks').child($uid).child(auth.uid).child('status').val() === 'accepted'))",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChild('at')",
+        "at": {
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "group": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-F0-9]{12}$/) && root.child('rpbSparkPartyV1').child(newData.val()).child('meta/host').val() === auth.uid && !root.child('rpbSparkPartyV1').child(newData.val()).child('launch').exists()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "rpbPartyJoinRequestsV1": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$from": {
+          ".write": "auth != null && $from !== $uid && ((!newData.exists() && (auth.uid === $uid || auth.uid === $from)) || (newData.exists() && auth.uid === $from && root.child('friendLinks').child($from).child($uid).child('status').val() === 'accepted' && root.child('friendLinks').child($uid).child($from).child('status').val() === 'accepted' && (!data.exists() || data.child('at').val() + 60000 <= now || data.child('group').val() !== newData.child('group').val()) && newData.child('group').val() === root.child('rpbSocialPresenceV1').child($uid).child('group').val() && root.child('rpbSocialPresenceV1').child($uid).child('at').val() + 55000 > now && root.child('rpbSparkPartyV1').child(newData.child('group').val()).child('meta/host').val() === $uid && !root.child('rpbSparkPartyV1').child(newData.child('group').val()).child('launch').exists() && !root.child('rpbSparkPartyV1').child(newData.child('group').val()).child('blocked').child($from).exists()))",
+          ".validate": "newData.hasChildren(['at','group'])",
+          "at": {
+            ".validate": "newData.isNumber() && newData.val() === now"
+          },
+          "group": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-F0-9]{12}$/)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    }
+  }
+}
