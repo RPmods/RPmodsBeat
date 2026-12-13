@@ -638,71 +638,13 @@ window.CherryMotion=(()=>{
   const y=Math.round(clamp(a.y*.38,-11,8)*reduced*pixels);
   ctx.setTransform(pixels,0,0,pixels,x,y);
  }
- // Sleeve rectangles are traced on the regular and winter outfits in 480-unit art space.
- // Only the four inner vertices move. The enclosed forearm pixels move together,
- // and the shoulder, head, garment center and feet retain the exact source pixels.
- const sleeveGuides={
-  ruby:[[108,196,260,346,158,308],[112,198,248,344,162,306]],
-  neko:[[106,196,256,344,156,301],[104,184,235,324,146,282]],
-  guizz:[[125,209,273,357,174,323],[108,195,244,336,159,296]],
-  zomby:[[104,195,240,346,155,309],[102,193,236,341,151,301]]
- };
- const sleeveMeshes=new Map();
- function sleevesFor(c,winter){
-  const key=c+":"+winter;
-  if(sleeveMeshes.has(key))return sleeveMeshes.get(key);
-  const [left,right,top,bottom,x,y]=sleeveGuides[c][Number(winter)];
-  const sleeves=[false,true].map(mirror=>{
-   const columns=[left,x-9,x+9,right],rows=[top,y-13,y+9,bottom];
-   const xs=mirror?columns.map(v=>480-v).reverse():columns;
-   const points=rows.flatMap(y=>xs.flatMap(x=>[x,y]));
-   const triangles=[];
-   for(let row=0;row<3;row++)for(let col=0;col<3;col++){
-    const k=(row*4+col)*2,dx=xs[col+1]-xs[col],dy=rows[row+1]-rows[row];
-    triangles.push({i:k,j:k+2,l:k+8,u0:xs[col],v0:rows[row],du1:dx,dv1:0,du2:0,dv2:dy,det:dx*dy});
-    triangles.push({i:k+2,j:k+10,l:k+8,u0:xs[col+1],v0:rows[row],du1:0,dv1:dy,du2:-dx,dv2:dy,det:dx*dy});
-   }
-   // These limits keep both triangles of every cell correctly oriented throughout the gesture.
-   const safeX=Math.min(columns[1]-left,right-columns[2])*.42;
-   const safeY=Math.min(rows[1]-top,bottom-rows[2])*.42;
-   return {rect:[xs[0],top,right-left,bottom-top],points,triangles,safeX,safeY};
-  });
-  sleeveMeshes.set(key,sleeves);
-  return sleeves;
- }
- function moveSleeve(ctx,tex,sleeve,x,y){
-  if(!(Math.hypot(x,y)*ctx.getTransform().a>=.4))return;
-  const {rect,points,triangles,safeX,safeY}=sleeve;
-  const moved=points.slice(),dx=clamp(x,-safeX,safeX),dy=clamp(y,-safeY,safeY);
-  for(const k of [10,12,18,20]){moved[k]+=dx;moved[k+1]+=dy;}
-  ctx.save();
-  ctx.beginPath();ctx.rect(...rect);ctx.clip();ctx.clearRect(...rect);
-  drawCanvasSurface(ctx,tex,moved,triangles);
-  ctx.restore();
- }
  function drawAuthoredActor(ctx,i,tex,a){
   ctx.save();authoredRoot(ctx,i,a);
   ctx.drawImage(tex,0,0,480,480);
-  const [left,right]=sleevesFor(i.c,i.fixedSkin);
-  moveSleeve(ctx,tex,left,a.leftX,a.leftY);
-  moveSleeve(ctx,tex,right,a.rightX,a.rightY);
   ctx.restore();
   i.cv.dataset.eyeFrame='original';
   const gesture=['idle','hit','celebration','miss','greeting'][i.stageFrame+1];
   if(i.cv.dataset.poseImage!==gesture)i.cv.dataset.poseImage=gesture;
- }
- function sleeveMotion(i,a,age,cue,combo,t){
-  const wave=i.action==='greet'||i.action==='wardrobe-wave';
-  const envelope=wave?smooth(age/.30)*(1-smooth((age-1.04)/.50)):0;
-  const attack=i.action.startsWith('strike-')?Math.sin(PI*clamp(age/.36)):0;
-  const accent=combo?smooth(1-(t-cue.combo)/.48):0;
-  const wiggle=Math.sin(Math.PI*5.5*age)*3*envelope;
-  const leftWave=i.c!=='zomby'?envelope:0,rightWave=i.c==='zomby'?envelope:0;
-  const amount=i.subtle?.22:cue.gentle?.58:1;
-  a.leftX=(a.la*.18-leftWave*6+wiggle*leftWave-attack*3)*amount;
-  a.leftY=(-Math.abs(a.la)*.12-leftWave*16-accent*5-attack*5)*amount;
-  a.rightX=(a.ra*.18+rightWave*6+wiggle*rightWave+attack*3)*amount;
-  a.rightY=(-Math.abs(a.ra)*.12-rightWave*16-accent*5-attack*5)*amount;
  }
  // Five authored keyframes per direction. Interpolate position/rotation, never scale or opacity.
  const strikeFrames={
@@ -875,7 +817,6 @@ window.CherryMotion=(()=>{
   if(i.authored){
    const combo=t>=cue.combo&&t-cue.combo<.55;
    i.stageFrame=gestureFrame(action,elapsed,combo,i.subtle);
-   sleeveMotion(i,a,elapsed,cue,combo,t);
   }
   const soft=action.startsWith('idle-')||action.startsWith('wardrobe-');
   const blend=smooth((t-i.transition)/(soft?.23:.055));
