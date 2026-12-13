@@ -91,12 +91,13 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                 # Compare real pixels in protected areas throughout each gesture, after factoring out the small translation.
                 page.evaluate("""() => {
                     const anchors=[[146,74,188,104],[218,271,43,107],[174,379,126,72]];
+                    const sleeves=[[106,290,98,62],[276,290,98,62]];
                     window.auditColors=()=>auditActors.map(({el,c,motion})=>{
                         const cv=el.querySelector('canvas'),scale=cv.width/480,ctx=cv.getContext('2d');
                         const dx=Math.round(Math.max(-10,Math.min(10,motion.x*.38))*scale);
                         const dy=Math.round(Math.max(-11,Math.min(8,motion.y*.38))*scale);
                         const irises=CBRigData[c].eyes.map(([x,y,w,h])=>[x-w*.4,y-h*.45,w*.8,h*.5]);
-                        return [...anchors,...irises].map(([x,y,w,h])=>ctx.getImageData(Math.round(x*scale)+dx,Math.round(y*scale)+dy,
+                        return [...anchors,...irises,...sleeves].map(([x,y,w,h])=>ctx.getImageData(Math.round(x*scale)+dx,Math.round(y*scale)+dy,
                           Math.round(w*scale),Math.round(h*scale)).data);
                     });
                     window.auditDifference=(before)=>{
@@ -143,13 +144,14 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                                 assert before['w']==after['w'] and after['pixels']==pixels,(outfit,before,after)
                                 assert abs(before['height']-after['height'])<=2,(outfit,action,age,before,after)
                                 assert abs(before['head']-after['head'])<=2,(outfit,action,age,before,after)
-                                assert all(r['mean']<.4 and r['fraction']<.037 for r in regions),(outfit,action,age,before,regions)
+                                assert all(r['mean']<.4 and r['fraction']<.037 for r in regions[:-2]),(outfit,action,age,before,regions)
+                                assert all(r['mean']<.05 and r['fraction']<.003 for r in regions[-2:]),(outfit,action,age,'sleeve pixels changed',regions[-2:])
                         if action=='greet':
                             page.evaluate("auditFrame('greet',14,14);auditFrame('greet',14.65,14)")
                             page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/f'rpb-continuity-greet-{outfit}-{device}.png'))
                         page.evaluate("auditFrame('idle-lobby',16.22,16)")
                         assert all(r['mean']<.4 and r['fraction']<.037 for c in page.evaluate("auditDifference(idleColors)") for r in c)
-                    # Replaying a greeting continues from the current sleeve displacement.
+                    # Replaying a greeting continues from the current illustration position.
                     page.evaluate("auditFrame('greet',30,30);auditFrame('greet',30.57,30)")
                     before=page.locator('#motionAudit canvas').first.screenshot()
                     page.evaluate("auditFrame('greet',30.57,30.57)")
@@ -186,7 +188,7 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                     page.wait_for_function("auditActors.every(({el})=>el.querySelector('canvas').dataset.motionRenderer==='rigid-fallback')")
                     page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/'rpb-performance-fallback.png'))
                 assert not errors,errors
-                print('PASS',device,'lobby idle, four authored poses, equipped outfits and renderer recovery',flush=True)
+                print('PASS',device,'lobby idle, four gestures with intact sleeves, equipped outfits and renderer recovery',flush=True)
                 page.close()
             browser.close()
     finally:
