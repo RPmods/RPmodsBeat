@@ -140,12 +140,14 @@ with sync_playwright() as p:
         assert len(cover_requests)==5,cover_requests
         notice=page.locator("#rpbRigNotice")
         expect(notice).to_be_visible(timeout=3000)
+        expect(notice).to_contain_text("pendientes de publicación")
+        expect(notice).to_contain_text("movimientos simples")
         expect(notice).to_contain_text("no alteran las notas")
         box=notice.bounding_box()
         assert box and box["x"]>=0 and box["y"]>=0 and box["x"]+box["width"]<=width+1 and box["y"]+box["height"]<=height+1,box
         page.locator("#rpbRigNoticeClose").click()
         expect(notice).to_be_hidden()
-        assert page.evaluate("sessionStorage.getItem('rpb.notice.simple-motion-036.v1')")=="1"
+        assert page.evaluate("sessionStorage.getItem('rpb.notice.simple-motion.v2')")=="1"
         assert page.locator("#lobbyVolume").input_value()=="15"
         assert page.locator("#volume").input_value()=="40"
         lead=page.evaluate("__rpbLobbyShown-__rpbMusicStart")
@@ -803,18 +805,32 @@ with sync_playwright() as p:
             page.wait_for_function("document.getElementById('hud').classList.contains('visible') && !document.getElementById('game').classList.contains('chart-intro')")
             # The real input path emits a short receptor accent and an
             # independent graded burst without sharing the artwork layer.
-            page.evaluate("""() => {
+            perfect_fx=page.evaluate("""() => {
                 const settings=JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings'));
                 const chart=CHERRY_LEVELS.find(x=>x.id==='yokai-watch-ed-1').chart;
                 const note=chart.charts.normal.find(n=>n.t>=music.currentTime+.05&&!n.hold);
+                const receptor=document.querySelector('#verticalTargets [data-dir="'+note.d+'"]');
+                const size=receptor.getBoundingClientRect();
+                const other=document.querySelector('#verticalTargets [data-dir]:not([data-dir="'+note.d+'"])');
                 music.currentTime=note.t+settings.offset/1000;
                 const key=settings.bindings[note.d];
                 window.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}));
                 window.dispatchEvent(new KeyboardEvent('keyup',{key,bubbles:true}));
+                const sparks=receptor.querySelectorAll('.perfect-key-fx b').length;
+                const button=document.querySelector('.touchkeys [data-key="'+note.d+'"]');
+                const after=receptor.getBoundingClientRect();
+                return {sparks,buttonSparks:button.querySelectorAll('.perfect-key-fx b').length,
+                  otherLit:!!other.querySelector('.perfect-key-fx'),
+                  stable:size.width===after.width&&size.height===after.height&&size.x===after.x&&size.y===after.y,
+                  camera:!!document.querySelector('.perfect-camera-light')};
             }""")
+            assert perfect_fx["sparks"]==(6 if device=="mobile" else 9),perfect_fx
+            if device=="mobile": assert perfect_fx["buttonSparks"]==6,perfect_fx
+            assert perfect_fx["stable"] and perfect_fx["camera"] and not perfect_fx["otherLit"],perfect_fx
             expect(page.locator('#boardFx [data-grade=tap] b')).to_have_count(2 if device=="mobile" else 3,timeout=1500)
             expect(page.locator('#boardFx [data-grade=perfect] [data-shape=star]').first).to_be_attached(timeout=1500)
             expect(page.locator('#boardFx .board-burst')).to_have_count(0,timeout=2000)
+            expect(page.locator('.perfect-key-fx,.perfect-camera-light')).to_have_count(0,timeout=2000)
             print("PASS receptor accent and graded burst lifecycle",device,flush=True)
             if device=="mobile":
                 for button in ["#pauseBtn","#fullBtn"]:

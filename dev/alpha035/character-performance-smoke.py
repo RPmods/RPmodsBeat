@@ -147,11 +147,6 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                         window.idleColors=auditColors();
                     }""")
                     idle=page.evaluate('auditShape()')
-                    if outfit!='layered':
-                        page.wait_for_function("""()=>{
-                            auditFrame('idle-lobby',5);
-                            return auditActors.every(({el})=>el.querySelector('canvas').hasAttribute('data-cel'));
-                        }""",timeout=15000)
                     for action,active_pose,peak in [('greet','greeting',.57),('strike-up','hit',.19),('victory','celebration',.58),('defeat','miss',.35)]:
                         page.evaluate("auditFrame('idle-lobby',10,10)")
                         for age in (.04,.12,peak,peak+.15,1.05,1.5,1.97):
@@ -164,10 +159,7 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                                 assert abs(before['height']-after['height'])<=2,(outfit,action,age,before,after)
                                 assert abs(before['head']-after['head'])<=2,(outfit,action,age,before,after)
                                 assert all(r['mean']<.4 and r['fraction']<.037 for r in regions[:-2]),(outfit,action,age,before,regions)
-                                if outfit=='layered':
-                                    assert all(r['mean']<.05 and r['fraction']<.003 for r in regions[-2:]),(outfit,action,age,'equipped sleeve changed',regions[-2:])
-                            if outfit!='layered' and age==peak and action in ('greet','strike-up','victory'):
-                                assert page.locator('#motionAudit [data-cel=illustrated]').count()==4
+                                assert all(r['mean']<.05 and r['fraction']<.003 for r in regions[-2:]),(outfit,action,age,'equipped sleeve changed',regions[-2:])
                         if action=='greet':
                             page.evaluate("auditFrame('greet',14,14);auditFrame('greet',14.65,14)")
                             page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/f'rpb-continuity-greet-{outfit}-{device}.png'))
@@ -210,7 +202,7 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                     page.wait_for_function("auditActors.every(({el})=>el.querySelector('canvas').dataset.motionRenderer==='rigid-fallback')")
                     page.screenshot(path=str(Path(os.environ.get('TEMP','/tmp'))/'rpb-performance-fallback.png'))
                 assert not errors,errors
-                print('PASS',device,'lobby idle, illustrated gestures, intact customized outfits, lobby effects and renderer recovery',flush=True)
+                print('PASS',device,'lobby idle, simple motion, intact illustrations, lobby effects and renderer recovery',flush=True)
                 page.close()
             browser.close()
     finally:

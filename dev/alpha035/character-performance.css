@@ -118,3 +118,54 @@ html[data-device=mobile] #game .performance-particle[data-shape=trail]{height:2p
  html[data-device=pc] #shell .wardrobe-motion .avatar-motion-controls button{min-height:30px;padding:5px 9px}
  html[data-device=pc] #shell .wardrobe-stage.center-stage::before{font-size:8px;max-width:35%;padding:6px;left:10px;top:12px}
 }
+
+/* The input stays still. The light and sparks radiate from the active key. */
+#game :is(.touchkeys button,.vertical-targets [data-dir]):has(>.perfect-key-fx){
+ position:relative;overflow:visible;
+}
+.perfect-key-fx{
+ position:absolute;inset:0;display:block;pointer-events:none;z-index:2;
+ color:#ffe099;line-height:1;
+}
+.perfect-key-fx::before,.perfect-key-fx::after{
+ content:'';position:absolute;inset:1px;border-radius:inherit;
+ animation:rpbPerfectHalo 460ms ease-out both;
+}
+.perfect-key-fx::before{
+ border:2px solid #fff4ca;box-shadow:0 0 9px #ffd6749c,inset 0 0 10px #ffcc605e;
+}
+.perfect-key-fx::after{
+ background:radial-gradient(ellipse,#fff4c6aa,transparent 67%);
+ animation-duration:310ms;
+}
+.perfect-key-fx b{
+ position:absolute;top:50%;left:50%;width:7px;height:7px;
+ background:currentColor;animation:beatShard 450ms cubic-bezier(.12,.65,.22,1) both;
+}
+.perfect-key-fx [data-shape=star]{
+ background:#fff7d4;clip-path:polygon(50% 0,64% 37%,100% 50%,64% 63%,50% 100%,36% 63%,0 50%,36% 37%);
+}
+.perfect-key-fx [data-shape=prism]{clip-path:polygon(50% 0,100% 42%,50% 100%,0 58%)}
+.perfect-key-fx [data-shape=trail]{
+ width:12px;height:3px;border-radius:100%;background:linear-gradient(90deg,transparent,#ffce70,#fff8df);
+}
+@keyframes rpbPerfectHalo{
+ 0%{opacity:0;transform:scale(.84)}16%{opacity:.95}
+ 100%{opacity:0;transform:scale(1.16)}
+}
+.perfect-camera-light{
+ position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 82%,#ffcc7340,transparent 62%);
+ animation:rpbCameraLight 610ms ease-out both;
+}
+.lobby-camera-light{
+ position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:var(--stage-lobby-art) center 68% / cover;
+ animation:rpbLobbyCamera 800ms ease-out both;
+}
+@keyframes rpbCameraLight{0%,100%{opacity:0}24%{opacity:1}}
+@keyframes rpbLobbyCamera{0%,100%{opacity:0;transform:none}25%{opacity:1;transform:scale(1.024)}}
+html[data-rpb-menu-fx=off] .lobby-camera-light{display:none}
+@media(prefers-reduced-motion:reduce){
+ :is(.perfect-key-fx,.perfect-camera-light,.lobby-camera-light){display:none!important}
+}

@@ -5,7 +5,7 @@
  const card=document.getElementById('rpbRigNotice'),close=document.getElementById('rpbRigNoticeClose');
  const boot=document.getElementById('boot'),shell=document.getElementById('shell'),home=document.getElementById('home'),load=document.getElementById('songLoad'),game=document.getElementById('game');
  if(!card||!close||!boot||!shell||!home||!load||!game)return;
- const key='rpb.notice.simple-motion-036.v1';
+ const key='rpb.notice.simple-motion.v2';
  let seen=false;try{seen=sessionStorage.getItem(key)==='1'}catch{}
  if(seen)return;
  const hidden=e=>e.classList.contains('hidden')||e.hidden;
