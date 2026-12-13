@@ -50,3 +50,20 @@ y los demás nodos de la exportación.
 Para comprobar el flujo, crea un grupo con tres cuentas, elige a una como rival
 y comienza el duelo. La otra cuenta debe poder seguir viendo el grupo sin
 ocupar una plaza. Al finalizar, las tres deben poder preparar otra partida.
+
+## Actividad de amigos y solicitudes de ingreso
+
+Para habilitar estos avisos y el ingreso por aprobación, usa la exportación
+vigente de **Realtime Database → Reglas** y genera el candidato desde la raíz
+del repositorio.
+
+```sh
+node dev/alpha035/backend/prepare-party-social-rules.cjs reglas-actuales.json reglas-versus.json
+```
+
+El script incorpora las reglas del duelo 1v1 y añade dos rutas. La presencia
+en Versus se comparte entre amigos aceptados y caduca si el cliente deja de
+enviar actividad. Las solicitudes de ingreso están reservadas a amigos del
+líder en una party disponible. Aceptarlas envía una invitación existente y
+el solicitante confirma el ingreso antes de ocupar una de las cinco plazas.
+Publica el candidato revisado en Realtime Database para habilitar las dos rutas.
