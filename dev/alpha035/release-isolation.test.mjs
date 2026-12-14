@@ -438,6 +438,28 @@ isolatedGame=beforeCastRetirement(isolatedGame)
  .replace("$('game').dataset.judgement=g;","")
  .replace("receptor.dataset.judgement=g;","")
  .replace('cuatro atuendos festivos','cinco atuendos festivos');
+// Reverse the explicitly reviewed lobby-help and gacha deltas before comparing gameplay.
+for(const [updated,previous] of [
+  [
+    "roll<.005?'exotic':roll<.055?'legendary':roll<.40?'epic'",
+    "roll<.02?'exotic':roll<.10?'legendary':roll<.37?'epic'"
+  ],
+  [
+    "box.dataset.duplicate=String(r.duplicate);",
+    ""
+  ],
+  [
+    "+(best.duplicate?' · DUPLICADO':'')",
+    ""
+  ],
+  [
+    "\nfunction updateMotionHelp(){\n const status=$('rpbReducedMotionStatus');\n if(status)status.textContent=menuReducedMotion.matches\n  ?'Tu navegador informa que el movimiento reducido está activo. El juego acorta las transiciones y reduce las animaciones.'\n  :'Tu navegador permite las animaciones completas.';\n}\nmenuReducedMotion.addEventListener?.('change',updateMotionHelp);\nupdateMotionHelp();",
+    ""
+  ]
+]){
+ assert.equal(isolatedGame.split(updated).length,2,"Lobby and collection change anchor");
+ isolatedGame=isolatedGame.replace(updated,previous);
+}
 const activeLines=withoutViewChanges(isolatedGame).split("\n");
 const baselineLines=withoutViewChanges(cinematicGame).split("\n");
 for(const [index,line] of activeLines.entries())assert.equal(line,baselineLines[index],"Normalized game line "+(index+1));

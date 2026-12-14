@@ -104,7 +104,7 @@ with sync_playwright() as playwright:
     host.locator("#rpbPartyCreatePrivate").click()
     expect(host.locator("#rpbPartyState")).to_contain_text("Eres el líder")
     social(rival)
-    rival.locator("#arenaFriends").get_by_role("button", name="Solicitar unirme").click(timeout=25000)
+    rival.locator("#arenaFriends").get_by_role("button", name="Unirme al grupo").click(timeout=25000)
     expect(rival.locator("#arenaSocialStatus")).to_contain_text("Solicitud enviada")
     rival.locator("#arenaSocialClose").click()
     expect(host.locator("#arenaActivityToast")).to_contain_text("pidió entrar", timeout=18000)
