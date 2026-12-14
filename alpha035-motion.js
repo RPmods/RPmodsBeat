@@ -639,6 +639,18 @@ window.CherryMotion=(()=>{
   ctx.setTransform(pixels,0,0,pixels,x,y);
  }
  function drawAuthoredActor(ctx,i,tex,a){
+  // Move the complete canvas so the pose and equipped accessories move together.
+  // Transforming the canvas also leaves room beyond its drawing bounds.
+  const {stageX,stageY,stageTurn}=a;
+  if(!i.subtle&&(stageX||stageY||stageTurn)){
+   i.cv.style.transformOrigin='50% 85%';
+   i.cv.style.translate=`${stageX.toFixed(2)}% ${stageY.toFixed(2)}%`;
+   i.cv.style.rotate=`${stageTurn.toFixed(2)}deg`;
+  }else if(i.cv.style.translate){
+   i.cv.style.translate='';
+   i.cv.style.rotate='';
+   i.cv.style.transformOrigin='';
+  }
   ctx.save();authoredRoot(ctx,i,a);
   ctx.drawImage(tex,0,0,480,480);
   ctx.restore();
@@ -786,7 +798,8 @@ window.CherryMotion=(()=>{
   }
   const elapsed=Math.max(0,t-i.start);
   const sustained=action.startsWith('sustain-');
-  const base=((spriteMode()||i.fixedSkin)?strikePose(action,elapsed):null)||(sustained?choreography?.hold(action.slice(8),elapsed):choreography?.sample(action,elapsed))||sample(action,elapsed,side);
+  const directionalStrike=(spriteMode()||i.fixedSkin)?strikePose(action,elapsed):null;
+  const base=directionalStrike||(sustained?choreography?.hold(action.slice(8),elapsed):choreography?.sample(action,elapsed))||sample(action,elapsed,side);
   const a=choreography?.artist?.(action,i.c,elapsed,t,base)||base;
   if(/^(legend-|exotic-|zomby-(astral|night|nexus))/.test(i.outfit))a.fx=Math.max(a.fx,.48+.24*Math.sin(t*2.1)**2);
   if(cue.combo!==undefined&&t>=cue.combo&&t-cue.combo<choreography?.duration('combo'))choreography.mixCombo(a,t-cue.combo);
@@ -815,6 +828,15 @@ window.CherryMotion=(()=>{
   }
   i.subtle=!!cue.subtle;
   if(i.authored){
+   if(cue.stage){
+    const strike=cue.subtle?null:(sustained?strikePose('strike-'+action.slice(8),elapsed):directionalStrike);
+    const strength=cue.secondary?.75:1;
+    // Match the tutorial's full-body steps, hop and duck on the intact sprite.
+    a.stageX=(strike?.x??0)*.5*strength;
+    a.stageY=(strike?.y??0)*(strike?.y<0?.375:.44)*strength;
+    a.stageTurn=(strike?.body??0)*1.2*strength;
+    if(strike&&!sustained)a.x=a.y=0;
+   }
    const combo=t>=cue.combo&&t-cue.combo<.55;
    i.stageFrame=gestureFrame(action,elapsed,combo,i.subtle);
   }
