@@ -896,20 +896,24 @@ with sync_playwright() as p:
             assert any(u.endswith("/assets/levels/asphyxia-co-shu-nie/background"+("-lite" if device=="mobile" else "")+".mp4") for u in media_requests)
             expect(page.locator("#hud")).to_have_class(__import__("re").compile("visible"))
             # Real engine accepts an entire 3-key chord in reverse chart order.
+            # Leave enough time for trusted keyboard events after the media seek.
             keys=page.evaluate("""() => {
                 const c=CBChart.withAlphaChords(CHERRY_LEVELS.find(l=>l.id==='asphyxia-co-shu-nie'));
                 const ns=c.charts.hard,first=ns.find(n=>n.t<89 && ns.filter(q=>q.t===n.t).length===3);
                 if(!first)throw Error('No test chord');
                 const saved=JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')||'{}');
                 const keys=saved.bindings||{left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown'};
+                music.playbackRate=.125;
                 music.currentTime=first.t+(Number(saved.offset)||0)/1000-.022;
                 return ns.filter(n=>n.t===first.t).reverse().map(n=>keys[n.d]);
             }""")
+            page.wait_for_function("!music.seeking && music.readyState>=2 && !music.paused",timeout=15000)
             for key in keys:
                 page.keyboard.down(key)
             for key in keys:
                 page.keyboard.up(key)
-            page.wait_for_function("Number(document.getElementById('pScore').textContent)>=30",timeout=5000)
+            expect(page.locator("#pAcc")).to_contain_text("3 combo",timeout=5000)
+            page.evaluate("music.playbackRate=1")
             print("PASS three-note chord in reverse direction order",device,flush=True)
             # Ordinary Expert SOLO uses a deterministic flow; audio speed stays 1x.
             for fraction,minimum,maximum in [(0.66,84,94),(0.77,135,149),(0.81,84,96),(0.90,149,163)]:
@@ -976,6 +980,7 @@ with sync_playwright() as p:
             page.wait_for_function("!music.paused && music.currentTime>.5 && music.playbackRate===1",timeout=55000)
             expect(page.locator("#rpbScrollRate")).to_contain_text("%")
             page.evaluate("music.currentTime=Math.max(0,music.duration-.01)")
+            expect(page.locator("#songLoad")).to_have_class(re.compile("return-loading"),timeout=15000)
             expect(page.locator("#rpbPracticeRepeat")).to_be_visible(timeout=10000)
             assert page.evaluate("CBGame.profile()")==before_practice
             page.locator('#rpbPractice [data-close="rpbPractice"]').click()
