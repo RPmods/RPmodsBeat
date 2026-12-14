@@ -148,7 +148,9 @@ with sync_playwright() as playwright:
         assert state, "Match checkpoint expected"
         match=json.loads(state)
         child.locator("#game").evaluate("""() => {
-            for(let i=0;i<4;i++)window.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));
+            requestAnimationFrame(() => {
+                for(let i=0;i<4;i++)window.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));
+            });
         }""")
         expect(host.locator("#arenaMessageTitle")).to_have_text("Partida interrumpida")
         expect(host.locator("#frameOverlay")).to_be_hidden()
