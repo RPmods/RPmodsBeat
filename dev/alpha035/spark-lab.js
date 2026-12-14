@@ -49,9 +49,13 @@ function text(id,value){const el=$(id);if(el.textContent!==value)el.textContent=
 function saved(){try{const k=storageKey();return k?JSON.parse(sessionStorage.getItem(k)||"null"):null;}catch{return null;}}
 function save(){if(inputDeparture||!session||!room||!ledger)return;const trace=ledger.snapshot();const next=JSON.stringify({id:session.id,slot:session.slot,hash:room.meta.hash,start:room.start||0,trace,expires:room.meta.createdAt+1800000});if(next===savedTrace)return;try{sessionStorage.setItem(storageKey(),next);savedTrace=next;}catch{}}
 function forget(){try{const k=storageKey();if(k)sessionStorage.removeItem(k);}catch{}savedTrace=null;}
-window.addEventListener("pagehide",save);
+window.addEventListener("pagehide",event=>{
+ if(event.persisted)return;
+ if(session){transport.releaseRoomOnClose(session.slot,room);forget();}
+});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save();});
 function notice(s,tone="info"){text("notice",s);$("notice").dataset.tone=tone;}
+let embeddedVisible=false;
 const embedded=environment.kind==="production"&&parent!==window&&location.origin==="https://rpmods.github.io";
 if(embedded){
  document.body.dataset.arenaEmbedded="";
@@ -76,6 +80,8 @@ $("onlineBack").onclick=e=>{e.preventDefault();returnLobby();};
 window.addEventListener("message",e=>{
  if(!embedded||e.origin!==location.origin||e.source!==parent)return;
  if(e.data?.type==="rpb-versus-request-close")returnLobby();
+ if(e.data?.type==="rpb-versus-visible")embeddedVisible=e.data.visible===true;
+ if(e.data?.type==="rpb-versus-invite-response"&&typeof e.data.accepted==="boolean")void respondInvite(e.data.code,e.data.accepted);
  if(e.data?.type==="rpb-versus-mode"&&e.data.mode==="private"&&!session&&!busy&&!partyController?.active()&&(!partyController?.has()||partyController.leader())){arenaMode("private");arenaView("match");}
  if(e.data?.type==="rpb-versus-open-friends")$("arenaSocialOpen").click();
 });
@@ -157,7 +163,7 @@ $("verifyCheck").onclick=()=>act(async()=>{await transport.verifyAgain();notice(
 $("guestForm").onsubmit=e=>{e.preventDefault();authAction(async()=>{await transport.signGuest($("guestName").value);finishAuth();notice("Invitado conectado. Ya puedes buscar partidas.","success");});};
 function requireAccess(fn){if(!transport.uid){authView("warning");return;}if(transport.accessState!=="ready"){notice("Completa la comprobación de tu cuenta antes de jugar.");$("accessNotice").scrollIntoView({block:"nearest"});return;}return act(fn);}
 if(environment.kind!=="production")authView("login");else{const initialAuth=new URLSearchParams(location.search).get("auth");busy=true;transport.restore().then(restored=>{if(restored){finishAuth();if(!saved()?.id)notice("Bienvenido de nuevo a Resonance.","success");if(new URLSearchParams(location.search).get("social")==="1")setTimeout(()=>{$("arenaSocialOpen").click();},0);}else if(["login","register"].includes(initialAuth))authView(initialAuth);}).catch(()=>notice("No se pudo recuperar la sesión. Inténtalo nuevamente.","error")).finally(()=>{busy=false;render();});}
-$("signOut").onclick=()=>act(async()=>{if(session&&production&&room?.start){await exitMatch();if(session)return;}else if(session){if(internalRoom(room?.meta))await partyController?.complete(session.id);await transport.leave(session.slot);}forget();clear();transport.signOut();});
+$("signOut").onclick=()=>act(async()=>{if(session&&production&&room?.start){await exitMatch();if(session)return;}else if(session){if(internalRoom(room?.meta))await partyController?.complete(session.id);await transport.leave(session.slot);}await partyController?.leave();forget();clear();transport.signOut();});
 function updateSongPreview(){const song=$("songChoice").value;const item=catalog[song];if(!item)return;const path="../../"+item.path+"cover.jpg";if($("arenaSongCover").getAttribute("src")!==path)$("arenaSongCover").src=path;text("arenaSongTitle",item.title);text("arenaSongLength",Math.floor(item.durationMs/60000)+":"+String(Math.floor(item.durationMs/1000)%60).padStart(2,"0"));}
 let catalogExpanded;
 function renderSongCatalog(){
@@ -305,13 +311,14 @@ function openSocialTab(tab){
  for(const b of $("arenaSocialTabs").children)b.setAttribute("aria-pressed",String(b.dataset.tab===tab));
  for(const pane of socialDialog.querySelectorAll("[data-social-pane]"))pane.hidden=pane.dataset.socialPane!==tab;
 }
-function hideActivity(){clearTimeout(toastTimer);$("arenaActivityToast").hidden=true;}
+function hideActivity(){clearTimeout(toastTimer);$("arenaActivityToast").hidden=true;if(embedded)parent.postMessage({type:"rpb-versus-invitation",code:""},location.origin);}
 function activityToast(message,tab="activity",code="",kind=""){
  if(running||respondingInvite&&kind!=="success"&&code!==respondingInvite||(!kind&&!code&&!socialDialog.hidden&&activeTab===tab))return;
  const toast=$("arenaActivityToast");toast.dataset.tab=tab;toast.dataset.code=code;
  toast.dataset.kind=kind||(code?"invite":tab==="friends"?"presence":"activity");
  text("arenaActivityToastTitle",kind==="success"?"Confirmado":code?"Invitación al grupo":tab==="friends"?"Amigos en línea":"Actividad");
  text("arenaActivityToastText",message);toast.hidden=false;
+ if(code&&embedded&&!embeddedVisible)parent.postMessage({type:"rpb-versus-invitation",code,message},location.origin);
  for(const [id,accept] of [["arenaActivityAccept",true],["arenaActivityReject",false]]){
   const button=$(id);button.hidden=!code;
   button.disabled=accept&&(!!session||!!partyController?.has());
@@ -349,7 +356,7 @@ function renderFriends(){
  const list=$("arenaFriends"),filter=$("arenaFriendFilter").value.trim().toLocaleLowerCase();
  const acceptedFriends=Object.entries(social.links).filter(([id,v])=>ids.test(id)&&v?.status==="accepted");
  const onlineFriends=acceptedFriends.filter(([id])=>social.presence.has(id)).length;
- text("arenaFriendCount",presenceReady===true?onlineFriends+" en Versus · "+acceptedFriends.length+" en tu lista":acceptedFriends.length+" en tu lista");
+ text("arenaFriendCount",presenceReady===true?onlineFriends+" en línea · "+acceptedFriends.length+" en tu lista":acceptedFriends.length+" en tu lista");
  const friends=acceptedFriends.filter(([id])=>person(id).toLocaleLowerCase().includes(filter));
  friends.sort(([a],[b])=>Number(social.presence.has(b))-Number(social.presence.has(a))||person(a).localeCompare(person(b),"es"));
  const canInvite=!!partyController&&(!partyController.has()||!!partyController.availableCode())&&!session;
@@ -367,7 +374,7 @@ function renderFriends(){
   row.className="social-row";row.dataset.online=presence?"yes":"no";portrait.textContent=(artist?.name||id).slice(0,1).toUpperCase();
   portrait.className="arena-friend-avatar";portrait.setAttribute("aria-hidden","true");
   if(artist?.char&&window.CherryMotion){portrait.textContent="";CherryMotion.applyStatic(portrait,RPBArtists.active(artist.char),RPBArtists.equippedLook(artist.char,artist.look),"idle",false,false);}
-  name.textContent=artist?.name||id;state.textContent=presence?"En línea · Versus":presenceReady===true?"Desconectado de Versus":"Estado sin confirmar";info.append(name,state);
+  name.textContent=artist?.name||id;state.textContent=presence?"En línea":presenceReady===true?"Desconectado":"Estado sin confirmar";info.append(name,state);
   actions.className="actions";
   if(presence&&canInvite){
    const sent=(sentInvites.get(id)||0)>transport.now();
@@ -377,7 +384,8 @@ function renderFriends(){
    invite.disabled=sent;actions.append(invite);
   }
   if(canRequest&&groupCodes.test(presence?.group||"")){
-   actions.append(socialButton("Solicitar unirme",()=>socialAction(async uid=>{
+   actions.append(socialButton("Unirme al grupo",()=>socialAction(async uid=>{
+    if(await partyController.joinOpen(presence.group)){closeSocial();arenaView("party");return;}
     await transport.request(id+"/"+uid,"PUT",{group:presence.group,at:{".sv":"timestamp"}},joinRoot);
     text("arenaSocialStatus","Solicitud enviada. Recibirás una invitación si la aceptan.");
    })));
@@ -633,8 +641,12 @@ function render(){
  text("net",session?(transport.connected?"Conectado":"Reconectando…"):"");
  $("result").hidden=!finished;if(finished&&s.ranking){const eligible=s.ranking.filter(p=>!p.exited);const winners=eligible.filter(p=>p.points===eligible[0]?.points);text("result",winners.length>1?"Empate · "+winners.map(p=>p.name).join(", "):winners[0]?"Lidera "+winners[0].name:"Sin jugadores activos");}else if(finished){const count=Object.values(accepted).filter(x=>x.final).length+preview,total=m.size*2;$("result").textContent=(count===total?"Resultado final":"Esperando resultados · "+count+"/"+total)+" · "+(s.teamScores.cherry.total===s.teamScores.nova.total?"Empate":s.teamScores.cherry.total>s.teamScores.nova.total?"Cherry gana":"Nova gana");}
 }
-window.addEventListener("storage",e=>{if(!production||e.key!=="rpb.resonance.auth.session.v1"||e.newValue!==null||transport.guest)return;clear();transport.signOut();notice("Tu sesión se ha cerrado.","info");render();});
+window.addEventListener("storage",e=>{
+ if(!production||e.key!=="rpb.resonance.auth.session.v1"||transport.guest)return;
+ if(e.newValue===null){clear();transport.signOut();notice("Tu sesión se ha cerrado.","info");render();}
+ else if(!transport.uid&&!busy)void authAction(async()=>{if(await transport.syncSession())finishAuth();});
+});
 if(arenaUI){$("arenaViews").after($("rpbParty"));$("rpbParty").hidden=false;partyController=window.RPBSparkParty?.mount({transport,openFriends:()=>openSocial(),confirm:ask,requestAccess:()=>{if(!transport.uid)authView("warning");else if(transport.accessState!=="ready")notice("Comprueba tu conexión y el acceso a Versus.","error");},getSession:()=>session,getRoom:()=>room,assign:(s,isPublic)=>{assign(s);publicMatch=isPublic;render();},config:(mode,size)=>mode==="private"?{...selectedConfig(),size}:publicConfig(size),notice,leaveMatch:async()=>{if(session){if(internalRoom(room?.meta))await partyController?.complete(session.id);await transport.leave(session.slot);}forget();clear();}});}
 if(arenaUI)$("rpbPartyInvites").onclick=()=>openSocial("activity");
-setInterval(()=>{render();renderPeerFeed();},200);setInterval(coordinate,350);setInterval(()=>{save();flush();},2000);render();
+setInterval(()=>{if(!embedded||embeddedVisible||session){render();renderPeerFeed();}},200);setInterval(coordinate,350);setInterval(()=>{save();flush();},2000);render();
 })();

@@ -243,8 +243,24 @@ function mount(opts){
   return pollTask;
  }
  async function complete(room){if(!id||!valid()||party?.launch?.room!==room||!participants(party.launch).some(([,m])=>m.uid===uid))return;completedLocally=room;try{await req(id+"/done/"+uid,"PUT",room);}catch(e){notice("No se pudo confirmar el regreso del grupo.","error");}}
- const timer=setInterval(tick,2500);window.addEventListener("pagehide",()=>clearInterval(timer),{once:true});render();
- return {tick,complete,render,inviteFriend,acceptInvite:code=>act(()=>joinGroup(code,true)),currentCode:()=>id,has:()=>!!id,count:()=>id?members().length:1,availableCode:()=>id&&host()&&!active()&&!getSession()&&members().length<5?id:"",active,blocks:()=>pending||t.now()<holdUntil,leader:host,appearance:id=>members().find(([,m])=>m.uid===id)?.[1],reset};
+ function releaseOnClose(){
+  if(!id||!valid()||!mine())return;
+  if(active())return;
+  t.writeOnClose?.(host()?id:id+"/members/"+mine()[0],"DELETE",null,ROOT);
+  try{sessionStorage.removeItem(KEY);}catch{}
+ }
+ async function leave(){
+  if(!id||!valid()||!mine()||active())return;
+  await req(host()?id:id+"/members/"+mine()[0],"DELETE",null);
+  reset();
+ }
+ setInterval(tick,2500);
+ window.addEventListener("pagehide",event=>{if(!event.persisted)releaseOnClose();});
+ render();
+ return {tick,complete,render,inviteFriend,leave,joinOpen:code=>act(async()=>{
+  const candidate=await req(code).catch(e=>{if(e.status!==403)throw e;return null;});
+  return candidate?.open===true?joinGroup(code):false;
+ }),acceptInvite:code=>act(()=>joinGroup(code,true)),currentCode:()=>id,has:()=>!!id,count:()=>id?members().length:1,availableCode:()=>id&&host()&&!active()&&!getSession()&&members().length<5?id:"",active,blocks:()=>pending||t.now()<holdUntil,leader:host,appearance:id=>members().find(([,m])=>m.uid===id)?.[1],reset};
 }
 window.RPBSparkParty={mount};
 })();

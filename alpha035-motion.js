@@ -81,6 +81,7 @@ window.CherryMotion=(()=>{
  function staticLayers(c,l={},pose='idle',includeFx=true,hd=false){let v=appearance(c,l),a=assets(c,l,hd).reverse(),sizes=a.map(()=> 'contain'),positions=a.map(()=> 'center');if(v.icon){a.unshift(accessoryImage(v.icon));sizes.unshift('11% auto');positions.unshift(v.icon==='crown'?'50% 3%':'77% 25%')}if(v.fx&&includeFx){a.push(v.fx);sizes.push('contain');positions.push('center')}return {imgs:a,sizes,positions,...v}}
  function styleCostume(el,look,urls=look.imgs,sizes=look.sizes,positions=look.positions){
   el.dataset.outfit=look.outfit;
+  el.dataset.costume=look.cloth;
   el.style.removeProperty('--orbit-image');
   el.style.setProperty('--equipped-size',sizes.join(','));
   el.style.setProperty('--equipped-position',positions.join(','));
@@ -763,8 +764,21 @@ window.CherryMotion=(()=>{
   el.classList.add('motion-mounted');
   const fx=document.createElement('div');
   fx.className='motion-fx';
+  el.dataset.costumeArtist=c;
   if(look.fx)fx.style.backgroundImage=`url(${look.fx})`;
-  else fx.hidden=true;
+  else fx.hidden=!i.fixedSkin;
+  if(i.fixedSkin||/galaxy|astral|nebula|nexus/.test(look.outfit)){
+   const constellation=document.createElement('span');
+   constellation.className='costume-constellation';
+   constellation.setAttribute('aria-hidden','true');
+   for(let j=0;j<6;j++){
+    const mote=document.createElement('i');
+    mote.style.setProperty('--angle',j*60+'deg');
+    mote.style.setProperty('--delay',-j*.47+'s');
+    constellation.append(mote);
+   }
+   fx.append(constellation);i.costumeEffects=fx;
+  }
   i.icon=look.icon;
   i.outfit=look.outfit;
   const faces=(i.authored||i.fixedSkin?[]:spriteMode()?['happy','sad']:['happy','sad','blink']).map(face=>faceImage(c,face).then(img=>i[face]=img));
@@ -827,6 +841,8 @@ window.CherryMotion=(()=>{
    for(const joint of ['x','y','body'])a[joint]*=.42;
   }
   i.subtle=!!cue.subtle;
+  const costumeEffects=i.costumeEffects;
+  if(costumeEffects){const quiet=!!(cue.quiet||cue.subtle);if(costumeEffects.hidden!==quiet)costumeEffects.hidden=quiet;}
   if(i.authored){
    if(cue.stage){
     const strike=cue.subtle?null:(sustained?strikePose('strike-'+action.slice(8),elapsed):directionalStrike);
