@@ -805,27 +805,33 @@ with sync_playwright() as p:
             page.wait_for_function("document.getElementById('hud').classList.contains('visible') && !document.getElementById('game').classList.contains('chart-intro')")
             # The real input path emits a short receptor accent and an
             # independent graded burst without sharing the artwork layer.
+            # Keep the judgment clock stable across the trusted keyboard event.
             perfect_key=page.evaluate("""() => {
                 const settings=JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings'));
                 const chart=CHERRY_LEVELS.find(x=>x.id==='yokai-watch-ed-1').chart;
                 const note=chart.charts.normal.find(n=>n.t>=music.currentTime+.05&&!n.hold);
                 const receptor=document.querySelector('#verticalTargets [data-dir="'+note.d+'"]');
                 const size=[receptor.offsetLeft,receptor.offsetTop,receptor.offsetWidth,receptor.offsetHeight];
-                music.currentTime=note.t+settings.offset/1000-.018;
+                const time=note.t+settings.offset/1000-.018;
+                Object.defineProperty(music,'currentTime',{configurable:true,get:()=>time});
+                document.activeElement?.blur();
                 return {key:settings.bindings[note.d],dir:note.d,size};
             }""")
-            page.keyboard.press(perfect_key["key"])
-            perfect_fx=page.evaluate("""({dir,size}) => {
-                const receptor=document.querySelector('#verticalTargets [data-dir="'+dir+'"]');
-                const other=document.querySelector('#verticalTargets [data-dir]:not([data-dir="'+dir+'"])');
-                const sparks=receptor.querySelectorAll('.perfect-key-fx[data-grade=perfect] b').length;
-                const button=document.querySelector('.touchkeys [data-key="'+dir+'"]');
-                const after=[receptor.offsetLeft,receptor.offsetTop,receptor.offsetWidth,receptor.offsetHeight];
-                return {sparks,buttonSparks:button.querySelectorAll('.perfect-key-fx b').length,
-                  otherLit:!!other.querySelector('.perfect-key-fx'),
-                  stable:size.every((value,index)=>value===after[index]),
-                  camera:!!document.querySelector('.perfect-camera-light')};
-            }""",perfect_key)
+            try:
+                page.keyboard.press(perfect_key["key"])
+                perfect_fx=page.evaluate("""({dir,size}) => {
+                    const receptor=document.querySelector('#verticalTargets [data-dir="'+dir+'"]');
+                    const other=document.querySelector('#verticalTargets [data-dir]:not([data-dir="'+dir+'"])');
+                    const sparks=receptor.querySelectorAll('.perfect-key-fx[data-grade=perfect] b').length;
+                    const button=document.querySelector('.touchkeys [data-key="'+dir+'"]');
+                    const after=[receptor.offsetLeft,receptor.offsetTop,receptor.offsetWidth,receptor.offsetHeight];
+                    return {sparks,buttonSparks:button.querySelectorAll('.perfect-key-fx b').length,
+                      otherLit:!!other.querySelector('.perfect-key-fx'),
+                      stable:size.every((value,index)=>value===after[index]),
+                      camera:!!document.querySelector('.perfect-camera-light')};
+                }""",perfect_key)
+            finally:
+                page.evaluate("delete music.currentTime")
             assert perfect_fx["sparks"]==(6 if device=="mobile" else 9),perfect_fx
             if device=="mobile": assert perfect_fx["buttonSparks"]==6,perfect_fx
             assert perfect_fx["stable"] and perfect_fx["camera"] and not perfect_fx["otherLit"],perfect_fx

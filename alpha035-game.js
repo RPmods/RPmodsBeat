@@ -364,7 +364,7 @@ function animate(s,el,t,member=null){
  const route=member?member.notes:notes, {next,prev}=RPBRouteIndex.around(route,routeTime), globalRest=CBChart.excludedFor(chart,diff).some(([a,z])=>t>=a&&t<z)||!CBChart.phrasesFor(chart,diff).some(([a,z])=>t>=a&&t<=z), outro=t>=CBChart.endFor(chart,diff);
  const intro=hudStart(), ownActive=!!(next&&next.t-t<=1.0||prev&&t-(prev.t+(prev.hold||0))<.75)||(s===p&&!!activeHold);
  let action='idle-breathe',stamp='',facing=side%2?-1:1;
- const cue={secondary:!!member&&s!==p,subtle:menuReducedMotion.matches,quiet:!effectsAllowed()};
+ const cue={stage:true,secondary:!!member&&s!==p,subtle:menuReducedMotion.matches,quiet:!effectsAllowed()};
  const wait=next?.t-routeTime,previousEnd=prev?prev.t+(prev.hold||0):-Infinity;
  if(s.comboAccent!==undefined&&t>=s.comboAccent&&t-s.comboAccent<.74)cue.combo=s.comboAccent;
  if(outro){action=t>=chart.duration-1.6?'exit':'idle-breathe';stamp=action;}
