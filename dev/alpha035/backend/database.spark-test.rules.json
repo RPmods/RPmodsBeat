@@ -49,7 +49,7 @@
             ".validate": "(newData.isString() && newData.val().matches(/^[A-F0-9]{12}$/) && newData.parent().hasChildren(['format','seats']) && !newData.parent().child('publicMatch').exists() && !newData.parent().child('duelParty').exists() && root.child('rpbSparkPartyV1').child(newData.parent().child('groupMatch').val()).child('meta/host').val() === auth.uid && !root.child('rpbSparkPartyV1').child(newData.parent().child('groupMatch').val()).child('launch').exists())"
           },
           "format": {
-            ".validate": "(newData.val() === 'pairs' || newData.val() === 'free') && newData.parent().child('difficulty').val() === 'hard' && newData.parent().child('groupMatch').exists()"
+            ".validate": "(newData.val() === 'pairs' || newData.val() === 'free') && newData.parent().child('groupMatch').exists()"
           },
           "seats": {
             "0": {

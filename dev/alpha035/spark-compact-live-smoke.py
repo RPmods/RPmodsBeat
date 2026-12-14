@@ -78,10 +78,15 @@ with sync_playwright() as playwright:
     rival.locator('#arenaViews [data-view="party"]').click()
 
     # Add and accept a friend using the same public directory and inbox as the live arena.
-    arena_bounds=rival.locator("#workspace").bounding_box()
     social(rival)
-    assert rival.locator("#workspace").bounding_box()==arena_bounds
-    assert rival.locator("#arenaSocial").evaluate("el=>getComputedStyle(el).position")=="fixed"
+    expect(rival.locator("#workspace")).to_be_hidden()
+    assert rival.locator("#arenaSocial").evaluate("el=>getComputedStyle(el).position")=="relative"
+    social(host)
+    assert host.evaluate("""() => {
+        const box = id => document.getElementById(id).getBoundingClientRect();
+        return box('workspace').right <= box('arenaSocial').left && !document.querySelector('dialog[open]');
+    }""")
+    host.locator("#arenaSocialClose").click()
     expect(rival.locator("#arenaSocialStatus")).to_be_empty(timeout=12000)
     rival.locator("#arenaSocialClose").click()
     social(host, "add")
@@ -106,6 +111,8 @@ with sync_playwright() as playwright:
     host.locator("#arenaSocialClose").click()
     expect(rival.locator("#arenaActivityToast")).to_contain_text("invitó", timeout=18000)
     rival.locator("#arenaActivityAccept").click()
+    expect(rival.locator("#arenaActivityToastTitle")).to_have_text("Confirmado",timeout=15000)
+    expect(rival.locator("#arenaActivityAccept")).to_be_hidden()
     for page in [host, rival]:
         expect(page.locator('#rpbPartySlots [data-occupied="yes"]')).to_have_count(2, timeout=18000)
 
@@ -118,10 +125,13 @@ with sync_playwright() as playwright:
         page.locator("#rpbPartyCodesOpen").click()
         page.locator("#rpbPartyInput").fill(code.inner_text())
         page.locator("#rpbPartyJoin").click()
-        page.locator("#rpbPartyCodesClose").click()
+        expect(page.locator("#rpbPartyCodes")).to_be_hidden()
     host.locator("#rpbPartyCodesClose").click()
     expect(host.locator('#rpbPartySlots [data-occupied="yes"]')).to_have_count(count, timeout=15000)
-    host.locator("#rpbPartyDuel summary").click()
+    host.locator('#arenaModes [data-mode="private"]').click()
+    host.locator("#songChoice").select_option("nakano")
+    host.locator("#difficulty").select_option("normal")
+    expect(host.locator("#rpbPartyDuel")).to_be_visible()
     host.locator("#rpbPartyFormat").select_option(format_name)
     playing = count
     if format_name == "duel":
@@ -139,6 +149,11 @@ with sync_playwright() as playwright:
     for page in pages[:playing]:
         expect(page.locator("#frameOverlay")).to_have_attribute("data-phase", "playing", timeout=110000)
         expect(page.locator("#roster .slot:visible")).to_have_count(playing)
+    checkpoint=host.evaluate("""() => Object.entries(sessionStorage).find(([key])=>key.startsWith('rpb-alpha035-dev.spark.'))?.[1]""")
+    room_id=json.loads(checkpoint)["id"]
+    with urlopen(Request("http://127.0.0.1:9000/rpbSparkV1/"+room_id+"/meta.json?ns=demo-rpb-alpha035-default-rtdb",headers={"Authorization":"Bearer owner"})) as response:
+        meta=json.load(response)
+    assert (meta["song"],meta["difficulty"])==("nakano","normal"),meta
     print(f"PASS {format_name} with {playing} players and {count-playing} in waiting", flush=True)
     if format_name=="duel":
         child=host.frame_locator("#frame")

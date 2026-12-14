@@ -241,7 +241,7 @@ function arenaView(view){
  $("workspace").dataset.view=view;
  for(const b of $("arenaViews").children)b.setAttribute("aria-pressed",String(b.dataset.view===view));
 }
-function arenaMode(mode){$("roomSetup").dataset.mode=mode;for(const b of $("arenaModes").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.mode===mode));}
+function arenaMode(mode){$("roomSetup").dataset.mode=mode;if(mode==="private")$("privateOptions").open=true;for(const b of $("arenaModes").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.mode===mode));}
 function updateFormats(){const count=Math.max(1,partyController?.count()||1);if(Number($("size").value)<count)$("size").value=String(count);for(const o of $("size").options)o.disabled=Number(o.value)<count;for(const b of $("arenaFormats").children){b.setAttribute("aria-pressed",String(b.dataset.size===$("size").value));b.disabled=$("size").disabled||Number(b.dataset.size)<count;}}
 if(arenaUI){
  document.body.dataset.rpbPublic="yes";$("arenaModes").hidden=$("arenaFormats").hidden=$("arenaSocialOpen").hidden=false;arenaMode(new URLSearchParams(location.search).get("mode")==="private"?"private":"public");
@@ -254,10 +254,11 @@ if(arenaUI){
  $("rpbPartyCodesOpen").onclick=()=>$("rpbPartyCodes").showModal();
  $("rpbPartyCodesClose").onclick=()=>$("rpbPartyCodes").close();
 }
-const socialDialog=$("arenaSocial");
-$("workspace").before(socialDialog);
+const socialDialog=$("arenaSocial"),arenaLayout=$("arenaLayout");
+arenaLayout.append(socialDialog,$("arenaActivityToast"));
 function closeSocial(restoreFocus=false){
  socialDialog.hidden=true;
+ arenaLayout.removeAttribute("data-friends");
  $("arenaSocialOpen").setAttribute("aria-expanded","false");
  if(restoreFocus)$("arenaSocialOpen").focus();
 }
@@ -269,27 +270,30 @@ const ids=/^[-_a-zA-Z0-9]{1,128}$/,groupCodes=/^[A-F0-9]{12}$/,
 const emptySocial=()=>({links:{},invites:{},requests:{},presence:new Map()});
 let social=emptySocial(),socialUid="",socialEpoch=0,socialReading=null,lastPulse=-Infinity,lastRead=-Infinity,
  lastPublishedGroup=null,presenceReady=null,toastTimer=0,activeTab="friends",friendsKey="";
-const socialProfiles=new Map(),seenActivity=new Set(),sentInvites=new Map();
+const socialProfiles=new Map(),seenActivity=new Set(),sentInvites=new Map(),handledInvites=new Set();
+let respondingInvite="";
 function openSocialTab(tab){
  activeTab=tab;
  for(const b of $("arenaSocialTabs").children)b.setAttribute("aria-pressed",String(b.dataset.tab===tab));
  for(const pane of socialDialog.querySelectorAll("[data-social-pane]"))pane.hidden=pane.dataset.socialPane!==tab;
 }
 function hideActivity(){clearTimeout(toastTimer);$("arenaActivityToast").hidden=true;}
-function activityToast(message,tab="activity",code=""){
- if(running||(!code&&!socialDialog.hidden&&activeTab===tab))return;
- const toast=$("arenaActivityToast");toast.dataset.tab=tab;
+function activityToast(message,tab="activity",code="",kind=""){
+ if(running||respondingInvite&&kind!=="success"&&code!==respondingInvite||(!kind&&!code&&!socialDialog.hidden&&activeTab===tab))return;
+ const toast=$("arenaActivityToast");toast.dataset.tab=tab;toast.dataset.code=code;
+ toast.dataset.kind=kind||(code?"invite":tab==="friends"?"presence":"activity");
+ text("arenaActivityToastTitle",kind==="success"?"Confirmado":code?"Invitación al grupo":tab==="friends"?"Amigos en línea":"Actividad");
  text("arenaActivityToastText",message);toast.hidden=false;
  for(const [id,accept] of [["arenaActivityAccept",true],["arenaActivityReject",false]]){
   const button=$(id);button.hidden=!code;
   button.disabled=accept&&(!!session||!!partyController?.has());
   button.onclick=()=>respondInvite(code,accept);
  }
- clearTimeout(toastTimer);toastTimer=setTimeout(hideActivity,code?16000:5500);
+ clearTimeout(toastTimer);if(!code)toastTimer=setTimeout(hideActivity,5500);
 }
 function resetSocial(uid){
  socialUid=uid;socialEpoch++;socialReading=null;socialDirectoryUid=null;social=emptySocial();
- socialProfiles.clear();seenActivity.clear();sentInvites.clear();hideActivity();badges(0);
+ socialProfiles.clear();handledInvites.clear();respondingInvite="";seenActivity.clear();sentInvites.clear();hideActivity();badges(0);
  friendsKey="";lastPulse=lastRead=-Infinity;lastPublishedGroup=presenceReady=null;
 }
 function badges(count){
@@ -309,7 +313,7 @@ function addActivity(list,title,subtitle,buttons=[]){
  actions.className="actions";actions.append(...buttons);row.append(info,actions);list.append(row);
 }
 const joinEntries=()=>Object.entries(social.requests).filter(([id,v])=>ids.test(id)&&v?.group===partyController?.availableCode()&&Number.isFinite(v.at)&&transport.now()-v.at<300000);
-const inviteEntries=()=>Object.entries(social.invites).filter(([code,from])=>groupCodes.test(code)&&typeof from==="string"&&ids.test(from));
+const inviteEntries=()=>Object.entries(social.invites).filter(([code,from])=>groupCodes.test(code)&&code!==partyController?.currentCode()&&!handledInvites.has(code)&&typeof from==="string"&&ids.test(from));
 function friendAction(id,action,label){
  return socialButton(label,()=>socialAction(async uid=>{await transport.socialFriend(id,action);await refreshSocial(uid);text("arenaSocialStatus","Lista actualizada.");}));
 }
@@ -356,27 +360,51 @@ function renderFriends(){
  }
  listEmpty(list,filter?"No hay amigos con ese nombre.":"Aún no tienes amigos. Puedes agregar a alguien por nombre o RPmods ID.");
 }
-function respondInvite(code,accept){
- return socialAction(async uid=>{
-  if(!Object.hasOwn(social.invites,code))return;
+async function respondInvite(code,accept){
+ if(respondingInvite||!inviteEntries().some(([pending])=>pending===code))return;
+ const uid=transport.uid;
+ if(!uid)return;
+ respondingInvite=code;
+ const toast=$("arenaActivityToast");
+ const showProgress=toast.dataset.code===code&&!toast.hidden;
+ if(showProgress){
+  $("arenaActivityAccept").disabled=$("arenaActivityReject").disabled=true;
+  toast.dataset.kind="pending";
+  text("arenaActivityToastTitle",accept?"Uniéndote al grupo…":"Rechazando invitación…");
+ }
+ renderActivity();
+ text("arenaSocialStatus",accept?"Uniéndote al grupo…":"Rechazando invitación…");
+ try{
   if(accept){
-   if(!await partyController?.acceptInvite(code)){
-    openSocial("activity");
-    text("arenaSocialStatus","Comprueba si el grupo sigue disponible o si ya perteneces a otro.");
-    return;
-   }
+   if(!await partyController?.acceptInvite(code))throw Error("No pudiste entrar. Comprueba si el grupo sigue disponible.");
+   if(uid!==transport.uid)return;
    closeSocial();arenaView("party");
   }else await transport.request(uid+"/"+code,"DELETE",null,inviteRoot);
-  hideActivity();await refreshSocial(uid);
- });
+  if(uid!==transport.uid)return;
+  handledInvites.add(code);
+  delete social.invites[code];
+  const message=accept?"Te uniste al grupo.":"Invitación rechazada.";
+  text("arenaSocialStatus",message);
+  hideActivity();
+  activityToast(message,"activity","","success");
+  await refreshSocial(uid);
+ }catch(e){
+  if(uid!==transport.uid)return;
+  const message=e.message||"No se pudo procesar la invitación.";
+  text("arenaSocialStatus",message);
+  if(showProgress)activityToast(message,"activity",code);
+ }finally{
+  if(uid===transport.uid){respondingInvite="";renderActivity();}
+ }
 }
 function renderActivity(){
  const groups=$("arenaGroupActivity"),requests=$("arenaRequests");
  groups.replaceChildren();requests.replaceChildren();
  for(const [code,from] of inviteEntries()){
-  const accept=socialButton("Unirme",()=>respondInvite(code,true));
-  accept.disabled=!!session||!!partyController?.has();
+  const accept=socialButton(respondingInvite===code?"Procesando…":"Unirme",()=>respondInvite(code,true));
+  accept.disabled=!!respondingInvite||!!session||!!partyController?.has();
   const reject=socialButton("Rechazar",()=>respondInvite(code,false));
+  reject.disabled=!!respondingInvite;
   addActivity(groups,person(from),"Te invitó a su grupo",[accept,reject]);
  }
  for(const [from,v] of joinEntries()){
@@ -443,6 +471,9 @@ async function loadSocial(uid){
  if(stamp!==socialEpoch||transport.uid!==uid)return;
  const initial=lastRead===-Infinity;
  social={links:links||{},invites:invites||{},requests:requests||{},presence};lastRead=transport.now();
+ for(const code of handledInvites)if(invites&&!Object.hasOwn(invites,code))handledInvites.delete(code);
+ const toast=$("arenaActivityToast");
+ if(!respondingInvite&&toast.dataset.code&&!inviteEntries().some(([code])=>code===toast.dataset.code))hideActivity();
  const pending=[
   ...inviteEntries().map(([code,id])=>["invite:"+code,person(id)+" te invitó al grupo."]),
   ...joinEntries().map(([id,v])=>["join:"+id+":"+v.at,person(id)+" pidió entrar a tu grupo."]),
@@ -472,14 +503,14 @@ function refreshSocial(uid){
 }
 function openSocial(tab="friends"){
  if(!transport.uid){authView("warning");return;}
- socialDialog.hidden=false;$("arenaSocialOpen").setAttribute("aria-expanded","true");
+ socialDialog.hidden=false;arenaLayout.dataset.friends="open";$("arenaSocialOpen").setAttribute("aria-expanded","true");
  hideActivity();openSocialTab(tab);
  text("arenaSocialUID",transport.uid);text("arenaSocialStatus","Cargando…");
  socialAction(async uid=>{
   if(socialUid!==uid)resetSocial(uid);
   if(socialDirectoryUid!==uid){await transport.socialDirectory().catch(()=>{});if(transport.uid===uid)socialDirectoryUid=uid;}
   if(transport.uid!==uid)return;
-  await refreshSocial(uid);text("arenaSocialStatus","");
+  await refreshSocial(uid);if(!respondingInvite)text("arenaSocialStatus","");
  });
 }
 $("arenaSocialOpen").onclick=()=>socialDialog.hidden?openSocial():closeSocial();
@@ -523,7 +554,7 @@ function render(){
  for(const id of ["loginSubmit","registerSubmit","recoverSubmit","authClose","openLogin","openRegister","warningLogin","warningRegister","warningCancel","loginRegister","loginRecover","registerBack","recoverBack"])$(id).disabled=busy;
  const partySize=partyController?.count()||1,grouped=partySize>1,partyActive=!!partyController?.active(),isLeader=!partyController?.has()||partyController.leader();
  for(const id of ["create","match","join","size","songChoice","difficulty"])$(id).disabled=busy||!!session||partyActive||(["create","match","join"].includes(id)&&grouped)||(["size","songChoice","difficulty"].includes(id)&&!isLeader);
- if(arenaUI){$("roomSetup").dataset.grouped=grouped?"yes":"no";$("rpbPartyStart").hidden=!grouped||!!session;text("rpbPartyStart",$("roomSetup").dataset.mode==="private"?"Crear sala con el equipo":"Buscar partida en equipo");text("arenaPlayHint",!signed?"Puedes jugar como invitado con solo un nombre.":!ready?"Comprueba tu acceso antes de jugar.":partyActive?"Tu equipo ya está vinculado a una partida.":grouped&&!isLeader?"El líder selecciona el formato e inicia la partida.":grouped?partySize+" jugadores en tu equipo · elige "+partySize+"v"+partySize+" o superior.": "Puedes buscar rivales sin invitar a nadie.");}
+ if(arenaUI){$("roomSetup").dataset.grouped=grouped?"yes":"no";$("rpbPartyStart").hidden=!grouped||!!session;text("arenaPlayHint",!signed?"Puedes jugar como invitado con solo un nombre.":!ready?"Comprueba tu acceso antes de jugar.":partyActive?"Tu equipo ya está vinculado a una partida.":grouped&&!isLeader?"El líder selecciona el formato e inicia la partida.":grouped?partySize+" jugadores en tu equipo · elige "+partySize+"v"+partySize+" o superior.": "Puedes buscar rivales sin invitar a nadie.");}
  $("signOut").disabled=busy;$("guestSubmit").disabled=busy;text("guestSubmit",busy?"Conectando…":"Jugar como invitado");$("guestForm").hidden=!production;if(arenaUI){updateFormats();for(const b of $("arenaModes").children)b.disabled=busy||!!session||partyActive||!isLeader;$("arenaSocialOpen").disabled=busy||running;}
  if(!socialDialog.hidden&&(!signed||$("arenaSocialUID").textContent!==transport.uid))closeSocial();
  $("status").textContent=!signed?"Elige una modalidad":!ready?"Acceso pendiente":!session?"Listo para jugar":!room?"Conectando sala…":finished?"Partida finalizada":start?now<start?"Inicio en "+Math.ceil((start-now)/1000)+" s":"Partida en curso":room?.prepareAt?"Preparando escenario":publicMatch?"Buscando jugadores":"Esperando jugadores";
@@ -572,7 +603,7 @@ function render(){
  $("result").hidden=!finished;if(finished&&s.ranking){const eligible=s.ranking.filter(p=>!p.exited);const winners=eligible.filter(p=>p.points===eligible[0]?.points);text("result",winners.length>1?"Empate · "+winners.map(p=>p.name).join(", "):winners[0]?"Lidera "+winners[0].name:"Sin jugadores activos");}else if(finished){const count=Object.values(accepted).filter(x=>x.final).length+preview,total=m.size*2;$("result").textContent=(count===total?"Resultado final":"Esperando resultados · "+count+"/"+total)+" · "+(s.teamScores.cherry.total===s.teamScores.nova.total?"Empate":s.teamScores.cherry.total>s.teamScores.nova.total?"Cherry gana":"Nova gana");}
 }
 window.addEventListener("storage",e=>{if(!production||e.key!=="rpb.resonance.auth.session.v1"||e.newValue!==null||transport.guest)return;clear();transport.signOut();notice("Tu sesión se ha cerrado.","info");render();});
-if(arenaUI){$("arenaViews").after($("rpbParty"));$("rpbParty").hidden=false;partyController=window.RPBSparkParty?.mount({transport,openFriends:()=>openSocial(),confirm:ask,requestAccess:()=>{if(!transport.uid)authView("warning");else if(transport.accessState!=="ready")notice("Comprueba tu conexión y el acceso a Versus.","error");},getSession:()=>session,getRoom:()=>room,assign:(s,isPublic)=>{assign(s);publicMatch=isPublic;render();},config:(mode,size,formation)=>{if(formation){const {publicMatch,...config}=publicConfig(size);return config;}if(mode==="private")return {...selectedConfig(),size};return publicConfig(size);},notice,leaveMatch:async()=>{if(session){if(internalRoom(room?.meta))await partyController?.complete(session.id);await transport.leave(session.slot);}forget();clear();}});}
+if(arenaUI){$("arenaViews").after($("rpbParty"));$("rpbParty").hidden=false;partyController=window.RPBSparkParty?.mount({transport,openFriends:()=>openSocial(),confirm:ask,requestAccess:()=>{if(!transport.uid)authView("warning");else if(transport.accessState!=="ready")notice("Comprueba tu conexión y el acceso a Versus.","error");},getSession:()=>session,getRoom:()=>room,assign:(s,isPublic)=>{assign(s);publicMatch=isPublic;render();},config:(mode,size)=>mode==="private"?{...selectedConfig(),size}:publicConfig(size),notice,leaveMatch:async()=>{if(session){if(internalRoom(room?.meta))await partyController?.complete(session.id);await transport.leave(session.slot);}forget();clear();}});}
 if(arenaUI)$("rpbPartyInvites").onclick=()=>openSocial("activity");
 setInterval(()=>{render();renderPeerFeed();},200);setInterval(coordinate,350);setInterval(()=>{save();flush();},2000);render();
 })();

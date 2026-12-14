@@ -91,7 +91,9 @@ async function call(who,path,method="GET",value,ok=true){const r=await fetch("ht
    const players=[host,peer,third,fourth,fifth].slice(0,count);
    const seats=Object.fromEntries(players.map((player,slot)=>[slot,player.m.uid]));
    const size=Math.ceil(count/2);
-   const options={host:host.m.uid,createdAt:TS,size,song:"aiscream",hash:track.expertHash,difficulty:"hard",durationMs:track.durationMs,revision:"team-sync-v2",groupMatch:party,format,seats};
+   const difficulty=["easy","normal","hard","normal"][index];
+   const options={host:host.m.uid,createdAt:TS,size,song:"aiscream",hash:difficulty==="hard"?track.expertHash:track.hash,difficulty,durationMs:track.durationMs,revision:"team-sync-v2",groupMatch:party,format,seats};
+   await call(host,match+"/meta","PUT",{...options,difficulty:"invalid"},false);
    await call(host,match+"/meta","PUT",{...options,seats:{...seats,2:extra.m.uid}},false);
    await call(host,match+"/meta","PUT",{...options,seats:{...seats,2:peer.m.uid}},false);
    await call(host,match+"/meta","PUT",options);
