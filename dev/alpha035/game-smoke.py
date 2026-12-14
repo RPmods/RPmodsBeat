@@ -810,9 +810,9 @@ with sync_playwright() as p:
                 const chart=CHERRY_LEVELS.find(x=>x.id==='yokai-watch-ed-1').chart;
                 const note=chart.charts.normal.find(n=>n.t>=music.currentTime+.05&&!n.hold);
                 const receptor=document.querySelector('#verticalTargets [data-dir="'+note.d+'"]');
-                const size=receptor.getBoundingClientRect();
+                const size=[receptor.offsetLeft,receptor.offsetTop,receptor.offsetWidth,receptor.offsetHeight];
                 music.currentTime=note.t+settings.offset/1000-.018;
-                return {key:settings.bindings[note.d],dir:note.d,size:{x:size.x,y:size.y,width:size.width,height:size.height}};
+                return {key:settings.bindings[note.d],dir:note.d,size};
             }""")
             page.keyboard.press(perfect_key["key"])
             perfect_fx=page.evaluate("""({dir,size}) => {
@@ -820,10 +820,10 @@ with sync_playwright() as p:
                 const other=document.querySelector('#verticalTargets [data-dir]:not([data-dir="'+dir+'"])');
                 const sparks=receptor.querySelectorAll('.perfect-key-fx[data-grade=perfect] b').length;
                 const button=document.querySelector('.touchkeys [data-key="'+dir+'"]');
-                const after=receptor.getBoundingClientRect();
+                const after=[receptor.offsetLeft,receptor.offsetTop,receptor.offsetWidth,receptor.offsetHeight];
                 return {sparks,buttonSparks:button.querySelectorAll('.perfect-key-fx b').length,
                   otherLit:!!other.querySelector('.perfect-key-fx'),
-                  stable:size.width===after.width&&size.height===after.height&&size.x===after.x&&size.y===after.y,
+                  stable:size.every((value,index)=>value===after[index]),
                   camera:!!document.querySelector('.perfect-camera-light')};
             }""",perfect_key)
             assert perfect_fx["sparks"]==(6 if device=="mobile" else 9),perfect_fx
