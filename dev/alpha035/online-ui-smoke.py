@@ -151,6 +151,8 @@ with sync_playwright() as p:
         if w==1366:
             # The same authenticated identity must appear in the real public Profile.
             page.evaluate("sessionStorage.setItem('rpb.resonance.return','1')")
+            # The lobby now starts its Arena session as soon as the page loads.
+            page.evaluate("sessionStorage.removeItem('rpb-alpha035-dev.spark.fixture-user')")
             page.goto(ORIGIN+"/RPmodsBeat/index.html?resume=lobby",wait_until="domcontentloaded")
             expect(page.locator("#boot")).to_have_class(__import__("re").compile("hidden"))
             page.locator('.sidebar [data-page="profile"]').last.click()
@@ -197,7 +199,6 @@ with sync_playwright() as p:
             assert len(profile_writes)==before+1
             page.evaluate("document.getElementById('settings').close()")
             print("PASS account code redemption, duplicate and invalid codes, existing history and ETag",flush=True)
-            page.evaluate("sessionStorage.removeItem('rpb-alpha035-dev.spark.fixture-user')")
             page.locator('.sidebar [data-page="versus"]').last.click()
             arena=page.frame_locator("#rpbVersusFrame")
             expect(arena.locator('#arenaModes [data-mode="public"]')).to_have_attribute("aria-pressed","true")

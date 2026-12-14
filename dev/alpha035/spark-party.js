@@ -255,7 +255,7 @@ function mount(opts){
   reset();
  }
  setInterval(tick,2500);
- window.addEventListener("pagehide",event=>{if(!event.persisted)releaseOnClose();});
+ window.addEventListener("pagehide",event=>{if(!event.persisted&&!opts.isReloading?.())releaseOnClose();});
  render();
  return {tick,complete,render,inviteFriend,leave,joinOpen:code=>act(async()=>{
   const candidate=await req(code).catch(e=>{if(e.status!==403)throw e;return null;});

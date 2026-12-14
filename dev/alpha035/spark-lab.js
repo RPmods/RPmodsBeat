@@ -49,8 +49,13 @@ function text(id,value){const el=$(id);if(el.textContent!==value)el.textContent=
 function saved(){try{const k=storageKey();return k?JSON.parse(sessionStorage.getItem(k)||"null"):null;}catch{return null;}}
 function save(){if(inputDeparture||!session||!room||!ledger)return;const trace=ledger.snapshot();const next=JSON.stringify({id:session.id,slot:session.slot,hash:room.meta.hash,start:room.start||0,trace,expires:room.meta.createdAt+1800000});if(next===savedTrace)return;try{sessionStorage.setItem(storageKey(),next);savedTrace=next;}catch{}}
 function forget(){try{const k=storageKey();if(k)sessionStorage.removeItem(k);}catch{}savedTrace=null;}
+let reloadingArena=false;
+function isArenaReloading(){
+ return reloadingArena||embedded&&parent.document.documentElement.hasAttribute("data-rpb-reloading");
+}
+window.navigation?.addEventListener("navigate",event=>{reloadingArena=event.navigationType==="reload";});
 window.addEventListener("pagehide",event=>{
- if(event.persisted)return;
+ if(event.persisted||isArenaReloading()){save();return;}
  if(session){transport.releaseRoomOnClose(session.slot,room);forget();}
 });
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save();});
@@ -646,7 +651,7 @@ window.addEventListener("storage",e=>{
  if(e.newValue===null){clear();transport.signOut();notice("Tu sesión se ha cerrado.","info");render();}
  else if(!transport.uid&&!busy)void authAction(async()=>{if(await transport.syncSession())finishAuth();});
 });
-if(arenaUI){$("arenaViews").after($("rpbParty"));$("rpbParty").hidden=false;partyController=window.RPBSparkParty?.mount({transport,openFriends:()=>openSocial(),confirm:ask,requestAccess:()=>{if(!transport.uid)authView("warning");else if(transport.accessState!=="ready")notice("Comprueba tu conexión y el acceso a Versus.","error");},getSession:()=>session,getRoom:()=>room,assign:(s,isPublic)=>{assign(s);publicMatch=isPublic;render();},config:(mode,size)=>mode==="private"?{...selectedConfig(),size}:publicConfig(size),notice,leaveMatch:async()=>{if(session){if(internalRoom(room?.meta))await partyController?.complete(session.id);await transport.leave(session.slot);}forget();clear();}});}
+if(arenaUI){$("arenaViews").after($("rpbParty"));$("rpbParty").hidden=false;partyController=window.RPBSparkParty?.mount({transport,isReloading:isArenaReloading,openFriends:()=>openSocial(),confirm:ask,requestAccess:()=>{if(!transport.uid)authView("warning");else if(transport.accessState!=="ready")notice("Comprueba tu conexión y el acceso a Versus.","error");},getSession:()=>session,getRoom:()=>room,assign:(s,isPublic)=>{assign(s);publicMatch=isPublic;render();},config:(mode,size)=>mode==="private"?{...selectedConfig(),size}:publicConfig(size),notice,leaveMatch:async()=>{if(session){if(internalRoom(room?.meta))await partyController?.complete(session.id);await transport.leave(session.slot);}forget();clear();}});}
 if(arenaUI)$("rpbPartyInvites").onclick=()=>openSocial("activity");
 setInterval(()=>{if(!embedded||embeddedVisible||session){render();renderPeerFeed();}},200);setInterval(coordinate,350);setInterval(()=>{save();flush();},2000);render();
 })();

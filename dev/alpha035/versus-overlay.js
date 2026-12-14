@@ -1,6 +1,9 @@
 /* Keep Versus in the existing lobby; never restart boot or expose auth data to the parent. */
 (()=>{"use strict";
  if(location.origin!=="https://rpmods.github.io"||!/^\/RPmodsBeat\/(?:index\.html|alpha035\.html)?$/.test(location.pathname))return;
+ window.navigation?.addEventListener("navigate",event=>{
+  document.documentElement.toggleAttribute("data-rpb-reloading",event.navigationType==="reload");
+ });
  const arena=document.getElementById("versus"),panel=document.getElementById("rpbVersusOverlay"),frame=document.getElementById("rpbVersusFrame");
  if(!arena||!panel||!frame)return;
  let previousFocus=null;
