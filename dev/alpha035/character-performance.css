@@ -201,3 +201,67 @@ html[data-rpb-menu-fx=off] .lobby-camera-light{display:none}
 }
 #game .perfect-key-fx[data-grade=perfect] [data-shape=star]{filter:drop-shadow(0 0 4px #fff2ab)}
 @media(prefers-reduced-motion:reduce){#game .vertical-targets .hit{animation:none}}
+
+.rpb-motion-help{margin:1rem 0;padding:.8rem;border:1px solid #987ad478;border-radius:10px}
+.rpb-motion-help summary{cursor:pointer;font-weight:700}
+.rpb-motion-help p{line-height:1.45}
+.rpb-lobby-invite{position:fixed;bottom:clamp(5rem,13vh,8rem);right:clamp(.75rem,3vw,2rem);z-index:110;max-width:min(370px,90vw);padding:1rem;background:#1e1736;border:1px solid #bba2fc;border-radius:14px;box-shadow:0 12px 40px #080514aa}
+.rpb-lobby-invite span{display:block;margin-bottom:.65rem}
+.rpb-lobby-invite button+button{margin-left:.5rem}
+.pull-grid [data-duplicate=true] .pull-status,.rpb-resonance [data-duplicate=true].rpb-prize-acquisition{color:#ffe7a4;font-weight:800}
+.rpb-resonance .rpb-prize-stage[data-arriving=yes] .rpb-prize-rays{animation:rpb-prize-focus var(--prize-arrival,1s) ease-out both}
+@keyframes rpb-prize-focus{0%{opacity:0;transform:scale(.65)}75%{opacity:1;transform:scale(1.025)}100%{opacity:1;transform:none}}
+
+.motion-mounted[data-costume^="winter-"] .motion-fx{
+ pointer-events:none;position:absolute;inset:0;z-index:3;opacity:.9;
+ --motif:polygon(50% 0,60% 38%,100% 50%,60% 62%,50% 100%,40% 62%,0 50%,40% 38%);
+}
+.costume-constellation{position:absolute;inset:14%;pointer-events:none;display:block}
+.costume-constellation i{
+ position:absolute;top:50%;left:50%;width:clamp(4px,1.1vw,11px);aspect-ratio:1;
+ color:var(--mote,#d8b8ff);background:currentColor;clip-path:var(--motif,polygon(50% 0,100% 50%,50% 100%,0 50%));
+ animation:var(--mote-animation,rpb-galaxy-orbit) var(--mote-tempo,4.2s) var(--delay) ease-in-out infinite;
+}
+[data-outfit="exotic-galaxy"] .costume-constellation{--mote:#d8b8ff;--mote-tempo:5.1s}
+:is([data-outfit="zomby-astral"],[data-outfit="legend-nebula"],[data-outfit="zomby-nexus"]) .costume-constellation{
+ --mote:#91faff;--mote-animation:rpb-astral-pulse;--mote-tempo:3.8s;
+}
+[data-costume="winter-ruby"] .costume-constellation{--mote:#b9edff;--mote-animation:rpb-winter-fall;--mote-tempo:3.6s}
+[data-costume="winter-neko"] .costume-constellation{--mote:#ffe397;--mote-animation:rpb-astral-pulse;--mote-tempo:2.8s}
+[data-costume="winter-guizz"] .costume-constellation{--mote:#e2d3ff;--mote-animation:rpb-galaxy-orbit;--mote-tempo:5.8s}
+[data-costume="winter-meli"] .costume-constellation{--mote:#ffabc7;--mote-animation:rpb-winter-rise;--mote-tempo:4.5s}
+[data-costume="winter-zomby"] .costume-constellation{--mote:#7fffe8;--mote-animation:rpb-winter-scan;--mote-tempo:3.1s}
+@keyframes rpb-galaxy-orbit{
+ 0%{opacity:0;transform:rotate(var(--angle)) translateX(4cqi) scale(.3)}
+ 45%{opacity:.95}
+ 100%{opacity:0;transform:rotate(calc(var(--angle) + 76deg)) translateX(22cqi)}
+}
+@keyframes rpb-astral-pulse{
+ 0%,100%{opacity:0;transform:rotate(var(--angle)) translateX(18cqi) scale(.25)}
+ 48%{opacity:1;transform:rotate(var(--angle)) translateX(26cqi) scale(1.1)}
+}
+@keyframes rpb-winter-fall{
+ 0%{opacity:0;transform:rotate(var(--angle)) translateX(18cqi) rotate(calc(-1 * var(--angle))) translateY(-14cqi)}
+ 35%{opacity:1}
+ 100%{opacity:0;transform:rotate(var(--angle)) translateX(18cqi) rotate(calc(-1 * var(--angle))) translateY(19cqi)}
+}
+@keyframes rpb-winter-rise{
+ 0%{opacity:0;transform:rotate(var(--angle)) translateX(15cqi) rotate(calc(-1 * var(--angle))) translateY(18cqi)}
+ 50%{opacity:1}
+ 100%{opacity:0;transform:rotate(var(--angle)) translateX(20cqi) rotate(calc(-1 * var(--angle))) translateY(-20cqi) rotate(120deg)}
+}
+@keyframes rpb-winter-scan{
+ 0%,100%{opacity:0;transform:rotate(var(--angle)) translateX(20cqi) translateY(-8cqi) scaleX(.2)}
+ 45%{opacity:.9;transform:rotate(var(--angle)) translateX(20cqi) translateY(8cqi) scaleX(1.4)}
+}
+.motion-fx:has(.costume-constellation){container-type:inline-size}
+@media(prefers-reduced-motion:reduce){
+ .costume-constellation{display:none}
+ .rpb-resonance .rpb-prize-stage[data-arriving=yes] .rpb-prize-rays{animation:none}
+}
+
+[data-outfit="exotic-galaxy"][data-costume-artist="ruby"] .costume-constellation{--mote:#ff8fd9;--mote-tempo:4.4s}
+[data-outfit="exotic-galaxy"][data-costume-artist="neko"] .costume-constellation{--mote:#ffd088;--mote-animation:rpb-astral-pulse}
+[data-outfit="exotic-galaxy"][data-costume-artist="guizz"] .costume-constellation{--mote:#bcadff;--mote-tempo:5.7s}
+[data-outfit="exotic-galaxy"][data-costume-artist="meli"] .costume-constellation{--mote:#ffa8bd;--mote-animation:rpb-winter-rise}
+[data-outfit="exotic-galaxy"][data-costume-artist="zomby"] .costume-constellation{--mote:#83fff0;--mote-animation:rpb-winter-scan}

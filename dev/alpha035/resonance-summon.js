@@ -257,6 +257,8 @@
     counter.textContent="RECOMPENSA "+(index+1)+" / "+pulls.length;
     tier.textContent=labels[pull.rarity];title.textContent=pull.item?.name||"Recompensa";
     description.textContent=pull.item?.desc||"";
+    stage.dataset.duplicate=String(pull.duplicate);
+    acquisition.dataset.duplicate=String(pull.duplicate);
     acquisition.textContent=pull.duplicate?(pull.shards?'DUPLICADO · +'+pull.shards+' Echo Shards':'DUPLICADO · +15 Beat Coins'):'NUEVO EN TU COLECCIÓN';
     preview.replaceChildren();preview.removeAttribute("style");
     metadata=renderArt&&pull.item?renderArt(preview,pull.item):null;

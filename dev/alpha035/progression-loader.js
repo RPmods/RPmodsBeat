@@ -248,7 +248,7 @@
       return pool[Math.floor(random() * pool.length)];
     };
     for (let i = 0; i < count; i++) {
-      const rate = exoticRate(p.exotic), v = random();
+      const rate = p.exotic < 44 ? 0.005 : exoticRate(p.exotic), v = random();
       let rarity, id;
       if (v < rate) {
         rarity = "exotic";
@@ -262,7 +262,7 @@
         }
       } else {
         const u = (v - rate) / (1 - rate);
-        rarity = u < 0.08 / 0.98 ? "legendary" : u < 0.35 / 0.98 || p.epic >= 9 ? "epic" : "rare";
+        rarity = u < 0.05 / 0.995 ? "legendary" : u < 0.395 / 0.995 || p.epic >= 9 ? "epic" : "rare";
         id = pick(banner.pools[rarity]);
       }
       p = { ...p, exotic: rarity === "exotic" ? 0 : p.exotic + 1, epic: rarity === "rare" ? p.epic + 1 : 0 };
@@ -272,7 +272,7 @@
   }
   function bannerStatus(data, banner) {
     const p = normalized(data, banner.group);
-    return { ...p, rate: exoticRate(p.exotic), shards: Number.isSafeInteger(data?.shards) && data.shards >= 0 ? data.shards : 0 };
+    return { ...p, rate: p.exotic < 44 ? 0.005 : exoticRate(p.exotic), shards: Number.isSafeInteger(data?.shards) && data.shards >= 0 ? data.shards : 0 };
   }
 
   // dev/alpha035/progression-entry.mjs
