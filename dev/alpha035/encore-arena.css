@@ -87,7 +87,11 @@
 /* Versus shares the lobby navigation; the game itself may occupy the viewport. */
 #rpbVersusOverlay:not([hidden]) {width:100%;min-width:0}
 #rpbVersusFrame {display:block;width:100%;height:var(--arena-height,630px);border:0;background:transparent}
-#versus[data-arena-open] :is(.versus-gateway,#rpbTraining) {display:none!important}
+#versus[data-arena-open] .versus-gateway {display:none!important}
+#versus[data-arena-open] #rpbTraining {margin-top:12px}
+#rpbVersusOverlay:not([hidden]):not([data-playing]){animation:rpbArenaArrive 210ms ease-out both}
+@keyframes rpbArenaArrive{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#rpbVersusOverlay:not([hidden]):not([data-playing]){animation:none}}
 #rpbVersusOverlay[data-playing] {position:fixed;z-index:180;inset:0;background:#0b0f20}
 #rpbVersusOverlay[data-playing] #rpbVersusFrame {height:100dvh}
 body[data-arena-embedded] {background:transparent!important;min-height:0!important}

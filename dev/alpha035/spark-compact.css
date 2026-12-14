@@ -198,3 +198,39 @@ body[data-rpb-public=yes] #arenaSocial:not([hidden]){
  background:linear-gradient(100deg,#231c39 44%,#1b2235b8),
  url("../../assets/ui/performance/arena-social-pulse.webp") right center / auto 150%;
 }
+
+body[data-arena-embedded] .arena-inline-title,
+body[data-arena-embedded] #onlineBack,
+body[data-arena-embedded] #onlineEdition{display:none!important}
+body[data-arena-embedded] .online-top{justify-content:flex-end;margin-bottom:10px}
+body[data-rpb-public=yes] #arenaSocial:not([hidden]){
+ display:flex;flex-direction:column;gap:12px;
+ min-height:460px;max-height:620px;
+ padding:0 16px 16px;
+}
+#arenaSocial .auth-head{margin:0 -16px;padding:19px 16px}
+#arenaSocialTabs{margin:0;gap:7px}
+#arenaSocial [data-social-pane]:not([hidden]){display:grid;align-content:start;min-height:0;gap:12px}
+#arenaSocial .social-row{min-height:68px;margin:0;padding:11px}
+#arenaSocial .arena-friend-search{margin:0;gap:5px}
+#arenaSocial #arenaFriendForm{display:grid;grid-template-columns:minmax(0,1fr);gap:11px;align-items:start}
+#arenaSocial #arenaFriendForm :is(label,input,button){width:100%;min-width:0;margin:0}
+#arenaSocial #arenaFriendForm button{min-height:44px}
+#arenaSocial .social-id{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;
+ padding:12px;border:1px solid #8171a05e;border-radius:8px;background:#171e32;
+}
+#arenaSocial .social-id span{grid-column:1/-1;color:#bcb0d4}
+#arenaSocial .social-id code{word-break:break-word}
+#arenaSocial > .actions{margin-top:auto;padding-top:12px;border-top:1px solid #8171a05e;gap:8px}
+#arenaSocial .social-row [data-action=remove]:first-child:not(:disabled){background:transparent;color:#e5d9f3;border-color:#8d7eae}
+body[data-rpb-public=yes] #arenaJoinArea{
+ display:block;margin-top:12px;padding:9px 11px;border:1px solid #8171a05e;border-radius:8px;
+}
+#arenaJoinArea summary{min-height:30px;align-content:center;cursor:pointer;color:#dfcef4}
+#arenaJoinArea .arena-code-fields{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;padding-top:8px}
+#arenaJoinArea p{margin:8px 0 0;font-size:12px;color:#b9c0d5}
+@media(max-width:420px){
+ body[data-rpb-public=yes] #arenaSocial:not([hidden]){min-height:420px}
+ #arenaJoinArea .arena-code-fields{grid-template-columns:minmax(0,1fr)}
+}

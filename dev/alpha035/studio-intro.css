@@ -398,7 +398,10 @@ html[data-rpb-startup=studios] { background: #090e20; }
 #songLoad.loading-done { opacity: 0; pointer-events: none; }
 #songLoad:not(.loading-done):not(.hidden) > :is(.loading-wall,.song-load-foot,.rpb-load-brand),
 #boot.art-loading > :is(.loading-wall,.rpb-load-brand,#bootLoad) { animation: rpbLoadAppear 420ms ease-out; }
-#shell .main > .page.active { animation: rpbSectionAppear 240ms ease-out; }
+#shell .main > .page.active { --rpb-section-duration: 200ms; }
+@media (prefers-reduced-motion: no-preference) {
+  #shell .main > .page.active { animation: rpbSectionAppear var(--rpb-section-duration) ease-out !important; }
+}
 #shell[data-rpb-arrive]:not(.hidden) :is(.sidebar,.main > .top,.rpb-mobile-nav) { animation: rpbShellArrive 780ms ease-out both; }
 #shell[data-rpb-arrive] #home.active :is(.lobby-left,.lobby-right,.lobby-bottom) { animation: rpbShellArrive 740ms 100ms cubic-bezier(.18,.72,.21,1) both; }
 #shell[data-rpb-arrive] #home.active .lobby-stage { animation: rpbLoadAppear 750ms ease-out; }
@@ -413,7 +416,7 @@ html[data-rpb-startup=studios] { background: #090e20; }
 @media (pointer: coarse), (max-width: 640px) {
   .rpb-load-brand img { filter: none; }
   .rpb-intro-art img { animation: none; }
-  #shell .main > .page.active { animation-duration: 160ms; }
+  #shell .main > .page.active { --rpb-section-duration: 150ms; }
   .rpb-load-meter { height: 10px; }
 }
 @media (orientation: landscape) and (max-height: 540px) {
@@ -429,7 +432,6 @@ html[data-rpb-startup=studios] { background: #090e20; }
   #boot.art-loading > :is(.loading-wall,.rpb-load-brand,#bootLoad),
   #shell[data-rpb-arrive] #home.active :is(.lobby-stage,.lobby-left,.lobby-right,.lobby-bottom),
   #shell[data-rpb-arrive]:not(.hidden) :is(.sidebar,.main > .top,.rpb-mobile-nav) { animation: none; }
-  #shell .main > .page.active { animation-duration: 120ms; }
   .rpb-load-meter::before, .rpb-load-meter::after { transition: none; }
 }
 

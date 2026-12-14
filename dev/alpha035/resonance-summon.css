@@ -222,3 +222,23 @@ body>.gacha-reveal .close-rewards{min-height:44px;flex-shrink:0}
 body>.gacha-reveal .pull-grid:not(.single){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px}
 body>.gacha-reveal .pull-grid .gacha-item{height:clamp(150px,25dvh,210px)!important}body>.gacha-reveal .pull-grid.single .gacha-item{height:clamp(240px,54dvh,390px)!important}
 }
+
+#gacha .gacha-console .gacha-shortcuts{gap:8px}
+#gacha .gacha-shortcuts button{min-height:44px;padding-inline:6px;overflow-wrap:anywhere}
+#gacha .gacha-shortcuts button:focus-visible,
+#gachaReveal .close-rewards:focus-visible{outline:2px solid #e0c4ff;outline-offset:2px}
+#gacha #gachaStatus{padding:10px 12px;border-left:2px solid #987ad6;background:#1b1c34;line-height:1.45}
+#gacha .gacha-details{max-height:min(76dvh,640px);overscroll-behavior:contain}
+#gacha .gacha-details > header{
+ position:sticky;top:0;z-index:1;gap:12px;margin-bottom:12px;
+ padding:10px 0;background:#171a30;
+}
+#gacha .gacha-details [data-gacha-detail]:not([hidden]){padding-bottom:8px}
+#gachaReveal .pull-heading h2{margin-bottom:6px}
+@keyframes rpbGachaPanelIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ .rpb-resonance:not([data-presentation=still]) .rpb-resonance-case :is(.case-closed,.case-open){transition:opacity .16s ease-out}
+ #gacha .gacha-details[open],
+ #gachaReveal:not(.hidden) .pull-heading,
+ #gachaReveal:not(.hidden) .close-rewards{animation:rpbGachaPanelIn .24s ease-out both}
+}
