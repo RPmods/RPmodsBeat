@@ -81,15 +81,20 @@ body[data-rpb-public=yes] #rpbPartyDuelForm label{margin:0}
  body[data-rpb-public=yes] .arena-banner .arena-mark{width:24px}
 }
 
-/* Social tray uses the same layout as the arena, including on touch screens. */
+/* Keep social activity inside the visible arena without resizing the page. */
 body[data-rpb-public=yes] main{max-width:1560px;padding-inline:clamp(10px,2vw,30px)}
 body[data-rpb-public=yes] #arenaSocial:not([hidden]){
- display:block;width:100%;max-width:none;max-height:none;margin:0 0 12px;
- border-color:#846fa2;background:linear-gradient(120deg,#25213d,#142238 68%);box-shadow:0 12px 32px #05071250
+ display:block;position:fixed;z-index:6;inset:60px clamp(8px,2vw,30px) 12px auto;
+ width:min(410px,calc(100vw - 16px));max-width:none;max-height:none;margin:0;
+ overflow:auto;overscroll-behavior:contain;
+ border-color:#846fa2;background:linear-gradient(120deg,#25213d,#142238 68%);
+ box-shadow:-12px 12px 36px #05071280;
+ animation:arena-social-enter .18s ease-out;
 }
+@keyframes arena-social-enter{from{transform:translateX(16px);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){body[data-rpb-public=yes] #arenaSocial:not([hidden]){animation:none}}
 #arenaFriends,#arenaGroupActivity,#arenaRequests{display:grid;gap:8px}
-#arenaSocial [data-social-pane=activity]{max-height:360px;overflow:auto}
-#arenaFriends{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));max-height:280px;overflow:auto}
+#arenaFriends{grid-template-columns:minmax(0,1fr)}
 #arenaSocial .social-row{padding:8px;margin:0;min-height:52px;border-color:#6c6b9b88;background:#202943}
 #arenaSocial .social-row[data-online] small::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#a5a8bb}
 #arenaSocial .social-row[data-online=yes] small::before{background:#72f0b3;box-shadow:0 0 8px #72f0b366}
