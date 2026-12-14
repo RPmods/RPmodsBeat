@@ -41,8 +41,10 @@ def player(label):
 
 
 def social(page, tab="friends"):
-    if not page.locator("#arenaSocial").is_visible():
-        page.locator("#arenaSocialOpen").click()
+    toggle = page.locator("#arenaSocialOpen")
+    if toggle.get_attribute("aria-expanded") != "true":
+        toggle.click()
+    expect(toggle).to_have_attribute("aria-expanded", "true")
     page.locator('#arenaSocialTabs [data-tab="' + tab + '"]').click()
 
 
