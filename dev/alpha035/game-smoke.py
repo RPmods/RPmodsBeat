@@ -896,24 +896,26 @@ with sync_playwright() as p:
             assert any(u.endswith("/assets/levels/asphyxia-co-shu-nie/background"+("-lite" if device=="mobile" else "")+".mp4") for u in media_requests)
             expect(page.locator("#hud")).to_have_class(__import__("re").compile("visible"))
             # Real engine accepts an entire 3-key chord in reverse chart order.
-            # Leave enough time for trusted keyboard events after the media seek.
+            # Pin the chart clock while the three trusted keyboard events cross
+            # the test runner boundary. Real audio playback is checked above.
             keys=page.evaluate("""() => {
                 const c=CBChart.withAlphaChords(CHERRY_LEVELS.find(l=>l.id==='asphyxia-co-shu-nie'));
                 const ns=c.charts.hard,first=ns.find(n=>n.t<89 && ns.filter(q=>q.t===n.t).length===3);
                 if(!first)throw Error('No test chord');
                 const saved=JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')||'{}');
                 const keys=saved.bindings||{left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown'};
-                music.playbackRate=.125;
-                music.currentTime=first.t+(Number(saved.offset)||0)/1000-.022;
+                const time=first.t+(Number(saved.offset)||0)/1000;
+                Object.defineProperty(music,'currentTime',{configurable:true,get:()=>time});
                 return ns.filter(n=>n.t===first.t).reverse().map(n=>keys[n.d]);
             }""")
-            page.wait_for_function("!music.seeking && music.readyState>=2 && !music.paused",timeout=15000)
-            for key in keys:
-                page.keyboard.down(key)
-            for key in keys:
-                page.keyboard.up(key)
-            expect(page.locator("#pAcc")).to_contain_text("3 combo",timeout=5000)
-            page.evaluate("music.playbackRate=1")
+            try:
+                for key in keys:
+                    page.keyboard.down(key)
+                for key in keys:
+                    page.keyboard.up(key)
+                expect(page.locator("#pAcc")).to_contain_text("3 combo",timeout=5000)
+            finally:
+                page.evaluate("delete music.currentTime")
             print("PASS three-note chord in reverse direction order",device,flush=True)
             # Ordinary Expert SOLO uses a deterministic flow; audio speed stays 1x.
             for fraction,minimum,maximum in [(0.66,84,94),(0.77,135,149),(0.81,84,96),(0.90,149,163)]:
