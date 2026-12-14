@@ -24,7 +24,7 @@ function extend(source) {
   "!"+parent+".child('publicMatch').exists()", "!"+parent+".child('duelParty').exists()",
   group+".child('meta/host').val() === auth.uid", "!"+group+".child('launch').exists()"
  ])};
- meta.format = {".validate": "(newData.val() === 'pairs' || newData.val() === 'free') && newData.parent().child('difficulty').val() === 'hard' && newData.parent().child('groupMatch').exists()"};
+ meta.format = {".validate": "(newData.val() === 'pairs' || newData.val() === 'free') && newData.parent().child('groupMatch').exists()"};
  const shape = (node, n) => all(slots.map(i => (i<n?"":"!")+node+".child('seats/"+i+"').exists()"));
  const format = (node, size, type) => all([node+".child('size').val() === "+size,node+".child('format').val() === '"+type+"'"]);
  meta.seats = {".validate": any([
