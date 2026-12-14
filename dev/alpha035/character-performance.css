@@ -169,3 +169,20 @@ html[data-rpb-menu-fx=off] .lobby-camera-light{display:none}
 @media(prefers-reduced-motion:reduce){
  :is(.perfect-key-fx,.perfect-camera-light,.lobby-camera-light){display:none!important}
 }
+
+#game :is(.performance-particle,.board-burst,.cast-spark,.perfect-key-fx)[data-grade=good]{color:#83f8e2}
+#game :is(.performance-particle,.board-burst,.cast-spark,.perfect-key-fx)[data-grade=great]{color:#bfadff}
+#game :is(.performance-particle,.board-burst,.cast-spark,.perfect-key-fx)[data-grade=miss]{color:#ff7b9e}
+#game .cast-spark[data-grade=miss] i:nth-child(n+5){display:none}
+#game .cast-spark[data-grade=miss].burst i{animation-duration:.32s;filter:none}
+#game .board-burst[data-grade=miss]{--shock:.85}
+#game .board-burst[data-grade=miss]::before{border-style:dashed;animation-duration:280ms}
+#game .perfect-key-fx:not([data-grade=perfect])::before{border-color:currentColor;box-shadow:none;animation-duration:260ms}
+#game .perfect-key-fx:not([data-grade=perfect])::after{display:none}
+#game .perfect-key-fx:not([data-grade=perfect]) b{width:4px;height:4px;background:currentColor;animation-duration:260ms}
+#game .perfect-key-fx[data-grade=tap]{color:var(--dir,#b6d8ff)}
+#fairPlayWarning{width:min(430px,calc(100% - 30px));padding:23px;border:1px solid #e3a18a;border-radius:16px;background:#261d35;color:#fff2e9}
+#fairPlayWarning h2{margin-top:0}
+#fairPlayWarning p{line-height:1.5;color:#f4d9d3}
+#fairPlayWarning::backdrop{background:#120d1cc4}
+#fairPlayWarning button{margin-top:10px}

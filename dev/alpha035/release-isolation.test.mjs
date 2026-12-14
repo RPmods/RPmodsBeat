@@ -17,6 +17,7 @@ function withoutViewChanges(src){
  return src.replaceAll("\r\n","\n")
   // Particle lifecycle is presentation-only. Retain the surrounding judge logic.
   .replace(/function particles\([\s\S]*?(?=function (?:effectsAllowed|judge|mark)\()/,"function particlesVisual(){}\n")
+  .replace(/(?:const fairInput=RPBFairPlay\.createGuard|for\(let el of document\.querySelectorAll\('\[data-key\]'\)\))[^]*?(?=\$\('rpbSettingsAccount'\)\.onclick)/,"")
   .replace(";lobbyBurst();};",";};")
   .replace(",domNotesActive=false","")
   .replace("art.dataset.item=item.id;paint(art,item.character","paint(art,item.character")
@@ -217,7 +218,7 @@ for(const [from,to] of [["let grid=$(id),items=[...grid.children].filter(x=>x.ma
 for(const [from,to] of [["music.volume=settings.volume/100;","music.volume=clamp(Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.5,0,1);"],["music.volume=settings.volume/100*Math.min(1,raw/1.4);","music.volume=clamp((Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.5)*clamp(Number.isFinite(raw)?raw/1.4:0,0,1),0,1);"],["const q=Math.min(1,(now-start)/1000);celebration.volume=settings.volume/100*.65*q;","const q=clamp((now-start)/1000,0,1);celebration.volume=clamp((Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.5)*.65*q,0,1);"]]){assert.equal(cinematicGame.split(from).length,2);cinematicGame=cinematicGame.replace(from,to);}
 for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').click()","$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').focus({preventScroll:true})"],["CBLobby.unlock();button.disabled=true;setLoadingArt('boot');","CBLobby.unlock();button.disabled=true;document.documentElement.dataset.rpbStartup='loading';setLoadingArt('boot');"],["overlay.classList.add('hidden');$('shell').inert=false},450)","overlay.classList.add('hidden');$('shell').inert=false;delete document.documentElement.dataset.rpbStartup},450)"]]){assert.equal(cinematicGame.split(from).length,2);cinematicGame=cinematicGame.replace(from,to);}
 // Reverse exact Spark-only presentation changes before the historical engine comparison.
-let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n").replace("delete $('game').dataset.judgement;","");
+let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n").replace("fairInput.reset();","").replace("if(fresh){boardBurst(d);buttonBurst(d);}","if(fresh)boardBurst(d);").replace("delete $('game').dataset.judgement;","");
 // Remove the tutorial-only transition before checking the historical gameplay path.
 const tutorialReturn=/function tutorialHandoff\(\)\{[\s\S]*?\n\}\n(?=\$\('bootStart'\)\.onclick)/;
 assert.match(isolatedGame,tutorialReturn);

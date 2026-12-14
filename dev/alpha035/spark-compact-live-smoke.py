@@ -1,6 +1,7 @@
 """Local emulator regression for the compact arena, social inbox and a party duel."""
 import json
 import os
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from uuid import uuid4
 from playwright.sync_api import sync_playwright, expect
@@ -9,6 +10,16 @@ BASE = "http://127.0.0.1:8000"
 URL = BASE + "/dev/alpha035/spark-lab.html?rpb-emulator=1&rpb-party-ui=1&rpb-auto=1"
 PASSWORD = "TestOnly-12345"
 RUN = uuid4().hex[:6]
+LOCAL_PORTS = {8000, 9000, 9099}
+
+
+def local_requests(route):
+    url = urlsplit(route.request.url)
+    if url.scheme == "http" and url.hostname == "127.0.0.1" and url.port in LOCAL_PORTS:
+        route.continue_()
+    else:
+        route.abort()
+
 
 
 def player(label):
@@ -47,6 +58,7 @@ with sync_playwright() as playwright:
             viewport={"width": 360 if i == 1 else 1366, "height": 640 if i == 1 else 768},
             is_mobile=i == 1, has_touch=i == 1,
         )
+        page.route("**/*", local_requests)
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(URL)
         page.locator("#email").fill(email)
@@ -66,7 +78,10 @@ with sync_playwright() as playwright:
     rival.locator('#arenaViews [data-view="party"]').click()
 
     # Add and accept a friend using the same public directory and inbox as the live arena.
+    arena_bounds=rival.locator("#workspace").bounding_box()
     social(rival)
+    assert rival.locator("#workspace").bounding_box()==arena_bounds
+    assert rival.locator("#arenaSocial").evaluate("el=>getComputedStyle(el).position")=="fixed"
     expect(rival.locator("#arenaSocialStatus")).to_be_empty(timeout=12000)
     rival.locator("#arenaSocialClose").click()
     social(host, "add")
@@ -125,5 +140,28 @@ with sync_playwright() as playwright:
         expect(page.locator("#frameOverlay")).to_have_attribute("data-phase", "playing", timeout=110000)
         expect(page.locator("#roster .slot:visible")).to_have_count(playing)
     print(f"PASS {format_name} with {playing} players and {count-playing} in waiting", flush=True)
+    if format_name=="duel":
+        child=host.frame_locator("#frame")
+        expect(child.locator("#hud")).to_have_class(__import__("re").compile("visible"),timeout=30000)
+        host.wait_for_function("Object.keys(sessionStorage).some(key=>key.startsWith('rpb-alpha035-dev.spark.'))")
+        state=host.evaluate("""() => Object.entries(sessionStorage).find(([key])=>key.startsWith('rpb-alpha035-dev.spark.'))?.[1]""")
+        assert state, "Match checkpoint expected"
+        match=json.loads(state)
+        child.locator("#game").evaluate("""() => {
+            for(let i=0;i<4;i++)window.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));
+        }""")
+        expect(host.locator("#arenaMessageTitle")).to_have_text("Partida interrumpida")
+        expect(host.locator("#frameOverlay")).to_be_hidden()
+        expect(rival.locator("#frameOverlay")).to_have_attribute("data-phase","playing")
+        departure_url="http://127.0.0.1:9000/rpbSparkV1/"+match["id"]+"/departures/"+str(match["slot"])+".json?ns=demo-rpb-alpha035-default-rtdb"
+        from time import monotonic, sleep
+        deadline=monotonic()+10
+        while True:
+            with urlopen(Request(departure_url,headers={"Authorization":"Bearer owner"})) as response:
+                if isinstance(json.load(response),int):break
+            assert monotonic()<deadline,"Existing abandonment was not recorded"
+            sleep(.15)
+        host.locator("#arenaMessageAccept").click()
+        print("PASS fair-play exit uses the existing departure record and the rival continues",flush=True)
     assert not errors, errors
     print("PASS compact phone views, friend request, presence, join approval, invite notification and direct invitation acceptance", flush=True)
