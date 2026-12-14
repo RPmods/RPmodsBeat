@@ -55,7 +55,11 @@ function isArenaReloading(){
 }
 window.navigation?.addEventListener("navigate",event=>{reloadingArena=event.navigationType==="reload";});
 window.addEventListener("pagehide",event=>{
- if(event.persisted||isArenaReloading()){save();return;}
+ // A browser-driven reload can skip the Navigation API's navigate event.
+ // Keep a queued room resumable until its existing matchmaking window expires.
+ if(event.persisted||isArenaReloading()||session&&room&&!room.start&&(publicMatch||room.meta?.publicMatch)){
+  save();return;
+ }
  if(session){transport.releaseRoomOnClose(session.slot,room);forget();}
 });
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save();});
