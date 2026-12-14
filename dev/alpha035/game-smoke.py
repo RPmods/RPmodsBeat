@@ -896,23 +896,31 @@ with sync_playwright() as p:
             assert any(u.endswith("/assets/levels/asphyxia-co-shu-nie/background"+("-lite" if device=="mobile" else "")+".mp4") for u in media_requests)
             expect(page.locator("#hud")).to_have_class(__import__("re").compile("visible"))
             # Real engine accepts an entire 3-key chord in reverse chart order.
-            # Pin the chart clock while the three trusted keyboard events cross
+            # Pin the chart clock while the three trusted input events cross
             # the test runner boundary. Real audio playback is checked above.
-            keys=page.evaluate("""() => {
+            chord=page.evaluate("""() => {
                 const c=CBChart.withAlphaChords(CHERRY_LEVELS.find(l=>l.id==='asphyxia-co-shu-nie'));
                 const ns=c.charts.hard,first=ns.find(n=>n.t<89 && ns.filter(q=>q.t===n.t).length===3);
                 if(!first)throw Error('No test chord');
                 const saved=JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')||'{}');
                 const keys=saved.bindings||{left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown'};
                 const time=first.t+(Number(saved.offset)||0)/1000;
-                Object.defineProperty(music,'currentTime',{configurable:true,get:()=>time});
-                return ns.filter(n=>n.t===first.t).reverse().map(n=>keys[n.d]);
+                let clock=time;
+                Object.defineProperty(music,'currentTime',{configurable:true,get:()=>clock,set:value=>{clock=value;}});
+                document.activeElement?.blur();
+                return ns.filter(n=>n.t===first.t).reverse().map(n=>({dir:n.d,key:keys[n.d]}));
             }""")
             try:
-                for key in keys:
-                    page.keyboard.down(key)
-                for key in keys:
-                    page.keyboard.up(key)
+                if device=="mobile":
+                    for note in chord:
+                        page.locator(f'.touchkeys [data-key="{note["dir"]}"]').tap()
+                else:
+                    for note in chord:
+                        page.keyboard.down(note["key"])
+                    for note in chord:
+                        page.keyboard.up(note["key"])
+                # A backwards tick refreshes the throttled HUD without advancing past the chord.
+                page.evaluate("music.currentTime-=.001")
                 expect(page.locator("#pAcc")).to_contain_text("3 combo",timeout=5000)
             finally:
                 page.evaluate("delete music.currentTime")
