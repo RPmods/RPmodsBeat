@@ -1,6 +1,6 @@
 # Juego limpio en RPmods Beat
 
-El cliente ignora pulsaciones y liberaciones que el navegador identifica como eventos sintéticos. Si recibe varias en poco tiempo durante una partida, la interrumpe una sola vez y muestra una advertencia. Solo y Práctica devuelven al lobby sin completar la partida. Versus regresa a la sala y usa el abandono existente, de modo que los demás participantes siguen jugando. El aviso es privado y puedes volver a jugar al desactivar la automatización.
+El cliente ignora pulsaciones y liberaciones que el navegador identifica como eventos sintéticos. Si recibe una ráfaga o acumula entradas sintéticas repetidas durante una partida, la interrumpe una sola vez y muestra una advertencia. Solo y Práctica devuelven al lobby sin completar la partida. Versus regresa a la sala y usa el abandono existente, de modo que los demás participantes siguen jugando. El aviso es privado y puedes volver a jugar al desactivar la automatización.
 
 La precisión, las rachas, los acordes y los tiempos que muestra el HUD quedan fuera de la decisión. La cifra en milisegundos está redondeada y los intervalos variables pueden aparecer tanto en pulsaciones humanas como en automatización. El juego tampoco añade notas señuelo ni interrumpe una partida por pulsar durante un descanso.
 

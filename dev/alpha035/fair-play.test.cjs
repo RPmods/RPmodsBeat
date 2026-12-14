@@ -26,4 +26,10 @@ for(let i=0;i<10;i++){
  assert.equal(guard.accept(synthetic,true),false);
 }
 assert.equal(exits,1,"Sporadic synthetic events are blocked without interrupting");
+for(let i=0;i<2;i++){
+ time+=5100;assert.equal(guard.accept(synthetic,true),false);
+}
+assert.equal(exits,2,"Sustained synthetic input interrupts even when spaced out");
+guard.reset();
+assert.equal(guard.accept(real,true),true);
 console.log("PASS native input, synthetic bursts, expiry, one exit per match and next-match recovery");

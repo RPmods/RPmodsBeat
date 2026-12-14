@@ -186,3 +186,18 @@ html[data-rpb-menu-fx=off] .lobby-camera-light{display:none}
 #fairPlayWarning p{line-height:1.5;color:#f4d9d3}
 #fairPlayWarning::backdrop{background:#120d1cc4}
 #fairPlayWarning button{margin-top:10px}
+
+/* Use light pulses around a stationary receptor. Hit effects remain optional. */
+#game .vertical-targets .hit{animation-name:rpbLaneLight}
+@keyframes rpbLaneLight{
+ from{box-shadow:inset 0 0 10px var(--lane-color),0 0 12px var(--lane-color)}
+ to{box-shadow:none}
+}
+#game .board-burst[data-grade=perfect]::after{
+ border-style:double;box-shadow:0 0 12px #ffdd9180;
+}
+#game .cast-spark:is([data-grade=great],[data-grade=perfect]).burst::before{
+ border-style:double;animation-duration:.58s;
+}
+#game .perfect-key-fx[data-grade=perfect] [data-shape=star]{filter:drop-shadow(0 0 4px #fff2ab)}
+@media(prefers-reduced-motion:reduce){#game .vertical-targets .hit{animation:none}}
