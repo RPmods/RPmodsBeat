@@ -168,7 +168,11 @@ function renderSongCatalog(){
  text("arenaCatalogStatus",ids.length+" canciones · selección automática al buscar partida.");
  updateSongPreview();
 }
-$("songChoice").addEventListener("change",updateSongPreview);renderSongCatalog();if(!production)$("privateOptions").open=true;
+$("songChoice").addEventListener("change",updateSongPreview);renderSongCatalog();
+if(!production){
+ $("privateOptions").open=true;
+ $("arenaJoinArea").open=true;
+}
 function matchConfig(song,difficulty,size){
  const item=catalog[song],hash=expandedExpertEnabled()&&difficulty==="hard"?item.expertHash:item.hash;
  return {song,hash,durationMs:item.durationMs,revision:Team.revision,size,difficulty};
