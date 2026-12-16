@@ -7,8 +7,8 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const compact = matchMedia('(pointer: coarse), (max-width: 640px)').matches;
   const sequence = reduced ? [['games',2800]] : compact ?
-    [['opening',650],['projects',2550],['studio',2400],['portal',1050],['games',3650]] :
-    [['opening',1100],['projects',3600],['studio',3300],['portal',1500],['games',5300]];
+    [['opening',650],['projects',2450],['interlude',560],['studio',2300],['portal',1100],['games',3650]] :
+    [['opening',1100],['projects',3000],['interlude',640],['studio',2750],['portal',1350],['games',5300]];
   const duration = sequence.reduce((total,[,hold]) => total+hold,0);
   const fade = reduced ? 180 : 980;
   const controls = [...notice.querySelectorAll('button')].map(button=>[button,button.disabled]);
@@ -33,10 +33,10 @@
       show(name);
       await delay(hold);
     }
-    delete notice.dataset.introPending;
     intro.dataset.leaving = 'yes';
     await delay(fade);
     intro.hidden = true;
+    delete notice.dataset.introPending;
     root.dataset.rpbStartup = 'notice';
     notice.inert = previous;
     for (const [button, wasDisabled] of controls) button.disabled = wasDisabled;
