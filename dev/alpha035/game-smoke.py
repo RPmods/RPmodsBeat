@@ -42,6 +42,7 @@ with sync_playwright() as p:
                 }
                 rpbStartupScenes.push({
                     scene:intro.dataset.scene, intro:visible(intro),
+                    titles:intro.querySelectorAll('.rpb-intro-scene[aria-hidden=false]').length,
                     notice:visible(document.getElementById('alphaNotice')),
                     boot:visible(document.getElementById('boot'))
                 });
@@ -53,11 +54,12 @@ with sync_playwright() as p:
         expect(page.locator("#rpbOnlineDemoEntry")).to_be_hidden()
         expect(page.locator("#rpbIntroSkip")).to_have_count(0)
         page.wait_for_function("rpbStartupScenes.some(frame=>frame.scene==='games')")
-        intro_frames=[x for x in page.evaluate("rpbStartupScenes") if x["scene"] in ["projects","studio","portal","games"]]
-        assert [x["scene"] for x in intro_frames]==["projects","studio","portal","games"],intro_frames
+        intro_frames=[x for x in page.evaluate("rpbStartupScenes") if x["scene"] in ["projects","interlude","studio","portal","games"]]
+        assert [x["scene"] for x in intro_frames]==["projects","interlude","studio","portal","games"],intro_frames
+        assert [x["titles"] for x in intro_frames]==[1,0,1,0,1],intro_frames
         assert all(x["intro"] and not x["notice"] and not x["boot"] for x in intro_frames),intro_frames
         assert page.locator(".rpb-intro-art img").evaluate("(img) => img.complete && img.naturalWidth >= 768")
-        assert page.locator("#rpbStudioIntro").evaluate("e=>e.style.getPropertyValue('--intro-duration')")==("14800ms" if device=="pc" else "10300ms")
+        assert page.locator("#rpbStudioIntro").evaluate("e=>e.style.getPropertyValue('--intro-duration')")==("14140ms" if device=="pc" else "10710ms")
         expect(page.locator("#rpbStudioIntro")).to_be_hidden(timeout=18000)
         assert page.evaluate("rpbNoticeHandoff")=={"disabled":True,"inert":True}
         expect(page.locator("#rpbInitialLoad")).to_be_visible(timeout=5000)
