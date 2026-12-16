@@ -465,13 +465,18 @@ html[data-rpb-startup=studios] { background: #090e20; }
 @media (prefers-reduced-motion: reduce) {
   #rpbStudioIntro[data-scene=games] .rpb-intro-games .rpb-intro-title > img { animation: none; }
 }
-/* A longer visual overlap keeps the studio titles grounded in the same scene. */
+/* Keep the portal visible while the outgoing wordmark clears. */
 #rpbStudioIntro[data-leaving=yes] { transition-duration: var(--intro-handoff,980ms); }
 #rpbStudioIntro .rpb-intro-scene {
   transform: translateY(7px);
-  transition: opacity 950ms cubic-bezier(.35,0,.3,1),transform 1150ms cubic-bezier(.18,.68,.2,1);
+  visibility: hidden;
+  transition: opacity 450ms ease, transform 450ms ease, visibility 0s 450ms;
 }
-#rpbStudioIntro .rpb-intro-scene[aria-hidden=false] { transform: none; }
+#rpbStudioIntro .rpb-intro-scene[aria-hidden=false] {
+  visibility: visible;
+  transform: none;
+  transition: opacity 620ms ease-out, transform 740ms cubic-bezier(.18,.68,.2,1);
+}
 #rpbStudioIntro[data-scene=portal] .rpb-intro-art { opacity: .93; }
 #rpbStudioIntro[data-scene=games] .rpb-intro-games .rpb-intro-title > img { animation-duration: 1550ms; }
 #rpbStudioIntro[data-scene=games] .rpb-intro-games .rpb-intro-title > strong { animation-duration: 1550ms; animation-delay: .34s; }
@@ -629,3 +634,32 @@ html body #boot.boot-done{opacity:0!important;transition:opacity 720ms cubic-bez
 #rpbInitialDetail{font-size:clamp(11px,1.25vw,15px);line-height:1.5;color:#dbd3eb;margin:0}
 html[data-rpb-preflight=loading] #alphaNotice{visibility:hidden!important}
 @media(max-width:640px){#rpbInitialLoad{background-image:url("../../assets/ui/illustrated/opening-portal-portrait.webp");padding:20px 16px max(22px,env(safe-area-inset-bottom))}}
+
+/* Small drifting lights stay behind the wordmarks. */
+@media (prefers-reduced-motion: no-preference) {
+  #rpbStudioIntro::before, #rpbStudioIntro::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 13% 32%, #e3ceff 0 1px, transparent 3px),
+      radial-gradient(circle at 24% 71%, #f4aee7 0 1px, transparent 3px),
+      radial-gradient(circle at 37% 19%, #c9e7ff 0 1px, transparent 2px),
+      radial-gradient(circle at 68% 76%, #d7baff 0 1px, transparent 3px),
+      radial-gradient(circle at 78% 24%, #ffc8e8 0 1px, transparent 3px),
+      radial-gradient(circle at 87% 59%, #c8dbff 0 1px, transparent 2px);
+    animation: rpbIntroMotes 5.4s ease-in-out infinite;
+  }
+  #rpbStudioIntro::after {
+    inset: 9% 5%;
+    rotate: 180deg;
+    animation-delay: -2.7s;
+  }
+  #rpbStudioIntro > .rpb-intro-scene { z-index: 1; }
+}
+@keyframes rpbIntroMotes {
+  0%, 100% { opacity: .12; transform: translateY(12px); }
+  48% { opacity: .75; }
+  75% { transform: translateY(-16px); }
+}
