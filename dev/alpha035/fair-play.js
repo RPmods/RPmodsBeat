@@ -5,10 +5,22 @@
  const message="Se detectaron entradas automatizadas. Desactiva cualquier script o macro y vuelve a intentarlo.";
  function createGuard(onExit,now=()=>performance.now()){
   const attempts=[];
+  // Retain only weak references. A browser dispatch can affect gameplay once.
+  const seen=new WeakSet();
+  function acceptLive(event,active){
+   if(interrupted)return false;
+   if(!event || typeof event!=='object')return false;
+   if(!event.isTrusted)return accept(event,active);
+   if(seen.has(event))return false;
+   seen.add(event);
+   if(!(event instanceof root.Event)||event.eventPhase===0)return false;
+   const keyboard=event.type==='keydown'||event.type==='keyup';
+   if(keyboard)return event instanceof root.KeyboardEvent;
+   return ['pointerdown','pointerup','pointercancel','lostpointercapture'].includes(event.type)
+     && event instanceof root.PointerEvent;
+  }
   let interrupted=false,syntheticTotal=0;
-  return {
-   reset(){attempts.length=0;interrupted=false;syntheticTotal=0;},
-   accept(event,active){
+  function accept(event,active){
     if(event.isTrusted===true)return !interrupted;
     if(active&&!interrupted){
      const t=now();
@@ -23,7 +35,7 @@
     }
     return false;
    }
-  };
+  return {accept,acceptLive,reset(){attempts.length=0;interrupted=false;syntheticTotal=0;}};
  }
  root.RPBFairPlay=Object.freeze({createGuard,title,message});
 })(globalThis);

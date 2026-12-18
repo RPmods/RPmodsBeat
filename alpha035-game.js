@@ -219,7 +219,10 @@ function renderGrade(el,g,assisted=false){
 function feedback(side,g,assisted=false){renderGrade($(side+'Feedback'),g,assisted)}
 function particles(side,g){
  if(!effectsAllowed())return;
- const layer=$(side+'Particles'),mobile=settings.deviceProfile==='mobile',count=mobile?(g==='perfect'?8:g==='miss'?3:5):(g==='perfect'?18:g==='great'?12:g==='miss'?7:9);
+ const layer=$(side+'Particles'),mobile=settings.deviceProfile==='mobile';
+ const base=mobile?(g==='perfect'?8:g==='miss'?3:5):(g==='perfect'?18:g==='great'?12:g==='miss'?7:9);
+ const count=particleCount(base);
+ if(!count||menuReducedMotion.matches)return;
  while(layer.childElementCount+count>45)layer.firstElementChild.remove();
  for(let i=0;i<count;i++){
   const a=g==='miss'?Math.PI*i/Math.max(1,count-1):i/count*Math.PI*2,e=document.createElement('i'),reach=(mobile?52:78)+16*(i%3);
@@ -232,15 +235,19 @@ function particles(side,g){
 function effectsAllowed(){
  return settings.effects&&!menuReducedMotion.matches&&(settings.deviceProfile==='mobile'?settings.mobileParticles:settings.pcParticles!==false);
 }
+function particleCount(base){
+ const density=document.documentElement.dataset.pulseDensity;
+ return density==='off'?0:density==='soft'?Math.ceil(base*.4):base;
+}
 function boardBurst(dir,grade='tap',accent=''){
- if(!effectsAllowed()||!CB31.directions.includes(dir))return;
+ if(!effectsAllowed()||!particleCount(1)||!CB31.directions.includes(dir))return;
  const layer=$('boardFx'),mobile=settings.deviceProfile==='mobile';
  while(layer.childElementCount>=(mobile?9:14))layer.firstElementChild.remove();
  const burst=document.createElement('i');
  burst.className='board-burst';burst.dataset.dir=dir;burst.dataset.grade=grade;
  burst.dataset.accent=accent;
  burst.style.left=(CB31.directions.indexOf(dir)*25+12.5)+'%';
- const count=mobile?(grade==='perfect'?7:grade==='tap'?3:grade==='miss'?2:4):grade==='perfect'?12:grade==='tap'?5:grade==='miss'?4:8;
+ const count=particleCount(mobile?(grade==='perfect'?7:grade==='tap'?3:grade==='miss'?2:4):grade==='perfect'?12:grade==='tap'?5:grade==='miss'?4:8);
  for(let i=0;i<count;i++){
   const dot=document.createElement('b'),angle=Math.PI*((grade==='miss'?0:1)+i/Math.max(1,count-1));
   dot.dataset.shape=grade==='tap'?'trail':['prism','star','trail'][i%3];
@@ -265,7 +272,8 @@ function buttonBurst(dir,grade='tap',camera=false){
  for(const target of targets){
   if(!target.getClientRects().length)continue;
   target.querySelector('.perfect-key-fx')?.remove();
-  const burst=document.createElement('i'),count=grade==='perfect'?(mobile?6:9):(mobile?2:4);
+  const burst=document.createElement('i'),count=particleCount(grade==='perfect'?(mobile?6:9):(mobile?2:4));
+  if(!count)continue;
   burst.className='perfect-key-fx';burst.dataset.grade=grade;burst.setAttribute('aria-hidden','true');
   for(let i=0;i<count;i++){
    const spark=document.createElement('b'),angle=i/count*Math.PI*2;
@@ -542,7 +550,7 @@ const fairInput=RPBFairPlay.createGuard(()=>{
  const warning=$('fairPlayWarning');
  if(!warning.open){$('fairPlayTitle').textContent=RPBFairPlay.title;warning.querySelector('p').textContent=RPBFairPlay.message;warning.showModal();}
 });
-const inputAllowed=event=>fairInput.accept(event,state==='playing'&&!music.paused);
+const inputAllowed=event=>fairInput.acceptLive(event,state==='playing'&&!music.paused);
 for(const button of document.querySelectorAll('[data-key]')){
  button.addEventListener('pointerdown',event=>{
   if(!inputAllowed(event))return;

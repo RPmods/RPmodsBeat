@@ -18,7 +18,7 @@
  let active=null;
 
  function preferences(){
-  const reduced=root.matchMedia?.("(prefers-reduced-motion: reduce)").matches||false;
+  const reduced=root.document?.documentElement?.dataset?.pulseReveal==="still"||root.matchMedia?.("(prefers-reduced-motion: reduce)").matches||false;
   const lite=root.document?.documentElement.dataset.rpbMenuFx==="off";
   return {reduced,lite};
  }
