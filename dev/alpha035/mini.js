@@ -146,7 +146,7 @@ function reset(){
  turn.value=0;draw();
 }
 by('miniOpen').onclick=()=>{
- artist=by('miniOpen').dataset.artist||'ruby';
+ artist=by('closetCast').querySelector('.selected .closet-art')?.dataset.paintChar||'ruby';
  by('miniTitle').textContent=by('wardrobeName').textContent+' · Chibi 3D';
  room.showModal();reset();
 };

@@ -65,8 +65,26 @@
    document.documentElement.dataset[key]=value;
   }
  }
- window.RPBPulse={read,apply};
- window.dispatchEvent(new Event('pulse-ready'));
+ // Keep UI preferences independent of the profile, score and account store.
+ const storageKey=window.RPB_DEV_MODE?'rpb-alpha035-dev.pulse':'cherrybeat04.pulse';
+ let saved={};
+ try{saved=JSON.parse(localStorage.getItem(storageKey))||{};}catch{}
+ apply(saved);
+ by('saveSettings').addEventListener('click',()=>{
+  if(dialog.open)return; // The existing Save handler must have completed.
+  saved=read();
+  apply(saved);
+  try{localStorage.setItem(storageKey,JSON.stringify(saved));}catch{}
+ });
+ dialog.addEventListener('close',()=>apply(saved));
+ function syncEncore(){
+  const device=document.documentElement.dataset.device==='mobile'?'mobile':'pc';
+  const enabled=by('effectsEnabled').checked&&by(device+'ReplayMotion').checked;
+  document.documentElement.dataset.pulseEncore=enabled?'on':'off';
+ }
+ syncEncore();
+ dialog.addEventListener('close',syncEncore);
+ by('deviceChooser').addEventListener('click',syncEncore);
  for(const id of ['boot','songLoad','home']){
   const lights=document.createElement('div');
   lights.className='pulseLights';lights.setAttribute('aria-hidden','true');
