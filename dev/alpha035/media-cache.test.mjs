@@ -110,3 +110,20 @@ attempts=0;c=engine(async(_url,o)=>{if(++attempts===1){const broken=interrupted(
 assert.equal((await c.load([v]))[0].stored,true);
 await c.clear();
 console.log('PASS live checkpoints, partial status, cancelled waiters and compressed transfer safety');
+
+// A same-length corrupt file with a stale verification header must be detected.
+{
+ const bytes=new Uint8Array([1,2,3]);
+ const version=createHash('sha1').update('blob 3\0').update(bytes).digest('hex');
+ const media=create({manifest:{[a]:{version,bytes:3}},base,storage,namespace:'audit',fetcher:async()=>new Response(bytes)});
+ await media.load([a]);
+ const bucket=await storage.open(media.cacheName),[key]=await bucket.keys();
+ await bucket.put(key.url,new Response(new Uint8Array([3,2,1]),{headers:{'X-RPB-Verified':version}}));
+ assert.deepEqual((await media.audit()).bad,[a]);
+ await media.load([a]);
+ assert.deepEqual(await media.audit(),{checked:1,hashed:1,bad:[]});
+ const ac=new AbortController();ac.abort();
+ await assert.rejects(media.audit({signal:ac.signal}));
+ assert.equal((await media.audit()).checked,1);
+ console.log('PASS manual audit, stale headers, verified repair and cancellation');
+}

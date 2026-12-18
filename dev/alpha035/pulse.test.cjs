@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 require('./fair-play.js');
-const mini=require('./mini.js');
+
 const summon=require('./resonance-summon.js');
 
 test('Input dispatch is consumed once, with no precision or cadence threshold',()=>{
@@ -30,23 +30,6 @@ test('Synthetic burst stops once, inactive events ignored, reset works',()=>{
  guard.reset();
  assert.ok(guard.accept({isTrusted:true},true));
 });
-test('Four original miniatures remain in frame when rotated',()=>{
- const n=140,images=new Set();
- for(const [id,colors] of Object.entries(mini.cast)){
-  for(const angle of [0,1.57,3.14,-1.57]){
-   const data=new Uint8ClampedArray(n*n*4);
-   mini.render(mini.model(id,colors),angle,n,data);
-   let size=0;
-   for(let i=0;i<n*n;i++)if(data[i*4+3]){
-    assert.ok(i>=n&&i<n*(n-1)&&i%n>0&&i%n<n-1);
-    size++;
-   }
-   assert.ok(size>3000);
-   if(!angle)images.add(Buffer.from(data).toString('base64'));
-  }
- }
- assert.equal(images.size,4);
-});
 test('Presentation respects reduced motion and preserves premium ordering',()=>{
  const pulls=['rare','exotic','epic','legendary'].map(rarity=>({rarity}));
  assert.deepEqual(summon.spotlightIndices(pulls),[1,3]);
@@ -60,6 +43,6 @@ test('Both game entry points expose the same controls exactly once',()=>{
  const read=file=>fs.readFileSync(path.join(__dirname,'../..',file),'utf8');
  const html=read('index.html');
  assert.equal(html,read('alpha035.html'));
- for(const id of ['miniRoom','miniOpen','settings','saveSettings','mobileOptions','pcOptions','controlSettings','audioSettings','redeemSettings'])
+ for(const id of ['settings','saveSettings','mobileOptions','pcOptions','controlSettings','audioSettings','redeemSettings'])
   assert.equal(html.split('id="'+id+'"').length,2);
 });

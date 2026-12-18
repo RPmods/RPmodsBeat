@@ -33,5 +33,5 @@ function stop(fade=false,keep=false){
 function setVolume(v){volume=Number.isFinite(v)?Math.max(0,Math.min(1,v)):.15;fallback.volume=volume;if(source)ramp(source.gain,volume,.12)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(wanted)stop(false,true)}else if(wanted)play()});
 document.addEventListener('pointerdown',()=>{if(wanted&&!source&&!htmlPending&&fallback.paused)play()},{passive:true});
-window.CBLobby={unlock,preload,play,stop,setVolume};
+window.CBLobby={isPlaying:()=>wanted,getVolume:()=>volume,unlock,preload,play,stop,setVolume};
 })();

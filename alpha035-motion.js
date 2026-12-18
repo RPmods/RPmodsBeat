@@ -61,7 +61,7 @@ window.CherryMotion=(()=>{
  const accessoryImage=icon=>winterIcons[icon]?`assets/ui/winter/${winterIcons[icon]}.svg`:icon==='encore-crescent'?'assets/ui/encore/crescent-clip.webp':`assets/ui/${icon}.svg`;
  const icons=['crown','moon','heart','notes','bow','encore-crescent',...Object.keys(winterIcons)];
  const effectIcons={'legend-nebula':'crown','legend-rose':'moon','legend-midnight':'notes','epic-ocean':'moon','epic-dream':'notes','exotic-aurora-pulse':'encore-crescent','legend-prism-bloom':'encore-crescent','legend-solar-arc':'crown'};
- function appearance(c,l={}){if(fixedWinter(c,l))return {outfit:'original',icon:null,fx:null,cloth:l.cloth};let outfit=l.accessory?.startsWith('fx-')?l.accessory.slice(3):'original';if(outfit.startsWith('zomby-')&&c!=='zomby')outfit='original';let icon=l.cloth==='winter-'+c&&winterIcons[l.accessory]?null:effectIcons[outfit]||(icons.includes(l.accessory)?l.accessory:null);let fx=l.cloth==='winter-'+c?null:l.accessory==='winter-halo'?'assets/ui/winter/halo.svg':encore.includes(outfit)?'assets/ui/encore/aurora-ring.webp':outfit==='exotic-galaxy'?`assets/ui/galaxy-${c}.svg`:outfit.startsWith('zomby-')||outfit.startsWith('legend-')?`assets/ui/${outfit}.svg`:l.accessory==='aura'?'assets/ui/aura.svg':null;return {outfit,icon,fx,cloth:l.cloth||'original'}}
+ function appearance(c,l={}){let outfit=l.accessory?.startsWith('fx-')?l.accessory.slice(3):'original';if(outfit.startsWith('zomby-')&&c!=='zomby')outfit='original';let icon=effectIcons[outfit]||(icons.includes(l.accessory)?l.accessory:null);let fx=l.accessory==='winter-halo'?'assets/ui/winter/halo.svg':encore.includes(outfit)?'assets/ui/encore/aurora-ring.webp':outfit==='exotic-galaxy'?`assets/ui/galaxy-${c}.svg`:outfit.startsWith('zomby-')||outfit.startsWith('legend-')?`assets/ui/${outfit}.svg`:l.accessory==='aura'?'assets/ui/aura.svg':null;return {outfit,icon,fx,cloth:l.cloth||'original'}}
  function assets(c,l={},hd=false){
   c=data[c]?c:'ruby';
   if(fixedWinter(c,l)){
@@ -93,7 +93,7 @@ window.CherryMotion=(()=>{
  const staticCostumes=new WeakMap();
  function applyStatic(el,c,l,pose='idle',includeFx=true,hd=hdFor(el)){
   const look=staticLayers(c,l,pose,includeFx,hd);
-  const layers=assets(c,l,hd),key=[hd,l.cloth,l.hair,...look.imgs].join('|');
+  const layers=assets(c,l,hd),key=[hd,l.cloth,l.hair,l.eyes,...look.imgs].join('|');
   let state=staticCostumes.get(el);
   if(!state||!el.contains(state.display)){
    if(layers.length===1&&!fixedWinter(c,l)){
@@ -120,7 +120,7 @@ window.CherryMotion=(()=>{
   }
   const {display}=state;
   if(!el.contains(display)){
-   styleCostume(el,look,[layers[0]],['contain'],['center']);
+   styleCostume(el,look,[fixedWinter(c,l)?assets(c,{},hd)[0]:layers[0]],['contain'],['center']);
    el.append(display);
   }
   // Keep the previous, fully composited frame while the new layers decode.
@@ -151,36 +151,36 @@ window.CherryMotion=(()=>{
   });
   return look;
  }
- // Complete outfits are single coherent images, never assembled from incompatible head/garment fragments.
- function alphaBounds(im){
-  const n=384,cv=canvas(n),ctx=cv.getContext('2d',{willReadFrequently:true});
-  ctx.drawImage(im,0,0,n,n);
-  const rgba=ctx.getImageData(0,0,n,n).data;
-  let x0=n,y0=n,x1=-1,y1=-1;
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(rgba[(y*n+x)*4+3]>160){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
-  if(x1<x0)return {x0:0,y0:0,x1:1,y1:1};
-  return {x0:x0/n,y0:y0/n,x1:(x1+1)/n,y1:(y1+1)/n};
- }
- function composeWinter(source,base,hd){
-  const size=hd?1536:768,cv=canvas(size),ctx=cv.getContext('2d'),a=alphaBounds(source),b=alphaBounds(base);
-  // Scale the whole square canvas uniformly using actual silhouette height.
-  // Feet share the normal costume baseline; no head/neck cuts, facial patch, or nonuniform scaling.
-  const k=Math.min((b.y1-b.y0)/Math.max(.01,a.y1-a.y0),.96/Math.max(.01,a.x1-a.x0));
-  const dx=(b.x0+b.x1)/2-k*(a.x0+a.x1)/2,dy=b.y1-k*a.y1;
-  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  ctx.drawImage(source,dx*size,dy*size,k*size,k*size);
-  cv.dataset.winterTransform=JSON.stringify({dx,dy,k});
+ // Paired collar and sole landmarks in a 300-unit square, per artist.
+ // A uniform transform keeps the width of sleeves independent of head ornaments.
+ const tailoring={
+  ruby: [146,280,146,290, 'M0 145 H120 Q150 151 180 145 H300 V300 H0Z'],
+  neko: [143,280,113,292, 'M0 114 H118 Q150 112 182 114 H300 V300 H0Z'],
+  guizz:[152,280,116,287, 'M0 120 H122 Q150 114 178 120 H300 V300 H0Z'],
+  zomby:[133,280,118,288, 'M0 112 H124 Q150 123 176 112 H300 V300 H0Z']
+ };
+ function tailorWinter(c,source,portrait,hd){
+  const [neck,floor,collar,sole,seam]=tailoring[c];
+  const size=hd?1536:768,cv=canvas(size),ctx=cv.getContext('2d');
+  const k=(floor-neck)/(sole-collar);
+  ctx.scale(size/300,size/300);
+  ctx.imageSmoothingQuality='high';
+  ctx.save();
+  ctx.beginPath();ctx.rect(0,0,300,neck+3);ctx.clip();
+  ctx.drawImage(portrait,0,0,300,300);ctx.restore();
+  ctx.translate(150,neck);ctx.scale(k,k);ctx.translate(-150,-collar);
+  ctx.clip(new Path2D(seam));ctx.drawImage(source,0,0,300,300);
   return cv;
  }
  function texture(c,l,hd=false){
   const urls=assets(c,l,hd);
-  const key=fixedWinter(c,l)?['winter',c,hd,...urls].join('|'):[l.cloth,l.hair,...urls].join('|');
+  const key=fixedWinter(c,l)?['winter',c,hd,l.hair,l.eyes,...urls].join('|'):[l.cloth,l.hair,...urls].join('|');
   if(textures.has(key))return textures.get(key);
   const pending=Promise.all(urls.map(image)).then(async ims=>{
    if(fixedWinter(c,l)){
     const source=ims[0]||await image(assets(c,l,!hd)[0]);
-    const base=await image(assets(c,{},hd)[0])||await image(assets(c,{},false)[0]);
-    return base?composeWinter(source||base,base,hd):null;
+    const head=await texture(c,{hair:l.hair,eyes:l.eyes,cloth:'original'},hd);
+    return head&&source?tailorWinter(c,source,head,hd):head;
    }
    if(!ims[0]&&hd)ims[0]=await image(assets(c,l)[0]);
    if(!ims[0])return null;
@@ -758,7 +758,7 @@ window.CherryMotion=(()=>{
   cv.dataset.textureTier=hd?'hd':'standard';
   const look=staticLayers(c,l,'idle',true,hd);
   if(!el.classList.contains('motion-ready')&&!el.querySelector('.costume-canvas:not([hidden])')){
-   const base=assets(c,l,hd)[0];
+   const base=assets(c,fixedWinter(c,l)?{}:l,hd)[0];
    styleCostume(el,look,[base],['contain'],['center']);
   }
   el.classList.add('motion-mounted');
@@ -789,7 +789,7 @@ window.CherryMotion=(()=>{
    i.tex=tex;
    if(i.authored)i.cv.dataset.posePixels=String(tex.width);
    try{
-    if(i.fixedSkin)i.cv.dataset.skinRenderer='whole';
+    if(i.fixedSkin)i.cv.dataset.skinRenderer='tailored';
     else if(spriteMode()&&!i.authored){try{i.parts=spritePieces(c,tex);for(const state of ['half','closed','wink-left','wink-right'])eyelidFrame(c,i.parts,state);}catch(e){i.parts=null;console.warn('Intact sprite fallback',e);}}
     render(i,i.last,i.lastTime);
     styleCostume(el,look,[],['contain'],['center']);

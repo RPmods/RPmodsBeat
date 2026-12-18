@@ -127,7 +127,7 @@
      <div><h2 id="rpbSummonTitle">Cofre Resonance</h2><p>${count===10?"10 recompensas":"1 recompensa"}</p></div>
     </header>
     <div class="rpb-resonance-field" aria-hidden="true">
-     <div class="rpb-vault-light"></div><div class="rpb-resonance-transit"></div>
+     ${reduced||lite?"":'<i class="liveOrbit"></i>'}<div class="rpb-vault-light"></div><div class="rpb-resonance-transit"></div>
      <img class="rpb-gate-prop" src="${gate}" alt="" width="1254" height="1254">
      ${reduced?"":`<img class="rpb-seal" src="${seal}" alt="" width="600" height="600">`}
      <i class="rpb-resonance-wave"></i>
@@ -226,9 +226,18 @@
     const cx=inPrize&&!portrait?w*.32:w*.5,cy=inPrize?h*.44:h*.49;
     ctx.fillStyle=colors[burstRarity]||colors.rare;
     for(let k=0;k<total;k++){
-     const angle=k*2.399963,life=2.1+(k%7)*.25;
-     const t=((age+k*.033)%life+life)%life;
-     const speed=(22+k%9*7)*(premium?1.35:1),reach=t*speed;
+     const charging=scene.dataset.phase==='charge'||scene.dataset.phase==='anticipation';
+     const angle=k*2.399963+(charging?age*1.35:age*.24),life=2.1+(k%7)*.25;
+     if(charging){
+      const f=(age/(1.2+k%4*.19)+k*.139)%1;
+      const radius=Math.min(w,h)*(.08+.46*(1-f));
+      ctx.globalAlpha=Math.sin(f*Math.PI)*.84;
+      ctx.save();ctx.translate(cx+Math.cos(angle)*radius,cy+Math.sin(angle)*radius*.8);
+      ctx.rotate(angle);ctx.fillRect(-4,-1,6+9*f,2);ctx.restore();
+      continue;
+     }
+     const t=age<.85?Math.max(0,age-(k%5)*.018):((age+k*.033)%life+life)%life;
+     const speed=(22+k%9*7)*(premium?1.35:1),reach=t*speed+Math.min(1,t*2.5)*Math.min(w,h)*.16;
      const x=cx+Math.cos(angle)*reach,y=cy+Math.sin(angle)*reach*.7-t*t*9;
      ctx.globalAlpha=Math.max(0,Math.sin(t/life*Math.PI))*(lite?.4:.7);
      const size=1+k%3;
@@ -310,6 +319,7 @@
    const release=setTimeout(()=>{
     scene.dataset.rarity=p.rarity;
     scene.dataset.phase="release";
+    burstAt=performance.now()/1000;burstRarity=p.rarity;
     status.textContent="Abriendo cofre";
    },p.release);
    active.timers.push(charge,release,setTimeout(reveal,p.reveal));

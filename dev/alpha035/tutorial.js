@@ -96,7 +96,7 @@ function showSettings(){
  const form=document.createElement("div");form.className="tut-config";
  for(const [title,key] of [["Volumen de la canción","volume"],["Volumen del lobby","lobbyVolume"]]){
   const l=document.createElement("label"),out=document.createElement("output"),i=document.createElement("input");
-  i.type="range";i.min="0";i.max="100";i.value=config[key];out.textContent=title+" · "+i.value+"%";
+  i.dataset.soundPreview=key;i.type="range";i.min="0";i.max="100";i.value=config[key];out.textContent=title+" · "+i.value+"%";
   i.oninput=()=>{config[key]=Number(i.value);out.textContent=title+" · "+i.value+"%";setVolume();};l.append(out,i);form.append(l);
  }
  card("Escuchemos a nuestro ritmo ♡","Primero ajustamos el volumen. Aquí puedes elegir cuánto oír de la canción y del lobby. El sonido se prueba al mover la barra de música.",[["Siguiente: mis controles",showControlSettings,true]],form);
