@@ -13,6 +13,11 @@
   ['pulseDecor','Decoraciones animadas',[['on','Activadas'],['off','Desactivadas']]],
   ['pulseContrast','Contraste del menú',[['normal','Normal'],['high','Alto']]]
  ];
+ const scroll=document.createElement('div');
+ scroll.className='pulseScroll';
+ tabs.after(scroll);
+ // Mount every destination before reparenting controls used by boot and device switching.
+ scroll.append(...Object.values(pages));
  let group=audio;
  for(const child of [...audio.children]){
   if(child.querySelector('#rpbAdaptiveMotion')||child.matches('#mobileOptions,#pcOptions,fieldset'))group=pages.performance;
@@ -35,28 +40,34 @@
  const info=document.createElement('p');
  info.textContent='Juego limpio activo · Se descartan entradas sintéticas. La precisión y las rachas no generan sanciones.';
  redeem.append(info);
- const scroll=document.createElement('div');
- scroll.className='pulseScroll';
- tabs.after(scroll);
  const buttons=Object.keys(pages).map((key,i)=>{
   const b=tabs.querySelector('[data-settings="'+key+'"]')||document.createElement('button');
   b.type='button';b.textContent=names[i];b.dataset.settings=key;
   const page=pages[key];
   page.id ||= 'pulse-'+key;
   b.setAttribute('aria-controls',page.id);
-  scroll.append(page);tabs.append(b);
-  b.onclick=()=>{
-   for(const other of buttons){
-    const current=other===b;
-    other.classList.toggle('selected',current);
-    other.setAttribute('aria-pressed',String(current));
-    pages[other.dataset.settings].classList.toggle('hidden',!current);
-   }
-   scroll.scrollTop=0;
-  };
+  tabs.append(b);
+  page.classList.remove('hidden');
+  const heading=document.createElement('h3');
+  heading.textContent=names[i];
+  heading.className='pulseHeading';
+  page.prepend(heading);
+  b.onclick=()=>page.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});
   return b;
  });
- buttons[0].click();
+ function highlight(){
+  const top=scroll.getBoundingClientRect().top;
+  const section=scroll.scrollTop+scroll.clientHeight>=scroll.scrollHeight-2
+   ? buttons.at(-1)
+   : buttons.filter(b=>pages[b.dataset.settings].getBoundingClientRect().top<=top+16).at(-1)||buttons[0];
+  for(const b of buttons){
+   b.classList.toggle('selected',b===section);
+   if(b===section)b.setAttribute('aria-current','location');
+   else b.removeAttribute('aria-current');
+  }
+ }
+ scroll.addEventListener('scroll',highlight,{passive:true});
+ by('settingsBtn').addEventListener('click',()=>{scroll.scrollTop=0;highlight();});
  function read(){return Object.fromEntries(fields.map(([key])=>[key,by(key).value]));}
  function apply(settings){
   for(const [key,,choices] of fields){
