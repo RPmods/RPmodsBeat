@@ -27,7 +27,7 @@ adb install android/RPmodsBeat-preview.apk
 pkg=io.github.rpmods.beat.mobile
 adb shell am start -W -n "$pkg/.BeatActivity"
 mkdir -p /tmp/beat-check
-sleep 4
+sleep 7
 adb exec-out screencap -p > /tmp/beat-check/home.png
 for i in {1..4}; do
   adb shell uiautomator dump /sdcard/home.xml || true
@@ -44,7 +44,8 @@ assert 'update' in nodes and 'play' in nodes, list(nodes)
 x,y,r,b=map(int,re.findall(r'\d+',nodes['play'].get('bounds')))
 subprocess.run(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)],check=True)
 PY
-sleep 14
+sleep 24
+adb logcat -d -s BeatUpdates
 adb exec-out screencap -p > /tmp/beat-check/game.png
 adb shell pidof "$pkg" || { adb logcat -b crash -d; exit 1; }
 adb shell dumpsys meminfo "$pkg" | grep -E 'WebViews: +[1-9]'

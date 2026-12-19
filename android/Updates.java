@@ -35,6 +35,17 @@ final class Updates {
     }
 
     static Updates check() throws IOException, JSONException {
+        // The OS may still be connecting when the app starts. Retry transport failures once.
+        try { return request(); }
+        catch (IOException first) {
+            if (String.valueOf(first.getMessage()).startsWith("HTTP ")) throw first;
+            try { Thread.sleep(1500); }
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); throw first; }
+            return request();
+        }
+    }
+
+    private static Updates request() throws IOException, JSONException {
         HttpsURLConnection c = (HttpsURLConnection)new URL(API).openConnection();
         c.setConnectTimeout(6000);
         c.setReadTimeout(7000);

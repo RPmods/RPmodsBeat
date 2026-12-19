@@ -16,7 +16,7 @@ public final class BeatActivity extends Activity {
     private FrameLayout root;
     private View home;
     private TextView status;
-    private Button update;
+    private Button update, browse;
     private int installed;
     private Updates available;
 
@@ -34,6 +34,8 @@ public final class BeatActivity extends Activity {
         setContentView(root);
         status = findViewById(R.id.status);
         update = findViewById(R.id.update);
+        browse = findViewById(R.id.browse);
+        browse.setOnClickListener(v -> visitReleases("https://github.com/RPmods/RPmodsBeat/releases"));
         try {
             PackageInfo app = getPackageManager().getPackageInfo(getPackageName(), 0);
             installed = app.versionCode;
@@ -49,20 +51,24 @@ public final class BeatActivity extends Activity {
         findViewById(R.id.play).setOnClickListener(v -> play());
         update.setOnClickListener(v -> {
             if (available == null) check();
-            else {
-                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(available.page))); }
-                catch (ActivityNotFoundException e) { status.setText("Abre GitHub Releases de RPmods/RPmodsBeat en un navegador."); }
-            }
+            else visitReleases(available.page);
         });
         check();
     }
 
+    private void visitReleases(String url) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+        catch (ActivityNotFoundException e) { status.setText("Abre GitHub Releases de RPmods/RPmodsBeat en un navegador."); }
+    }
+
     private void check() {
+        browse.setVisibility(View.GONE);
         update.setEnabled(false);
         status.setText("Comprobando versiones de Android…");
         new Thread(() -> {
             try {
                 Updates next = Updates.check();
+                android.util.Log.i("BeatUpdates", next == null ? "No stable Android release" : "Latest: " + next.code);
                 runOnUiThread(() -> {
                     if (isDestroyed() || isFinishing()) return;
                     update.setEnabled(true);
@@ -75,10 +81,14 @@ public final class BeatActivity extends Activity {
                     }
                 });
             } catch (Exception e) {
+                android.util.Log.w("BeatUpdates", "Release check: " + e.getClass().getSimpleName()
+                    + (e instanceof IOException && String.valueOf(e.getMessage()).startsWith("HTTP ") ? " " + e.getMessage() : ""));
                 runOnUiThread(() -> {
                     if (isDestroyed() || isFinishing()) return;
                     update.setEnabled(true);
-                    status.setText("No se pudo consultar GitHub. Puedes jugar o volver a intentarlo.");
+                    browse.setVisibility(View.VISIBLE);
+                    update.setText("Volver a comprobar");
+                    status.setText("Sin respuesta del verificador. Puedes seguir jugando o revisar las versiones en GitHub.");
                 });
             }
         }, "release-check").start();
