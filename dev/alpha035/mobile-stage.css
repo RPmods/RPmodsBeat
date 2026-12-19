@@ -92,3 +92,21 @@ html[data-device=mobile] #game[data-mobile-layout=yes][data-lane=vertical] .rhyt
     display:none!important;
   }
 }
+
+/* The desktop toolbar remains usable when the window is tiled or zoomed. */
+@media (max-width:999px), (max-width:1200px) and (pointer:coarse) and (orientation:landscape) {
+  html[data-desktop-controls=yes] body[data-rpb-layout=stage] #shell .sidebar {
+    display:flex!important; flex-direction:row!important; align-items:center!important;
+    position:fixed!important; inset:auto 0 0!important; height:58px!important;
+    width:100%!important; padding:4px 10px!important; gap:6px!important;
+    overflow:auto hidden!important; z-index:35;
+  }
+  html[data-desktop-controls=yes] body[data-rpb-layout=stage] #shell .sidebar nav {
+    display:flex!important; flex-direction:row; flex:0 0 auto; gap:3px;
+  }
+  html[data-desktop-controls=yes] body[data-rpb-layout=stage] #shell .sidebar .nav {
+    display:flex!important; min-height:42px; width:auto!important; padding:6px 10px!important; white-space:nowrap;
+  }
+  html[data-desktop-controls=yes] body[data-rpb-layout=stage] #shell .sidebar :is(.brand,.navtitle,.sidebar-foot,.nav i) {display:none!important}
+  html[data-desktop-controls=yes] body[data-rpb-layout=stage] #shell .sidebar .brand-row {order:2;flex:none}
+}

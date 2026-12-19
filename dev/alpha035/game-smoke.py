@@ -185,7 +185,8 @@ with sync_playwright() as p:
         expect(page.locator("#target")).to_have_count(0)
         expect(page.locator("#runway #boardTurnCount")).to_have_count(1)
         assert page.locator("#verticalTargets span").evaluate_all("(nodes) => nodes.map(n => n.dataset.dir)") == ["left","up","down","right"]
-        assert page.locator(".touchkeys button").evaluate_all("(nodes) => nodes.map(n => n.dataset.key)") == ["left","up","down","right"]
+        expected_touch_keys = ["left","up","down","right"] if device=="mobile" else []
+        assert page.locator(".touchkeys button").evaluate_all("(nodes) => nodes.map(n => n.dataset.key)") == expected_touch_keys
         artist=page.locator('#lobbyCast [data-artist="neko"]')
         artist.click()
         expect(artist).to_have_attribute("aria-pressed","true")
@@ -301,7 +302,9 @@ with sync_playwright() as p:
             play.scroll_into_view_if_needed()
             expect(play).to_be_in_viewport()
         else:
-            expect(page.locator(".rpb-mobile-nav")).to_be_hidden()
+            expect(page.locator(".rpb-mobile-nav,#rpbMobileMenu,#game .touchkeys")).to_have_count(0)
+            expect(page.locator("#touchMode")).to_be_hidden()
+            expect(page.locator("#game")).to_have_attribute("data-touch","off")
         # Device defaults and rotation must not discard the selected profile.
         expect(page.locator("#game")).to_have_attribute("data-lane","vertical")
         assert page.evaluate("JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')).videoQuality")==("lite" if device=="mobile" else "hd")
@@ -362,7 +365,7 @@ with sync_playwright() as p:
         def assert_gacha_fits():
             layout=page.evaluate("""() => {
                 const main=document.querySelector('.main'), nav=document.querySelector('.rpb-mobile-nav');
-                const limit=nav.getClientRects().length?nav.getBoundingClientRect().top:innerHeight;
+                const limit=nav?.getClientRects().length?nav.getBoundingClientRect().top:innerHeight;
                 const buttons=['#buyTicket','#spinGacha','#spinTen','[data-gacha-panel=history]'];
                 return {viewport:[innerWidth,innerHeight],client:[main.clientWidth,main.clientHeight],
                         scroll:[main.scrollWidth,main.scrollHeight],
@@ -845,7 +848,7 @@ with sync_playwright() as p:
                     const sparks=receptor.querySelectorAll('.perfect-key-fx[data-grade=perfect] b').length;
                     const button=document.querySelector('.touchkeys [data-key="'+dir+'"]');
                     const after=[receptor.offsetLeft,receptor.offsetTop,receptor.offsetWidth,receptor.offsetHeight];
-                    return {sparks,buttonSparks:button.querySelectorAll('.perfect-key-fx b').length,
+                    return {sparks,buttonSparks:button?.querySelectorAll('.perfect-key-fx b').length??0,
                       otherLit:!!other.querySelector('.perfect-key-fx'),
                       stable:size.every((value,index)=>value===after[index]),
                       camera:!!document.querySelector('.perfect-camera-light')};

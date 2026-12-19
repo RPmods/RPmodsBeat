@@ -1,20 +1,19 @@
-# RPmods Beat Mobile
+# RPmods Beat para Android
 
-Cliente híbrido para Android 8 o posterior. El inicio, el verificador, la navegación y la recuperación del proceso son nativos. Android System WebView ejecuta el mismo motor de ritmo que PC. La APK incluye la interfaz, las partituras, las canciones y el arte base de su propia revisión. Los vídeos, las texturas HD opcionales y los servicios en línea requieren conexión. El arranque móvil evita precargar los vídeos del catálogo. Usa WebView actualizado.
+La aplicación nativa usa Activity, vistas Android, Canvas, MotionEvent y MediaPlayer. El nombre del paquete es `io.github.rpmods.beat.player`. Se instala junto a las pruebas anteriores. Sus preferencias y récords locales son independientes. La sesión de Firebase se mantiene en memoria y se cierra al terminar el proceso.
 
-El paquete móvil `io.github.rpmods.beat.mobile` puede convivir con la prueba original `io.github.rpmods.beat`. No migra sus archivos privados. Las preferencias y las partidas locales tampoco se comparten con Chrome. Conserva la app anterior mientras verificas tu cuenta.
+## Compilación
 
-## Prueba en Android y PC
+Con JDK 17, Node 22, Android SDK 35, build-tools 35.0.0 y ANDROID_HOME configurado, ejecuta `bash android/build.sh`. El conversor usa los mapas y los metadatos de PC durante la compilación. Solo incluye audio, arte y datos en el APK. La compilación falla si hay archivos web o si no coinciden las revisiones de Experto. No se necesitan Gradle ni un servidor para jugar en solitario.
 
-1. Instala la APK, pulsa Jugar y comprueba el inicio directo con controles táctiles. PC debe entrar con teclado incluso con una preferencia móvil antigua.
-2. En Solitario prueba una sostenida y una nota de otro carril con dos dedos. Verifica que el indicador de energía, el mensaje de tiempo y los botones estén separados en vertical y al girar. Atrás pausa una partida local. Confirma para salir al inicio de Android.
-3. Con dos cuentas distintas y versiones compatibles, crea una sala Versus en PC e invita al móvil desde el lobby. Revisa canción, identidad, equipo, puntuación y salida. Ambos clientes usan el origen HTTPS de Pages y los mismos servicios de sala. No se necesita un servidor Android.
-4. Compara el tiempo por fotograma y los FPS con la misma canción, con y sin vídeo. La compilación en CI no representa el rendimiento de un Redmi físico.
+La compilación sin credenciales genera RPmodsBeat-preview.apk con clave temporal. Para distribuir actualizaciones instalables sobre versiones anteriores, configura RPB_KEYSTORE, RPB_KEY_ALIAS, RPB_STORE_PASSWORD y RPB_KEY_PASSWORD en una máquina de confianza. Mantén esa firma y el identificador, incrementa versionCode y publica RPmodsBeat-Android-N.apk como versión estable en GitHub. N es el versionCode. Las pruebas de PR nunca usan la clave privada de distribución. El verificador consulta GitHub, deja abrir el lanzamiento oficial y permite seguir jugando sin conexión.
 
-## Compilación y actualizaciones
+## Pruebas
 
-Usa JDK 17, Python 3, SDK Android 35 y build-tools 35.0.0. Con ANDROID_HOME configurado, ejecuta `bash android/build.sh`. Sin credenciales genera RPmodsBeat-preview.apk con firma de prueba efímera. Las pruebas de distintas compilaciones no se pueden instalar encima entre sí. Desinstalar elimina los datos locales.
+- Ejecuta `bash android/smoke.sh` en un runner Linux con KVM y el SDK una vez generado el APK. Abre Solitario, una canción y la pausa. Comprueba que la aplicación no haya creado WebViews.
+- Para comparar mapas con el cliente PC, ejecuta `node android/catalog.cjs /tmp/assets /tmp/cases.json` tras crear /tmp/assets. Compila NativeTest, BeatEngine, Charts, Scoreboard y Spark con org.json en el classpath de prueba. Ejecuta io.github.rpmods.beat.player.NativeTest con /tmp/assets/catalog.json y /tmp/cases.json como argumentos.
+- En un ensayo de red usa cuentas distintas en el teléfono y en PC. Prueba las invitaciones desde el menú, sala privada con código, partida rápida, grupos y salida. El servicio usa las reglas existentes de Spark. No solicita cambios de permisos ni escribe estadísticas locales sobre el perfil remoto.
 
-Para distribuir versiones actualizables, guarda una clave de publicación privada y respaldada fuera del repositorio. En un entorno de confianza configura RPB_KEYSTORE con la ruta absoluta, RPB_KEY_ALIAS, RPB_STORE_PASSWORD y RPB_KEY_PASSWORD. El script crea RPmodsBeat-Android-N.apk, donde N corresponde al versionCode. Aumenta versionCode, conserva el identificador y la firma en cada actualización y publica el archivo sin renombrarlo en una versión estable de GitHub. No compartas las credenciales con los flujos de PR.
+## Alcance
 
-El inicio consulta en segundo plano las 20 publicaciones más recientes del repositorio público. Busca el mayor N entre APK finales y omite borradores, versiones preliminares y archivos vacíos. Si hay una versión superior, el botón abre su página oficial en el navegador y el usuario decide si descarga e instala. No se instalan aplicaciones en silencio. Si el repositorio no es público o GitHub no responde, se puede reintentar sin bloquear Jugar.
+La versión nativa incluye Solitario, cinco canciones y cinco avatares, calibración, Beat Surge, récords, identificación, clasificación y acceso a Versus. El cliente móvil usa su propia presentación de resultados y consulta la sala a intervalos. La recuperación tras matar el proceso, los vídeos, el tutorial guiado, las compras, el gacha y el vestidor completo siguen siendo funciones de la web. Los cambios en el catálogo requieren publicar otra APK.

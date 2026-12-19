@@ -15,6 +15,7 @@ const detectedDevice=()=>{
 };
 const previousDevice=settings.deviceProfile;
 settings.deviceProfile=detectedDevice();
+if(settings.deviceProfile==='pc')settings.touchMode='off';
 if(/RPBMobile\//.test(navigator.userAgent))document.documentElement.dataset.nativeApp='android';
 // Preserve independent video preferences across profile changes; migrate old single setting once.
 const validVideoQuality=(q)=>q==='lite'||q==='hd';
