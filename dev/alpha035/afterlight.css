@@ -1,0 +1,156 @@
+/* One background, one scene clock. The orbital artwork belongs to the logo. */
+#rpbStudioIntro .rpb-intro-scene {
+  animation: none !important;
+  background: none;
+  padding: 0;
+  grid-template-columns: minmax(0,1fr);
+  grid-template-rows: minmax(0,1fr);
+}
+#rpbStudioIntro .rpb-intro-scene[aria-hidden=true] { opacity: 0; }
+#rpbStudioIntro .rpb-intro-scene[aria-hidden=false] { opacity: 1; }
+#rpbStudioIntro[data-scene] .rpb-intro-art { opacity: 1; }
+#rpbStudioIntro .rpb-intro-art img { animation: none; }
+#rpbStudioIntro .rpb-intro-art::after {
+  background: radial-gradient(ellipse at center, #13142f3a, transparent 62%), linear-gradient(transparent 76%,#08091f70);
+}
+#rpbStudioIntro .rpb-intro-frame { border: 0; }
+#rpbStudioIntro .rpb-intro-title { box-sizing: border-box; padding: 0; width: fit-content; }
+#rpbStudioIntro .rpb-intro-title strong {
+  white-space: nowrap;
+  font-size: min(11vw,13vh,116px);
+  line-height: 1.14;
+  padding-inline: .1em;
+}
+#rpbStudioIntro .rpb-intro-projects .rpb-intro-title strong { font-size: min(8.5vw,11vh,94px) !important; }
+#rpbStudioIntro .rpb-intro-games .rpb-intro-title::after,
+#rpbStudioIntro .rpb-intro-studio .rpb-intro-title::after { display: none; }
+#rpbStudioIntro .rpb-intro-title small { letter-spacing: .46em; font-size: clamp(11px,2.2vmin,18px); }
+#rpbStudioIntro .rpb-intro-games .liveLogo {
+  width: min(25vmin,190px);
+  aspect-ratio: 1;
+  margin: min(6vmin,46px) auto min(9vmin,68px);
+  display: grid;
+  place-items: center;
+}
+#rpbStudioIntro .liveLogo::before { inset: -24%; transform-origin: center; }
+#rpbStudioIntro .rpb-intro-games .liveLogo img { margin: 0; width: 100%; height: 100%; }
+#rpbStudioIntro .rpb-intro-aperture i { inset: 0; margin: auto; height: auto; }
+html body #rpbInitialLoad { background-image: url("../../assets/ui/live/afterlight.webp"); background-position: center; }
+
+/* Versus keeps the original entry links, focus order and party controls. */
+html body[data-rpb-layout=stage] #shell #versus #rpbPublicOnlineNotice {
+  align-items: center;
+  grid-template-rows: auto auto;
+  gap: clamp(12px,3vh,36px);
+}
+#shell #versus .rpb-online-copy p { color: #e0e7ff; font-weight: 600; }
+#shell #versus .rpb-online-emblem { align-self: center; }
+#shell #versus #rpbOnlineMain { --accent: #ff96c4; }
+#shell #versus #rpbPrivateEntry { --accent: #9bece5; }
+#shell #versus #rpbVersusPractice { --accent: #baadff; }
+html body[data-rpb-layout=stage] #shell #versus #rpbPublicOnlineNotice .versus-entry {
+  border-radius: 14px;
+  border-color: #b7c7ff59;
+  background: linear-gradient(120deg,#222843f7,#141934fa);
+  box-shadow: inset 3px 0 var(--accent), 0 8px 24px #07091735;
+}
+#shell #versus .versus-entry .room-symbol {
+  color: var(--accent);
+  border-radius: 10px;
+  background: #efffff0d;
+}
+#shell #versus .versus-entry i { color: var(--accent); }
+@media (min-width: 980px) and (min-height: 600px) {
+  html body[data-rpb-layout=stage] #shell #versus #rpbPublicOnlineNotice {
+    grid-template-columns: minmax(0,1fr) minmax(320px,37%);
+    grid-template-rows: 1fr auto;
+    padding: clamp(20px,3vw,50px) !important;
+  }
+  #shell #versus .rpb-online-copy { grid-area: 1/1; align-self: end; }
+  #shell #versus .rpb-online-copy h1 { font-size: clamp(36px,4.4vw,80px); }
+  #shell #versus .rpb-online-emblem { grid-area: 2/1; justify-self: start; }
+  #shell #versus .versus-entries { grid-area: 1/2/3/3; grid-template-columns: 1fr; }
+  html body[data-rpb-layout=stage] #shell #versus .versus-entry { min-height: clamp(76px,11vh,120px); }
+}
+body[data-rpb-public=yes] #roomSetup .arena-primary-actions button { flex: 1 1 100%; margin: 0; }
+body[data-rpb-public=yes] #arenaModes button[aria-pressed=true] {
+  box-shadow: inset 0 -3px #92f7ec;
+  background: #254456;
+  color: white;
+}
+body[data-rpb-public=yes] #roster .slot { min-width: 0; overflow-wrap: anywhere; }
+body[data-rpb-public=yes] #roster .slot[data-ready=yes] { box-shadow: inset 3px 0 #74e3bc; }
+@media (min-width: 1000px) {
+  body[data-rpb-public=yes] #workspace[data-in-room=no] { gap: 16px; grid-template-columns: minmax(0,1.25fr) minmax(340px,1fr); }
+  body[data-rpb-public=yes] #workspace>.rpb-party .rpb-party-slots { gap: 8px; margin: 16px 0; }
+}
+@media (max-width: 520px) {
+  body[data-rpb-public=yes] .party-quick-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+  body[data-rpb-public=yes] .party-quick-actions button { min-width: 0; white-space: normal; }
+}
+
+/* Lane art never changes the timing line or the hit area. */
+#game[data-lane=vertical] {
+  --stage-key-art: url("../../assets/ui/live/pad.svg");
+  --stage-hit-art: url("../../assets/ui/live/starburst.svg");
+}
+#game .touchkeys button[data-key] { position: relative; touch-action: none; }
+#game[data-lane=vertical] :is(.touchkeys button, .vertical-targets span)[data-missed=yes]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: center / contain no-repeat url("../../assets/ui/live/miss.svg");
+  z-index: 6;
+  pointer-events: none;
+}
+#game .echoNote {
+  border-radius: 30%;
+  box-shadow: inset 0 -3px #b26428,0 0 0 2px #3e2349,0 0 12px #ffcb65aa;
+}
+#game .stage .squad-team .squad-member {
+  background: linear-gradient(180deg,transparent 28%,#101329cf);
+  border-radius: 10px;
+  justify-items: center;
+  transition: background-color .24s, box-shadow .24s;
+}
+#game .stage .squad-team .squad-member.local-player {
+  box-shadow: inset 0 0 0 2px #ffe0a6;
+  background-color: #6a454334;
+}
+#game .stage .squad-member.local-player > b::before { content: "◆ "; color: #ffdd94; }
+#game .stage .squad-member > b { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+#game .stage .squad-member > small { text-align: center; font-variant-numeric: tabular-nums; }
+@media (min-width: 780px) {
+  #game[data-mobile-layout=no][data-mode=team][data-lane=vertical]:not([data-ffa=yes]) .stage .squad-team[data-size="3"] > :first-child,
+  #game[data-mobile-layout=no][data-mode=team][data-lane=vertical]:not([data-ffa=yes]) .stage .squad-team[data-size="5"] > :first-child {
+    grid-column: 1 / -1;
+    width: 55%;
+    justify-self: center;
+  }
+  #game[data-mobile-layout=no][data-mode=team] .stage .team-art { scale: 1.03; }
+}
+#game #pauseOverlay .modal {
+  border: 1px solid #b7aff077;
+  background: radial-gradient(ellipse at 50% 0,#32355d,transparent 65%),#14162af7 !important;
+  box-shadow: 0 20px 80px #060818a0;
+}
+#game #pauseOverlay .modal button { border-radius: 12px; }
+#game #pauseOverlay #resumeBtn { background: linear-gradient(110deg,#a4efe7,#b4c8ff); color: #171732; }
+@media (prefers-reduced-motion:no-preference) {
+  #game:not(.reduced):not([data-rpb-motion=false]) #pauseOverlay:not(.hidden) .modal { animation: stagePause .3s cubic-bezier(.16,.82,.3,1) both; }
+  #game:not(.reduced):not([data-rpb-motion=false]) #pauseOverlay:not(.hidden) button { animation: stagePause .24s .06s ease-out both; }
+  #game:not(.reduced):not([data-rpb-motion=false]) #pauseOverlay:not(.hidden) #restartBtn { animation-delay: .10s; }
+  #game:not(.reduced):not([data-rpb-motion=false]) #pauseOverlay:not(.hidden) #quitBtn { animation-delay: .14s; }
+  #shell #versus .versus-entry { transition: transform .22s, box-shadow .22s; }
+  #shell #versus .versus-entry:is(:focus-visible,:hover) { transform: translateY(-3px); }
+}
+@keyframes stagePause { from { transform: translateY(12px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
+#rpbStudioIntro .rpb-intro-games .rpb-intro-title em {
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-shadow: none;
+  padding-right: .06em;
+}
+#rpbStudioIntro .rpb-intro-games .rpb-intro-title strong { filter: drop-shadow(0 4px 10px #0b0b2d); }
+#rpbStudioIntro .rpb-intro-scene.rpb-intro-projects,
+#rpbStudioIntro .rpb-intro-scene.rpb-intro-studio { background: transparent; }

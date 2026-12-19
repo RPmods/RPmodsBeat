@@ -237,6 +237,8 @@ function effectsAllowed(){
 }
 function particleCount(base){
  const density=document.documentElement.dataset.pulseDensity;
+ const tier=window.RPBAdaptiveMotion?.tier()||0;
+ if(tier&&density!=='off')return Math.ceil(base*(tier===2?.25:.4));
  return density==='off'?0:density==='soft'?Math.ceil(base*.4):base;
 }
 function boardBurst(dir,grade='tap',accent=''){
@@ -266,11 +268,18 @@ function boardBurst(dir,grade='tap',accent=''){
  setTimeout(()=>burst.remove(),720);
 }
 function buttonBurst(dir,grade='tap',camera=false){
- if(!effectsAllowed())return;
  const game=$('game'),mobile=settings.deviceProfile==='mobile';
  const targets=game.querySelectorAll('#verticalTargets [data-dir="'+dir+'"], .touchkeys [data-key="'+dir+'"]');
  for(const target of targets){
-  if(!target.getClientRects().length)continue;
+  if(grade!=='tap'){
+   clearTimeout(target.missTimeout);
+   target.removeAttribute('data-missed');
+   if(grade==='miss'){
+    target.dataset.missed='yes';
+    target.missTimeout=setTimeout(()=>target.removeAttribute('data-missed'),370);
+   }
+  }
+  if(!effectsAllowed()||(!mobile&&target.hasAttribute('data-key')))continue;
   target.querySelector('.perfect-key-fx')?.remove();
   const burst=document.createElement('i'),count=particleCount(grade==='perfect'?(mobile?6:9):(mobile?2:4));
   if(!count)continue;
@@ -288,7 +297,7 @@ function buttonBurst(dir,grade='tap',camera=false){
   setTimeout(()=>burst.remove(),560);
  }
  // This pulse affects the backdrop. The avatars and rhythm targets hold their positions.
- if(!camera||game.querySelector('.perfect-camera-light'))return;
+ if(!camera||!effectsAllowed()||!particleCount(1)||window.RPBAdaptiveMotion?.tier()===2||game.querySelector('.perfect-camera-light'))return;
  const light=document.createElement('i');
  light.className='perfect-camera-light';light.setAttribute('aria-hidden','true');
  game.append(light);setTimeout(()=>light.remove(),640);
@@ -352,7 +361,7 @@ function advance(t,raw){skillTick(raw);let offset=settings.offset/1000;
  skillHUD(raw);
 }
 function botAdvance(t){if(demoMatch){updateDemoPeers(t);return;}advanceTeam(t);while(botCursor<botEvents.length&&botEvents[botCursor].at<=t){let ev=botEvents[botCursor++];judge(b,'b',ev.n,grade(ev.delta),t,ev.delta)}}
-function press(d){if(state!=='playing'||music.paused||music.currentTime<hudStart()||$('hud').classList.contains('cinematic-rest'))return;const fresh=!held.has(d);if(fresh){boardBurst(d);buttonBurst(d);}held.add(d);let raw=music.currentTime,t=raw-settings.offset/1000;advance(t,raw);if(fresh&&!activeHold)p.inputPose={action:d,start:raw};if(skillActive(raw)||activeHold?.assisted)return;if(p.pose?.action==='miss')p.pose={action:d,start:raw,duration:.85};if(activeHold){if(fresh&&!onlineMatch&&!demoMatch)window.RPBEncore?.tap(activeHold,d,t,skill);return;}const chord=CBChart.chordTarget(notes,cursor,d,t,windows[diff][3]);if(chord){if(chord.note){const delta=t-chord.note.t,g=grade(delta);if(demoMatch&&g!=='miss')demoInput(chord.note,'press');mark(chord.note,g,raw,delta);advance(t,raw);}return;}let n=notes[cursor],next=notes[cursor+1];if(next&&!next.done&&notes[cursor+2]?.t!==next.t&&next.d===d&&Math.abs(next.t-t)<Math.abs((n?.t??-10)-t)&&Math.abs(next.t-t)<=windows[diff][2]){if(n&&!n.done)mark(n,'miss',raw,null);cursor++;n=next;}if(!n||Math.abs(n.t-t)>windows[diff][3])return;let delta=t-n.t,g=n.d===d?grade(delta):'miss';if(demoMatch&&g!=='miss')demoInput(n,'press');if(n.hold&&g!=='miss'){activeHold={n,g,delta};p.pose={action:d,start:raw,duration:n.hold};$('verticalTargets').classList.add('holding');$('holdStatus').textContent='MANTÉN '+glyph[d];return}mark(n,g,raw,delta);advance(t,raw)}
+function press(d){if(state!=='playing'||music.paused||music.currentTime<hudStart()||$('hud').classList.contains('cinematic-rest'))return;const fresh=!held.has(d);if(fresh){boardBurst(d);buttonBurst(d);}held.add(d);let raw=music.currentTime,t=raw-settings.offset/1000;advance(t,raw);if(fresh&&!activeHold)p.inputPose={action:d,start:raw};if(skillActive(raw)||activeHold?.assisted)return;if(p.pose?.action==='miss')p.pose={action:d,start:raw,duration:.85};if(activeHold){if(fresh&&window.RPBEncore?.tap(activeHold,d,t,skill,!!(onlineMatch||demoMatch)))boardBurst(d,'perfect','hold');return;}const chord=CBChart.chordTarget(notes,cursor,d,t,windows[diff][3]);if(chord){if(chord.note){const delta=t-chord.note.t,g=grade(delta);if(demoMatch&&g!=='miss')demoInput(chord.note,'press');mark(chord.note,g,raw,delta);advance(t,raw);}return;}let n=notes[cursor],next=notes[cursor+1];if(next&&!next.done&&notes[cursor+2]?.t!==next.t&&next.d===d&&Math.abs(next.t-t)<Math.abs((n?.t??-10)-t)&&Math.abs(next.t-t)<=windows[diff][2]){if(n&&!n.done)mark(n,'miss',raw,null);cursor++;n=next;}if(!n||Math.abs(n.t-t)>windows[diff][3])return;let delta=t-n.t,g=n.d===d?grade(delta):'miss';if(demoMatch&&g!=='miss')demoInput(n,'press');if(n.hold&&g!=='miss'){activeHold={n,g,delta};p.pose={action:d,start:raw,duration:n.hold};$('verticalTargets').classList.add('holding');$('holdStatus').textContent='MANTÉN '+glyph[d];return}mark(n,g,raw,delta);advance(t,raw)}
 function release(d){held.delete(d);if(state!=='playing'||!activeHold||activeHold.assisted||activeHold.n.d!==d)return;let raw=music.currentTime,t=raw-settings.offset/1000;resolveHold(t>=activeHold.n.t+activeHold.n.hold-.075,raw);advance(t,raw)}
 function setFrame(el,row,frame){let action=typeof row==='string'?row:({0:'idle',7:'victory'}[row]||'idle');setPose(el,action)}
 const peerAppearance=new WeakMap();
@@ -456,7 +465,7 @@ function draw(raw){window.RPBAdaptiveMotion?.frame();rpbEventPlayer?.update(raw)
  if(cinematic&&skill.sources.size)clearSkillInput();
  while(spawn<notes.length&&notes[spawn].t-t<=ahead)spawn++;
  const keyFor=d=>settings.controlMode==='classic'?'':keyLabel(settings.bindings[d]);
- window.RPBEncore?.drawHold(!onlineMatch&&!demoMatch&&diff==='hard'?activeHold:null,t,hit,speed,noteSize,CB31.directions,keyFor);const gpuNotes=window.RPBPixiNotes?.draw(notes,cursor,spawn,t,hit,speed,noteSize,activeHold,CB31.directions,keyFor,distance);
+ window.RPBEncore?.drawHold(diff!=='easy'?activeHold:null,t,hit,speed,noteSize,CB31.directions,keyFor,distance);const gpuNotes=window.RPBPixiNotes?.draw(notes,cursor,spawn,t,hit,speed,noteSize,activeHold,CB31.directions,keyFor,distance);
  if(!gpuNotes){
   const layer=$('notesLayer');
   for(let i=cursor;i<spawn;i++){
@@ -968,7 +977,7 @@ function turnSignal(el,route,t,own=false){
   else if(!own&&label.textContent){label.classList.remove('count-pop');retrigger(label,'count-out');const leaving=label.textContent;setTimeout(()=>{if(label.dataset.value===''&&label.textContent===leaving){label.textContent='';label.classList.remove('count-out')}},220)}else{label.textContent='';label.classList.remove('count-pop','count-out')}
  }
  label.classList.toggle('go',value==='GO!');el.classList.toggle('on-turn',ongoing);el.classList.toggle('turn-warning',!!value&&value!=='GO!');
- el.dataset.turn=ongoing?'live':value?'next':'rest';
+ const turn=ongoing?'live':value?'next':'rest';if(el.dataset.turn!==turn)el.dataset.turn=turn;
  return value
 }
 function ffaRanking(){return [...teamBots].sort((a,b)=>Number(departureTime(a.idx)!==null)-Number(departureTime(b.idx)!==null)||b.stats.value-a.stats.value||b.stats.maxCombo-a.stats.maxCombo||b.stats.counts.perfect-a.stats.counts.perfect||a.idx-b.idx)}

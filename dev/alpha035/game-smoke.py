@@ -393,7 +393,7 @@ with sync_playwright() as p:
         equipped_before=page.evaluate("CBGame.profile().char")
         for char in ['ruby','neko','guizz','zomby','meli']:
             cast.select_option(char)
-            version='winter-wallpapers1' if char=='ruby' else 'afterglow3' if char=='meli' else 'winter-fit2'
+            version='winter-wallpapers1' if char=='ruby' else 'velvet2' if char=='meli' else 'winter-fit2'
             winter_urls=page.evaluate("""c=>[true,false].map(hd=>CherryMotion.assets(c,{
                 cloth:'winter-'+c,hair:'silver',eyes:'aqua',accessory:'winter-snowflake'
             },hd))""",char)
@@ -682,7 +682,9 @@ with sync_playwright() as p:
             page.locator("#rpbMobileMore").click()
             page.locator('#rpbMobileMenu [data-rpb-open="settingsBtn"]').click()
         else: page.locator("#settingsBtn").click()
-        expect(page.locator("#rpbAdaptiveMotion")).to_have_js_property("checked",device=="mobile")
+        expect(page.locator("#rpbAdaptiveMotion")).to_have_js_property("checked",True)
+        # Use a fixed budget for the exact particle-count assertions below.
+        page.locator("#rpbAdaptiveMotion").evaluate("el=>el.click()")
         page.locator("#rpbCalibrationOpen").click()
         expect(page.locator("#rpbCalibration")).to_be_visible()
         expect(page.locator("#rpbCalApply")).to_be_disabled()
