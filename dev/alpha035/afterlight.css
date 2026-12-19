@@ -34,7 +34,8 @@
 }
 #rpbStudioIntro .liveLogo::before { inset: -24%; transform-origin: center; }
 #rpbStudioIntro .rpb-intro-games .liveLogo img { margin: 0; width: 100%; height: 100%; }
-#rpbStudioIntro .rpb-intro-aperture i { inset: 0; margin: auto; height: auto; }
+#rpbStudioIntro .rpb-intro-aperture { grid-template: minmax(0,1fr) / minmax(0,1fr); }
+#rpbStudioIntro .rpb-intro-aperture i { position: relative; grid-area: 1 / 1; place-self: center; }
 html body #rpbInitialLoad { background-image: url("../../assets/ui/live/afterlight.webp"); background-position: center; }
 
 /* Versus keeps the original entry links, focus order and party controls. */
@@ -154,3 +155,53 @@ body[data-rpb-public=yes] #roster .slot[data-ready=yes] { box-shadow: inset 3px 
 #rpbStudioIntro .rpb-intro-games .rpb-intro-title strong { filter: drop-shadow(0 4px 10px #0b0b2d); }
 #rpbStudioIntro .rpb-intro-scene.rpb-intro-projects,
 #rpbStudioIntro .rpb-intro-scene.rpb-intro-studio { background: transparent; }
+
+/* The embedded Arena is the live entry point. Keep its social drawer and
+   mobile tabs in the document flow and preserve every hidden state. */
+#versus:not([data-arena-open]) .versus-gateway + #rpbTraining:not([open]) { display: none; }
+body[data-rpb-public=yes] #workspace[data-in-room=no] > #rpbParty {
+  background: linear-gradient(180deg,#16172ac4,#12162afa),url("../../assets/ui/performance/versus-arena.webp") center / cover;
+}
+body[data-rpb-public=yes] #workspace #setupPanel {
+  background: linear-gradient(145deg,#272540,#161b32 72%);
+}
+body[data-rpb-public=yes] #workspace :is(#arenaModes,#arenaFormats) button {
+  border-image: none;
+  border: 1px solid #71688c;
+  background: #17182e !important;
+  color: #eeeaff !important;
+  border-radius: 9px !important;
+}
+body[data-rpb-public=yes] #workspace :is(#arenaModes,#arenaFormats) button[aria-pressed=true] {
+  outline: none;
+  background: linear-gradient(105deg,#263f50,#273555) !important;
+  box-shadow: inset 0 -3px #83ede0;
+  border-color: #80ddd5;
+}
+body[data-rpb-public=yes] #workspace :is(#match,#create,#rpbPartyStart,#rpbPartyDuelStart,#start,#launch) {
+  border-image: none;
+  background: linear-gradient(110deg,#92f3e9,#b1c7ff) !important;
+  color: #121433 !important;
+  border: 1px solid #dafbfd;
+  font-weight: 800;
+}
+body[data-rpb-public=yes] #workspace button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+body[data-rpb-public=yes] .rpb-party-seat[data-self=yes] {
+  background: radial-gradient(ellipse at 50% 42%,#58376d,#191c36 80%);
+  border-color: #edb5de;
+}
+body[data-rpb-public=yes] .rpb-party-seat[data-occupied=no] { background: #161a30ad; }
+body[data-rpb-public=yes] #rpbPartyFriends, body[data-rpb-public=yes] #arenaSocialOpen {
+  background: #383252;
+  border: 1px solid #aa96d6;
+  color: #fff;
+}
+@media (max-width: 520px) and (min-height: 700px) {
+  body[data-rpb-public=yes] #workspace>.rpb-party .rpb-party-slots {
+    grid-template-columns: repeat(6,minmax(0,1fr));
+    gap: 7px;
+  }
+  body[data-rpb-public=yes] .rpb-party-seat { grid-column: span 2; }
+  body[data-rpb-public=yes] .rpb-party-seat:nth-child(4) { grid-column: 2 / span 2; }
+  body[data-rpb-public=yes] #workspace>.rpb-party :is(.rpb-party-avatar,.rpb-party-empty) { height: min(11vh,100px); }
+}

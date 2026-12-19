@@ -54,6 +54,21 @@ with sync_playwright() as p:
         expect(page.locator("#rpbOnlineDemoEntry")).to_be_hidden()
         expect(page.locator("#rpbIntroSkip")).to_have_count(0)
         page.wait_for_function("rpbStartupScenes.some(frame=>frame.scene==='games')")
+        centers=page.evaluate("""()=>{
+            const rect=el=>el.getBoundingClientRect();
+            const center=b=>[b.x+b.width/2,b.y+b.height/2];
+            const rings=[...document.querySelectorAll('.rpb-intro-aperture i')];
+            const frame=document.querySelector('.rpb-intro-games .liveLogo');
+            return {
+                viewport:[innerWidth/2,innerHeight/2],
+                rings:rings.map(el=>center(rect(el))),
+                frame:center(rect(frame)), icon:center(rect(frame.querySelector('img')))
+            };
+        }""")
+        assert len(centers['rings'])==3
+        for ring in centers['rings']:
+            assert max(abs(a-b) for a,b in zip(ring,centers['viewport']))<1,centers
+        assert max(abs(a-b) for a,b in zip(centers['frame'],centers['icon']))<1,centers
         intro_frames=[x for x in page.evaluate("rpbStartupScenes") if x["scene"] in ["projects","interlude","studio","portal","games"]]
         assert [x["scene"] for x in intro_frames]==["projects","interlude","studio","portal","games"],intro_frames
         assert [x["titles"] for x in intro_frames]==[1,0,1,0,1],intro_frames

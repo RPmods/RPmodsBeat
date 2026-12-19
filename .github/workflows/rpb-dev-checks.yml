@@ -83,6 +83,7 @@ jobs:
           node tools/media-manifest.mjs
           node dev/alpha035/media-cache.test.mjs
           node dev/alpha035/rhythm-tools.test.mjs
+          node dev/alpha035/rhythm-bonus.test.cjs
           node dev/alpha035/expert-routes.test.cjs
           node dev/alpha035/tutorial-route.test.cjs
           node dev/alpha035/keybind-ui.test.cjs
