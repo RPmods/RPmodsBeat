@@ -64,13 +64,13 @@ window.CherryMotion=(()=>{
  function appearance(c,l={}){let outfit=l.accessory?.startsWith('fx-')?l.accessory.slice(3):'original';if(outfit.startsWith('zomby-')&&c!=='zomby')outfit='original';let icon=effectIcons[outfit]||(icons.includes(l.accessory)?l.accessory:null);let fx=l.accessory==='winter-halo'?'assets/ui/winter/halo.svg':encore.includes(outfit)?'assets/ui/encore/aurora-ring.webp':outfit==='exotic-galaxy'?`assets/ui/galaxy-${c}.svg`:outfit.startsWith('zomby-')||outfit.startsWith('legend-')?`assets/ui/${outfit}.svg`:l.accessory==='aura'?'assets/ui/aura.svg':null;return {outfit,icon,fx,cloth:l.cloth||'original'}}
  function assets(c,l={},hd=false){
   c=data[c]?c:'ruby';
-  if(c==='ruby'&&l.cloth==='shark')return ['assets/rig/ruby/shark.webp'];
+  if(c==='ruby'&&l.cloth==='shark')return ['assets/rig/ruby/shark.webp?v=afterglow3'];
   if(fixedWinter(c,l)){
-   const version=c==='ruby'?'winter-wallpapers1':'winter-fit2';
+   const version=c==='ruby'?'winter-wallpapers1':c==='meli'?'afterglow3':'winter-fit2';
    return [`assets/skins/winter/${hd?'hd/':''}${c}.webp?v=${version}`];
   }
   const path=`assets/rig/${c}/`,layers=[path+(hd?'base-hd.webp':'base.png')];
-  if(c==='meli')return layers;
+  if(c==='meli')return layers.map(url=>url+'?v=afterglow3');
   for(const slot of ['cloth','hair','eyes']){
    const value=l[slot],layer=slot+'-'+value;
    if(materials[layer])layers.push(path+materials[layer][0]+(hd?'-hd.webp':'.png'));
@@ -193,9 +193,10 @@ window.CherryMotion=(()=>{
    if(!rgba[i+3])continue;
    const x=(i/4%size)/size,y=Math.floor(i/4/size)/size;
    const r=rgba[i],g=rgba[i+1],b=rgba[i+2];
-   const iris=((Math.abs(x-.5)-.045)/.018)**2+((y-.344)/.023)**2<1;
-   const tint=iris?palette[l.eyes]:y<.45&&g>r&&g>b?palette[l.hair]:
-    y>.42&&r>g*1.7&&r>b*1.2?palette[l.cloth]:null;
+   const winter=l.cloth==='winter-meli';
+   const iris=((Math.abs(x-.5)-(winter?.052:.055))/.028)**2+((y-(winter?.477:.415))/.032)**2<1;
+   const tint=iris?palette[l.eyes]:y<(winter?.61:.55)&&g>r&&g>b?palette[l.hair]:
+    y>(winter?.60:.52)&&r>g*1.7&&r>b*1.2?palette[l.cloth]:null;
    if(!tint||r>235||r+g+b<45)continue;
    const light=Math.min(1.25,Math.max(r,g,b)/140);
    for(let k=0;k<3;k++)rgba[i+k]=rgba[i+k]*.2+((tint>>(16-8*k))&255)*light*.8;

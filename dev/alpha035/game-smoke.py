@@ -142,14 +142,14 @@ with sync_playwright() as p:
         assert len(cover_requests)==5,cover_requests
         notice=page.locator("#rpbRigNotice")
         expect(notice).to_be_visible(timeout=3000)
-        expect(notice).to_contain_text("pendientes de publicación")
+        expect(notice).to_contain_text("Pueden presentarse desencajes")
         expect(notice).to_contain_text("movimientos simples")
         expect(notice).to_contain_text("no alteran las notas")
         box=notice.bounding_box()
         assert box and box["x"]>=0 and box["y"]>=0 and box["x"]+box["width"]<=width+1 and box["y"]+box["height"]<=height+1,box
         page.locator("#rpbRigNoticeClose").click()
         expect(notice).to_be_hidden()
-        assert page.evaluate("sessionStorage.getItem('rpb.notice.simple-motion.v2')")=="1"
+        assert page.evaluate("sessionStorage.getItem('rpb.notice.simple-motion.v3')")=="1"
         assert page.locator("#lobbyVolume").input_value()=="15"
         assert page.locator("#volume").input_value()=="40"
         lead=page.evaluate("__rpbLobbyShown-__rpbMusicStart")
@@ -393,7 +393,7 @@ with sync_playwright() as p:
         equipped_before=page.evaluate("CBGame.profile().char")
         for char in ['ruby','neko','guizz','zomby','meli']:
             cast.select_option(char)
-            version='winter-wallpapers1' if char=='ruby' else 'winter-fit2'
+            version='winter-wallpapers1' if char=='ruby' else 'afterglow3' if char=='meli' else 'winter-fit2'
             winter_urls=page.evaluate("""c=>[true,false].map(hd=>CherryMotion.assets(c,{
                 cloth:'winter-'+c,hair:'silver',eyes:'aqua',accessory:'winter-snowflake'
             },hd))""",char)
