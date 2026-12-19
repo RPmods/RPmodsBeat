@@ -229,7 +229,7 @@ with sync_playwright() as p:
                         stage:[pick('.lobby-dancer'),pick('.lobby-name'),pick('.lobby-stage-actions')],
                         actions:[pick('.lobby-bottom [data-page=play]'),pick('.lobby-bottom [data-page=versus]')],
                         controls:[pick('#lobbyGreeting'),pick('.lobby-stage-actions [data-page=inventory]')],
-                        cast:Array.from(home.querySelectorAll('#lobbyCast .lobby-artist')).map(rect),
+                        cast:Array.from(home.querySelectorAll('#lobbyCast .lobby-artist'),e=>({...rect(e),artist:e.dataset.artist})),
                         nameFits:original.scrollWidth<=original.clientWidth+1,
                         libraryHidden:getComputedStyle(home.querySelector('.lobby-song')).display==='none'};
                 } finally { original.textContent=text; }
@@ -242,7 +242,8 @@ with sync_playwright() as p:
             for row in [layout["actions"],layout["controls"],layout["cast"]]:
                 assert len(row)>=2 and all(abs(x["y"]-row[0]["y"])<=2 and x["w"]>=44 and x["h"]>=44 for x in row),layout
                 assert all(a["r"]<=b["x"]+1 for a,b in zip(row,row[1:])),layout
-            assert len(layout["cast"])==4 and layout["libraryHidden"],layout
+            assert sorted(item["artist"] for item in layout["cast"])==["guizz","meli","neko","ruby","zomby"],layout
+            assert layout["libraryHidden"],layout
             assert abs(layout["actions"][0]["w"]-layout["actions"][1]["w"])<=2,layout
         if device=="mobile":
             expect(page.locator(".rpb-mobile-nav")).to_be_visible()
