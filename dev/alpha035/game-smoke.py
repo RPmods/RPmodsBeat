@@ -301,7 +301,9 @@ with sync_playwright() as p:
             play.scroll_into_view_if_needed()
             expect(play).to_be_in_viewport()
         else:
-            expect(page.locator(".rpb-mobile-nav")).to_be_hidden()
+            expect(page.locator(".rpb-mobile-nav,#rpbMobileMenu,#game .touchkeys")).to_have_count(0)
+            expect(page.locator("#touchMode")).to_be_hidden()
+            expect(page.locator("#game")).to_have_attribute("data-touch","off")
         # Device defaults and rotation must not discard the selected profile.
         expect(page.locator("#game")).to_have_attribute("data-lane","vertical")
         assert page.evaluate("JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')).videoQuality")==("lite" if device=="mobile" else "hd")
@@ -845,7 +847,7 @@ with sync_playwright() as p:
                     const sparks=receptor.querySelectorAll('.perfect-key-fx[data-grade=perfect] b').length;
                     const button=document.querySelector('.touchkeys [data-key="'+dir+'"]');
                     const after=[receptor.offsetLeft,receptor.offsetTop,receptor.offsetWidth,receptor.offsetHeight];
-                    return {sparks,buttonSparks:button.querySelectorAll('.perfect-key-fx b').length,
+                    return {sparks,buttonSparks:button?.querySelectorAll('.perfect-key-fx b').length??0,
                       otherLit:!!other.querySelector('.perfect-key-fx'),
                       stable:size.every((value,index)=>value===after[index]),
                       camera:!!document.querySelector('.perfect-camera-light')};

@@ -1,61 +1,86 @@
-package io.github.rpmods.beat.mobile;
+package io.github.rpmods.beat.player;
 
 import android.app.*;
 import android.content.*;
 import android.content.pm.PackageInfo;
 import android.graphics.*;
 import android.net.Uri;
-import android.os.Bundle;
+import android.os.*;
+import android.text.InputType;
 import android.view.*;
-import android.webkit.*;
 import android.widget.*;
 import java.io.*;
+import java.util.*;
+import java.util.concurrent.*;
+import org.json.*;
+import static io.github.rpmods.beat.player.Spark.*;
+import static io.github.rpmods.beat.player.Charts.Note;
 
-public final class BeatActivity extends Activity {
-    private WebView game;
+public final class BeatActivity extends Activity implements StageView.Host {
     private FrameLayout root;
     private View home;
-    private TextView status;
-    private Button update, browse;
+    private TextView status,info;
+    private Button update,browse;
     private int installed;
     private Updates available;
+    private final Handler main=new Handler(Looper.getMainLooper());
+    private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private final Map<String,Bitmap> art=new HashMap<>();
+    private final String[] artists={"ruby","neko","guizz","meli","zomby"};
+    private final String[] names={"WizzSv","Key","Gizz","Meli Meli","Zombyexx"};
+    private static final int MINT=0xff8df5e8,WHITE=0xfffaf9ff,MUTED=0xffc2c6e0;
+    private Spark service;
+    private SharedPreferences local;
+    private JSONArray songs;
+    private JSONObject song;
+    private String diff="expert",artist,screen="home",back="home",offer="";
+    private int latency,size=1;
+    private boolean busy,polling,foreground;
+    private LinearLayout panel;
+    private StageView stage;
+    private AlertDialog pauseMenu;
+    private long lastPoll,lastInbox;
+    private int page;
+    private Note[][] routes;
+    private interface Task {void run() throws Exception;}
 
-    @Override public void onCreate(Bundle state) {
+    @Override public void onCreate(Bundle state){
         super.onCreate(state);
-        root = new FrameLayout(this);
-        root.setBackgroundResource(R.drawable.sky);
-        root.setOnApplyWindowInsetsListener((view, insets) -> {
-            view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-            return insets;
+        root=new FrameLayout(this);root.setBackgroundResource(R.drawable.sky);
+        root.setOnApplyWindowInsetsListener((v,in)->{
+            int left=in.getSystemWindowInsetLeft(),top=in.getSystemWindowInsetTop();
+            int right=in.getSystemWindowInsetRight(),bottom=in.getSystemWindowInsetBottom();
+            if(Build.VERSION.SDK_INT>=28&&in.getDisplayCutout()!=null){
+                DisplayCutout cut=in.getDisplayCutout();
+                left=Math.max(left,cut.getSafeInsetLeft());right=Math.max(right,cut.getSafeInsetRight());
+                top=Math.max(top,cut.getSafeInsetTop());bottom=Math.max(bottom,cut.getSafeInsetBottom());
+            }
+            v.setPadding(left,top,right,bottom);return in;
         });
-        home = getLayoutInflater().inflate(R.layout.home, root, false);
-        root.addView(home);
         setContentView(root);
-        status = findViewById(R.id.status);
-        update = findViewById(R.id.update);
-        browse = findViewById(R.id.browse);
-        browse.setOnClickListener(v -> visitReleases("https://github.com/RPmods/RPmodsBeat/releases"));
-        try {
-            PackageInfo app = getPackageManager().getPackageInfo(getPackageName(), 0);
-            installed = app.versionCode;
-            TextView version = findViewById(R.id.build);
-            version.setText("MOBILE  /  " + app.versionName + "  ·  " + installed);
-        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
-            throw new IllegalStateException(e);
-        }
-        try (InputStream sky = getAssets().open("game/assets/ui/live/afterlight.webp")) {
-            ImageView art = findViewById(R.id.aurora);
-            art.setImageBitmap(BitmapFactory.decodeStream(sky));
-        } catch (IOException ignored) { /* drawable/sky remains visible */ }
-        findViewById(R.id.play).setOnClickListener(v -> play());
-        update.setOnClickListener(v -> {
-            if (available == null) check();
-            else visitReleases(available.page);
+        local=getSharedPreferences("player",MODE_PRIVATE);
+        latency=local.getInt("offset",0);artist=local.getString("artist","ruby");
+        home=getLayoutInflater().inflate(R.layout.home,root,false);
+        root.addView(home);
+        status=findViewById(R.id.status);update=findViewById(R.id.update);browse=findViewById(R.id.browse);
+        browse.setOnClickListener(v->visitReleases("https://github.com/RPmods/RPmodsBeat/releases"));
+        try(InputStream is=getAssets().open("catalog.json");ByteArrayOutputStream buf=new ByteArrayOutputStream()){
+            byte[] b=new byte[16384];int n;while((n=is.read(b))>0)buf.write(b,0,n);
+            service=new Spark(new JSONObject(buf.toString("UTF-8")));
+            songs=service.catalog.getJSONArray("songs");song=songs.getJSONObject(0);
+            PackageInfo app=getPackageManager().getPackageInfo(getPackageName(),0);
+            installed=app.versionCode;
+            ((TextView)findViewById(R.id.build)).setText("ANDROID  /  "+app.versionName);
+        }catch(Exception e){status.setText("El catálogo está dañado. Vuelve a instalar la app.");return;}
+        ((ImageView)findViewById(R.id.aurora)).setImageBitmap(image("aurora.webp"));
+        findViewById(R.id.play).setOnClickListener(v->library(false));
+        findViewById(R.id.versus).setOnClickListener(v->{
+            if(service.uid.isEmpty())account();else if(!service.room.isEmpty())room();else library(true);
         });
+        findViewById(R.id.account).setOnClickListener(v->account());
+        update.setOnClickListener(v->{if(available==null)check();else visitReleases(available.page);});
         check();
     }
-
     private void visitReleases(String url) {
         try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
         catch (ActivityNotFoundException e) { status.setText("Abre GitHub Releases de RPmods/RPmodsBeat en un navegador."); }
@@ -94,86 +119,432 @@ public final class BeatActivity extends Activity {
         }, "release-check").start();
     }
 
-    private void play() {
-        if (game != null) return;
-        GameAssets bundle = new GameAssets(getAssets());
-        game = new WebView(this);
-        game.setBackgroundColor(Color.rgb(12,12,31));
-        game.setKeepScreenOn(true);
-        game.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        game.setHorizontalScrollBarEnabled(false);
-        game.setVerticalScrollBarEnabled(false);
-        WebSettings settings = game.getSettings();
-        settings.setUserAgentString(settings.getUserAgentString() + " RPBMobile/" + installed);
-        settings.setTextZoom(100);
-        settings.setUseWideViewPort(true);
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setMediaPlaybackRequiresUserGesture(false);
-        game.setWebViewClient(new WebViewClient() {
-            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest r) {
-                return bundle.intercept(r);
-            }
-            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest r) {
-                return r.isForMainFrame() && !GameAssets.allowed(r.getUrl());
-            }
-            @Override public void onReceivedError(WebView view, WebResourceRequest r, WebResourceError error) {
-                if (r.isForMainFrame() && view == game) recover();
-            }
-            @Override public void onReceivedHttpError(WebView view, WebResourceRequest r, WebResourceResponse error) {
-                if (r.isForMainFrame() && view == game) recover();
-            }
-            @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-                if (view == game) recover();
-                return true;
-            }
+    private int dp(int size){return Math.round(size*getResources().getDisplayMetrics().density);}
+    private Bitmap image(String key){
+        Bitmap cached=art.get(key);if(cached!=null)return cached;
+        BitmapFactory.Options opts=new BitmapFactory.Options();
+        opts.inSampleSize=key.endsWith(".png")?2:1;
+        try(InputStream is=getAssets().open(key)){
+            Bitmap result=BitmapFactory.decodeStream(is,null,opts);art.put(key,result);return result;
+        }catch(IOException bad){throw new IllegalStateException("Recurso ausente: "+key,bad);}
+    }
+    private void message(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
+    private String error(Exception e){return e instanceof Problem?e.getMessage():"No se pudo conectar. Comprueba tu conexión y vuelve a intentarlo.";}
+    private void execute(Task fn,Runnable next){
+        if(busy){message("Espera a que termine la operación.");return;}
+        busy=true;
+        worker.execute(()->{
+            try{fn.run();main.post(()->{busy=false;if(!isDestroyed()&&stage==null)next.run();});}
+            catch(Exception e){main.post(()->{busy=false;if(!isDestroyed())message(error(e));});}
         });
-        home.setVisibility(View.GONE);
-        root.addView(game);
-        game.requestFocus();
-        game.loadUrl(GameAssets.HOME);
     }
-    private void recover() {
-        closeGame();
-        Toast.makeText(this, "No se pudo abrir el juego. Pulsa Jugar para reintentar.", Toast.LENGTH_LONG).show();
+    private void change(String key,View content){
+        screen=key;page++;root.removeAllViews();root.addView(content);
     }
-    private void closeGame() {
-        if (game == null) return;
-        WebView old = game;
-        game = null;
-        root.removeView(old);
-        old.destroy();
-        home.setVisibility(View.VISIBLE);
+    private void home(){
+        change("home",home);
+        ((Button)home.findViewById(R.id.account)).setText(service.uid.isEmpty()?"Cuenta y amigos":service.name+"   ·   Amigos");
     }
-    @Override public void onWindowFocusChanged(boolean focus) {
-        super.onWindowFocusChanged(focus);
-        if (focus) getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN);
+    private void section(String key,String heading,String parent){
+        back=parent;
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(0xcb0c0e25);
+        panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(18),dp(12),dp(18),dp(26));scroll.addView(panel);change(key,scroll);
+        TextView nav=label("‹    RPmods Beat    /    "+heading,16,MINT);
+        nav.setMinHeight(dp(48));nav.setOnClickListener(v->onBackPressed());
     }
-    @Override protected void onPause() {
-        if (game != null) {
-            game.evaluateJavascript("if(document.body)window.dispatchEvent(new Event('blur'))",null);
-            game.onPause();
+    private TextView label(String s,int size,int color){
+        TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);
+        t.setGravity(Gravity.CENTER_VERTICAL);t.setPadding(dp(6),dp(7),dp(6),dp(7));
+        t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));panel.addView(t);return t;
+    }
+    private Button action(String s,boolean primary,Runnable fn){
+        Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextSize(15);
+        b.setBackgroundResource(primary?R.drawable.primary:R.drawable.secondary);
+        b.setTextColor(primary?0xff181931:WHITE);b.setPadding(dp(14),dp(10),dp(14),dp(10));
+        b.setMinHeight(dp(52));b.setOnClickListener(v->fn.run());
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(8);panel.addView(b,p);return b;
+    }
+    private EditText field(String hint,int type){
+        EditText e=new EditText(this);e.setHint(hint);e.setTextColor(WHITE);e.setHintTextColor(MUTED);
+        e.setSingleLine();e.setInputType(type);e.setMinHeight(dp(52));panel.addView(e);return e;
+    }
+    private String value(EditText e){return e.getText().toString().trim();}
+    private void library(boolean online){
+        section(online?"versus":"solo",online?"Versus":"Solitario","home");
+        if(online){
+            label(service.name+"   •   "+size+" vs "+size,19,WHITE);
+            action("Partida rápida   ·   Experto",true,()->{
+                JSONObject pick=songs.optJSONObject(service.expanded?new Random().nextInt(songs.length()):0);
+                execute(()->service.create(pick,"expert",size,true,null),this::room);
+            });
+            action("Cambiar formato   ·   "+size+" vs "+size,false,()->{
+                size=size%5+1;library(true);
+            });
+            EditText code=field("Código de sala",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+            action("Unirme a la sala",false,()->{
+                String id=value(code).toUpperCase(Locale.ROOT);
+                execute(()->service.join(id,-1),this::room);
+            });
+            action("Amigos y grupo",false,this::social);
         }
+        label(online?"Crear una sala privada":"Elige una canción",23,WHITE);
+        for(int i=0;i<songs.length();i++){
+            JSONObject track=songs.optJSONObject(i);int secs=track.optInt("durationMs")/1000;
+            String time=String.format(Locale.ROOT,"%d:%02d",secs/60,secs%60);
+            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setBackgroundResource(R.drawable.secondary);row.setPadding(dp(9),dp(9),dp(12),dp(9));
+            ImageView cover=new ImageView(this);cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            cover.setImageBitmap(image(track.optString("id")+".jpg"));row.addView(cover,dp(76),dp(76));
+            LinearLayout column=new LinearLayout(this);column.setOrientation(LinearLayout.VERTICAL);column.setPadding(dp(14),0,0,0);
+            TextView title=new TextView(this);title.setText(track.optString("title"));title.setTextSize(17);title.setTextColor(WHITE);
+            TextView sub=new TextView(this);sub.setText(track.optString("artist")+"   ·   "+time);sub.setTextSize(12);sub.setTextColor(MINT);
+            column.addView(title);column.addView(sub);row.addView(column,new LinearLayout.LayoutParams(0,-2,1));
+            row.setOnClickListener(v->{song=track;details(online);});row.setClickable(true);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(10);panel.addView(row,lp);
+        }
+    }
+    private String level(){return diff.equals("expert")?"Experto":diff.equals("normal")?"Difícil":"Fácil";}
+    private void details(boolean online){
+        section(online?"private":"track",online?"Configurar sala":"Preparar partida",online?"versus":"solo");
+        ImageView cover=new ImageView(this);cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        cover.setImageBitmap(image(song.optString("id")+".jpg"));panel.addView(cover,-1,dp(146));
+        label(song.optString("title"),23,WHITE);label(song.optString("artist"),14,MINT);
+        action("Dificultad   ·   "+level(),false,()->{
+            diff=diff.equals("expert")?"easy":diff.equals("easy")?"normal":"expert";details(online);
+        });
+        action(online?"Crear sala   ·   "+size+" vs "+size:"Empezar",true,()->{
+            if(online)execute(()->service.create(song,diff,size,false,null),this::room);
+            else play(null);
+        });
+        if(!online){
+            LinearLayout actors=new LinearLayout(this);panel.addView(actors,-1,dp(88));
+            for(int i=0;i<artists.length;i++){
+                String key=artists[i];ImageButton b=new ImageButton(this);b.setBackgroundColor(artist.equals(key)?0x464eeed3:0);
+                b.setImageBitmap(image(key+".png"));b.setScaleType(ImageView.ScaleType.FIT_CENTER);b.setContentDescription(names[i]);
+                b.setOnClickListener(v->{artist=key;local.edit().putString("artist",artist).apply();details(false);});
+                actors.addView(b,new LinearLayout.LayoutParams(0,-1,1));
+            }
+            TextView text=label("Calibración   ·   "+latency+" ms",14,MUTED);
+            SeekBar seek=new SeekBar(this);seek.setMax(400);seek.setProgress(200+latency);panel.addView(seek,-1,dp(46));
+            seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+                public void onStartTrackingTouch(SeekBar s){}
+                public void onStopTrackingTouch(SeekBar s){local.edit().putInt("offset",latency).apply();}
+                public void onProgressChanged(SeekBar s,int p,boolean from){latency=p-200;text.setText("Calibración   ·   "+latency+" ms");}
+            });
+            label("Récord local    "+local.getInt(bestKey(),0)+" / 13000",14,MINT);
+            action("Top 10",false,this::ranking);
+        }
+    }
+    private String bestKey(){return "best."+service.uid+"."+song.optString("id")+"."+diff;}
+    private void ranking(){
+        if(service.uid.isEmpty()){account();return;}
+        final StringBuilder rows=new StringBuilder();
+        execute(()->{
+            JSONObject board=service.ranks(song,diff);
+            List<String> keys=new ArrayList<>();board.keys().forEachRemaining(keys::add);
+            keys.sort((a,b)->Integer.compare(board.optJSONObject(b).optInt("accuracy"),board.optJSONObject(a).optInt("accuracy")));
+            for(String id:keys){
+                String name=service.get("publicProfiles/"+id(id)).optString("name","Jugador");
+                rows.append(name).append("    ").append(board.getJSONObject(id).getInt("accuracy")/100.0).append("%\n");
+            }
+        },()->new AlertDialog.Builder(this).setTitle("Top 10 • "+level()).setMessage(rows.length()==0?"Sin récords":rows.toString()).setPositiveButton("Cerrar",null).show());
+    }
+    private void account(){
+        if(!service.uid.isEmpty()){social();return;}
+        section("account","RPmods ID","home");
+        label("Conecta con jugadores de PC",22,WHITE);
+        label("Usa tu cuenta de RPmods Beat. Para jugar contra otra pantalla usa una cuenta diferente.",14,MUTED);
+        EditText email=field("Correo electrónico",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        EditText password=field("Contraseña",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        EditText nick=field("Nombre para registro o invitado",InputType.TYPE_CLASS_TEXT);
+        for(String mode:new String[]{"Iniciar sesión","Crear cuenta","Entrar como invitado"}){
+            action(mode,mode.equals("Iniciar sesión"),()->{
+                boolean guest=mode.contains("invitado"),register=!mode.startsWith("Iniciar");
+                String name=value(nick),user=guest?"":value(email),pass=guest?"":password.getText().toString();
+                if(!guest&&user.isEmpty()||register&&(name.length()<2||name.length()>24)){message("Completa los campos requeridos.");return;}
+                execute(()->service.login(user,pass,name,register),()->library(true));
+            });
+        }
+        label("La sesión se mantiene mientras la app siga abierta.",13,MUTED);
+    }
+    private void social(){
+        section("social","Amigos y grupo","home");
+        label(service.name,23,WHITE);
+        action("Versus",true,()->library(true));
+        if(service.party.isEmpty()){
+            action("Abrir grupo por código",false,()->execute(()->service.group(true),this::social));
+            EditText code=field("Código de grupo",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+            action("Entrar al grupo",false,()->{
+                String next=value(code).toUpperCase(Locale.ROOT);execute(()->service.joinGroup(next,false),this::social);
+            });
+        }else{
+            label("Grupo  •  "+service.party,18,MINT);
+            action(service.partySeat==0?"Disolver grupo":"Salir del grupo",false,()->execute(service::exitGroup,this::social));
+        }
+        EditText who=field("Nombre exacto de tu amigo",InputType.TYPE_CLASS_TEXT);
+        action("Buscar jugador",false,()->{
+            String name=value(who);if(name.isEmpty())return;
+            JSONObject[] result=new JSONObject[1];execute(()->result[0]=service.search(name),()->{
+                if(result[0].length()==0)message("No se encontró al jugador.");
+                result[0].keys().forEachRemaining(k->{if(!k.equals(service.uid))action("+  "+name,false,
+                    ()->execute(()->service.friendship(k,false),this::social));});
+            });
+        });
+        action("Actualizar lista",false,this::social);
+        action("Cerrar sesión",false,()->execute(()->{
+            service.exitGroup();try{service.delete(PRESENCE+service.uid);}catch(Exception offline){}service.clearLogin();
+        },this::home));
+        int current=page;
+        worker.execute(()->{
+            try{
+                if(!service.party.isEmpty()){
+                    JSONObject group=service.get(PARTY+service.party);
+                    for(int i=0;i<5;i++){
+                        JSONObject m=at(group.opt("members"),i);if(m==null)continue;
+                        String id=m.getString("uid"),name=m.optString("name");
+                        main.post(()->{
+                            if(page!=current)return;
+                            label("Grupo   •   "+name,15,MINT);
+                            if(!id.equals(service.uid)&&service.partySeat==0)action("Duelo con "+name+"   ·   "+song.optString("title"),false,
+                                ()->execute(()->service.create(song,diff,1,false,id),this::room));
+                        });
+                    }
+                }
+                JSONObject friends=service.get("friendLinks/"+service.uid);
+                Iterator<String> ids=friends.keys();
+                while(ids.hasNext()){
+                    String other=id(ids.next()),state=friends.getJSONObject(other).optString("status");
+                    String name=service.get("publicProfiles/"+other).optString("name","Jugador");
+                    JSONObject p=state.equals("accepted")?service.get(PRESENCE+other):new JSONObject();
+                    boolean online=service.now()-p.optLong("at")<60000;
+                    main.post(()->{
+                        if(page!=current)return;
+                        if(state.equals("pending-in"))action("Aceptar a "+name,false,()->execute(()->service.friendship(other,true),this::social));
+                        else if(state.equals("pending-out"))label(name+"  ·  Solicitud enviada",14,MUTED);
+                        else {
+                            label(name+(online?"   •   En línea":"   •   Desconectado"),16,online?MINT:MUTED);
+                            if(online)action("Invitar a "+name,false,()->execute(()->service.invite(other),this::social));
+                            if(online&&p.has("group"))action("Solicitar unirme",false,()->execute(()->
+                                service.put(REQUESTS+other+"/"+service.uid,obj("group",valid(p.getString("group")),"at",ts())),()->message("Solicitud enviada.")));
+                        }
+                    });
+                }
+            }catch(Exception e){main.post(()->{if(page==current)message(error(e));});}
+        });
+    }
+    private void room(){
+        section("room","Sala Versus","versus");
+        label("Código de partida",15,MINT);label(service.room,28,WHITE);
+        info=label("Conectando con la sala…",17,MUTED);
+        action("Copiar código",true,()->{
+            ClipboardManager clipboard=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(ClipData.newPlainText("Sala",service.room));message("Código copiado");
+        });
+        action("Salir de la sala",false,this::leaveRoom);
+        lastPoll=0;
+    }
+    private void leaveRoom(){
+        execute(service::leave,()->library(true));
+    }
+    private void checkParty()throws Exception{
+        String group=service.party;
+        if(group.isEmpty())return;
+        JSONObject p;
+        try{p=service.get(PARTY+group);}catch(Problem e){if(e.status!=403&&e.status!=401)throw e;p=new JSONObject();}
+        JSONObject me=at(p.opt("members"),service.partySeat);
+        if(me==null||!service.uid.equals(me.optString("uid"))){
+            service.party="";service.partySeat=-1;
+            main.post(()->{message("El grupo se cerró.");if(screen.equals("social"))social();});return;
+        }
+        JSONObject launch=p.optJSONObject("launch");if(launch==null)return;
+        String next=valid(launch.getString("room"));
+        JSONObject complete=p.optJSONObject("done");
+        if(complete!=null&&next.equals(complete.optString(service.uid))){
+            if(service.partySeat==0&&next.equals(complete.optString(launch.optString("opponent"))))service.delete(PARTY+group+"/launch");
+            return;
+        }
+        if(launch.has("opponent")&&!service.uid.equals(launch.getString("opponent")))return;
+        int preferred=-1;
+        if(launch.has("seats")){
+            for(int i=0;i<10;i++)if(service.uid.equals(seat(launch.opt("seats"),i)))preferred=i;
+            if(preferred<0)return;
+        }else if(!launch.has("opponent")){
+            preferred=0;for(int i=0;i<service.partySeat;i++)if(at(p.opt("members"),i)!=null)preferred++;
+        }
+        service.join(next,preferred);
+        main.post(()->{if(stage==null&&!service.room.isEmpty())room();});
+    }
+    private void inbox()throws Exception{
+        boolean request=!service.party.isEmpty();
+        if(request&&service.partySeat!=0)return;
+        String path=(request?REQUESTS:INV)+service.uid+"/";
+        JSONObject pending=service.get(path.substring(0,path.length()-1));
+        Iterator<String> keys=pending.keys();if(!keys.hasNext())return;
+        String key=keys.next(),from=request?id(key):id(pending.getString(key));
+        if(!request)valid(key);
+        else if(!service.party.equals(pending.getJSONObject(key).optString("group")))return;
+        String name=service.get("publicProfiles/"+from).optString("name","Un jugador");
+        main.post(()->{
+            if(!foreground||stage!=null||!offer.isEmpty()||!service.room.isEmpty())return;
+            offer=key;
+            AlertDialog dialog=new AlertDialog.Builder(this).setTitle(name)
+                .setMessage(request?"Quiere entrar en tu grupo.":"Te invita a jugar en su grupo.")
+                .setNegativeButton("Rechazar",(d,i)->execute(()->service.delete(path+key),()->{}))
+                .setPositiveButton("Aceptar",(d,i)->execute(()->{
+                    if(request){service.invite(from);service.delete(path+key);}
+                    else service.joinGroup(key,true);
+                },this::social)).create();
+            dialog.setOnDismissListener(d->offer="");dialog.show();
+        });
+    }
+    private final Runnable sync=new Runnable(){
+        @Override public void run(){
+            if(!foreground||isDestroyed())return;
+            main.postDelayed(this,500);
+            if(service==null||service.uid.isEmpty()||busy||polling||!offer.isEmpty())return;
+            long clock=SystemClock.elapsedRealtime();
+            StageView playing=stage;
+            if(playing!=null&&!playing.engine.versus)return;
+            if(playing==null&&!service.room.isEmpty()&&!screen.equals("room"))return;
+            String current=service.room;
+            boolean match=!current.isEmpty();
+            if(clock-lastPoll<(playing!=null?2000:match?950:service.party.isEmpty()?6500:2000))return;
+            polling=true;lastPoll=clock;
+            String trace=playing==null?null:playing.engine.snapshot((int)(service.now()-service.startAt));
+            worker.execute(()->{
+                try{
+                    if(!match){
+                        try{service.presence();}catch(Problem ignored){}
+                        checkParty();
+                        if(service.room.isEmpty()&&clock-lastInbox>6000){lastInbox=clock;inbox();}
+                    }else if(current.equals(service.room)){
+                        if(trace!=null)service.send(trace,false);
+                        JSONObject data=service.poll();
+                        if(playing!=null){
+                            String score=Scoreboard.summary(data,current,routes,service.slot,service.now()-service.startAt);
+                            main.post(()->{if(stage==playing)playing.rival=score;});
+                        }else main.post(()->{
+                            if(!current.equals(service.room)||stage!=null||!screen.equals("room")||busy)return;
+                            JSONObject meta=data.optJSONObject("meta");
+                            int count=0;
+                            for(int i=0;i<meta.optInt("size")*2;i++)if(at(data.opt("slots"),i)!=null)count++;
+                            info.setText(meta.optString("song")+"   •   "+count+" jugadores\n"+
+                                (data.has("prepareAt")?"Preparando la partida…":"Esperando jugadores…"));
+                            if(data.has("start")&&foreground)play(data);
+                        });
+                    }
+                }catch(Exception e){
+                    if(match)main.post(()->{
+                        if(screen.equals("room")){
+                            if(service.room.isEmpty()){message("Sala cerrada.");library(true);}
+                            else info.setText(error(e));
+                        }else if(stage!=null)stage.rival="Reconectando…";
+                    });
+                }finally{main.post(()->polling=false);}
+            });
+        }
+    };
+    private void play(JSONObject match){
+        if(stage!=null||busy)return;
+        boolean versus=match!=null;
+        try{
+            long start=0;int teamSize=1;
+            if(versus){
+                JSONObject m=match.getJSONObject("meta");song=service.validate(m);
+                diff=m.getString("hash").equals(song.getString("expertHash"))?"expert":m.getString("difficulty");
+                if(!"free".equals(m.optString("format")))teamSize=m.getInt("size");
+                start=SystemClock.elapsedRealtime()+service.startAt-service.now();
+            }
+            routes=Charts.routes(song,diff,teamSize,versus?service.room:"");
+            BeatEngine game=new BeatEngine(routes[versus?service.slot%teamSize:0],diff,versus);
+            String player=versus?service.character:artist;
+            if(!Arrays.asList(artists).contains(player))player="ruby";
+            stage=new StageView(this,this,image("aurora.webp"),image(player+".png"),song.getString("title"),game,
+                latency,song.getInt("durationMs"),start);
+            change("stage",stage);stage.load(song.getString("id"));
+        }catch(Exception e){playbackError();}
+    }
+    @Override public void playbackError(){
+        if(stage!=null){stage.release();stage=null;}
+        message("No se pudo reproducir el mapa. Vuelve a intentarlo.");
+        if(service.room.isEmpty())home();else room();
+    }
+    @Override public void pauseGame(){
+        if(stage==null||pauseMenu!=null)return;
+        boolean live=stage.engine.versus;
+        if(!live)stage.pause();
+        pauseMenu=new AlertDialog.Builder(this).setTitle(live?"¿Salir de Versus?":"Pausa")
+            .setMessage(live?"La canción sigue para todos los jugadores.":song.optString("title"))
+            .setNegativeButton("Continuar",(d,i)->{if(stage!=null)stage.resume();})
+            .setPositiveButton("Salir",(d,i)->{
+                if(stage==null)return;
+                stage.release();stage=null;
+                if(live){room();leaveRoom();}else details(false);
+            }).setCancelable(false).create();
+        pauseMenu.setOnDismissListener(d->pauseMenu=null);pauseMenu.show();
+    }
+    @Override public void endGame(BeatEngine game){
+        if(stage==null)return;
+        stage=null;
+        if(pauseMenu!=null)pauseMenu.dismiss();
+        section("results","Resultados","home");
+        label(song.optString("title"),21,MINT);label(game.points()+" / 13000",32,WHITE);
+        label(String.format(Locale.ROOT,"Precisión   %.2f %%     •     Combo   ×%d",game.accuracy()/100.0,game.best),16,WHITE);
+        label(game.perfect+" perfectas    ·    "+game.misses+" fallos",15,MUTED);
+        TextView notice=label("",14,MINT);
+        JSONObject completed=song;String difficulty=diff;
+        if(game.versus){
+            notice.setText("Sincronizando resultado…");
+            String code=service.room;Note[][] model=routes;
+            worker.execute(()->{
+                try{
+                    long until=service.startAt+completed.getInt("durationMs")-service.now();
+                    if(until>0&&until<5000)Thread.sleep(until+180);
+                    String trace=new String(game.trace);
+                    service.send(trace,true);
+                    JSONObject data=service.get(ROOMS+code);
+                    String score=Scoreboard.summary(data,code,model,service.slot,completed.getInt("durationMs"));
+                    main.post(()->notice.setText(score+"   ·   Tu resultado fue enviado"));
+                }catch(Exception e){main.post(()->notice.setText("No se pudo confirmar el resultado en línea."));}
+                finally{try{service.complete();}catch(Exception ignored){}}
+            });
+        }else{
+            String key=bestKey();local.edit().putInt(key,Math.max(game.points(),local.getInt(key,0))).apply();
+            if(!service.uid.isEmpty()&&!game.used)worker.execute(()->{
+                try{service.submit(completed,difficulty,game);}
+                catch(Exception e){main.post(()->notice.setText("Récord guardado solo en este teléfono."));}
+            });
+            action("Repetir",true,()->play(null));
+        }
+        action("Volver al inicio",false,this::home);
+    }
+    @Override public void onWindowFocusChanged(boolean focus){
+        super.onWindowFocusChanged(focus);
+        if(focus)getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_FULLSCREEN);
+    }
+    @Override protected void onPause(){
+        foreground=false;main.removeCallbacks(sync);
+        if(stage!=null)stage.pause();
         super.onPause();
     }
-    @Override protected void onResume() {
-        super.onResume();
-        if (game != null) game.onResume();
+    @Override protected void onResume(){
+        super.onResume();foreground=true;main.post(sync);
+        if(stage!=null&&pauseMenu==null)stage.resume();
     }
-    @Override public void onBackPressed() {
-        if (game == null) { super.onBackPressed(); return; }
-        game.evaluateJavascript("(()=>{let b=document.getElementById('pauseBtn');if(b&&b.offsetWidth&&!document.querySelector('#pauseOverlay:not(.hidden)')){b.click();return true}return false})()", result -> {
-            if (!isFinishing() && game != null && !"true".equals(result)) new AlertDialog.Builder(this)
-                .setTitle("¿Volver al inicio de la app?").setMessage("Se cerrará la partida activa.")
-                .setNegativeButton("Cancelar", null).setPositiveButton("Volver", (d,i) -> closeGame()).show();
+    @Override public void onBackPressed(){
+        if(stage!=null){pauseGame();return;}
+        if(busy)return;
+        if(screen.equals("home")){finish();return;}
+        if(screen.equals("room")){leaveRoom();return;}
+        if(back.equals("solo")||back.equals("versus"))library(back.equals("versus"));else home();
+    }
+    @Override protected void onDestroy(){
+        main.removeCallbacks(sync);if(stage!=null)stage.release();
+        if(service!=null)worker.execute(()->{
+            try{service.leave();service.exitGroup();}catch(Exception ignored){}
+            try{if(!service.uid.isEmpty())service.delete(PRESENCE+service.uid);}catch(Exception ignored){}
         });
-    }
-    @Override protected void onDestroy() {
-        closeGame();
-        super.onDestroy();
+        worker.shutdown();super.onDestroy();
     }
 }

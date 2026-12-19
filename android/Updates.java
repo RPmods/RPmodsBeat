@@ -1,4 +1,4 @@
-package io.github.rpmods.beat.mobile;
+package io.github.rpmods.beat.player;
 
 import java.io.*;
 import java.net.URL;

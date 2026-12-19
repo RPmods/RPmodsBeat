@@ -24,14 +24,14 @@ adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell wm size 1080x2400
 adb shell wm density 480
 adb install android/RPmodsBeat-preview.apk
-pkg=io.github.rpmods.beat.mobile
+pkg=io.github.rpmods.beat.player
 adb shell am start -W -n "$pkg/.BeatActivity"
 mkdir -p /tmp/beat-check
 sleep 7
 adb exec-out screencap -p > /tmp/beat-check/home.png
 for i in {1..4}; do
   adb shell uiautomator dump /sdcard/home.xml || true
-  if adb shell grep -q "mobile:id/play" /sdcard/home.xml; then break; fi
+  if adb shell grep -q "player:id/play" /sdcard/home.xml; then break; fi
   sleep 2
 done
 adb pull /sdcard/home.xml /tmp/home.xml
@@ -44,17 +44,15 @@ assert 'update' in nodes and 'play' in nodes, list(nodes)
 x,y,r,b=map(int,re.findall(r'\d+',nodes['play'].get('bounds')))
 subprocess.run(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)],check=True)
 PY
-sleep 24
-adb logcat -d -s BeatUpdates
-adb exec-out screencap -p > /tmp/beat-check/game.png
+python3 android/controls.py
 adb shell pidof "$pkg" || { adb logcat -b crash -d; exit 1; }
-adb shell dumpsys meminfo "$pkg" | grep -E 'WebViews: +[1-9]'
+adb shell dumpsys meminfo "$pkg" | grep -E "WebViews: +0"
 
 # Execute the release parser on Android's own org.json, outside the game package.
 sdk="$ANDROID_HOME/platforms/android-35/android.jar"
 classes=$(mktemp -d)
 javac --release 8 -classpath "$sdk" -d "$classes" android/Updates.java android/UpdateCheckTest.java
-"$ANDROID_HOME/build-tools/35.0.0/d8" --lib "$sdk" --min-api 26 --output "$classes/test.jar" "$classes"/io/github/rpmods/beat/mobile/*.class
+"$ANDROID_HOME/build-tools/35.0.0/d8" --lib "$sdk" --min-api 26 --output "$classes/test.jar" "$classes"/io/github/rpmods/beat/player/*.class
 adb push "$classes/test.jar" /data/local/tmp/beat-test.jar
 adb shell chmod 444 /data/local/tmp/beat-test.jar
-adb shell 'CLASSPATH=/data/local/tmp/beat-test.jar app_process /system/bin io.github.rpmods.beat.mobile.UpdateCheckTest'
+adb shell 'CLASSPATH=/data/local/tmp/beat-test.jar app_process /system/bin io.github.rpmods.beat.player.UpdateCheckTest'

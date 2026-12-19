@@ -25,6 +25,21 @@ for(const [progressId,outputId] of [['bootProgress','rpbBootPercent'],['songProg
 (()=>{
 "use strict";
 const menu=document.getElementById("rpbMobileMenu"),more=document.getElementById("rpbMobileMore"),dock=document.querySelector(".rpb-mobile-nav"),crumb=document.getElementById("crumb");
+// A narrow desktop window keeps the keyboard client. Remove the touch UI
+// once, before attaching any mobile navigation observers.
+if(document.documentElement.dataset.device==='pc'){
+ dock?.remove();
+ menu?.remove();
+ document.querySelector('#game .touchkeys')?.remove();
+ const touch=document.getElementById('touchMode');
+ if(touch){
+  touch.value='off';
+  touch.disabled=true;
+  const field=touch.closest('label');
+  if(field){field.hidden=true;field.style.setProperty('display','none','important');}
+ }
+ return;
+}
 if(!menu||!more||!dock||!crumb)return;
 const mainTabs=Array.from(dock.querySelectorAll("[data-page]")),secondary=Array.from(menu.querySelectorAll("[data-page]"));
 function sync(){

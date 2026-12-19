@@ -58,11 +58,13 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
       assert box['width']>=44 and box['height']>=44,(selector,box)
       assert page.locator(selector).evaluate("""e=>{
        const r=e.getBoundingClientRect(),nav=document.querySelector('.rpb-mobile-nav'),main=document.querySelector('#shell .main');
-       const limit=nav.getClientRects().length?Math.min(main.getBoundingClientRect().bottom,nav.getBoundingClientRect().top):innerHeight;
+       const limit=nav?.getClientRects().length?Math.min(main.getBoundingClientRect().bottom,nav.getBoundingClientRect().top):innerHeight;
        const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
        return r.bottom<=limit+1 && (hit===e||e.contains(hit));
       }"""),(selector,'Action is cropped or blocked')
      page.screenshot(path=str(out/f'{device}-{width}x{height}.png'))
+     if device=='pc':
+      assert page.locator('.sidebar').is_visible() and not page.locator('.rpb-mobile-nav').count()
      if width<1000:
       # Include actual geometry so a failing viewport is identifiable in CI.
       layout=page.evaluate("""() => {
@@ -75,7 +77,7 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
       assert title['height']>0 and copy['scrollHeight']<=copy['clientHeight']+1, ('Banner copy overflow',device,width,height,layout)
      assert page.evaluate("""() => {
       const main=document.querySelector('#shell .main'),dock=document.querySelector('.rpb-mobile-nav');
-      return main.scrollHeight<=main.clientHeight+1 && (!dock.getClientRects().length||document.querySelector('#gacha').getBoundingClientRect().bottom<=dock.getBoundingClientRect().top+1);
+      return main.scrollHeight<=main.clientHeight+1 && (!dock?.getClientRects().length||document.querySelector('#gacha').getBoundingClientRect().bottom<=dock.getBoundingClientRect().top+1);
      }"""), 'Gacha scrolls or overlaps the navigation dock'
     if '--layouts' in sys.argv:
      print('PASS',device,'layouts',flush=True);page.close();continue
