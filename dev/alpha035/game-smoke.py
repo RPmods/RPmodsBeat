@@ -185,7 +185,8 @@ with sync_playwright() as p:
         expect(page.locator("#target")).to_have_count(0)
         expect(page.locator("#runway #boardTurnCount")).to_have_count(1)
         assert page.locator("#verticalTargets span").evaluate_all("(nodes) => nodes.map(n => n.dataset.dir)") == ["left","up","down","right"]
-        assert page.locator(".touchkeys button").evaluate_all("(nodes) => nodes.map(n => n.dataset.key)") == ["left","up","down","right"]
+        expected_touch_keys = ["left","up","down","right"] if device=="mobile" else []
+        assert page.locator(".touchkeys button").evaluate_all("(nodes) => nodes.map(n => n.dataset.key)") == expected_touch_keys
         artist=page.locator('#lobbyCast [data-artist="neko"]')
         artist.click()
         expect(artist).to_have_attribute("aria-pressed","true")
@@ -364,7 +365,7 @@ with sync_playwright() as p:
         def assert_gacha_fits():
             layout=page.evaluate("""() => {
                 const main=document.querySelector('.main'), nav=document.querySelector('.rpb-mobile-nav');
-                const limit=nav.getClientRects().length?nav.getBoundingClientRect().top:innerHeight;
+                const limit=nav?.getClientRects().length?nav.getBoundingClientRect().top:innerHeight;
                 const buttons=['#buyTicket','#spinGacha','#spinTen','[data-gacha-panel=history]'];
                 return {viewport:[innerWidth,innerHeight],client:[main.clientWidth,main.clientHeight],
                         scroll:[main.scrollWidth,main.scrollHeight],

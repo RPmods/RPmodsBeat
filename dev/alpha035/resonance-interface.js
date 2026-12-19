@@ -28,6 +28,8 @@ const menu=document.getElementById("rpbMobileMenu"),more=document.getElementById
 // A narrow desktop window keeps the keyboard client. Remove the touch UI
 // once, before attaching any mobile navigation observers.
 if(document.documentElement.dataset.device==='pc'){
+ // Graphics settings can change independently of the installed controls.
+ document.documentElement.dataset.desktopControls='yes';
  dock?.remove();
  menu?.remove();
  document.querySelector('#game .touchkeys')?.remove();
