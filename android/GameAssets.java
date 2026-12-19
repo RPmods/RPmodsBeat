@@ -42,7 +42,7 @@ final class GameAssets {
         String path = uri.getPath().substring(BASE.length());
         if (path.isEmpty()) path = "index.html";
         String mime = type(path);
-        if (mime == null || path.endsWith("-hd.webp")) return null;
+        if (mime == null || (path.endsWith("-hd.webp") && !path.endsWith("/base-hd.webp"))) return null;
         try {
             if (mime.equals("audio/mpeg")) return audio("game/" + path, request.getRequestHeaders());
             InputStream stream = assets.open("game/" + path, AssetManager.ACCESS_STREAMING);

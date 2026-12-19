@@ -17,7 +17,7 @@ files.update(p for p in runtime.iterdir() if p.suffix in {".js", ".mjs", ".css",
 for directory in [root / "assets", runtime / "assets", runtime / "vendor"]:
     files.update(p for p in directory.rglob("*") if p.is_file()
                  and p.suffix in {".js", ".json", ".jpg", ".png", ".webp", ".svg", ".mp3", ".txt"}
-                 and not p.name.endswith("-hd.webp"))
+                 and (p.name == "base-hd.webp" or not p.name.endswith("-hd.webp")))
 for src in sorted(files):
     path = dest / src.relative_to(root)
     path.parent.mkdir(parents=True, exist_ok=True)
