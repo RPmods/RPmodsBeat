@@ -9,7 +9,7 @@ trap 'rm -rf "$out"' EXIT
 mkdir "$out/classes"
 aapt2 compile --dir res -o "$out/res.zip"
 aapt2 link -o "$out/base.apk" -I "$platform" --manifest AndroidManifest.xml --java "$out" "$out/res.zip"
-javac -source 8 -target 8 -bootclasspath "$platform" -d "$out/classes" BeatActivity.java "$out/io/github/rpmods/beat/R.java"
+javac --release 8 -classpath "$platform" -d "$out/classes" BeatActivity.java "$out/io/github/rpmods/beat/R.java"
 d8 --min-api 26 --lib "$platform" --output "$out" "$out/classes/io/github/rpmods/beat/"*.class
 (cd "$out" && zip -q base.apk classes.dex)
 zipalign -f 4 "$out/base.apk" "$out/aligned.apk"
