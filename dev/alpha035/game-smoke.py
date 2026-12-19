@@ -155,6 +155,16 @@ with sync_playwright() as p:
         expect(page.locator("#boot")).to_have_class(__import__("re").compile("hidden"),timeout=65000)
         expect(page.locator("#home")).to_be_visible()
         assert len(cover_requests)==5,cover_requests
+        event=page.locator("#levelEventNotice")
+        expect(event).to_be_visible()
+        expect(event.get_by_role("button",name="Próximamente")).to_be_disabled()
+        expect(event.locator(".event-frame")).to_be_empty()
+        expect(page.locator("#rpbRigNotice")).to_be_hidden()
+        expect(page.locator("#levelEventLater")).to_be_in_viewport()
+        if device=="pc": page.keyboard.press("Escape")
+        else: page.locator("#levelEventLater").click()
+        expect(event).to_be_hidden()
+        assert page.evaluate("sessionStorage.getItem('rpb.level-event.01')")=="1"
         notice=page.locator("#rpbRigNotice")
         expect(notice).to_be_visible(timeout=3000)
         expect(notice).to_contain_text("Pueden presentarse desencajes")

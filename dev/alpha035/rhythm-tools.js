@@ -36,16 +36,30 @@ function createAdaptive(){
  function allow(actor,time){if(!tier)return true;const prev=actors.get(actor),step=tier===1?1/30:1/20;if(prev===undefined||time<prev||time-prev>=step-.001){actors.set(actor,time);return true;}return false;}
  return {frame,allow,reset,tier:()=>tier};
 }
+// The AI♡SCREAM interlude crosses 2:40 on every difficulty. Resolve it
+// once per exclusion list, without editing the shared chart or its hash.
+const interludes=new WeakMap();
+function aiInterlude(excluded){
+ if(!interludes.has(excluded)){
+  const span=excluded.find(([a,b])=>a<=160&&b>=160&&b-a>=10);
+  interludes.set(excluded,span?[span]:[]);
+ }
+ return interludes.get(excluded);
+}
 // Audio-clock presentation only. A rest must leave room for the fade and the full note runway.
-function hudPresentation({raw,start,rests,first,next,ahead,offset=0,enabled,hold=false}){
+function hudPresentation({raw,songId,excluded,start,rests,first,next,ahead,offset=0,enabled,hold=false}){
  const lead=ahead+.60, firstRaw=Number.isFinite(first)?first+offset:Infinity;
  const nextRaw=Number.isFinite(next)?next+offset:Infinity;
  const returnAt=(end,note)=>Math.min(end-1.10,note-lead);
  const opening=enabled&&rests.find(([a,b])=>a-start<=2.2&&a>=start&&b-a>=3.5&&firstRaw>=b-.20&&returnAt(b,firstRaw)>start);
  const showAt=opening?Math.max(start,returnAt(opening[1],Math.min(firstRaw,nextRaw))):Math.max(0,Math.min(start,firstRaw-lead));
  const showHud=raw>=showAt;
- if(!enabled||!showHud||hold)return {showHud,cinematic:false,returning:false};
- for(const span of rests){
+ if(!showHud||hold)return {showHud,cinematic:false,returning:false};
+ // This rest also runs in audio-only play. Other songs keep their video policy.
+ const ai=songId==='aiscream'&&excluded?aiInterlude(excluded):null;
+ const inBreak=ai?.length&&raw>=ai[0][0]&&raw<ai[0][1]+.10;
+ if(!enabled&&!inBreak)return {showHud,cinematic:false,returning:false};
+ for(const span of inBreak?ai:rests){
   const [a,b]=span;if(span===opening||b-a<3.5||raw<a||raw>=b+.10)continue;
   const end=returnAt(b,nextRaw);
   // Do not begin a hide if there is insufficient time to make it useful.

@@ -52,6 +52,29 @@ for(const d of ['easy','normal','hard']){
  assert.equal(T.hudPresentation({raw:first+offset-ahead-.55,start:ai.timing[d].introEnd,rests:[],first,next:first,ahead,offset,enabled:true}).showHud,true,d);
 }
 
+// Use the actual normal and expanded Expert routes, including the early
+// post-break note at 166.860. Exercise video disabled and calibration extremes.
+const expert=require('./expert-routes.js').expand('aiscream',ai);
+for(const [chart,d] of [[ai,'easy'],[ai,'normal'],[ai,'hard'],[expert,'hard']]){
+ const timing=chart.timing[d],route=chart.charts[d],next=route.find(n=>n.t>160).t;
+ const [begin,end]=timing.excluded.find(([a,b])=>a<160&&b>160);
+ assert.ok(!route.some(n=>n.t<end&&n.t+(n.hold||0)>begin));
+ for(const enabled of [true,false])for(const offset of [-.2,0,.2])for(const ahead of [.85,1.48,2.8]){
+  const view=(raw,extra={})=>T.hudPresentation({songId:'aiscream',excluded:timing.excluded,raw,start:timing.introEnd,
+   rests:timing.cinematicRests,first:route[0].t,next,ahead,offset,enabled,...extra});
+  assert.equal(view(begin-.01).cinematic,false);
+  assert.equal(view(160).cinematic,true);
+  assert.equal(view(160,{hold:true}).cinematic,false);
+  assert.equal(view(160,{songId:'nakano'}).cinematic,false);
+  assert.equal(view(160,{next:160.1}).cinematic,false);
+  assert.equal(view(next+offset-ahead-.50).cinematic,false);
+  assert.equal(view(end-.2).returning,true);
+  assert.equal(view(end+.2).returning,false);
+  assert.equal(view(90).cinematic,false);
+ }
+}
+console.log('PASS AI♡SCREAM interlude and runway return on all arrangements');
+
 const testNotes=[{t:2,d:'left'},{t:4,d:'up',hold:2},{t:5,d:'right'},{t:8,d:'down'}];
 assert.equal(T.practiceSegment(testNotes,3,5,.75,10),null); // segment too short
 const segment=T.practiceSegment(testNotes,3,7,.75,10);

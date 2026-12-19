@@ -26,6 +26,7 @@ with ThreadingHTTPServer(('127.0.0.1',8102),Quiet) as server:
                     expect(page.locator('#rpbTutorialOffer')).to_be_visible(timeout=60000)
                     page.locator('#tutOfferNo').click()
                 expect(page.locator('#boot')).to_be_hidden(timeout=65000)
+                page.locator('#levelEventLater').click(timeout=15000)
                 expect(page.locator('#songLoad')).to_be_hidden(timeout=12000)
                 page.emulate_media(reduced_motion='no-preference')
                 # Exercise the real lobby trigger and the match emitters under

@@ -219,6 +219,10 @@ for(const [from,to] of [["music.volume=settings.volume/100;","music.volume=clamp
 for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').click()","$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').focus({preventScroll:true})"],["CBLobby.unlock();button.disabled=true;setLoadingArt('boot');","CBLobby.unlock();button.disabled=true;document.documentElement.dataset.rpbStartup='loading';setLoadingArt('boot');"],["overlay.classList.add('hidden');$('shell').inert=false},450)","overlay.classList.add('hidden');$('shell').inert=false;delete document.documentElement.dataset.rpbStartup},450)"]]){assert.equal(cinematicGame.split(from).length,2);cinematicGame=cinematicGame.replace(from,to);}
 // Reverse exact Spark-only presentation changes before the historical engine comparison.
 let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+// Only pass the song and its existing exclusion windows to the presentation layer.
+const restArgs="hudPresentation({raw,songId,excluded:CBChart.excludedFor(chart,diff),start:showAt";
+assert.equal(isolatedGame.split(restArgs).length,2);
+isolatedGame=isolatedGame.replace(restArgs,"hudPresentation({raw,start:showAt");
 // Reverse only presentation wrappers. The original expressions and cue clock
 // still participate in the full historical comparison.
 for(const [current,prior] of [
