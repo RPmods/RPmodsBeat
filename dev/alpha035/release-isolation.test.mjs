@@ -218,7 +218,109 @@ for(const [from,to] of [["let grid=$(id),items=[...grid.children].filter(x=>x.ma
 for(const [from,to] of [["music.volume=settings.volume/100;","music.volume=clamp(Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.5,0,1);"],["music.volume=settings.volume/100*Math.min(1,raw/1.4);","music.volume=clamp((Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.5)*clamp(Number.isFinite(raw)?raw/1.4:0,0,1),0,1);"],["const q=Math.min(1,(now-start)/1000);celebration.volume=settings.volume/100*.65*q;","const q=clamp((now-start)/1000,0,1);celebration.volume=clamp((Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.5)*.65*q,0,1);"]]){assert.equal(cinematicGame.split(from).length,2);cinematicGame=cinematicGame.replace(from,to);}
 for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').click()","$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').focus({preventScroll:true})"],["CBLobby.unlock();button.disabled=true;setLoadingArt('boot');","CBLobby.unlock();button.disabled=true;document.documentElement.dataset.rpbStartup='loading';setLoadingArt('boot');"],["overlay.classList.add('hidden');$('shell').inert=false},450)","overlay.classList.add('hidden');$('shell').inert=false;delete document.documentElement.dataset.rpbStartup},450)"]]){assert.equal(cinematicGame.split(from).length,2);cinematicGame=cinematicGame.replace(from,to);}
 // Reverse exact Spark-only presentation changes before the historical engine comparison.
-let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n").replace("fairInput.reset();","").replace("if(fresh){boardBurst(d);buttonBurst(d);}","if(fresh)boardBurst(d);").replace("delete $('game').dataset.judgement;","");
+let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+// Restore the exact reviewed catalog, preview and wallpaper edits for the historical comparison.
+for(const [current,prior,count] of [
+ [
+  "!id.startsWith('zomby-')",
+  "summonPool==='zomby'?id.startsWith('zomby-'):!id.startsWith('zomby-')",
+  1
+ ],
+ [
+  "spotlight.character?'PINK TIDE'",
+  "spotlight.character?'GALAXY NEXUS'",
+  1
+ ],
+ [
+  "summonPool='shark';page('gacha')",
+  "summonPool='zomby';page('gacha')",
+  1
+ ],
+ [
+  "{id:'wizz-winter-forest',portrait:'50% 30%'",
+  "{id:'wizz-winter-forest',portrait:'41% 30%'",
+  1
+ ],
+ [
+  "const newLoadingArt=[\n {id:'meli-velvet',portrait:'45% 30%',landscape:'center 30%'},\n {id:'pink-tide',portrait:'center',landscape:'center'},\n {id:'pink-dream',portrait:'center',landscape:'center'},",
+  "const newLoadingArt=[",
+  1
+ ],
+ [
+  "button.onclick=()=>{\n  previewReward(card);\n  const {char,look}=featureLooks.get(card);\n  if(summonPool==='winter'){\n   winterPreviewChar=char;\n   $('rpbWinterCast').value=char;\n   paint($('summonArt'),char,'idle',true,look);\n  }\n  const modal=document.createElement('dialog'),art=document.createElement('div');\n  modal.className='tide-preview';modal.dataset.rarity=rarity;\n  const heading=document.createElement('h2'),back=document.createElement('button');\n  heading.textContent=item.name+' · '+charNames[char];\n  modal.setAttribute('aria-label',heading.textContent);\n  back.type='button';back.textContent='Volver a premios';back.onclick=()=>modal.close();\n  modal.onclose=()=>{modal.remove();button.focus({preventScroll:true});};\n  art.className='gacha-art';modal.append(heading,art,back);document.body.append(modal);\n  modal.showModal();paint(art,char,'idle',true,look);\n };",
+  "button.onclick=()=>previewReward(card);",
+  1
+ ],
+ [
+  "['shark','Tiburona'],['winter','Navidad']",
+  "['zomby','Zombyexx'],['winter','Navidad']",
+  1
+ ],
+ [
+  "cinco atuendos festivos",
+  "cuatro atuendos festivos",
+  1
+ ],
+ [
+  "shark:'WizzSv · Pijama tiburona rosa bajo las estrellas.'",
+  "zomby:'Cinco sets exclusivos del astrónomo y su cuervo.'",
+  1
+ ],
+ [
+  "shark:'Pink Tide'",
+  "zomby:'Galaxy Nexus'",
+  1
+ ],
+ [
+  "Object.keys(winterPools).find(r=>winterPools[r].includes(id))||(id==='exotic-shark'?'exotic':undefined)",
+  "Object.keys(winterPools).find(r=>winterPools[r].includes(id))",
+  2
+ ],
+ [
+  "function eligiblePool(r){if(summonPool==='shark')return tidePools[r];",
+  "function eligiblePool(r){",
+  1
+ ],
+ [
+  "=currentBanner()",
+  "=RPBGacha.bannerFor(summonPool,pools,summonPool==='winter'?winterPools:undefined)",
+  2
+ ],
+ [
+  "pools.epic.push('zomby-nexus');\nconst tidePools={...pools,exotic:['exotic-shark']};\nfunction currentBanner(){\n if(summonPool!=='shark')return RPBGacha.bannerFor(summonPool,pools,summonPool==='winter'?winterPools:undefined);\n return {group:'limited',featured:'exotic-shark',offBanner:[...pools.exotic],pools:tidePools};\n}\npools.legendary.push(",
+  "pools.legendary.push(",
+  1
+ ],
+ [
+  "'exotic-galaxy','exotic-aurora-pulse'",
+  "'exotic-galaxy','zomby-nexus','exotic-aurora-pulse'",
+  1
+ ],
+ [
+  "id:'zomby-nexus',rarity:'epic',outfit",
+  "id:'zomby-nexus',outfit",
+  1
+ ],
+ [
+  "shark:'exotic-shark'",
+  "zomby:'zomby-nexus'",
+  1
+ ],
+ [
+  "catalog.push(\n {id:'cloth-shark',slot:'cloth',character:'ruby',value:'shark',name:'Pijama tiburona',exclusive:true,price:0,color:'#ffaacb',rarity:'exotic',bundle:'exotic-shark'},\n {id:'exotic-shark',slot:'set',character:'ruby',name:'Pink Tide',desc:'WizzSv · Pijama tiburona rosa y burbujas de coral',exclusive:true,price:0,color:'#ffaacb',rarity:'exotic',parts:['cloth-shark']}\n);\nconst winterCast=[\n ['meli','Velvet Noël','#ec7791','winter-bell','legendary'],",
+  "const winterCast=[",
+  1
+ ],
+ [
+  "['meli','Velvet Rose','emerald','amber'],['zomby','Astral Maestro'",
+  "['zomby','Astral Maestro'",
+  1
+ ]
+]){
+ assert.equal(isolatedGame.split(current).length-1,count,current);
+ isolatedGame=isolatedGame.replaceAll(current,prior);
+}
+isolatedGame=isolatedGame.replace("fairInput.reset();","").replace("if(fresh){boardBurst(d);buttonBurst(d);}","if(fresh)boardBurst(d);").replace("delete $('game').dataset.judgement;","");
 // Reverse only the exact local bonus calls. Keep the historical score and input comparison intact.
 for(const [current,original] of [
   [

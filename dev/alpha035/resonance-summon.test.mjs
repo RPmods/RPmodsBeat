@@ -14,9 +14,49 @@ for(const r of kinds){assert.equal(S.plan(r).rarity,r);assert.equal(S.plan(r,tru
 assert.throws(()=>S.plan("invalid"));assert.throws(()=>S.plan("__proto__"));assert.equal(S.begin({rarity:"rare"}),1800);
 console.log("PASS cinematic presentation plans: rarity, reduced motion, fallback");
 
-for(const rarity of ['common','rare','epic'])assert.deepEqual(S.spotlightIndices([{rarity}]),[]);
-for(const rarity of ['legendary','exotic'])assert.deepEqual(S.spotlightIndices([{rarity}]),[0]);
-assert.deepEqual(S.spotlightIndices([{rarity:'rare'},{rarity:'epic'},{rarity:'legendary'},{rarity:'exotic'},{rarity:'rare'}]),[2,3]);
-assert.deepEqual(S.spotlightIndices(Array.from({length:10},()=>({rarity:'epic'}))),[]);
+for(const rarity of ['common','rare'])assert.deepEqual(S.spotlightIndices([{rarity}]),[]);
+for(const rarity of ['epic','legendary','exotic'])assert.deepEqual(S.spotlightIndices([{rarity}]),[0]);
+assert.deepEqual(S.spotlightIndices([{rarity:'rare'},{rarity:'epic'},{rarity:'legendary'},{rarity:'exotic'},{rarity:'rare'}]),[1,2,3]);
+assert.deepEqual(S.spotlightIndices(Array.from({length:10},()=>({rarity:'epic'}))),[0,1,2,3,4,5,6,7,8,9]);
 assert.deepEqual(S.spotlightIndices(Array.from({length:10},()=>({rarity:'exotic'}))),[0,1,2,3,4,5,6,7,8,9]);
 console.log('PASS selective ten-pull cinematics and original reward order');
+
+// Drive the production dialog with deterministic timers, including interruption.
+class NodeStub {
+ children=[];dataset={};style={setProperty(){}};nodes={};
+ prepend(...items){this.children.unshift(...items);} append(...items){this.children.push(...items);}
+ querySelector(key){return this.nodes[key]??=new NodeStub();}
+ replaceChildren(){this.children=[];}
+ getContext(){return null;} removeAttribute(){} setAttribute(){} focus(){} remove(){} addEventListener(){}
+ showModal(){this.open=true;} close(){this.open=false;}
+}
+const timers=new Map();
+let serial=0;
+const doc={documentElement:{dataset:{pulseReveal:'still'}},body:new NodeStub(),
+ createElement:()=>new NodeStub(),getElementById:()=>({dataset:{banner:'winter'}})};
+const {runInNewContext}=await import('node:vm');
+const {readFileSync}=await import('node:fs');
+const env={document:doc,performance:{now:()=>0},setTimeout:fn=>{timers.set(++serial,fn);return serial;},clearTimeout:id=>timers.delete(id)};
+runInNewContext(readFileSync(new URL('resonance-summon.js',import.meta.url),'utf8'),env);
+const api=env.RPBSummon;
+function drain(){
+ while(timers.size){const [id,fn]=timers.entries().next().value;timers.delete(id);fn();}
+}
+const pulls=['rare','epic','rare','exotic','legendary','rare','rare','epic','rare','rare'].map((rarity,i)=>({rarity,item:{name:String(i)}}));
+let ended=0;
+const start=()=>api.begin({rarity:'exotic',count:10,pulls,skip:new NodeStub(),onSkip(){ended++;api.end();}});
+assert.equal(start(),-1);
+const dialog=doc.body.children.at(-1),cards=dialog.querySelector('.rpb-pull-signals').children;
+assert.equal(dialog.dataset.theme,'winter');
+assert.equal(cards[3].dataset.rarity,'mystery');
+for(const i of [1,3,4,7]){
+ drain();
+ assert.equal(cards.filter(x=>x.dataset.revealed==='yes').length,i+1);
+ assert.equal(dialog.dataset.rarity,pulls[i].rarity);
+ dialog.children.find(n=>n.className==='rpb-prize-stage').children.at(-1).onclick();
+}
+drain();
+assert.equal(ended,1);
+assert.deepEqual(cards.map(c=>c.dataset.rarity),pulls.map(p=>p.rarity));
+start();api.end();assert.equal(timers.size,0);drain();assert.equal(ended,1);
+console.log('PASS Winter mixed batch, concealed tiers, sequential arrivals and cancellation');

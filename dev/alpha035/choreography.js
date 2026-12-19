@@ -146,6 +146,9 @@
    greet:[[0,{}],[.24,{x:4,y:3,body:4,head:4}],[.53,{x:-5,y:-5,body:-5,head:-6,ra:-29,re:16,face:.75,fx:.55}],
     [.85,{x:-4,y:-2,head:-3,ra:-24,re:8,look:.6,face:.92}],[1.19,{y:2,head:5,ra:-19,re:13,face:.75}],
     [1.6,{x:2,ra:4,head:-2,face:.34}],[1.91,{}]]},
+  meli:{period:4.8,blink:2.8,settle:.87,idle:[
+   [0,{}],[1.2,{y:-3,head:3,body:-2}],[2.4,{x:3,y:1,head:-2}],[3.6,{x:1,y:-2,head:2}],[4.8,{}]],
+   greet:[[0,{}],[.45,{y:6,head:7,la:-5}],[.95,{y:-5,head:-4,ra:-18,face:.9}],[1.7,{}]]},
   zomby:{period:5.4,blink:3.05,settle:.83,idle:[
    [0,{}],[.85,{x:4,y:-2,body:3,head:-3}],[1.67,{x:6,y:-4,body:5,head:-6,ra:-11,look:.85}],
    [2.48,{x:5,y:-2,body:3,head:-3}],[3.41,{x:-4,y:1,body:-3,head:6,look:-.6}],

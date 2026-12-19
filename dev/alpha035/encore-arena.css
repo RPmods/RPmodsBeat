@@ -157,3 +157,13 @@ body[data-arena-embedded] .arena-inline-title {display:block;margin:0;font-size:
     grid-column:2!important;
   }
 }
+
+#rpbPartySlots>*{border-radius:14px;background:linear-gradient(125deg,#252a4e,#161831);box-shadow:inset 0 1px #fff2}
+#rpbPartyInviteList>div,#arenaSocial [role=status]{padding:12px;border-inline-start:3px solid #78f4e7;border-radius:12px;background:linear-gradient(105deg,#174250,#191c36)}
+#rpbParty :is(button,summary):focus-visible,#arenaSocial button:focus-visible{outline:3px solid #95f7f0;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+ #rpbPartyInviteList>div,#arenaSocial [role=status]:not(:empty){animation:partyIncoming .35s ease-out}
+ #rpbParty button:not(:disabled),#arenaSocial button:not(:disabled){transition:translate .18s,box-shadow .2s}
+ #rpbParty button:not(:disabled):hover,#arenaSocial button:not(:disabled):hover{translate:0 -2px;box-shadow:0 4px 18px #58eade30}
+}
+@keyframes partyIncoming{from{translate:0 8px;opacity:0}to{translate:0;opacity:1}}

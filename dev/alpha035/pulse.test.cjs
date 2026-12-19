@@ -32,7 +32,7 @@ test('Synthetic burst stops once, inactive events ignored, reset works',()=>{
 });
 test('Presentation respects reduced motion and preserves premium ordering',()=>{
  const pulls=['rare','exotic','epic','legendary'].map(rarity=>({rarity}));
- assert.deepEqual(summon.spotlightIndices(pulls),[1,3]);
+ assert.deepEqual(summon.spotlightIndices(pulls),[1,2,3]);
  for(const {rarity} of pulls)for(const k of [1,10]){
   const p=summon.plan(rarity,true,false,k);
   assert.ok(p.duration<summon.plan(rarity,false,false,k).duration);
