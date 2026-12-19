@@ -1,0 +1,30 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/sky">
+    <ImageView android:id="@+id/aurora" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="centerCrop" android:importantForAccessibility="no" android:foreground="@drawable/shade" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent"
+        android:fillViewport="true" android:scrollbars="none">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+            android:padding="24dp" android:gravity="center">
+            <ImageView android:layout_width="108dp" android:layout_height="108dp"
+                android:src="@drawable/beat" android:importantForAccessibility="no" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center"
+                android:fontFamily="sans-serif-black" android:textColor="#FFFFFF" android:textSize="32sp" android:text="RPmods Beat"/>
+            <TextView android:id="@+id/build" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:gravity="center" android:textColor="#99FAF2" android:letterSpacing=".18" android:textSize="12sp" />
+            <Button android:id="@+id/play" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="32dp" android:minHeight="62dp" android:paddingHorizontal="18dp"
+                android:background="@drawable/primary" android:drawableStart="@drawable/play"
+                android:drawablePadding="10dp" android:textColor="#191B3E" android:textSize="18sp"
+                android:fontFamily="sans-serif-black" android:letterSpacing=".12" android:text="Jugar"/>
+            <Button android:id="@+id/update" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:minHeight="54dp" android:paddingHorizontal="18dp"
+                android:background="@drawable/secondary" android:drawableStart="@drawable/check_update"
+                android:drawablePadding="10dp" android:textColor="#F0F4FF" android:textSize="15sp"
+                android:textAllCaps="false" android:text="Buscar actualizaciones"/>
+            <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minLines="2" android:gravity="center" android:layout_marginTop="14dp"
+                android:textColor="#DCDEF2" android:textSize="13sp" android:accessibilityLiveRegion="polite"/>
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

@@ -1,34 +1,25 @@
-package io.github.rpmods.beat;
+package io.github.rpmods.beat.mobile;
 
-import android.app.Activity;
-import android.graphics.Color;
+import android.app.*;
+import android.content.*;
+import android.content.pm.PackageInfo;
+import android.graphics.*;
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.Gravity;
-import android.view.View;
+import android.view.*;
 import android.webkit.*;
 import android.widget.*;
+import java.io.*;
 
 public final class BeatActivity extends Activity {
-    private static final String HOME = "https://rpmods.github.io/RPmodsBeat/";
     private WebView game;
     private FrameLayout root;
-    private LinearLayout recovery;
-    private boolean failed;
+    private View home;
+    private TextView status;
+    private Button update;
+    private int installed;
+    private Updates available;
 
-    private boolean allowed(Uri uri) {
-        return "https".equals(uri.getScheme()) && "rpmods.github.io".equals(uri.getAuthority())
-            && uri.getPath() != null && uri.getPath().startsWith("/RPmodsBeat/");
-    }
-    private void offline() {
-        failed = true;
-        game.setVisibility(View.GONE);
-        recovery.setVisibility(View.VISIBLE);
-    }
-    private void immersive() {
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN);
-    }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         root = new FrameLayout(this);
@@ -38,9 +29,74 @@ public final class BeatActivity extends Activity {
                 insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
             return insets;
         });
+        home = getLayoutInflater().inflate(R.layout.home, root, false);
+        root.addView(home);
+        setContentView(root);
+        status = findViewById(R.id.status);
+        update = findViewById(R.id.update);
+        try {
+            PackageInfo app = getPackageManager().getPackageInfo(getPackageName(), 0);
+            installed = app.versionCode;
+            TextView version = findViewById(R.id.build);
+            version.setText("MOBILE  /  " + app.versionName + "  ·  " + installed);
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            throw new IllegalStateException(e);
+        }
+        try (InputStream sky = getAssets().open("game/assets/ui/live/afterlight.webp")) {
+            ImageView art = findViewById(R.id.aurora);
+            art.setImageBitmap(BitmapFactory.decodeStream(sky));
+        } catch (IOException ignored) { /* drawable/sky remains visible */ }
+        findViewById(R.id.play).setOnClickListener(v -> play());
+        update.setOnClickListener(v -> {
+            if (available == null) check();
+            else {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(available.page))); }
+                catch (ActivityNotFoundException e) { status.setText("Abre GitHub Releases de RPmods/RPmodsBeat en un navegador."); }
+            }
+        });
+        check();
+    }
+
+    private void check() {
+        update.setEnabled(false);
+        status.setText("Comprobando versiones de Android…");
+        new Thread(() -> {
+            try {
+                Updates next = Updates.check();
+                runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
+                    update.setEnabled(true);
+                    if (next == null) status.setText("No hay versiones públicas de Android disponibles.");
+                    else if (next.code <= installed) status.setText("Ya tienes la versión más reciente.");
+                    else {
+                        available = next;
+                        update.setText("Ver actualización en GitHub");
+                        status.setText("Versión " + next.code + " disponible. La instalación requiere tu confirmación.");
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
+                    update.setEnabled(true);
+                    status.setText("No se pudo consultar GitHub. Puedes jugar o volver a intentarlo.");
+                });
+            }
+        }, "release-check").start();
+    }
+
+    private void play() {
+        if (game != null) return;
+        GameAssets bundle = new GameAssets(getAssets());
         game = new WebView(this);
         game.setBackgroundColor(Color.rgb(12,12,31));
+        game.setKeepScreenOn(true);
+        game.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        game.setHorizontalScrollBarEnabled(false);
+        game.setVerticalScrollBarEnabled(false);
         WebSettings settings = game.getSettings();
+        settings.setUserAgentString(settings.getUserAgentString() + " RPBMobile/" + installed);
+        settings.setTextZoom(100);
+        settings.setUseWideViewPort(true);
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
@@ -48,68 +104,66 @@ public final class BeatActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setMediaPlaybackRequiresUserGesture(false);
         game.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest r) {
+                return bundle.intercept(r);
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest r) {
-                return r.isForMainFrame() && !allowed(r.getUrl());
+                return r.isForMainFrame() && !GameAssets.allowed(r.getUrl());
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest r, WebResourceError error) {
-                if (r.isForMainFrame()) offline();
+                if (r.isForMainFrame() && view == game) recover();
             }
             @Override public void onReceivedHttpError(WebView view, WebResourceRequest r, WebResourceResponse error) {
-                if (r.isForMainFrame()) offline();
+                if (r.isForMainFrame() && view == game) recover();
             }
-            @Override public void onPageFinished(WebView view, String url) {
-                if (!failed && allowed(Uri.parse(url))) game.setVisibility(View.VISIBLE);
+            @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                if (view == game) recover();
+                return true;
             }
         });
+        home.setVisibility(View.GONE);
         root.addView(game);
-        recovery = new LinearLayout(this);
-        recovery.setGravity(Gravity.CENTER);
-        recovery.setOrientation(LinearLayout.VERTICAL);
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.beat);
-        recovery.addView(logo);
-        TextView label = new TextView(this);
-        label.setGravity(Gravity.CENTER);
-        label.setTextSize(18);
-        label.setTextColor(Color.WHITE);
-        label.setText("RPmods Beat\nComprueba tu conexión a Internet.");
-        recovery.addView(label);
-        Button retry = new Button(this);
-        retry.setText("Volver a conectar");
-        retry.setOnClickListener(v -> load());
-        recovery.addView(retry);
-        root.addView(recovery);
-        setContentView(root);
-        load();
+        game.requestFocus();
+        game.loadUrl(GameAssets.HOME);
     }
-    private void load() {
-        failed = false;
-        recovery.setVisibility(View.GONE);
-        game.loadUrl(HOME);
+    private void recover() {
+        closeGame();
+        Toast.makeText(this, "No se pudo abrir el juego. Pulsa Jugar para reintentar.", Toast.LENGTH_LONG).show();
+    }
+    private void closeGame() {
+        if (game == null) return;
+        WebView old = game;
+        game = null;
+        root.removeView(old);
+        old.destroy();
+        home.setVisibility(View.VISIBLE);
     }
     @Override public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
-        if (focus) immersive();
+        if (focus) getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN);
     }
     @Override protected void onPause() {
-        game.evaluateJavascript("if(document.body)window.dispatchEvent(new Event('blur'))",null);
-        game.onPause();
+        if (game != null) {
+            game.evaluateJavascript("if(document.body)window.dispatchEvent(new Event('blur'))",null);
+            game.onPause();
+        }
         super.onPause();
     }
     @Override protected void onResume() {
         super.onResume();
-        game.onResume();
+        if (game != null) game.onResume();
     }
     @Override public void onBackPressed() {
+        if (game == null) { super.onBackPressed(); return; }
         game.evaluateJavascript("(()=>{let b=document.getElementById('pauseBtn');if(b&&b.offsetWidth&&!document.querySelector('#pauseOverlay:not(.hidden)')){b.click();return true}return false})()", result -> {
-            if (!"true".equals(result)) new android.app.AlertDialog.Builder(this)
-                .setTitle("¿Salir de RPmods Beat?").setMessage("Se cerrará la sesión de juego activa.")
-                .setNegativeButton("Cancelar", null).setPositiveButton("Salir", (d,i) -> finish()).show();
+            if (!isFinishing() && game != null && !"true".equals(result)) new AlertDialog.Builder(this)
+                .setTitle("¿Volver al inicio de la app?").setMessage("Se cerrará la partida activa.")
+                .setNegativeButton("Cancelar", null).setPositiveButton("Volver", (d,i) -> closeGame()).show();
         });
     }
     @Override protected void onDestroy() {
-        root.removeView(game);
-        game.destroy();
+        closeGame();
         super.onDestroy();
     }
 }

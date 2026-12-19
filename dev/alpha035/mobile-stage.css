@@ -1,0 +1,94 @@
+/* A single row for energy, with an independent column for timing and speed.
+   The number of readouts must never create another implicit grid row. */
+html[data-device=mobile] { -webkit-text-size-adjust:100%; text-size-adjust:100% }
+html[data-native-app=android] :is(#fullBtn,#rpbStartupFullscreen,#rpbFullscreenKeys) { display:none!important }
+html[data-device=mobile] #game[data-mobile-layout=yes][data-lane=vertical] .hud {
+  --keys:clamp(56px,8vh,76px);
+  --skill:60px;
+}
+@supports (height:1dvh) {
+  html[data-device=mobile] #game[data-mobile-layout=yes][data-lane=vertical] .hud { --keys:clamp(56px,8dvh,76px) }
+}
+html[data-device=mobile] #game[data-mobile-layout=yes][data-lane=vertical] .rhythm {
+  grid-template-rows:minmax(0,.08fr) auto minmax(0,1fr) var(--skill) var(--keys)!important;
+}
+html[data-device=mobile] #game[data-mobile-layout=yes][data-lane=vertical] .rhythm-foot {
+  grid-column:1/-1!important;
+  grid-template-columns:minmax(0,1fr) clamp(88px,29vw,132px)!important;
+  grid-template-rows:repeat(2,minmax(0,1fr))!important;
+  height:100%!important; min-width:0; box-sizing:border-box; padding:2px 4px!important;
+  gap:0 6px!important; overflow:hidden;
+  background:linear-gradient(110deg,#151532f7,#102240f5); border:1px solid #899dda55;
+}
+#game[data-mobile-layout=yes] .rhythm-foot #skillPanel {
+  grid-area:1/1/3/2!important; padding:0 5px 0 0!important; min-height:0!important;
+  border:0; border-radius:0; border-right:1px solid #8697be55; background:none;
+  gap:8px; margin:0!important;
+}
+#game[data-mobile-layout=yes] #skillPanel[hidden] { display:none!important }
+#game[data-mobile-layout=yes] #skillPanel #skillButton {
+  width:52px!important; min-width:52px!important; height:44px!important; min-height:44px!important;
+  border-radius:10px; touch-action:none; background:linear-gradient(155deg,#324569,#222240);
+}
+#game[data-mobile-layout=yes] #skillPanel[data-state=ready] #skillButton { background:linear-gradient(150deg,#257e90,#46328a); border-color:#80fff8 }
+#game[data-mobile-layout=yes] #skillPanel[data-state=active] #skillButton { background:#97446f; border-color:#ffd29d }
+#game[data-mobile-layout=yes] #skillButton .skill-icon {
+  background:center/contain no-repeat url(../../assets/ui/live/surge-mobile.svg);
+  font-size:0; width:36px; height:24px;
+}
+#game[data-mobile-layout=yes] #skillButton .skill-key { font-size:0; margin:0; line-height:10px }
+#game[data-mobile-layout=yes] #skillPanel .skill-body {
+  display:grid; gap:3px; grid-template-columns:minmax(0,1fr); align-content:center;
+  min-width:0; margin:0; padding:0;
+}
+#game[data-mobile-layout=yes] #skillPanel .skill-heading {
+  display:flex; align-items:center; justify-content:space-between; font-size:11px;
+  line-height:14px; white-space:nowrap; letter-spacing:0;
+}
+#game[data-mobile-layout=yes] #skillPanel .skill-meter { height:6px; margin:0 }
+#game[data-mobile-layout=yes] #skillPanel .skill-hold-meter { display:none }
+#game[data-mobile-layout=yes] #skillPanel #skillStatus {
+  display:block; font-size:9px!important; margin:0; line-height:12px; letter-spacing:0;
+  white-space:nowrap!important; text-overflow:ellipsis; overflow:hidden;
+}
+#game[data-mobile-layout=yes] .rhythm-foot :is(#timingLabel,#rpbScrollRate,#rpbDemoReceipt) {
+  grid-column:2!important; min-width:0; max-width:100%; font-size:10px!important;
+  line-height:12px; text-align:center; overflow:hidden; overflow-wrap:anywhere; white-space:normal!important;
+}
+#game[data-mobile-layout=yes] .rhythm-foot #timingLabel { grid-row:1; align-self:end }
+#game[data-mobile-layout=yes] .rhythm-foot #rpbScrollRate { grid-row:2; color:#96ebe9 }
+#game[data-mobile-layout=yes] .rhythm-foot #rpbDemoReceipt { grid-area:1/1/3/2!important }
+#game[data-mobile-layout=yes] .rhythm-foot #rpbDemoReceipt:empty { display:none }
+#game[data-mobile-layout=yes][data-lane=vertical] .touchkeys button[data-key] {
+  box-sizing:border-box; height:100%!important; min-height:44px!important; padding:0!important;
+  touch-action:none; user-select:none; -webkit-tap-highlight-color:transparent;
+}
+#game[data-mobile-layout=yes] .touchkeys button[data-key][data-missed=yes]::before {
+  background:none; box-shadow:inset 0 0 0 2px #ff5072; border-radius:inherit;
+}
+@media (max-height:640px) {
+  html[data-device=mobile] #game[data-mobile-layout=yes][data-lane=vertical] .hud { --skill:52px; --keys:48px }
+  html[data-device=mobile] #game[data-mobile-layout=yes][data-lane=vertical] .rhythm {
+    grid-template-rows:0 auto minmax(0,1fr) var(--skill) var(--keys)!important;
+  }
+}
+#game[data-mobile-layout=yes] .rhythm-foot #timingLabel:has(+ #rpbScrollRate:empty) {
+  grid-row:1/3; align-self:center;
+}
+@media (orientation:landscape) and (max-height:520px) {
+  html[data-device=mobile] #game[data-mobile-layout=yes] .game-top-controls button {
+    height:44px!important; width:44px!important; min-height:44px!important; min-width:44px!important;
+  }
+  html[data-device=mobile] #game[data-mobile-layout=yes] .matchtop {
+    padding-right:100px!important;
+  }
+  html[data-device=mobile] #game[data-mobile-layout=yes] .game-top-controls {
+    position:absolute!important; grid-area:auto!important; right:4px!important; top:4px!important;
+  }
+  html[data-device=mobile] #game[data-mobile-layout=yes] .touchkeys button[data-key] {
+    font-size:30px!important; line-height:1;
+  }
+  html[data-device=mobile] #game[data-mobile-layout=yes] .combo {
+    display:none!important;
+  }
+}

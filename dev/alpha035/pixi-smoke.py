@@ -26,7 +26,7 @@ with sync_playwright() as p:
             raise
         expect(page.locator("#rpbStudioIntro")).to_be_hidden(timeout=18000)
         page.locator("#alphaNoticeContinue").click(timeout=65000)
-        page.locator('[data-device-choice="'+device+'"]').click()
+        assert page.locator('#deviceChooser').is_hidden() and page.locator('html').get_attribute('data-device')==device
         expect(page.locator("#bootStart")).to_be_visible()
         expect(page.locator("#bootLoad")).to_be_hidden()
         page.locator("#bootStart").click()
