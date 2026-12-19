@@ -219,6 +219,19 @@ for(const [from,to] of [["music.volume=settings.volume/100;","music.volume=clamp
 for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').click()","$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').focus({preventScroll:true})"],["CBLobby.unlock();button.disabled=true;setLoadingArt('boot');","CBLobby.unlock();button.disabled=true;document.documentElement.dataset.rpbStartup='loading';setLoadingArt('boot');"],["overlay.classList.add('hidden');$('shell').inert=false},450)","overlay.classList.add('hidden');$('shell').inert=false;delete document.documentElement.dataset.rpbStartup},450)"]]){assert.equal(cinematicGame.split(from).length,2);cinematicGame=cinematicGame.replace(from,to);}
 // Reverse exact Spark-only presentation changes before the historical engine comparison.
 let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+// Reverse only presentation wrappers. The original expressions and cue clock
+// still participate in the full historical comparison.
+for(const [current,prior] of [
+ ["if(cls==='hit'||cls==='burst'||cls==='pulse'||cls==='key-spark'){\n  el.classList.toggle('prism-repeat',el.classList.contains(cls)&&!el.classList.contains('prism-repeat'));\n  el.classList.add(cls);\n  return;\n }\n if(el.classList.contains(cls)){el.classList.remove(cls);void el.offsetWidth}el.classList.add(cls)","el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)"],
+ ["RPBRouteIndex.cue(route,t,CBChart.endFor(chart,diff),CBStage32.cue)","CBStage32.cue(route,t,CBChart.endFor(chart,diff))"],
+ [" const rhythm=$('hud').querySelector('.rhythm');if(rhythm.inert!==(cinematic||!showHud))rhythm.inert=cinematic||!showHud;"," $('hud').querySelector('.rhythm').inert=cinematic||!showHud;"],
+ ["if(mode!=='normal'&&teamSize===1)hudText('lead',ps===bs?", "hudText('lead',ps===bs?"]
+]){
+ assert.equal(isolatedGame.split(current).length,2,current);
+ isolatedGame=isolatedGame.replace(current,()=>prior);
+}
+isolatedGame=isolatedGame.replace(/hudText\('(pScore|bScore|pAcc|bAcc|lead|songTime|holdStatus|restLabel|phaseLabel|trackStatus|nextHint)',([^;]+?)\)(?=;|\}let next=)/g,
+ (_,id,value)=>"$('"+id+"').textContent="+value);
 // Restore local device selection, quality migration and compact skill copy.
 for(const [current,prior] of [
  ["const status=settings.deviceProfile==='mobile'?(active?'SUELTA PARA PAUSAR':ready?'MANTÉN PARA USAR':'CARGA CON ACIERTOS'):\n  active?'AUTO PERFECT · SUELTA PARA PAUSAR':ready?'MANTÉN PARA USAR · SUELTA PARA GUARDAR':'CARGA CON ACIERTOS';","const status=active?'AUTO PERFECT · SUELTA PARA PAUSAR':ready?'MANTÉN PARA USAR · SUELTA PARA GUARDAR':'CARGA CON ACIERTOS';"],

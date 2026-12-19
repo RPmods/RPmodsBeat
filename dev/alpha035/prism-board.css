@@ -1,0 +1,131 @@
+/* Painted rails stay behind the chart. The runway, target centers and hit line
+   still use the dimensions calculated by the game. */
+#game[data-lane=vertical] #runway {
+  --rose: #ff7fbe;
+  --iris: #8aacff;
+  --mint: #69e9cd;
+  --peach: #ff9b71;
+  --spectrum: linear-gradient(90deg,var(--rose),var(--iris) 37.5%,var(--mint) 62.5%,var(--peach));
+  background:
+    var(--spectrum) top / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#c2daff35 calc(25% - 1px) 25%),
+    linear-gradient(90deg,#e0439b11 25%,#497dff14 25% 50%,#25dcba0e 50% 75%,#ff8d5810 75%),
+    radial-gradient(ellipse 16% 51% at 12.5% 100%,#ed56b660,transparent),
+    radial-gradient(ellipse 16% 51% at 37.5% 100%,#527dff65,transparent),
+    radial-gradient(ellipse 16% 51% at 62.5% 100%,#1beac351,transparent),
+    radial-gradient(ellipse 16% 51% at 87.5% 100%,#ff855557,transparent),
+    linear-gradient(#10132cec,#070c21ed 70%,#171a37f5) !important;
+  box-shadow: inset 0 0 0 1px #b0cfff3d,inset 0 12px 26px #070a2280;
+}
+#game[data-lane=vertical] #runway::after {
+  height: 2px;
+  background: var(--spectrum);
+  box-shadow: 0 0 7px #c1cfff9e;
+}
+#game[data-lane=vertical] #runway::before {
+  inset: -64px 0 0;
+  opacity: .68;
+  background:
+    radial-gradient(ellipse 2px 3px,#d7ecffb8 30%,transparent 90%) 0 0 / 25% 64px,
+
+    repeating-linear-gradient(0deg,transparent 0 63px,#b3caff20 63px 64px);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion:no-preference) {
+  /* Translate a single grid instead of repainting background-position. */
+  #game[data-rpb-motion=true][data-mobile-layout=no]:not(.is-paused) #hud.visible #runway::before {
+    animation: prismGrid 3.2s linear infinite;
+  }
+  #game[data-lane=vertical] #hud.cinematic-rest #runway::before { animation-play-state:paused!important }
+}
+@keyframes prismGrid { from {transform:translateY(0)} to {transform:translateY(64px)} }
+
+/* Match the pre-rendered WebGL tiles on the compatibility renderer. */
+#notesLayer .left { --tile:#ea70b1 }
+#notesLayer .up { --tile:#81a7fc }
+#notesLayer .down { --tile:#4bd4bb }
+#notesLayer .right { --tile:#ff966a }
+#game[data-lane=vertical] #notesLayer .note {
+  border: 2px solid var(--tile);
+  background:
+    linear-gradient(#ffffffcc,#ffffffcc) center 6% / 39% 2px no-repeat,
+    linear-gradient(var(--tile),var(--tile)) center 94% / 55% 2px no-repeat,
+    linear-gradient(160deg,#ffffff55,transparent 48%,#070f3085),
+    linear-gradient(140deg,var(--tile),#29324f) !important;
+  box-shadow:inset 0 0 0 1px #ffffff52,0 2px 4px #05092188;
+  color:white;
+}
+#game[data-lane=vertical] #notesLayer .note.sustained {border-color:#ffdf95}
+#game[data-lane=vertical] #notesLayer .note.sync-note:not(.sustained) {border-color:#f4c9ff}
+#game[data-lane=vertical] #notesLayer .note.held {border-color:#fff6c1}
+#game[data-lane=vertical] #notesLayer .hold-tail {
+  background:linear-gradient(90deg,#0b14348a,transparent 42% 58%,#0b14348a),var(--tile);
+  box-shadow:inset 0 0 0 1px #ffffff6e;
+}
+#game[data-lane=vertical] #verticalTargets span {
+  background-color:#0f142b;
+  background-image:linear-gradient(160deg,#c6e1ff2e,transparent 56%),linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor)!important;
+  background-position:center,center 6%,center 94%!important;
+  background-size:100% 100%,38% 2px,38% 2px!important;
+  background-repeat:no-repeat!important;
+  text-shadow:0 1px 6px currentColor;
+}
+
+/* One sprite carries the rising specks and twin streaks on a perfect hit.
+   Lower particle budgets omit this layer entirely. */
+@media (prefers-reduced-motion:no-preference) {
+  #game[data-rpb-motion=true] #boardFx .lane-flare {
+    --beam: #ff88c6;
+    position:absolute; left:-30px; bottom:0; width:60px; height:106px;
+    pointer-events:none;
+    background:
+      radial-gradient(circle at 12% 34%,white 1px,transparent 2px),
+      radial-gradient(circle at 86% 17%,white 1px,transparent 2px),
+      radial-gradient(circle at 92% 60%,var(--beam) 1px,transparent 2px),
+      radial-gradient(circle at 24% 49%,var(--beam) 1.4px,transparent 2px),
+      radial-gradient(circle at 60% 33%,#fff6bf 1.2px,transparent 2px),
+      radial-gradient(circle at 37% 8%,#fff6bf 1px,transparent 2px),
+      linear-gradient(transparent,var(--beam),transparent) left 15% bottom / 2px 70% no-repeat,
+      linear-gradient(transparent,var(--beam),transparent) right 12% top / 2px 82% no-repeat;
+    animation:prismLift 490ms ease-out both;
+  }
+  #game[data-rpb-motion=true] #boardFx [data-dir=up] .lane-flare {--beam:#93bbff}
+  #game[data-rpb-motion=true] #boardFx [data-dir=down] .lane-flare {--beam:#7cffdc}
+  #game[data-rpb-motion=true] #boardFx [data-dir=right] .lane-flare {--beam:#ffac83}
+  #game[data-rpb-motion=true] #boardFx [data-accent=combo] .lane-flare {--beam:#ffde83}
+  #game.is-paused #boardFx .lane-flare {animation-play-state:paused}
+}
+@keyframes prismLift {
+  0% {opacity:0;transform:translateY(34px) scale(.62)}
+  16% {opacity:1}
+  100% {opacity:0;transform:translateY(-50px) scale(1.14)}
+}
+@supports not (translate:-50% 0) {
+  #game[data-mobile-layout=no][data-lane=vertical] .stage .player-dancer {margin-left:calc(min(var(--pc-side),340px) / -2)!important}
+  #game[data-mobile-layout=no][data-lane=vertical] .stage .bot-dancer {margin-right:calc(min(var(--pc-side),340px) / -2)!important}
+}
+
+/* Alternating names restart rapid hits without reading offsetWidth in the input handler. */
+@media (prefers-reduced-motion:no-preference) {
+  #game .combo.pulse.prism-repeat {animation-name:prismPop}
+  #game .touchkeys .key-spark.prism-repeat {animation-name:prismPress}
+  #game .cast-spark.burst.prism-repeat i {animation-name:prismCast}
+  #game .cast-spark.burst.prism-repeat::before {animation-name:prismRipple}
+  #game[data-lane=vertical][data-mobile-hud-effects=on] #verticalTargets .hit.prism-repeat {
+    animation-name:prismImpact;
+  }
+  #game[data-lane=vertical][data-mobile-hud-effects=on] #verticalTargets .hit.prism-repeat:not(.bad)::before {
+    animation-name:prismRipple;
+  }
+}
+@keyframes prismPop {50% {transform:scale(1.13)}}
+@keyframes prismPress {from {transform:scale(.94);background-color:#655281} to {transform:none}}
+@keyframes prismCast {
+  from {opacity:.95;transform:rotate(var(--angle)) translateX(15px)}
+  to {opacity:0;transform:rotate(calc(var(--angle) + 14deg)) translateX(clamp(28px,6vw,80px)) scale(.44)}
+}
+@keyframes prismRipple {from {opacity:.74;transform:scale(.66)} to {opacity:0;transform:scale(1.55)}}
+@keyframes prismImpact {
+  from {outline:2px solid var(--impact);box-shadow:inset 0 0 12px var(--impact)}
+  to {outline:2px solid transparent;box-shadow:none}
+}

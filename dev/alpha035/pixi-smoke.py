@@ -67,9 +67,18 @@ with sync_playwright() as p:
         held=page.evaluate("""() => {
             const n={...CHERRY_LEVELS[0].chart.charts.normal.find(n=>n.hold>0),id:-1};
             const painted=RPBPixiNotes.draw([n],0,1,n.t+.12,240,180,48,{n},CB31.directions,()=>'');
-            return {painted,...RPBPixiNotes.snapshot()};
+            const held=RPBPixiNotes.snapshot(), canvas=document.querySelector('#notesLayer canvas');
+            const empty=()=>RPBPixiNotes.draw([],0,0,n.t,240,180,48,null,CB31.directions,()=>'');
+            empty();
+            const resting=canvas.hidden&&RPBPixiNotes.snapshot().notes===0;
+            const frames=RPBPixiNotes.snapshot().frames;
+            empty();
+            const skipped=frames===RPBPixiNotes.snapshot().frames;
+            RPBPixiNotes.draw([n],0,1,n.t+.12,240,180,48,{n},CB31.directions,()=>'');
+            return {painted,...held,resting,skipped,resumed:!canvas.hidden};
         }""")
         assert held["painted"] and held["notes"]==1 and held["holds"]==1,held
+        assert held["resting"] and held["skipped"] and held["resumed"],held
         # Test the displayed character's own canvas, not the shared intermediate
         # WebGL surface (its contents can change between character draws).
         def painted(renderer):
