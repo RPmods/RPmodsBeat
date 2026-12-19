@@ -27,7 +27,7 @@ function createAdaptive(){
   last=now;
   if(samples.length>=45){
    const p95=[...samples].sort((a,b)=>a-b)[Math.ceil(samples.length*.95)-1];samples=[];
-   if(p95>42){slow++;good=0;}else if(p95<29){good++;slow=0;}else slow=good=0;
+   if(p95>33){slow++;good=0;}else if(p95<29){good++;slow=0;}else slow=good=0;
    if(slow>=2){tier=Math.min(2,tier+1);slow=0;}
    if(good>=3){tier=Math.max(0,tier-1);good=0;}
   }
@@ -184,7 +184,7 @@ root.RPBEvolution={boardScale:()=>boardValue().size/100,prepareTitle(intro){
 const controller=createAdaptive(),key='rpb.adaptive.secondary.v1',box=document.getElementById('rpbAdaptiveMotion');
 let prefs={};try{prefs=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch{}
 const device=()=>document.documentElement.dataset.device==='mobile'?'mobile':'pc';
-function enabled(){const d=device();return typeof prefs[d]==='boolean'?prefs[d]:d==='mobile';}
+function enabled(){const d=device();return typeof prefs[d]==='boolean'?prefs[d]:true;}
 function sync(){if(box)box.checked=enabled();controller.reset();}
 box?.addEventListener('change',()=>{prefs[device()]=box.checked;try{localStorage.setItem(key,JSON.stringify(prefs));}catch{}controller.reset();});
 new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-device']});

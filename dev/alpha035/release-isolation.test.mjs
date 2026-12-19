@@ -332,11 +332,11 @@ for(const [current,original] of [
     "skill.charge+SKILL.charge[g]);}s.judged++;s.counts[g]++;"
   ],
   [
-    "if(activeHold){if(fresh&&!onlineMatch&&!demoMatch)window.RPBEncore?.tap(activeHold,d,t,skill);return;}const chord=",
+    "if(activeHold){if(fresh&&window.RPBEncore?.tap(activeHold,d,t,skill,!!(onlineMatch||demoMatch)))boardBurst(d,'perfect','hold');return;}const chord=",
     "if(activeHold)return;const chord="
   ],
   [
-    "window.RPBEncore?.drawHold(!onlineMatch&&!demoMatch&&diff==='hard'?activeHold:null,t,hit,speed,noteSize,CB31.directions,keyFor);const gpuNotes=window.RPBPixiNotes",
+    "window.RPBEncore?.drawHold(diff!=='easy'?activeHold:null,t,hit,speed,noteSize,CB31.directions,keyFor,distance);const gpuNotes=window.RPBPixiNotes",
     "const gpuNotes=window.RPBPixiNotes"
   ],
   [

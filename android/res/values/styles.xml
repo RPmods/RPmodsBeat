@@ -1,0 +1,8 @@
+<resources>
+    <style name="Beat" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/sky</item>
+        <item name="android:colorAccent">#8af4ef</item>
+        <item name="android:navigationBarColor">#100e20</item>
+        <item name="android:statusBarColor">#100e20</item>
+    </style>
+</resources>

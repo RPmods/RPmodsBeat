@@ -66,11 +66,11 @@ window.CherryMotion=(()=>{
   c=data[c]?c:'ruby';
   if(c==='ruby'&&l.cloth==='shark')return ['assets/rig/ruby/shark.webp?v=afterglow3'];
   if(fixedWinter(c,l)){
-   const version=c==='ruby'?'winter-wallpapers1':c==='meli'?'afterglow3':'winter-fit2';
+   const version=c==='ruby'?'winter-wallpapers1':c==='meli'?'velvet2':'winter-fit2';
    return [`assets/skins/winter/${hd?'hd/':''}${c}.webp?v=${version}`];
   }
   const path=`assets/rig/${c}/`,layers=[path+(hd?'base-hd.webp':'base.png')];
-  if(c==='meli')return layers.map(url=>url+'?v=afterglow3');
+  if(c==='meli')return layers.map(url=>url+'?v=velvet2');
   for(const slot of ['cloth','hair','eyes']){
    const value=l[slot],layer=slot+'-'+value;
    if(materials[layer])layers.push(path+materials[layer][0]+(hd?'-hd.webp':'.png'));
@@ -177,60 +177,34 @@ window.CherryMotion=(()=>{
   ctx.clip(new Path2D(seam));ctx.drawImage(source,0,0,300,300);
   return cv;
  }
- // Fit Meli's base silhouette against Wizz at the same canvas size.
- // Blend widths across the neckline and hem so the original details stay aligned.
- function fitMeliBase(source){
-  const size=source.width,output=canvas(size),ctx=output.getContext('2d');
-  const neck=.51,waist=.65,hem=.76,sole=.935;
-  const fittedWaist=neck+(waist-neck)*1.05,fittedHem=.752,fittedSole=.943;
-  const landmarks=[[0,0],[neck,neck],[waist,fittedWaist],[hem,fittedHem],[sole,fittedSole],[1,1]];
-  const blend=(from,to,t)=>from+(to-from)*Math.max(0,Math.min(1,t));
-  ctx.imageSmoothingQuality='high';
-  let band=0;
-  for(let y=0;y<size;y++){
-   const row=(y+.5)/size;
-   while(row>landmarks[band+1][1])band++;
-   const [start,top]=landmarks[band],[end,bottom]=landmarks[band+1];
-   const original=blend(start,end,(row-top)/(bottom-top));
-   const sourceY=Math.min(size-1,original*size);
-   const width=original<.55?blend(.93,.90,(original-.48)/.07):blend(.90,.85,(original-.76)/.10);
-   const spacing=blend(0,.005,(original-.82)/.06)*size;
-   if(!spacing){
-    ctx.drawImage(source,0,sourceY,size,1,(1-width)*size/2,y,width*size,1);
-   }else{
-    const half=size/2;
-    ctx.drawImage(source,0,sourceY,half,1,half-half*width-spacing,y,half*width,1);
-    ctx.drawImage(source,half,sourceY,half,1,half+spacing,y,half*width,1);
-   }
-  }
-  return output;
- }
  // Meli uses two complete drawings. Tint the fabrics, hair and irises independently.
  function velvetTexture(src,l){
   if(!src)return null;
   const size=src.width,cv=canvas(size),ctx=cv.getContext('2d');
   ctx.drawImage(src,0,0);
-  const pixels=ctx.getImageData(0,0,size,size),rgba=pixels.data;
   const palette={rose:0xff79ba,crimson:0xde204d,silver:0xe8ecff,plum:0x913bb5,ocean:0x328bdf,
    peach:0xff9851,emerald:0x29cc99,aqua:0x51ddee,amber:0xffb43a,violet:0x9961ed,mint:0x42ddb9,
    gold:0xffcd61,blue:0x4977ee,galaxy:0x28b6be,'lunar-brocade':0xffc681,'stage-regalia':0x9a74ff,
    'legend-rose':0xff4781,'legend-nebula':0x7856ef,'epic-ocean':0x38b9ee,'epic-dream':0xab54ce,
    'solar-velvet':0xe59939,'aurora-weave':0x40d3ce,'prism-silk':0xde5cd1,'orchid-glass':0xd382ff,
    'copper-ember':0xcf6529,'glacier-indigo':0x686dff};
+  if(!palette[l.eyes]&&!palette[l.cloth]&&!palette[l.hair])return cv;
+  const pixels=ctx.getImageData(0,0,size,size),rgba=pixels.data;
+  // Both 1136-unit masters share the same eye line and hem. Restrict
+  // dyes to the original pigment so gold trim, glasses and skin survive.
   for(let i=0;i<rgba.length;i+=4){
    if(!rgba[i+3])continue;
-   const x=(i/4%size)/size,y=Math.floor(i/4/size)/size;
+   const x=Math.abs((i/4%size)/size-.5),y=Math.floor(i/4/size)/size;
    const r=rgba[i],g=rgba[i+1],b=rgba[i+2];
-   const winter=l.cloth==='winter-meli';
-   const iris=((Math.abs(x-.5)-(winter?.052:.055))/.028)**2+((y-(winter?.477:.415))/.032)**2<1;
-   const tint=iris?palette[l.eyes]:y<(winter?.61:.55)&&g>r&&g>b?palette[l.hair]:
-    y>(winter?.60:.52)&&r>g*1.7&&r>b*1.2?palette[l.cloth]:null;
+   const iris=((x-.050)/.024)**2+((y-.359)/.024)**2<1 && r>g && g>b;
+   const tint=iris?palette[l.eyes]:y<.45&&g>r&&g>b?palette[l.hair]:
+    y>.432&&r>g*1.7&&r>b*1.2?palette[l.cloth]:null;
    if(!tint||r>235||r+g+b<45)continue;
    const light=Math.min(1.25,Math.max(r,g,b)/140);
    for(let k=0;k<3;k++)rgba[i+k]=rgba[i+k]*.2+((tint>>(16-8*k))&255)*light*.8;
   }
   ctx.putImageData(pixels,0,0);
-  return l.cloth==='winter-meli'?cv:fitMeliBase(cv);
+  return cv;
  }
  function texture(c,l,hd=false){
   const urls=assets(c,l,hd);
@@ -723,7 +697,7 @@ window.CherryMotion=(()=>{
   const y=Math.round(clamp(a.y*.38,-11,8)*reduced*pixels);
   ctx.setTransform(pixels,0,0,pixels,x,y);
  }
- function drawAuthoredActor(ctx,i,tex,a){
+ function updateStageTransform(i,a){
   // Move the complete canvas so the pose and equipped accessories move together.
   // Transforming the canvas also leaves room beyond its drawing bounds.
   const {stageX,stageY,stageTurn}=a;
@@ -736,10 +710,7 @@ window.CherryMotion=(()=>{
    i.cv.style.rotate='';
    i.cv.style.transformOrigin='';
   }
-  ctx.save();authoredRoot(ctx,i,a);
-  ctx.drawImage(tex,0,0,480,480);
-  ctx.restore();
-  i.cv.dataset.eyeFrame='original';
+  if(i.cv.dataset.eyeFrame!=='original')i.cv.dataset.eyeFrame='original';
   const gesture=['idle','hit','celebration','miss','greeting'][i.stageFrame+1];
   if(i.cv.dataset.poseImage!==gesture)i.cv.dataset.poseImage=gesture;
  }
@@ -762,6 +733,16 @@ window.CherryMotion=(()=>{
  }
  function commit({i,a,t,tex,meshRequested,sx,sy},atlas,cell){
   const opacity=clamp(a.alpha),scale=i.cv.width/480,m=data[i.c];
+  if(i.authored){
+   updateStageTransform(i,a);
+   // Texture and sticker are immutable for this mount. CSS still updates
+   // on every gesture, even if the pixel-aligned canvas can be reused.
+   const k=(i.subtle?.32:1)*scale;
+   const x=Math.round(clamp(a.x*.38,-10,10)*k),y=Math.round(clamp(a.y*.38,-11,8)*k);
+   const staticArt=opacity>=.999&&!(i.glint&&a.fx>.15);
+   if(staticArt&&i.paintSize===i.cv.width&&i.paintX===x&&i.paintY===y)return;
+   i.paintSize=staticArt?i.cv.width:0;i.paintX=x;i.paintY=y;
+  }
   let ctx=i.ctx;
   if(opacity<.999){
    if(!i.fadeSurface)i.fadeSurface=canvas(i.cv.width);
@@ -775,7 +756,7 @@ window.CherryMotion=(()=>{
   const renderer=i.authored?'stage-poses':i.fixedSkin?'winter-rigid':rigidSprites?(i.c==='ruby'?'wizz-sprites':'cast-sprites'):atlas?'pixi':meshRequested?'rigid-fallback':'rigid';
   if(i.cv.dataset.motionRenderer!==renderer)i.cv.dataset.motionRenderer=renderer;
   if(atlas)ctx.drawImage(atlas,sx,sy,cell,cell,0,0,480,480);
-  else if(i.authored)drawAuthoredActor(ctx,i,tex,a);
+  else if(i.authored){ctx.save();authoredRoot(ctx,i,a);ctx.drawImage(tex,0,0,480,480);ctx.restore();}
   else if(rigidSprites)drawSpriteActor(ctx,i,a,t);
   else drawCanvasActor(ctx,tex,a,i.c);
   ctx.save();
@@ -822,14 +803,25 @@ window.CherryMotion=(()=>{
   }
  }
 
+ // Defer size reads until a real layout change. Reading every cast member
+ // after writing the preceding canvas forces layout during dense sections.
+ const actorSizes=new WeakMap();
+ const resizeActors=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{
+  for(const {target} of entries)actorSizes.delete(target);
+ }):null;
  function mount(el,c,l={}){
   c=data[c]?c:'ruby';
   const hd=hdFor(el),key=c+hd+spriteMode()+JSON.stringify(l),old=instances.get(el);
   const dpr=devicePixelRatio||1,preview=el.matches(heroSelector),mobile=onMobile();
   const scale=Math.min(Math.max(dpr,hd?1.65:1),mobile?1.5:2);
-  const size=Math.min(hd?1536:768,Math.max(144,Math.round(Math.min(el.clientWidth,el.clientHeight)*scale)));
+  let side=actorSizes.get(el);
+  if(side===undefined){
+   side=Math.min(el.clientWidth,el.clientHeight);
+   if(resizeActors){actorSizes.set(el,side);resizeActors.observe(el);}
+  }
+  const size=Math.min(hd?1536:768,Math.max(144,Math.round(side*scale)));
   if(old?.key===key&&el.classList.contains('motion-mounted')&&(old.pending||el.contains(old.cv))){
-   if(Math.abs(old.cv.width-size)>(preview?20:65)){old.cv.width=old.cv.height=size;old.ctx.imageSmoothingQuality=preview?'high':'medium';old.renderAt=undefined;}
+   if(Math.abs(old.cv.width-size)>(preview?20:65)){old.cv.width=old.cv.height=size;old.ctx.imageSmoothingQuality=preview?'high':'medium';old.renderAt=undefined;old.paintSize=0;}
    return old;
   }
   const cv=canvas(size);
