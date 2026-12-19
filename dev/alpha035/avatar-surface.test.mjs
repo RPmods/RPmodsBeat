@@ -31,6 +31,18 @@ const migrated=JSON.stringify(previous);
 window.RPBArtists.migrate(previous);
 assert.equal(JSON.stringify(previous),migrated);
 console.log('PASS five artist textures and idempotent legacy profile migration');
+// Refreshed 2D textures must load the new release rather than stale cached art.
+for(const hd of [false,true]){
+ const base=window.CherryMotion.assets('meli',{},hd)[0];
+ const winter=window.CherryMotion.assets('meli',{cloth:'winter-meli'},hd)[0];
+ const shark=window.CherryMotion.assets('ruby',{cloth:'shark'},hd)[0];
+ assert.equal(base,'assets/rig/meli/'+(hd?'base-hd.webp':'base.png')+'?v=afterglow3');
+ assert.equal(winter,'assets/skins/winter/'+(hd?'hd/':'')+'meli.webp?v=afterglow3');
+ assert.equal(shark,'assets/rig/ruby/shark.webp?v=afterglow3');
+ for(const asset of [base,winter,shark])assert.ok(existsSync(new URL(asset.split('?')[0],root)),asset);
+}
+assert.ok(existsSync(new URL('assets/ui/live/boutique.webp',root)));
+
 const motion=window.CherryMotion,{uv,indices}=motion.surfaceTopology();
 const clips=['idle-lobby','greet','strike-left','strike-right','strike-up','strike-down','victory','defeat','wardrobe-bow','wardrobe-spin','wardrobe-dance','wardrobe-pose','wardrobe-cheer','reward-elite','victory-idle','defeat-idle'];
 let poses=0;

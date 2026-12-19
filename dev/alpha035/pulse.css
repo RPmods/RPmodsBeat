@@ -216,3 +216,101 @@ html[data-device] body[data-rpb-layout=stage] #shell #home .lobby-event{backgrou
 .tide-preview .costume-canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 [data-costume=shark] .costume-constellation i{clip-path:none;border-radius:50%;background:radial-gradient(circle at 32% 23%,white 9%,transparent 20%),linear-gradient(145deg,#acecff33,#ff94c854);border:1px solid #fff9;--mote-animation:rpb-winter-rise;--mote-tempo:3.7s}
 [data-outfit^="legend-"] .costume-constellation{--mote:#ffde92;--mote-animation:rpb-astral-pulse}
+
+/* Studio Afterglow: boutique spotlight and in-play luminous accents. */
+html[data-device] body[data-rpb-layout=stage] #shell #home .lobby-event{
+ background:linear-gradient(90deg,#261831 8%,#42223eec 33%,#42223e50 57%,transparent 78%),url('../../assets/ui/loading/pink-tide-mobile.webp') right 6%/72% auto no-repeat,#39263f!important;
+}
+html[data-device] body[data-rpb-layout=stage] #shell #shop .shop-hero{
+ position:relative;isolation:isolate;overflow:hidden!important;border:1px solid #a988b1!important;
+ border-radius:18px!important;background:#1a1a30!important;box-shadow:0 8px 25px #080b1b60,inset 0 0 0 1px #ffffff15;
+}
+#shell #shop .shop-hero::after{display:none!important}
+html[data-device] body[data-rpb-layout=stage] #shell #shop .shop-preview-wrap{
+ align-self:stretch!important;height:auto!important;min-width:0;overflow:hidden!important;border-radius:0;
+ background:radial-gradient(ellipse at 50% 65%,#ad88c326,transparent 65%),url('../../assets/ui/live/boutique.webp') center 60%/cover no-repeat;
+}
+html[data-device] body[data-rpb-layout=stage] #shell #shop #shopPreview{
+ inset:49% auto auto 50%!important;width:min(94%,42dvh,430px)!important;max-width:100%!important;
+ filter:drop-shadow(0 13px 11px #13081766);
+}
+html[data-device] body[data-rpb-layout=stage] #shell #shop .shop-copy{
+ background:linear-gradient(125deg,#29213ce8,#181c31);border-color:#a788b16e;border-radius:0;
+ padding:clamp(10px,1.45vw,22px);min-width:0;box-shadow:none;
+}
+#shell #shop .shop-copy #shopFocusMeta{color:#ffdbab;letter-spacing:.075em}
+#shell #shop .shop-copy #shopFocusBuy{border-radius:10px;max-width:100%}
+#shell #shop #shopFilters button{border-radius:10px!important}
+#shell #shop .shop-main,#shell #shop .shop-sidebar{min-width:0}
+html[data-device] body[data-rpb-layout=stage] #shell #shop .shop-item{
+ --card-light:#aebbec;position:relative;isolation:isolate;overflow:hidden;border-radius:12px!important;
+ background:linear-gradient(160deg,#25283e,#14192c 75%)!important;
+ box-shadow:inset 0 1px #f8e5ff15;transition:border-color .18s,box-shadow .18s;
+}
+#shell #shop .shop-item[data-slot=set]{--card-light:#f7c5a1}
+#shell #shop .shop-item[data-rarity=epic]{--card-light:#cb8cff}
+#shell #shop .shop-item[data-rarity=legendary]{--card-light:#ffcc72}
+#shell #shop .shop-item[data-rarity=exotic]{--card-light:#7ffee1}
+html[data-device] body[data-rpb-layout=stage] #shell #shop .shop-item:is([data-slot=set],[data-rarity=epic],[data-rarity=legendary],[data-rarity=exotic]){
+ border-color:color-mix(in srgb,var(--card-light) 66%,#222337)!important;
+ background:linear-gradient(150deg,color-mix(in srgb,var(--card-light) 18%,#242136),#161b2e 74%)!important;
+}
+#shell #shop .shop-item .item-art{
+ position:relative;isolation:isolate;overflow:hidden;border-radius:8px;
+ background:radial-gradient(ellipse at 50% 70%,color-mix(in srgb,var(--card-light) 24%,transparent),transparent 67%),linear-gradient(145deg,#0e1426,#222b46)!important;
+}
+#shell #shop .shop-item .item-art::after{
+ content:'';position:absolute;inset:0;z-index:0;pointer-events:none;
+ background:radial-gradient(circle at 14% 63%,#fff9 0 1px,transparent 2px),radial-gradient(circle at 87% 22%,#fff9 0 1px,transparent 2px),radial-gradient(ellipse at 50% 87%,transparent 21%,color-mix(in srgb,var(--card-light) 60%,transparent) 22%,transparent 24%);
+}
+#shell #shop .shop-item:is([data-slot=set],[data-rarity=epic],[data-rarity=legendary],[data-rarity=exotic]) .item-art::before{
+ content:'';position:absolute;inset:-20%;z-index:-1;pointer-events:none;
+ background:repeating-conic-gradient(from 14deg at 50% 50%,transparent 0deg 22deg,color-mix(in srgb,var(--card-light) 23%,transparent) 23deg 25deg,transparent 27deg 45deg);
+ mask-image:radial-gradient(ellipse,transparent 21%,black 45%,transparent 72%);
+}
+#shell #shop .shop-item[data-rarity=exotic] .item-art::before{
+ background:conic-gradient(from 45deg,#f7aaff77,#86efff66,#ffdfa866,#9cf5d266,#f7aaff77);
+}
+#shell #shop .shop-item .item-character{z-index:1}
+#shell #shop .shop-item .item-kind{z-index:2;border-color:color-mix(in srgb,var(--card-light) 60%,#16182c);background:#111527e8}
+#shell #shop .shop-item:is([data-preview],:focus-within,:hover){border-color:var(--card-light)!important;box-shadow:inset 0 0 0 1px var(--card-light),0 5px 18px #0c0c1c66}
+#shell #shop .shop-item button{border-radius:8px;min-width:0}
+#shell #shop .shop-item:is([data-slot=set],[data-rarity=epic],[data-rarity=legendary],[data-rarity=exotic]) button:not(:disabled){border-color:var(--card-light);color:var(--card-light)}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-rpb-menu-fx=off]):not([data-pulse-decor=off]) #shell #shop.active .shop-item:is([data-slot=set],[data-rarity=epic],[data-rarity=legendary],[data-rarity=exotic]) .item-art::before{animation:rpbBoutiqueOrbit 14s linear infinite}
+ html:not([data-rpb-menu-fx=off]) #shell #shop.active .shop-item:is(:hover,:focus-within) .item-art::after{animation:rpbBoutiqueLight 650ms ease-out both}
+}
+@keyframes rpbBoutiqueOrbit{to{transform:rotate(1turn)}}
+@keyframes rpbBoutiqueLight{0%{opacity:.3}55%{opacity:1}100%{opacity:.75}}
+@media(max-height:520px){html[data-device] body[data-rpb-layout=stage] #shell #shop #shopPreview{width:min(94%,32dvh)!important}}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #shop .shop-hero .shop-preview-wrap{min-height:0!important}
+html[data-device=mobile] body[data-rpb-layout=stage] #shell #shop .shop-hero #shopPreview{width:min(94%,25dvh,220px)!important}
+
+/* Effects are attached only to the existing bounded gameplay effect nodes. */
+@media(prefers-reduced-motion:no-preference){
+ #game #boardFx .board-burst:is([data-grade=perfect],[data-accent=combo],[data-accent=hold])::before{
+  inset:-17px;border:2px solid currentColor;box-shadow:0 0 9px currentColor,inset 0 0 8px currentColor;
+  animation:rpbRadiantRing 480ms cubic-bezier(.12,.7,.25,1) both;
+ }
+ #game #boardFx .board-burst:is([data-grade=perfect],[data-accent=combo],[data-accent=hold])::after{
+  content:'';position:absolute;inset:-26px;border:2px solid currentColor;border-radius:0;
+  clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%);
+  background:radial-gradient(circle,transparent 20%,#fff9 23%,transparent 25%),conic-gradient(from 45deg,currentColor,transparent,currentColor,transparent,currentColor);
+  animation:rpbRadiantCrest 570ms ease-out both;pointer-events:none;
+ }
+ #game #boardFx .board-burst[data-accent=combo]::before{border:4px double #fff4cb;inset:-24px;animation-duration:590ms}
+ #game #boardFx .board-burst[data-accent=hold]::after{border-radius:50%;clip-path:none;background:repeating-conic-gradient(transparent 0deg 22deg,currentColor 24deg 27deg,transparent 29deg 45deg);mask-image:radial-gradient(circle,transparent 52%,black 54% 65%,transparent 68%)}
+ #game #boardFx .board-burst[data-grade=perfect] b[data-shape=star]{width:12px;height:12px;filter:drop-shadow(0 0 4px #ffe7a8)}
+ #game #boardFx .board-burst[data-grade=perfect] b[data-shape=trail]{width:19px;height:4px}
+ #game #boardFx .board-burst[data-grade=miss]::before{border-style:dashed;border-radius:5px;animation:rpbBrokenRing 300ms ease-out both}
+ #game #boardFx .board-burst[data-grade=miss] b{background:linear-gradient(135deg,#ffc3ce,currentColor);animation-duration:310ms}
+ #game .performance-particle[data-grade=perfect][data-shape=star]{background:linear-gradient(135deg,#fff, #ffe092 60%,#ffd1ed);animation:rpbStarFlight 720ms var(--particle-delay,0ms) ease-out both}
+ #game .performance-particle[data-grade=miss]{animation-duration:390ms}
+ #game .cast-spark[data-grade=perfect].burst i{width:8px;height:8px;clip-path:polygon(50% 0,65% 36%,100% 50%,65% 64%,50% 100%,35% 64%,0 50%,35% 36%);background:linear-gradient(135deg,#fff,currentColor)}
+}
+@keyframes rpbRadiantRing{0%{opacity:.85;transform:scale(.45)}36%{opacity:.7}100%{opacity:0;transform:scale(2.3)}}
+@keyframes rpbRadiantCrest{0%{opacity:0;transform:scale(.35) rotate(-18deg)}25%{opacity:.65}100%{opacity:0;transform:scale(1.85) rotate(18deg)}}
+@keyframes rpbBrokenRing{from{opacity:.65;transform:scale(.85) rotate(-10deg)}to{opacity:0;transform:translateY(10px) scale(1.65) rotate(20deg)}}
+@keyframes rpbStarFlight{0%{opacity:0;transform:scale(.3)}18%{opacity:1;transform:scale(1.08)}75%{opacity:.7}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(150deg) scale(.22)}}
+html[data-pulse-density=soft] #game #boardFx .board-burst::after{display:none!important}
+html[data-device=mobile] #game #boardFx .board-burst[data-grade=perfect] b[data-shape=star]{width:8px;height:8px;filter:none}
