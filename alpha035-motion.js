@@ -177,6 +177,34 @@ window.CherryMotion=(()=>{
   ctx.clip(new Path2D(seam));ctx.drawImage(source,0,0,300,300);
   return cv;
  }
+ // Fit Meli's base silhouette against Wizz at the same canvas size.
+ // Blend widths across the neckline and hem so the original details stay aligned.
+ function fitMeliBase(source){
+  const size=source.width,output=canvas(size),ctx=output.getContext('2d');
+  const neck=.51,waist=.65,hem=.76,sole=.935;
+  const fittedWaist=neck+(waist-neck)*1.05,fittedHem=.752,fittedSole=.943;
+  const landmarks=[[0,0],[neck,neck],[waist,fittedWaist],[hem,fittedHem],[sole,fittedSole],[1,1]];
+  const blend=(from,to,t)=>from+(to-from)*Math.max(0,Math.min(1,t));
+  ctx.imageSmoothingQuality='high';
+  let band=0;
+  for(let y=0;y<size;y++){
+   const row=(y+.5)/size;
+   while(row>landmarks[band+1][1])band++;
+   const [start,top]=landmarks[band],[end,bottom]=landmarks[band+1];
+   const original=blend(start,end,(row-top)/(bottom-top));
+   const sourceY=Math.min(size-1,original*size);
+   const width=original<.55?blend(.93,.90,(original-.48)/.07):blend(.90,.85,(original-.76)/.10);
+   const spacing=blend(0,.005,(original-.82)/.06)*size;
+   if(!spacing){
+    ctx.drawImage(source,0,sourceY,size,1,(1-width)*size/2,y,width*size,1);
+   }else{
+    const half=size/2;
+    ctx.drawImage(source,0,sourceY,half,1,half-half*width-spacing,y,half*width,1);
+    ctx.drawImage(source,half,sourceY,half,1,half+spacing,y,half*width,1);
+   }
+  }
+  return output;
+ }
  // Meli uses two complete drawings. Tint the fabrics, hair and irises independently.
  function velvetTexture(src,l){
   if(!src)return null;
@@ -201,7 +229,8 @@ window.CherryMotion=(()=>{
    const light=Math.min(1.25,Math.max(r,g,b)/140);
    for(let k=0;k<3;k++)rgba[i+k]=rgba[i+k]*.2+((tint>>(16-8*k))&255)*light*.8;
   }
-  ctx.putImageData(pixels,0,0);return cv;
+  ctx.putImageData(pixels,0,0);
+  return l.cloth==='winter-meli'?cv:fitMeliBase(cv);
  }
  function texture(c,l,hd=false){
   const urls=assets(c,l,hd);
