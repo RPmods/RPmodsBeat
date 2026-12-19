@@ -49,7 +49,7 @@ with sync_playwright() as p:
         expect(page.locator("html")).to_have_attribute("data-rpb-preflight","ready")
         expect(page.locator("#alphaNoticeContinue")).to_be_visible(timeout=25000)
         page.locator("#alphaNoticeContinue").click()
-        page.locator('[data-device-choice="'+("pc" if width>=700 else "mobile")+'"]').click()
+        assert page.locator('#deviceChooser').is_hidden() and page.locator('html').get_attribute('data-device')==("pc" if width>=700 else "mobile")
         page.locator("#bootStart").click()
         expect(page.locator("#bootLoad")).to_be_visible()
         expect(page.locator("#rpbTutorialOffer")).to_be_visible(timeout=70000)

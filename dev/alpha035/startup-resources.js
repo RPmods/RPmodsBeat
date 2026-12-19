@@ -22,7 +22,7 @@ async function prepare(){
  const videoEnabled=window.CBGame?.tutorialPreferences?.()?.video!==false;
  const tutorial=[tutorialAudio,...tutorialArt,...(videoEnabled?[tutorialHD]:[])].filter(p=>manifest[p]);
  const images=["assets/ui/rpmods-beat-mark.webp",...RPBArtists.ids.map(c=>"assets/rig/"+c+"/base.png")];
- const connection=navigator.connection,saveData=!!connection?.saveData||/^(slow-2g|2g)$/.test(connection?.effectiveType||"");
+ const connection=navigator.connection,saveData=root.dataset.nativeApp==="android"||!!connection?.saveData||/^(slow-2g|2g)$/.test(connection?.effectiveType||"");
  const ac=new AbortController(),started=performance.now();
  let idleTimer,finishEarly;const deferButton=document.createElement("button");deferButton.type="button";deferButton.className="secondary";deferButton.textContent="Completar descargas después";panel.querySelector(".rpb-initial-dock").append(deferButton);
  const defer=()=>{ac.abort(Error("Descargas pendientes"));finishEarly?.();};deferButton.onclick=defer;

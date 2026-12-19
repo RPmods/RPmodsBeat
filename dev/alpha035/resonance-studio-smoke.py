@@ -36,7 +36,7 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
     page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
     page.goto(base)
     page.locator('#alphaNoticeContinue').click(timeout=65000)
-    page.locator('[data-device-choice='+device+']').click();page.locator('#bootStart').click()
+    assert page.locator('#deviceChooser').is_hidden() and page.locator('html').get_attribute('data-device')==device;page.locator('#bootStart').click()
     if page.evaluate('RPBTutorial.needsOffer()'):
         expect(page.locator('#rpbTutorialOffer')).to_be_visible(timeout=60000)
         page.locator('#tutOfferNo').click()

@@ -25,9 +25,6 @@
   if(child.querySelector('#videoEnabled,#effectsEnabled'))group=pages.video;
   if(child.parentElement!==group)group.append(child);
  }
- // Keep the device selector reachable beside the per-device options.
- const device=by('deviceProfile').closest('label');
- pages.performance.prepend(device);
  for(const [id,name,choices] of fields){
   const label=document.createElement('label'),select=document.createElement('select');
   select.id=id;
@@ -95,7 +92,6 @@
  }
  syncEncore();
  dialog.addEventListener('close',syncEncore);
- by('deviceChooser').addEventListener('click',syncEncore);
  for(const id of ['boot','songLoad','home']){
   const lights=document.createElement('div');
   lights.className='pulseLights';lights.setAttribute('aria-hidden','true');

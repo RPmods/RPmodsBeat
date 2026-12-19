@@ -7,15 +7,21 @@ export PATH="$sdk/build-tools/35.0.0:$PATH"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 mkdir "$out/classes"
+python3 bundle.py "$out/assets"
 aapt2 compile --dir res -o "$out/res.zip"
-aapt2 link -o "$out/base.apk" -I "$platform" --manifest AndroidManifest.xml --java "$out" "$out/res.zip"
-javac --release 8 -classpath "$platform" -d "$out/classes" BeatActivity.java "$out/io/github/rpmods/beat/R.java"
-d8 --min-api 26 --lib "$platform" --output "$out" "$out/classes/io/github/rpmods/beat/"*.class
+aapt2 link -A "$out/assets" -0 mp3 -o "$out/base.apk" -I "$platform" --manifest AndroidManifest.xml --java "$out" "$out/res.zip"
+javac --release 8 -classpath "$platform" -d "$out/classes" BeatActivity.java GameAssets.java Updates.java "$out/io/github/rpmods/beat/mobile/R.java"
+d8 --min-api 26 --lib "$platform" --output "$out" "$out/classes/io/github/rpmods/beat/mobile/"*.class
 (cd "$out" && zip -q base.apk classes.dex)
 zipalign -f 4 "$out/base.apk" "$out/aligned.apk"
-keytool -genkeypair -keystore "$out/test.jks" -storepass android -keypass android -alias test -keyalg RSA -keysize 2048 -validity 365 -dname "CN=RPmods Beat Test"
-apk=RPmodsBeat-preview.apk
-apksigner sign --ks "$out/test.jks" --ks-pass pass:android --out "$apk" "$out/aligned.apk"
+if [[ -n "${RPB_KEYSTORE:-}" ]]; then
+  apk=RPmodsBeat-Android-$(sed -n 's/.*versionCode="\([0-9]*\)".*/\1/p' AndroidManifest.xml).apk
+  apksigner sign --ks "$RPB_KEYSTORE" --ks-pass env:RPB_STORE_PASSWORD --ks-key-alias "${RPB_KEY_ALIAS:?}" --key-pass env:RPB_KEY_PASSWORD --out "$apk" "$out/aligned.apk"
+else
+  keytool -genkeypair -keystore "$out/test.jks" -storepass android -keypass android -alias test -keyalg RSA -keysize 2048 -validity 365 -dname "CN=RPmods Beat Test"
+  apk=RPmodsBeat-preview.apk
+  apksigner sign --ks "$out/test.jks" --ks-pass pass:android --out "$apk" "$out/aligned.apk"
+fi
 apksigner verify --verbose "$apk"
 aapt dump badging "$apk" | grep '^launchable-activity:'
 sha256sum "$apk"

@@ -122,7 +122,7 @@ with sync_playwright() as p:
         else:
             expect(tip).to_contain_text("Atrás")
         page.locator("#alphaNoticeContinue").click()
-        page.locator('[data-device-choice="'+device+'"]').click()
+        assert page.locator('#deviceChooser').is_hidden() and page.locator('html').get_attribute('data-device')==device
         expect(page.locator("#bootStart")).to_be_visible()
         expect(page.locator("#bootLoad")).to_be_hidden()
         expect(page.locator("#boot .rpb-wizz-loading")).to_be_hidden()
@@ -738,17 +738,12 @@ with sync_playwright() as p:
             assert page.evaluate("RPBRenderPreferences.enabled('notes')===RPBRenderPreferences.probe()")
             assert page.evaluate("CherryMotion.backend()")== "Canvas 2D sprites"
             assert page.evaluate("JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')).videoQuality")==quality
-            # Switching the device selector must restore each profile's own preference.
-            other="pc" if device=="mobile" else "mobile"
-            page.locator("#deviceProfile").select_option(other)
+            expect(page.locator("#deviceProfile")).to_be_hidden()
+            expect(page.locator("#deviceProfile")).to_have_value(device)
             expect(page.locator("[data-rpb-auto-notes]:visible")).to_be_visible()
-            expect(page.locator("#videoQuality")).to_have_value("hd" if other=="pc" else "lite")
-            page.locator("#videoQuality").select_option("lite" if other=="pc" else "hd")
-            page.locator("#deviceProfile").select_option(device)
-            expect(page.locator("#videoQuality")).to_have_value(quality)
-            page.locator("#deviceProfile").select_option(other)
-            expect(page.locator("#videoQuality")).to_have_value("lite" if other=="pc" else "hd")
-            page.locator("#deviceProfile").select_option(device)
+            other="pc" if device=="mobile" else "mobile"
+            prefs=page.evaluate("JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings')).videoQualityByDevice")
+            assert prefs[device]==quality and prefs[other]==("hd" if other=="pc" else "lite"),prefs
             page.locator("#videoEnabled").uncheck()
             expect(page.locator("#videoQuality")).to_be_disabled()
             page.locator("#videoEnabled").check()
@@ -866,6 +861,24 @@ with sync_playwright() as p:
             expect(page.locator('.perfect-key-fx[data-grade=perfect],.perfect-camera-light')).to_have_count(0,timeout=2000)
             print("PASS receptor accent and graded burst lifecycle",device,flush=True)
             if device=="mobile":
+                # A long timing message used to create a third row over the touch controls.
+                layout=page.evaluate("""() => {
+                    const box=el=>el.getBoundingClientRect();
+                    const controls=[...document.querySelectorAll('#game .touchkeys button')];
+                    const panel=box(document.getElementById('skillPanel'));
+                    const skill=box(document.getElementById('skillButton'));
+                    const foot=box(document.querySelector('#game .rhythm-foot'));
+                    return {bottom:Math.max(foot.bottom,skill.bottom,panel.bottom),height:skill.height,
+                        pads:controls.map(el=>{
+                            const r=box(el);
+                            return {y:r.top,end:r.bottom,w:r.width,h:r.height,
+                                free:[.15,.5,.85].every(k=>el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height*k)))};
+                        })};
+                }""")
+                assert layout["height"]>=44 and len(layout["pads"])==4, layout
+                for pad in layout["pads"]:
+                    assert pad["free"] and min(pad["w"],pad["h"])>=44, layout
+                    assert layout["bottom"]<=pad["y"] and pad["end"]<=height+1, layout
                 for button in ["#pauseBtn","#fullBtn"]:
                     size=page.locator(button).bounding_box()
                     assert size and size["width"]>=43.99 and size["height"]>=43.99,(button,size)
