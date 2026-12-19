@@ -1,0 +1,4 @@
+<svg viewBox="0 0 520 260" xmlns="http://www.w3.org/2000/svg">
+ <defs><linearGradient id="b"><stop stop-color="#b780ff" stop-opacity="0"/><stop offset="1" stop-color="#89ffff" stop-opacity=".42"/></linearGradient></defs>
+ <g stroke="url(#b)" fill="none"><circle cx="420" cy="130" r="116"/><circle cx="420" cy="130" r="97" stroke-dasharray="2 8" stroke-width="5"/><path d="M20 140H300L339 95L369 176L412 49L446 205L469 115L485 140H520" stroke-width="5"/><path d="M40 158L520 66M69 195L520 95M169 215L520 154"/></g>
+</svg>

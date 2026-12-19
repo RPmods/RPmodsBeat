@@ -61,14 +61,16 @@ window.CherryMotion=(()=>{
  const accessoryImage=icon=>winterIcons[icon]?`assets/ui/winter/${winterIcons[icon]}.svg`:icon==='encore-crescent'?'assets/ui/encore/crescent-clip.webp':`assets/ui/${icon}.svg`;
  const icons=['crown','moon','heart','notes','bow','encore-crescent',...Object.keys(winterIcons)];
  const effectIcons={'legend-nebula':'crown','legend-rose':'moon','legend-midnight':'notes','epic-ocean':'moon','epic-dream':'notes','exotic-aurora-pulse':'encore-crescent','legend-prism-bloom':'encore-crescent','legend-solar-arc':'crown'};
- function appearance(c,l={}){let outfit=l.accessory?.startsWith('fx-')?l.accessory.slice(3):'original';if(outfit.startsWith('zomby-')&&c!=='zomby')outfit='original';let icon=effectIcons[outfit]||(icons.includes(l.accessory)?l.accessory:null);let fx=l.accessory==='winter-halo'?'assets/ui/winter/halo.svg':encore.includes(outfit)?'assets/ui/encore/aurora-ring.webp':outfit==='exotic-galaxy'?`assets/ui/galaxy-${c}.svg`:outfit.startsWith('zomby-')||outfit.startsWith('legend-')?`assets/ui/${outfit}.svg`:l.accessory==='aura'?'assets/ui/aura.svg':null;return {outfit,icon,fx,cloth:l.cloth||'original'}}
+ function appearance(c,l={}){let outfit=l.accessory?.startsWith('fx-')?l.accessory.slice(3):'original';if(outfit.startsWith('zomby-')&&c!=='zomby')outfit='original';let icon=effectIcons[outfit]||(icons.includes(l.accessory)?l.accessory:null);let fx=l.accessory==='winter-halo'?'assets/ui/winter/halo.svg':encore.includes(outfit)?'assets/ui/encore/aurora-ring.webp':outfit==='exotic-galaxy'?`assets/ui/galaxy-${c==='meli'?'ruby':c}.svg`:outfit.startsWith('zomby-')||outfit.startsWith('legend-')?`assets/ui/${outfit}.svg`:l.accessory==='aura'?'assets/ui/aura.svg':null;return {outfit,icon,fx,cloth:l.cloth||'original'}}
  function assets(c,l={},hd=false){
   c=data[c]?c:'ruby';
+  if(c==='ruby'&&l.cloth==='shark')return ['assets/rig/ruby/shark.webp'];
   if(fixedWinter(c,l)){
    const version=c==='ruby'?'winter-wallpapers1':'winter-fit2';
    return [`assets/skins/winter/${hd?'hd/':''}${c}.webp?v=${version}`];
   }
   const path=`assets/rig/${c}/`,layers=[path+(hd?'base-hd.webp':'base.png')];
+  if(c==='meli')return layers;
   for(const slot of ['cloth','hair','eyes']){
    const value=l[slot],layer=slot+'-'+value;
    if(materials[layer])layers.push(path+materials[layer][0]+(hd?'-hd.webp':'.png'));
@@ -96,7 +98,7 @@ window.CherryMotion=(()=>{
   const layers=assets(c,l,hd),key=[hd,l.cloth,l.hair,l.eyes,...look.imgs].join('|');
   let state=staticCostumes.get(el);
   if(!state||!el.contains(state.display)){
-   if(layers.length===1&&!fixedWinter(c,l)){
+   if(layers.length===1&&!fixedWinter(c,l)&&c!=='meli'){
     styleCostume(el,look);
     return look;
    }
@@ -109,7 +111,7 @@ window.CherryMotion=(()=>{
   }
   if(state.key===key)return look;
   state.key=key;
-  if(layers.length===1&&!fixedWinter(c,l)){
+  if(layers.length===1&&!fixedWinter(c,l)&&c!=='meli'){
    Promise.all(look.imgs.map(image)).then(()=>{
     if(state.key!==key||!el.contains(state.display))return;
     styleCostume(el,look);
@@ -154,7 +156,7 @@ window.CherryMotion=(()=>{
  // Paired collar and sole landmarks in a 300-unit square, per artist.
  // A uniform transform keeps the width of sleeves independent of head ornaments.
  const tailoring={
-  ruby: [146,280,146,290, 'M0 145 H120 Q150 151 180 145 H300 V300 H0Z'],
+  ruby: [146,280,146,290, 'M0 161 H121 L130 146 Q150 148 170 146 L179 161 H300 V300 H0Z'],
   neko: [143,280,113,292, 'M0 114 H118 Q150 112 182 114 H300 V300 H0Z'],
   guizz:[152,280,116,287, 'M0 120 H122 Q150 114 178 120 H300 V300 H0Z'],
   zomby:[133,280,118,288, 'M0 112 H124 Q150 123 176 112 H300 V300 H0Z']
@@ -166,17 +168,46 @@ window.CherryMotion=(()=>{
   ctx.scale(size/300,size/300);
   ctx.imageSmoothingQuality='high';
   ctx.save();
-  ctx.beginPath();ctx.rect(0,0,300,neck+3);ctx.clip();
+  if(c==='ruby'){
+   // Preserve the tapered side locks while excluding the old shoulder straps.
+   ctx.clip(new Path2D('M0 0H300V159H176L166 148H134L124 159H0Z'));
+  }else{ctx.beginPath();ctx.rect(0,0,300,neck+3);ctx.clip();}
   ctx.drawImage(portrait,0,0,300,300);ctx.restore();
   ctx.translate(150,neck);ctx.scale(k,k);ctx.translate(-150,-collar);
   ctx.clip(new Path2D(seam));ctx.drawImage(source,0,0,300,300);
   return cv;
  }
+ // Meli uses two complete drawings. Tint the fabrics, hair and irises independently.
+ function velvetTexture(src,l){
+  if(!src)return null;
+  const size=src.width,cv=canvas(size),ctx=cv.getContext('2d');
+  ctx.drawImage(src,0,0);
+  const pixels=ctx.getImageData(0,0,size,size),rgba=pixels.data;
+  const palette={rose:0xff79ba,crimson:0xde204d,silver:0xe8ecff,plum:0x913bb5,ocean:0x328bdf,
+   peach:0xff9851,emerald:0x29cc99,aqua:0x51ddee,amber:0xffb43a,violet:0x9961ed,mint:0x42ddb9,
+   gold:0xffcd61,blue:0x4977ee,galaxy:0x28b6be,'lunar-brocade':0xffc681,'stage-regalia':0x9a74ff,
+   'legend-rose':0xff4781,'legend-nebula':0x7856ef,'epic-ocean':0x38b9ee,'epic-dream':0xab54ce,
+   'solar-velvet':0xe59939,'aurora-weave':0x40d3ce,'prism-silk':0xde5cd1,'orchid-glass':0xd382ff,
+   'copper-ember':0xcf6529,'glacier-indigo':0x686dff};
+  for(let i=0;i<rgba.length;i+=4){
+   if(!rgba[i+3])continue;
+   const x=(i/4%size)/size,y=Math.floor(i/4/size)/size;
+   const r=rgba[i],g=rgba[i+1],b=rgba[i+2];
+   const iris=((Math.abs(x-.5)-.045)/.018)**2+((y-.344)/.023)**2<1;
+   const tint=iris?palette[l.eyes]:y<.45&&g>r&&g>b?palette[l.hair]:
+    y>.42&&r>g*1.7&&r>b*1.2?palette[l.cloth]:null;
+   if(!tint||r>235||r+g+b<45)continue;
+   const light=Math.min(1.25,Math.max(r,g,b)/140);
+   for(let k=0;k<3;k++)rgba[i+k]=rgba[i+k]*.2+((tint>>(16-8*k))&255)*light*.8;
+  }
+  ctx.putImageData(pixels,0,0);return cv;
+ }
  function texture(c,l,hd=false){
   const urls=assets(c,l,hd);
-  const key=fixedWinter(c,l)?['winter',c,hd,l.hair,l.eyes,...urls].join('|'):[l.cloth,l.hair,...urls].join('|');
+  const key=c==='meli'?JSON.stringify([urls,l.hair,l.eyes,l.cloth]):fixedWinter(c,l)?['winter',c,hd,l.hair,l.eyes,...urls].join('|'):[l.cloth,l.hair,...urls].join('|');
   if(textures.has(key))return textures.get(key);
   const pending=Promise.all(urls.map(image)).then(async ims=>{
+   if(c==='meli')return velvetTexture(ims[0],l);
    if(fixedWinter(c,l)){
     const source=ims[0]||await image(assets(c,l,!hd)[0]);
     const head=await texture(c,{hair:l.hair,eyes:l.eyes,cloth:'original'},hd);
@@ -202,6 +233,29 @@ window.CherryMotion=(()=>{
     ctx.drawImage(im,0,0,size,size);
    }
    ctx.filter='none';
+   if(l.cloth==='galaxy'||l.cloth==='lunar-brocade'){
+    const astral=l.cloth==='galaxy',m=data[c];
+    ctx.save();ctx.scale(size/480,size/480);ctx.translate(240,m.neck[1]+19);
+    ctx.beginPath();ctx.rect(-113,0,226,100);ctx.clip();
+    const tint=ctx.createLinearGradient(0,0,0,100);
+    tint.addColorStop(0,astral?'#0bdcde99':'#fff0cdb0');
+    tint.addColorStop(1,astral?'#11124a60':'#a51b60aa');
+    ctx.fillStyle=tint;ctx.fillRect(-113,0,226,100);
+    ctx.strokeStyle=astral?'#baffff':'#ffdc95';ctx.lineWidth=2;
+    for(const side of [-1,1]){
+     ctx.save();ctx.scale(side,1);ctx.beginPath();ctx.moveTo(0,25);
+     if(astral)ctx.lineTo(37,1);else ctx.quadraticCurveTo(33,35,42,4);
+     ctx.stroke();ctx.restore();
+    }
+    ctx.fillStyle=astral?'#d2ffff':'#ffefba';ctx.font='22px serif';ctx.textAlign='center';
+    ctx.fillText(astral?'✦':'☾',0,33);
+    if(astral){
+     for(let k=0;k<24;k++)ctx.fillRect((k*73)%126-63,48+k*31%50,k%3+1,k%3+1);
+    }else{
+     for(let x=-60;x<60;x+=20){ctx.beginPath();ctx.arc(x+10,77,10,0,Math.PI);ctx.stroke();}
+    }
+    ctx.restore();
+   }
    ctx.globalCompositeOperation='source-over';
    return cv;
   });
@@ -767,7 +821,7 @@ window.CherryMotion=(()=>{
   el.dataset.costumeArtist=c;
   if(look.fx)fx.style.backgroundImage=`url(${look.fx})`;
   else fx.hidden=!i.fixedSkin;
-  if(i.fixedSkin||/galaxy|astral|nebula|nexus/.test(look.outfit)){
+  if(i.fixedSkin||l.cloth==='shark'||/^(exotic-|legend-|zomby-)/.test(look.outfit)){
    const constellation=document.createElement('span');
    constellation.className='costume-constellation';
    constellation.setAttribute('aria-hidden','true');
@@ -827,7 +881,7 @@ window.CherryMotion=(()=>{
     a.head+=aim.lastX*2.6+aim.lastY*1.8;
    }
   }
-  const style={ruby:1,neko:1.05,guizz:.88,zomby:.86}[i.c];
+  const style={ruby:1,neko:1.05,guizz:.88,meli:.84,zomby:.86}[i.c];
   for(const joint of ['head','body','la','ra','le','re'])a[joint]*=style;
   if(cue.gentle)for(const joint of ['x','y','head','body','la','ra','le','re','legs','hair'])if(Number.isFinite(a[joint]))a[joint]*=.65;
   if(cue.subtle){

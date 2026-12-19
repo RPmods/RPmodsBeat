@@ -390,7 +390,7 @@ with sync_playwright() as p:
         cast=page.locator('#rpbWinterCast')
         expect(cast).to_be_visible()
         equipped_before=page.evaluate("CBGame.profile().char")
-        for char in ['ruby','neko','guizz','zomby']:
+        for char in ['ruby','neko','guizz','zomby','meli']:
             cast.select_option(char)
             version='winter-wallpapers1' if char=='ruby' else 'winter-fit2'
             winter_urls=page.evaluate("""c=>[true,false].map(hd=>CherryMotion.assets(c,{
@@ -401,13 +401,16 @@ with sync_playwright() as p:
         assert page.evaluate("CBGame.profile().char")==equipped_before
         assert_gacha_fits()
         page.locator('[data-gacha-panel="rewards"]').click()
-        expect(page.locator('#featuredRewards .gacha-item')).to_have_count(4)
+        expect(page.locator('#featuredRewards .gacha-item')).to_have_count(5)
+        page.locator('#featuredRewards .reward-preview-button').first.click()
+        expect(page.locator('dialog.tide-preview')).to_be_visible()
+        page.locator('dialog.tide-preview button').click()
         page.keyboard.press("Escape")
-        banner=page.locator('#summonTabs [data-banner="zomby"]')
+        banner=page.locator('#summonTabs [data-banner="shark"]')
         banner.click()
         expect(banner).to_be_focused()
         expect(banner).to_have_attribute("aria-pressed","true")
-        expect(page.locator("#summonName")).to_contain_text("Nexus")
+        expect(page.locator("#summonName")).to_contain_text("Pink Tide")
         page.locator('#summonTabs [data-banner="all"]').click()
         page.locator("#buyTicket").click()
         assert page.evaluate("CBGame.profile().tickets")==1
@@ -460,12 +463,14 @@ with sync_playwright() as p:
             else:
                 tiers=page.locator('.rpb-pull-signals li').evaluate_all("nodes=>nodes.map(n=>n.dataset.rarity)")
                 assert len(tiers)==10
-                premium=[i for i,r in enumerate(tiers) if r in ('legendary','exotic')]
+                premium=[i for i,r in enumerate(tiers) if r=='mystery']
+                awarded=page.evaluate("CBGame.profile().gachaHistory.slice(0,10).reverse().map(x=>x.rarity)")
+                assert premium==[i for i,r in enumerate(awarded) if r in ('epic','legendary','exotic')]
                 for step,index in enumerate(premium):
-                    expect(page.locator('.rpb-prize-counter')).to_have_text(f'RECOMPENSA {index+1} / 10')
+                    expect(page.locator('.rpb-prize-counter')).to_have_text(f'RECOMPENSA {index+1} / 10',timeout=13000)
                     expect(page.locator('.rpb-prize-next')).to_be_enabled(timeout=6500)
-                    expect(page.locator('.rpb-pull-signals li[data-revealed=yes]')).to_have_count(10-len(premium)+step+1)
-                    expect(page.locator('.rpb-resonance')).to_have_attribute('data-rarity',tiers[index])
+                    expect(page.locator('.rpb-pull-signals li[data-revealed=yes]')).to_have_count(index+1)
+                    expect(page.locator('.rpb-resonance')).to_have_attribute('data-rarity',awarded[index])
                     page.locator('.rpb-prize-next').click()
             expect(page.locator("dialog.rpb-resonance")).to_have_count(0,timeout=10000)
             expect(page.locator("#gachaReveal .pull-grid .gacha-item")).to_have_count(10)
