@@ -13,6 +13,10 @@ assert.deepEqual(Object.keys(window.RPBCharacterRegions).sort(),[...activeCast].
 for(const char of activeCast){
  const file=readFileSync(new URL(char==='meli'?'assets/rig/meli/base-hd.webp':'assets/poses/'+char+'.webp',root));
  assert.equal(file.toString('ascii',8,12),'WEBP');
+ // Boot preloads this filename for every active artist, and the renderer uses it.
+ const galaxy='assets/ui/galaxy-'+char+'.svg';
+ assert.match(read(galaxy),/<svg\b[^>]*viewBox="0 0 480 480"/);
+ assert.equal(window.CherryMotion.appearance(char,{accessory:'fx-exotic-galaxy'}).fx,galaxy);
 }
 const previous={
  name:'Perfil guardado',char:'meli',coins:920,tickets:7,best:{test:5600},history:[{score:5600}],
