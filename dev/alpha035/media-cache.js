@@ -5,7 +5,7 @@ function create({manifest,base,storage,fetcher,namespace='public',limit=550*1024
  const scope=new URL('.',base),cacheName='rpb-media-v1:'+scope.pathname+':'+namespace,partialName=cacheName+':partial';
  const entries=new Map(Object.entries(manifest).map(([path,meta])=>{const url=new URL(path,scope);url.searchParams.set('rpbMedia',meta.version);return [url.href,{...meta,path}]}));
  let writes=Promise.resolve(),partialWrites=Promise.resolve(),active=0;
- const pending=new Map();
+ const pending=new Map(),corrupt=new Set();
  const aborted=signal=>{if(signal?.aborted)throw signal.reason||Error('Cancelado');};
  const open=async(name=cacheName)=>{try{return await storage?.open(name)||null;}catch{return null;}};
  const validKeys=async c=>(await c.keys()).filter(k=>entries.has(k.url));
@@ -42,14 +42,14 @@ function create({manifest,base,storage,fetcher,namespace='public',limit=550*1024
  async function cached(c,url,meta,signal){
   if(!c||!meta)return null;
   try{const hit=await c.match(url);aborted(signal);
-   if(hit?.status===200){
+   if(hit?.status===200&&!corrupt.has(url)){
     const blob=await hit.blob();aborted(signal);
     if(blob.size===meta.bytes&&(hit.headers.get('X-RPB-Verified')===meta.version||await verify(blob,meta))){
      if(hexVersion(meta)&&globalThis.crypto?.subtle&&hit.headers.get('X-RPB-Verified')!==meta.version)await save(c,url,blob,blob.type,signal);
      aborted(signal);return blob;
     }
    }
-   if(hit)await c.delete(url);
+   if(hit&&!corrupt.has(url))await c.delete(url);
   }catch(e){aborted(signal);}
   return null;
  }
@@ -133,7 +133,7 @@ function create({manifest,base,storage,fetcher,namespace='public',limit=550*1024
     const blob=new Blob(chunks,{type});
     if(!await verify(blob,meta)){if(meta&&blob.size>=meta.bytes)canResume=false;throw Error('Archivo incompleto o versión incorrecta: '+path.split('/').at(-1));}
     aborted(signal);await checkpoint(pc,url,null);aborted(signal);const stored=await save(c,url,blob,type,signal);aborted(signal);
-    report({bytes:blob.size,total:blob.size,done:true,stored});return {blob,cached:false,stored};
+    if(stored)corrupt.delete(url);report({bytes:blob.size,total:blob.size,done:true,stored});return {blob,cached:false,stored};
    }catch(e){
     clearTimeout(timer);
     if(reader){if(!complete)try{await reader.cancel();}catch{}reader.releaseLock();reader=null;}
@@ -206,7 +206,28 @@ function create({manifest,base,storage,fetcher,namespace='public',limit=550*1024
  }
  async function clear(){if(active)return false;try{if(!storage)return false;await writes;await partialWrites;await storage.delete(cacheName);await storage.delete(partialName);return true;}catch{return false;}}
  async function remove(paths){if(active)return false;try{const c=await open(),pc=await open(partialName);if(!c)return false;await writes;await partialWrites;for(const path of paths){const {url,meta}=describe(path);if(meta){await c.delete(url);await pc?.delete(url);}}return true;}catch{return false;}}
- return {load,loadForPlayback,playbackSource,status,clear,remove,cacheName,readyDuration:cached=>cached?180:700};
+ // A manual deep check re-hashes cached bytes even if a previous write verified them.
+ // Keep the original file until a replacement has passed verification.
+ async function audit({signal,onProgress=()=>{}}={}){
+  const c=await open();
+  if(!c)throw Error('Almacenamiento no disponible');
+  if(active)throw Error('Espera a que termine la descarga activa');
+  active++;
+  try{
+   await writes;
+   const keys=await validKeys(c),bad=[];
+   let checked=0,hashed=0;
+   for(const {url} of keys){
+    aborted(signal);
+    const meta=entries.get(url),hit=await c.match(url);
+    if(!hit||hit.status!==200||!await verify(await hit.blob(),meta)){bad.push(meta.path);corrupt.add(url)}
+    else if(hexVersion(meta)&&globalThis.crypto?.subtle)hashed++;
+    aborted(signal);onProgress(++checked,keys.length);
+   }
+   return {checked,hashed,bad};
+  }finally{active--}
+ }
+ return {audit,load,loadForPlayback,playbackSource,status,clear,remove,cacheName,readyDuration:cached=>cached?180:700};
 }
 if(typeof module==='object'&&module.exports){module.exports={create};return;}
 let storage;try{storage=root.caches;}catch{}
@@ -232,4 +253,30 @@ for(const img of document.querySelectorAll('img[data-rpb-cover]'))applyCover(img
 const info=document.getElementById('rpbMediaStorageStatus'),button=document.getElementById('rpbMediaStorageClear');
 async function refresh(){if(!info||!button)return;const s=await root.RPBMediaCache.status();info.textContent=s.available?s.count+' archivos · '+(s.bytes/1e6).toFixed(1)+' MB guardados'+(s.partialBytes?' · '+(s.partialBytes/1e6).toFixed(1)+' MB parciales':''):'Almacenamiento multimedia no disponible';button.disabled=!s.available||!(s.count||s.partialBytes);}
 if(button){button.addEventListener('click',async()=>{if(root.CBGame&&!root.CBGame.canSwitch())return;button.disabled=true;const ok=await root.RPBMediaCache.clear();await refresh();if(!ok&&info)info.textContent='No se pudo borrar la caché. Inténtalo después.';});document.getElementById('settingsBtn')?.addEventListener('click',refresh);refresh();}
+if(button){
+ const check=document.createElement('button'),report=document.createElement('small');
+ check.type='button';check.className='secondary';check.textContent='Verificar descargas';
+ report.setAttribute('role','status');button.before(check,report);
+ let controller,bad=[];
+ const close=()=>controller?.abort();
+ document.getElementById('settings').addEventListener('close',close);
+ check.onclick=async()=>{
+  if(controller){close();return}
+  if(root.CBGame&&!root.CBGame.canSwitch())return;
+  controller=new AbortController();
+  const signal=controller.signal;
+  check.textContent='Cancelar';button.disabled=true;
+  try{
+   if(bad.length){
+    const results=await root.RPBMediaCache.load(bad,{signal,sequential:true,onProgress:p=>report.textContent='Reparando · '+Math.round(p.fraction*100)+'%'});
+    if(results.some(item=>!item.stored))throw Error('No se pudo guardar la reparación');
+   }
+   const result=await root.RPBMediaCache.audit({signal,onProgress:(i,n)=>report.textContent='Verificando '+i+' / '+n});
+   bad=result.bad;
+   report.textContent=bad.length?bad.length+' archivos dañados. Reparar volverá a descargarlos.':
+    result.checked?result.checked+' comprobados · '+result.hashed+' validados por huella':'Sin archivos guardados';
+  }catch(e){report.textContent=signal.aborted?'Verificación cancelada':e.message}
+  finally{controller=null;check.textContent=bad.length?'Reparar archivos':'Verificar descargas';await refresh()}
+ };
+}
 })(globalThis);

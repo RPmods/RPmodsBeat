@@ -1,4 +1,4 @@
-#settings[open],#miniRoom[open]{
+#settings[open]{
  box-sizing:border-box; width:min(94vw,720px)!important;max-width:96vw!important;
  max-height:94dvh!important;padding:clamp(12px,2vw,24px)!important;
  background:radial-gradient(ellipse at 8% 0%,#39305c,transparent 60%),#141428!important;
@@ -17,14 +17,8 @@
 #settings .pulseScroll fieldset{min-width:0;margin:0;padding:12px}
 #settings .pulseScroll small,#settings .pulseScroll p{color:#d6d3ee;line-height:1.5}
 #settings select{max-width:100%}
-#settings :focus-visible,#miniRoom :focus-visible,.sidebar :focus-visible{outline:3px solid #8affe2!important;outline-offset:2px}
+#settings :focus-visible,.sidebar :focus-visible{outline:3px solid #8affe2!important;outline-offset:2px}
 #settings #saveSettings{position:static!important;width:100%;min-height:38px}
-#miniRoom[open]{width:min(94vw,470px)!important;overflow:auto}
-#miniRoom canvas{width:min(100%,46dvh);aspect-ratio:1;display:block;margin:auto;background:radial-gradient(ellipse 36% 6% at 50% 94%,#a4faff67,transparent),radial-gradient(closest-side,#655891,#26244000);touch-action:pan-y}
-#miniRoom .palette{display:flex;justify-content:space-around;gap:8px}
-#miniRoom input[type=color]{display:block;width:100%;height:34px;border:0;padding:2px;border-radius:8px}
-#miniStatus{text-align:center;color:#ded7fe;font-size:13px}
-#miniOpen{width:100%;min-height:36px;border:1px solid #8ff6e6aa;color:#affbea}
 html[data-pulse-contrast=high] :is(.sidebar,.closet-panel,.shop-item,.settings-tabs,.sectionhead,.lobby-bottom){background:#0b0c1d!important;color:white!important;backdrop-filter:none!important}
 html[data-pulse-contrast=high] :is(.sidebar,.page,#settings) :is(small,.subtle,.eyebrow){color:#fff!important}
 .sidebar,.filter-tabs,.closet-panel,.shop-grid{scrollbar-color:#9e93d1 transparent;scrollbar-width:thin}
@@ -69,3 +63,68 @@ html[data-pulse-decor=off] .pulseLights,html[data-rpb-menu-fx=off] .pulseLights{
 #settings .pulseScroll>div{padding-bottom:18px}
 #settings .pulseHeading{font-size:17px;line-height:1.4;color:#abf5eb;padding:9px 0;border-bottom:1px solid #ffffff30;margin:0}
 #settings .pulseScroll .device-settings{grid-template-columns:1fr}
+/* Stage identity, shared by the opening, lobby, draw and tutorial. */
+.liveLogo{position:relative;display:block;width:fit-content;margin:0 auto 2.8vmin}
+.liveLogo::before,.rpb-resonance-field .liveOrbit{content:"";position:absolute;inset:-25%;background:center/contain no-repeat url("../../assets/ui/live/orbit.svg");pointer-events:none}
+.rpb-intro-games .rpb-intro-title:after,.rpb-intro-studio .rpb-intro-title:after{
+ content:"";display:block;width:clamp(114px,24vmin,260px);height:5vmin;margin:2vmin auto 0;background:center/contain no-repeat url("../../assets/ui/live/cadence.svg")}
+#rpbStudioIntro .rpb-intro-games em{background:linear-gradient(115deg,#fff2aa,#a0f7df 48%,#d5beff 80%);background-clip:text;color:transparent}
+#shell :is(.lobby-link,.lobby-song,.lobby-play,.shop-item,.closet-character,.song-card):focus-visible,
+#rpbTutorial button:focus-visible{outline:3px solid #9fffee!important;outline-offset:2px}
+html:not([data-pulse-contrast=high]) #shell #home .lobby-link{
+ border-inline-start:3px solid #94f9df!important;background-image:linear-gradient(112deg,#203752bb,#211935a6)!important;
+ box-shadow:inset 0 1px #d7e8ff32,0 5px 18px #070c2424}
+#shell #home .lobby-link:nth-child(even){border-inline-start-color:#c2a7ff!important}
+#shell #home .lobby-name{background:linear-gradient(90deg,transparent,#111834e0 25% 75%,transparent)}
+#shell #home .lobby-play{box-shadow:inset 0 1px #fff9,0 6px 24px #82fbe832!important}
+#shell :is(.shop-item,.closet-character,.gacha-item,.song-card){border-radius:14px;isolation:isolate}
+#shell :is(.shop-item,.closet-character,.song-card):is(.selected,[aria-pressed=true]){outline:2px solid #98efec;outline-offset:-3px}
+#shell .sectionhead .eyebrow,#rpbTutorial .tut-kicker{letter-spacing:.12em;color:#9af5e2}
+#shell .filter-tabs{scroll-padding-inline:14px;overscroll-behavior-x:contain}
+#rpbTutorial .tut-dialogue{background:linear-gradient(115deg,#151e38f7,#251c40fa)!important;border:1px solid #a1cae861!important;box-shadow:inset 4px 0 #98f6de,0 16px 40px #080f2938;border-radius:18px}
+#rpbTutorial .tut-config input[type=range]{accent-color:#93f2e2;cursor:pointer}
+#rpbTutorial .tut-config output{font-variant-numeric:tabular-nums;color:#fff}
+#rpbTutorial #tutProgress{accent-color:#98f6de}
+#rpbTutorial .tut-speaker{color:#ffe7b3}
+#rpbTutorial .tut-actions button{border-radius:14px}
+#rpbInitialProgress{accent-color:#99f5df}
+#rpbInitialDetail,#rpbMediaStorageStatus,#rpbDownloadProgress{font-variant-numeric:tabular-nums}
+html body[data-rpb-layout=stage] #shell #shop .shop-preview-wrap{
+ align-self:center!important;min-height:0!important;height:min(100%,clamp(182px,39dvh,428px))!important;overflow:visible}
+html body[data-rpb-layout=stage] #shell #shop #shopPreview{
+ inset:50% auto auto 50%!important;width:min(94%,38dvh,414px)!important;height:auto!important;aspect-ratio:1;
+ transform:translate(-50%,-50%)!important;scale:1!important;background-size:var(--equipped-size,contain)}
+#shop #shopPreview :is(.motion-canvas,.costume-canvas){width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important}
+@media(max-height:520px){html body[data-rpb-layout=stage] #shell #shop #shopPreview{width:min(94%,32dvh)!important}}
+.rpb-resonance-field .liveOrbit{inset:0;margin:auto;aspect-ratio:1;width:min(64vw,64vh);opacity:.75}
+.rpb-resonance:is([data-phase=spotlight],[data-phase=prize]) .liveOrbit{display:none}
+.echoNote{top:0;position:absolute;aspect-ratio:1;pointer-events:none;z-index:8;display:grid;place-items:center;
+ font:bold clamp(12px,2.4vmin,21px) system-ui;color:#1b1533;border-radius:50%;background:radial-gradient(circle at 35% 20%,#fffce2,#ffdc72 55%,#fb9e53);
+ border:2px solid #fff5c8;box-shadow:0 0 0 2px #432b59,0 0 12px #ffd06d88}
+.echoNote[hidden],.echoAward[hidden]{display:none}
+.echoAward{position:absolute;z-index:12;top:19%;left:50%;translate:-50% 0;white-space:nowrap;pointer-events:none;
+ padding:5px 12px;border-radius:20px;font:800 clamp(11px,1.7vmin,18px) system-ui;background:#17132bea;color:#ffe5a0;border:1px solid #ffd88299}
+#pFeedback[data-streak=hot][data-grade=perfect] b{color:#ffedaa!important;text-shadow:0 2px 3px #401e4c,0 0 15px #e0a848}
+#pFeedback[data-grade=miss] b{color:#ff96a8!important;letter-spacing:.08em}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-rpb-menu-fx=off]):not([data-pulse-decor=off]) :is(#shell,#settings,#rpbTutorial) button:not(:disabled){
+ transition:background-color .16s,border-color .16s,box-shadow .16s,scale .13s ease-out}
+ html:not([data-rpb-menu-fx=off]):not([data-pulse-decor=off]) :is(#shell,#settings,#rpbTutorial) button:not(:disabled):active{scale:.965}
+ @media(hover:hover){
+ html:not([data-rpb-menu-fx=off]):not([data-pulse-decor=off]) #shell :is(.lobby-link,.shop-item,.primary,.closet-character):hover{
+  scale:1.014;box-shadow:inset 0 0 0 1px #a8ffee99,0 5px 21px #85eafa33!important}
+ }
+ html:not([data-pulse-decor=off]):not([data-rpb-menu-fx=off]) #rpbStudioIntro[data-scene=games] .liveLogo{animation:liveLanding .72s cubic-bezier(.15,.66,.26,1.22) both}
+ html:not([data-pulse-decor=off]):not([data-rpb-menu-fx=off]) .liveLogo:before{animation:liveRotate 14s linear infinite}
+ html:not([data-pulse-decor=off]) #rpbStudioIntro[data-scene=studio] .rpb-intro-studio strong{animation:liveTitle .72s ease-out both}
+ .rpb-resonance[data-presentation=full] .liveOrbit{animation:liveRotate 5s linear infinite}
+ .rpb-resonance[data-presentation=full][data-phase=anticipation] .liveOrbit{animation:liveFocus .75s ease-in both}
+ .rpb-resonance[data-presentation=full][data-phase=release] .liveOrbit{animation:liveOpen .77s ease-out both}
+ .rpb-resonance[data-presentation=full][data-phase=spotlight] .rpb-prize-art{animation:liveLanding .63s ease-out both}
+ #game[data-rpb-motion=true] .echoAward{animation:liveLanding .25s ease-out}
+}
+@keyframes liveLanding{from{opacity:0;scale:.72;translate:0 9px}to{opacity:1;scale:1;translate:0}}
+@keyframes liveTitle{from{opacity:0;letter-spacing:.04em}to{opacity:1;letter-spacing:-.065em}}
+@keyframes liveRotate{to{rotate:360deg}}
+@keyframes liveFocus{to{scale:.56;rotate:100deg;opacity:1}}
+@keyframes liveOpen{from{scale:.56;opacity:1}to{scale:1.6;opacity:0;rotate:65deg}}

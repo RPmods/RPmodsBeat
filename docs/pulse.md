@@ -1,17 +1,17 @@
-# Actualización de presentación · Pulse
+# Pulse · Escenario 2D
 
-En Vestidor, el botón **Vista chibi 3D** abre el estudio del personaje seleccionado. Las cuatro figuras originales se construyen por código y se dibujan con intersecciones de rayos y elipsoides, búfer de profundidad y sombreado por niveles. Gira y modifica los colores de cabello, ojos y ropa. Cerrar descarta la prueba. Las piezas del inventario siguen usando el arte 2D en producción. Faltan las mallas finales, el esqueleto de animación y la correspondencia con las prendas desbloqueadas.
+Se retira el prototipo 3D. Los avatares vuelven a compartir la misma presentación 2D. Al equipar una prenda Winter se compone la ropa con el personaje de origen y sus colores de cabello y ojos. Los accesorios ocupan su ranura habitual. Los perfiles que ya habían guardado los colores como originales pueden volver a elegir los desbloqueados.
 
-![GizzMurdock, Keeylongas, WizzSv y Zombyexx](pulse-preview.jpg)
+## Cómo jugar
 
-Ajustes conserva los controles originales distribuidos en Sonido, Tablero, Imagen, Rendimiento, Controles y Cuenta. Dispositivo se encuentra en Rendimiento. Las nuevas preferencias se guardan con Guardar ajustes. La animación reducida del gacha mantiene el resultado y la opción de omitir. La densidad limita las partículas del personaje, el tablero y las teclas.
+- Versus contra CPU · Cada diez Perfect consecutivos manuales se añaden 15 puntos porcentuales de Beat Surge hasta el 100 %. Las notas asistidas interrumpen la racha manual.
+- Difícil local · Durante una sostenida de al menos 1,2 segundos aparece una nota dorada en un carril distinto. Mantén la dirección original y pulsa la otra cuando llegue al receptor. Concede 5 puntos porcentuales de energía. Omitirla no resta puntos y no rompe el combo.
+- El multijugador en línea conserva sus reglas y mapas. Los bonos son energía local, sin cambios en las fórmulas de puntuación.
 
-## Validación antes de publicar en Pages
+## Sonido y almacenamiento
 
-- Ejecutar `node --test dev/alpha035/pulse.test.cjs` y las suites existentes.
-- Comprobar ambas entradas HTML con teclado y táctil, pestañas, guardado y cancelación en PC y móvil. Probar botones de dirección simultáneos, sostenidas, habilidad y pérdida de foco.
-- Comparar puntos con la misma secuencia de notas y comprobar 1v1 y 5v5. Probar salidas de sala sin sanciones falsas.
-- Probar tiradas individuales y múltiples, omisión y movimiento reducido. Verificar un solo cargo y una sola concesión por tirada.
-- Revisar tamaño de la vista 3D, memoria y tiempo de dibujo en Android. No se han cambiado reglas ni esquemas de Firebase.
+Al mover un volumen en el tutorial o en Ajustes se escucha una muestra breve de la canción del tutorial o del lobby. En Ajustes → Rendimiento → Recursos y almacenamiento, Verificar descargas repasa los archivos presentes. La comprobación usa el tamaño y, con Web Crypto y una huella válida, la identidad Git. Reparar vuelve a descargar solo los archivos detectados. Se puede cancelar.
 
-Para revertir, restaurar el commit padre completo. Las nuevas claves opcionales de presentación se pueden ignorar en la versión anterior.
+## Revisión
+
+Probar los cuatro artistas en calidad estándar y HD, especialmente cuello, calzado, pelo largo y adornos. Cambiar rápidamente entre prendas y sets en tienda. Verificar tiradas ×1 y ×10, omitir, preferencias de movimiento reducido, audio y controles multitáctiles. Revisar las pruebas de GitHub Actions antes de fusionar.

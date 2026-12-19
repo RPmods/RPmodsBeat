@@ -17,7 +17,7 @@ function migrate(profile){
 }
 function equippedLook(char,look){
  if(!ids.includes(char))return {};
- if(look?.cloth==="winter-"+char)return {cloth:look.cloth};
+
  const equipped={};
  for(const slot of ["cloth","hair","eyes","accessory"]){
   const value=look?.[slot];

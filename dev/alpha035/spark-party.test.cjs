@@ -29,19 +29,24 @@ function client(uid){
  assert.equal(a.$("rpbPartySlots").children[0].dataset.occupied,"yes");assert.equal(a.controller.count(),1);assert.equal(a.$("rpbPartyShare").hidden,true);assert.equal(a.$("rpbPartyJoinBox").hidden,false);
  assert.equal(a.$("rpbPartySlots").children[1].dataset.occupied,"no");
  await a.controller.tick();assert.equal(a.$("rpbPartySlots").children[0].children[1].textContent,"Host");
- assert.deepEqual(a.preview(0),{char:"neko",look:{cloth:"winter-neko"}});
+ assert.deepEqual(a.preview(0),{char:"neko",look:{cloth:"winter-neko",hair:"silver"}});
  await a.$("rpbPartyCreatePrivate").onclick();assert.ok(a.controller.has());await a.controller.inviteFriend("Peer");const privateId=Object.keys(db)[0];assert.equal(invites.Peer[privateId],"Host");assert.match(a.$("rpbPartyCode").textContent,/Solo amigos/);
  b.$("rpbPartyInput").value=privateId;await b.$("rpbPartyJoin").onclick();assert.equal(b.controller.has(),false);
  await a.$("rpbPartyCreate").onclick();const id=a.$("rpbPartyCode").textContent;assert.equal(id,privateId);assert.match(id,/^[A-F0-9]{12}$/);assert.equal(a.$("rpbPartyShare").hidden,false);assert.equal(a.$("rpbPartyJoinBox").hidden,true);
  b.$("rpbPartyInput").value=id;await b.$("rpbPartyJoin").onclick();assert.ok(b.controller.has());await a.controller.tick();
  assert.equal(a.$("rpbPartySlots").children.length,5);assert.equal(a.controller.count(),2);assert.equal(b.controller.count(),2);assert.equal(b.$("rpbPartyFriends").disabled,true);
- assert.deepEqual(a.preview(0),{char:"neko",look:{cloth:"winter-neko"}});
+ assert.deepEqual(a.preview(0),{char:"neko",look:{cloth:"winter-neko",hair:"silver"}});
  assert.deepEqual(b.preview(0),{char:"neko",look:{}});
  assert.equal(a.error,"Grupo abierto por código.");
  await b.controller.tick();await a.controller.tick();
  assert.deepEqual(a.preview(1),{char:"ruby",look:b.profile.looks.ruby});
  a.allowLooks();clock+=61000;await a.controller.tick();await b.controller.tick();
- assert.deepEqual(b.preview(0),{char:"neko",look:{cloth:"winter-neko"}});
+ assert.deepEqual(b.preview(0),{char:"neko",look:{cloth:"winter-neko",hair:"silver"}});
+ // Winter combinations also survive a subsequent profile edit and still filter invalid values.
+ a.profile.looks.neko={cloth:"winter-neko",hair:"silver",eyes:"aqua",accessory:"bad/value"};
+ clock+=16000;await a.controller.tick();await b.controller.tick();
+ assert.deepEqual(b.preview(0),{char:"neko",look:{cloth:"winter-neko",hair:"silver",eyes:"aqua"}});
+ assert.deepEqual(db[id].members[0].look,{cloth:"winter-neko",hair:"silver",eyes:"aqua"});
  b.profile.looks.ruby={cloth:"original",accessory:"bad/value"};clock+=16000;await b.controller.tick();await a.controller.tick();
  assert.deepEqual(a.preview(1),{char:"ruby",look:{}});
  assert.equal(db[id].members[1].look,undefined);

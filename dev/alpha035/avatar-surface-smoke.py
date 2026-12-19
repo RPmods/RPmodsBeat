@@ -77,7 +77,7 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
      return results;
     }""",c)
     assert states==['open','half','closed','wink-left','wink-right'],(c,states)
-   # Full seasonal outfits must preserve the source illustration and move without deforming.
+   # Modular winter clothing must preserve the original head, aligned garment and rigid motion.
    for device in ['pc','mobile']:
     for c in ['ruby','neko','guizz','zomby']:
      result=page.evaluate("""async ([c,device])=>{
@@ -87,7 +87,7 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
       await CherryMotion.warm(c,look);
       const i=CherryMotion.mount(el,c,look),deadline=performance.now()+15000;
       while((i.pending||!el.contains(i.cv))&&performance.now()<deadline)await new Promise(requestAnimationFrame);
-      if(i.pending||!i.tex||!i.fixedSkin||i.parts||i.cv.dataset.skinRenderer!=='whole')throw Error('Winter skin must use the entire illustration: '+c);
+      if(i.pending||!i.tex||!i.fixedSkin||i.parts||i.cv.dataset.skinRenderer!=='tailored')throw Error('Winter clothing must use the modular rigid renderer: '+c);
       const n=i.tex.width,probe=document.createElement('canvas');probe.width=probe.height=n;
       const ctx=probe.getContext('2d',{willReadFrequently:true});
       ctx.drawImage(base,0,0,n,n);
@@ -96,17 +96,46 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
       const after=ctx.getImageData(0,0,n,n).data;
       const floor=rgba=>{for(let y=n-1;y>=0;y--)for(let x=0;x<n;x++)if(rgba[(y*n+x)*4+3]>180)return y;return -1};
       const referenceFloor=floor(before),skinFloor=floor(after);
-      // Independently draw the original single image at the audited uniform transform.
+      // Independent landmarks from the original portraits and winter drawings.
+      const [neck,floorY300,collar,sole]={
+       ruby:[146,280,146,290],neko:[143,280,113,292],
+       guizz:[152,280,116,287],zomby:[133,280,118,288]
+      }[c];
       const src=new Image();src.src=CherryMotion.assets(c,look,device==='pc')[0];await src.decode();
-      const {dx,dy,k}=JSON.parse(i.tex.dataset.winterTransform);
+      const k=(floorY300-neck)/(sole-collar);
       ctx.clearRect(0,0,n,n);ctx.imageSmoothingQuality='high';
-      ctx.drawImage(src,dx*n,dy*n,k*n,k*n);
-      const expected=ctx.getImageData(0,0,n,n).data;
-      let pixelDelta=0,opaque=0;
-      for(let j=0;j<expected.length;j+=4){
-       if(expected[j+3]>160)opaque++;
-       for(let ch=0;ch<4;ch++)pixelDelta=Math.max(pixelDelta,Math.abs(after[j+ch]-expected[j+ch]));
+      ctx.save();ctx.scale(n/300,n/300);
+      ctx.translate(150,neck);ctx.scale(k,k);ctx.translate(-150,-collar);
+      ctx.drawImage(src,0,0,300,300);ctx.restore();
+      const expectedCloth=ctx.getImageData(0,0,n,n).data;
+      // Compare solid interior pixels away from the neckline where layers meet.
+      function compare(a,b,from,to){
+       let samples=0,mismatch=0,opaque=0;
+       for(let y=Math.ceil(n*from);y<Math.floor(n*to);y++)for(let x=0;x<n;x++){
+        const j=(y*n+x)*4;
+        if(a[j+3]<245&&b[j+3]<245)continue;
+        samples++;
+        if(a[j+3]>245&&b[j+3]>245)opaque++;
+        if([0,1,2,3].some(ch=>Math.abs(a[j+ch]-b[j+ch])>5))mismatch++;
+       }
+       return {samples,mismatch,opaque};
       }
+      const head=compare(before,after,0,.31);
+      const body=compare(expectedCloth,after,.57,1);
+      // Recolor both slots. The face/hair must match the normal customized
+      // portrait, while the garment below the seam must stay identical.
+      const lookCustom={...look,hair:'silver',eyes:'aqua'};
+      const [customPortrait]=await CherryMotion.warm(c,{hair:'silver',eyes:'aqua'});
+      const [customWinter]=await CherryMotion.warm(c,lookCustom);
+      if(!customPortrait||!customWinter)throw Error('Winter customization failed: '+c);
+      const pixels=img=>{
+       ctx.clearRect(0,0,n,n);ctx.drawImage(img,0,0,n,n);
+       return ctx.getImageData(0,0,n,n).data;
+      };
+      const coloredPortrait=pixels(customPortrait),coloredWinter=pixels(customWinter);
+      const customHead=compare(coloredPortrait,coloredWinter,0,.31);
+      const sameClothing=compare(after,coloredWinter,.57,1);
+      const changedHead=compare(before,coloredWinter,0,.31);
       const frames=[];
       const reference=document.createElement('canvas');reference.width=reference.height=i.cv.width;
       const frameCtx=reference.getContext('2d',{willReadFrequently:true});
@@ -135,16 +164,20 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
       const staticDeadline=performance.now()+15000;
       while(!staticEl.querySelector('.costume-canvas:not([hidden])')&&performance.now()<staticDeadline)await new Promise(requestAnimationFrame);
       const staticReady=!!staticEl.querySelector('.costume-canvas:not([hidden])');staticEl.remove();
-      return {n,referenceFloor,skinFloor,pixelDelta,opaque,frames,staticReady};
+      return {n,referenceFloor,skinFloor,head,body,customHead,sameClothing,changedHead,frames,staticReady};
      }""",[c,device])
      assert result['n']==(1536 if device=='pc' else 768),(c,device,result)
      assert abs(result['referenceFloor']-result['skinFloor'])<=result['n']*.025,(c,device,result)
-     assert result['pixelDelta']<=2 and result['opaque']>result['n']**2*.08,(c,device,result)
+     for area in ['head','body','customHead','sameClothing']:
+      sample=result[area]
+      assert sample['opaque']>result['n']**2*.025,(c,device,area,sample)
+      assert sample['mismatch']<=max(1,sample['samples']*.005),(c,device,area,sample)
+     assert result['changedHead']['mismatch']>result['n']**2*.001,(c,device,result['changedHead'])
      assert result['staticReady'],(c,device,result)
      assert all(f['moved'] and f['intact'] and f['renderer']=='winter-rigid' for f in result['frames']),(c,device,result)
      assert all(abs(f['pose']['x'])<=10.5 and abs(f['pose']['y'])<=10.5 and abs(f['pose']['body'])<=2.52 for f in result['frames']),(c,device,result)
      page.screenshot(path=str(out/f'winter-{device}-{c}.png'))
-     print('PASS winter skin scale, intact source pixels, motion and static preview',device,c,flush=True)
+     print('PASS modular winter garment scale, customized head, rigid motion and static preview',device,c,flush=True)
    page.evaluate("document.documentElement.dataset.device='pc'")
    cases=0
    for backend in ['canvas','webgl']:
@@ -173,13 +206,13 @@ with ThreadingHTTPServer(('127.0.0.1',8104),Quiet) as server:
      await CherryMotion.warm(c,look);
      const i=CherryMotion.mount(el,c,look),deadline=performance.now()+15000;
      while((i.pending||!el.contains(i.cv))&&performance.now()<deadline)await new Promise(requestAnimationFrame);
-     if(i.parts||i.cv.dataset.skinRenderer!=='whole')throw Error('Winter sprite was cut or deformed: '+c);
+     if(i.parts||i.cv.dataset.skinRenderer!=='tailored')throw Error('Winter sprite was cut or deformed: '+c);
      CherryMotion.update(el,c,look,'strike-up',41,'winter-gpu',1,{start:41,quiet:true,final:true});
      CherryMotion.update(el,c,look,'strike-up',41.15,'winter-gpu',1,{start:41,quiet:true,final:true});
     }""",c)
     page.wait_for_function("document.querySelector('#actor canvas')?.dataset.motionRenderer==='winter-rigid'",timeout=15000)
    assert not errors,errors
-   print('PASS all five winter outfits remain rigid with WebGL enabled',flush=True)
+   print('PASS all four modular winter outfits remain rigid with WebGL enabled',flush=True)
    # Local file previews may disallow alpha readback; culling must remain optional.
    local=out/'file-surface-audit.html'
    local.write_text(html.replace('http://127.0.0.1:8104/',root.as_uri()+'/'),encoding='utf-8')
