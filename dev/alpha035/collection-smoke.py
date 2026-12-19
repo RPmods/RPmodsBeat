@@ -22,6 +22,7 @@ with ThreadingHTTPServer(('127.0.0.1',8101),Quiet) as server:
     page.locator('#alphaNoticeContinue').click()
     assert page.locator('#deviceChooser').is_hidden() and page.locator('html').get_attribute('data-device')==device;page.locator('#bootStart').click()
     expect(page.locator('#boot')).to_be_hidden(timeout=65000)
+    page.locator('#levelEventLater').click(timeout=15000)
     page.evaluate("CBGame.useProfile({...CBGame.profile(),tickets:10,coins:1165,rpbGacha:{shards:36,pity:{standard:{exotic:59,epic:0}}}})")
     page.locator('#rpbShardBalance').click()
     expect(page.locator('#rpbCurrencyGuide')).to_be_visible()

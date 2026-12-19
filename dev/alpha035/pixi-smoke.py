@@ -34,6 +34,7 @@ with sync_playwright() as p:
             expect(page.locator('#rpbTutorialOffer')).to_be_visible(timeout=60000)
             page.locator('#tutOfferNo').click()
         expect(page.locator("#boot")).to_have_class(__import__("re").compile("hidden"),timeout=65000)
+        page.locator('#levelEventLater').click(timeout=15000)
         expect(page.locator("#songLoad")).to_be_hidden(timeout=12000)
         if device=="mobile":
             page.locator("#rpbMobileMore").click()

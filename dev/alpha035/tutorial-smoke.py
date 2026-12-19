@@ -70,6 +70,7 @@ with sync_playwright() as p:
             expect(page.locator("#rpbTutorialOffer")).to_be_hidden()
             assert page.evaluate("localStorage.getItem('rpb.firstBeat.offer.v1')")=="declined"
             expect(page.locator("#boot")).to_have_class(re.compile("hidden"),timeout=70000)
+            page.locator("#levelEventLater").click()
             page.locator("#event01Open").click()
             page.locator("#tutEventPlay").click()
         else: page.locator("#tutOfferYes").click()
@@ -301,6 +302,7 @@ with sync_playwright() as p:
         assert page.evaluate("localStorage.getItem('rpb.firstBeat.offer.v1')")=="completed"
         if width>=700:
             expect(page.locator("#boot")).to_have_class(re.compile("hidden"),timeout=70000)
+            page.locator("#levelEventLater").click()
             page.locator("#event01Open").click()
             page.locator("#tutEventPlay").click()
             expect(page.locator("#tutDialogueTitle")).to_contain_text("Soy Wizz",timeout=40000)
