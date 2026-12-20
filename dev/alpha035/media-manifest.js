@@ -32,6 +32,10 @@
     "version": "c351f86a046e71f0efc3cef1b3a26d3e9a7ee54b",
     "bytes": 5092668
   },
+  "assets/levels/synth-wars/song.mp3": {
+    "version": "3a174661dd7fb6b5b67cb93bcb6702a19a7d67f4",
+    "bytes": 4890886
+  },
   "assets/levels/yokai-gera-gera-po/background-lite.mp4": {
     "version": "aa8054238cf61fdba973169aca5a962cca611db7",
     "bytes": 10196170

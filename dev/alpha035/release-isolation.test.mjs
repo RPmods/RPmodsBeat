@@ -218,7 +218,67 @@ for(const [from,to] of [["let grid=$(id),items=[...grid.children].filter(x=>x.ma
 for(const [from,to] of [["music.volume=settings.volume/100;","music.volume=clamp(Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.5,0,1);"],["music.volume=settings.volume/100*Math.min(1,raw/1.4);","music.volume=clamp((Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.5)*clamp(Number.isFinite(raw)?raw/1.4:0,0,1),0,1);"],["const q=Math.min(1,(now-start)/1000);celebration.volume=settings.volume/100*.65*q;","const q=clamp((now-start)/1000,0,1);celebration.volume=clamp((Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.5)*.65*q,0,1);"]]){assert.equal(cinematicGame.split(from).length,2);cinematicGame=cinematicGame.replace(from,to);}
 for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').click()","$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').focus({preventScroll:true})"],["CBLobby.unlock();button.disabled=true;setLoadingArt('boot');","CBLobby.unlock();button.disabled=true;document.documentElement.dataset.rpbStartup='loading';setLoadingArt('boot');"],["overlay.classList.add('hidden');$('shell').inert=false},450)","overlay.classList.add('hidden');$('shell').inert=false;delete document.documentElement.dataset.rpbStartup},450)"]]){assert.equal(cinematicGame.split(from).length,2);cinematicGame=cinematicGame.replace(from,to);}
 // Reverse exact Spark-only presentation changes before the historical engine comparison.
+await import("./synth-wars.test.cjs");
 let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+// Undo exact Solo variant hooks only. Keep all previous checks on scoring,
+// timing, account writes and the multiplayer catalog below.
+for(const [hook,prior] of [
+ [",checkRoom:m=>versusIds.includes(m.song)&&m.version=", ",checkRoom:m=>!!songs[m.song]&&m.version="],
+ ["=>CB31.hash([...versusIds].sort().map", "=>CB31.hash(Object.keys(songs).sort().map"],
+ ["song=CB31.pick(versusIds),d=CB31.", "song=CB31.pick(Object.keys(songs)),d=CB31."],
+ ["({id,title:x.title||x.chart.title}", "({id,title:x.chart.title}"],
+ ["!onlinePreparing,songs:(includeSolo=false)=>Object.entries(songs).filter(([,x])=>includeSolo||!x.soloOnly).map(([", "!onlinePreparing,songs:()=>Object.entries(songs).map((["],
+ ["(!config||!versusIds.includes(config.song)||!['easy", "(!config||!songs[config.song]||!['easy"],
+ ["(!c||!versusIds.includes(c.song)||c.revision!", "(!c||!songs[c.song]||c.revision!"],
+ ["();clearSkillInput();held.clear();laneHolds.clear();activeHold", "();clearSkillInput();held.clear();activeHold"],
+ ["held.clear();laneHolds.clear();activeHold=null;\n", "held.clear();activeHold=null;\n"],
+ ["lobbyRecentSong').textContent=songs[recent.song]?.variants?.[recent.route]?.title||songs[recent.song]", "lobbyRecentSong').textContent=songs[recent.song]"],
+ ["('rpbLoadingCover'),coverFor(songs[songId]));$('songProgressLoad", "('rpbLoadingCover'),path+'cover.jpg');$('songProgressLoad"],
+ [".video&&!withoutVideo&&!soloOnly(),audioOnly=$('", ".video&&!withoutVideo,audioOnly=$('"],
+ [");title.textContent=track.title||track.chart.title;", ");title.textContent=track.chart.title;"],
+ ["RPBCovers.apply(img,coverFor(track));img.alt=", "RPBCovers.apply(img,track.path+'cover.jpg');img.alt="],
+ ["entries(songs)){if(id==='versusTracks'&&track.soloOnly)continue;let button=document.", "entries(songs)){let button=document."],
+ ["('soloNowArt'),coverFor(songs[songId]));updateDiff();", "('soloNowArt'),path+'cover.jpg');updateDiff();"],
+ ["textContent=chart.artist+(soloOnly()?' · Experto':' · Video musical');$('songTempo'", "textContent=chart.artist+' · Video musical';$('songTempo'"],
+ ["trackimage img'),coverFor(songs[songId]));document.querySelector(", "trackimage img'),path+'cover.jpg');document.querySelector("],
+ ["for(const button of document.querySelectorAll('[data-solo-route]'))button.onclick=()=>{\n if(!soloOnly()||state!=='menu')return;\n routeName=button.dataset.soloRoute;\n pickSong(songId);\n};\nfunction pickSong(id){\n if(songs[id].soloOnly&&!soloOnly()){previousSong=songId;previousDiff=diff;}\n if(!songs[id].soloOnly&&soloOnly()&&state==='menu'&&!onlinePreparing&&!onlineMatch&&!demoMatch&&mode!=='versus')diff=previousDiff;\n songId=id;chart=songs[id].variants?.[routeName]||songs[id].chart", "function pickSong(id){songId=id;chart=songs[id].chart"],
+ ["pickSong(CB31.pick(versusIds));else updateDiff", "pickSong(CB31.pick(Object.keys(songs)));else updateDiff"],
+ ["('rankOpen').onclick());$(", "('rankOpen').click());$("],
+ [");select.value=soloOnly()?previousSong:songId;$('rankDiff", ");select.value=songId;$('rankDiff"],
+ [".entries(songs).filter(([,x])=>!x.soloOnly).map(([id,", ".entries(songs).map(([id,"],
+ ["profile);if(isSolo&&!soloOnly()&&!forfeitWin&&", "profile);if(isSolo&&!forfeitWin&&"],
+ [".uses,song:songId,...(soloOnly()?{route:routeName}:{}),mode:onlineMatch?.", ".uses,song:songId,mode:onlineMatch?."],
+ ["'+bestKey;if(soloOnly())bestKey+='-'+routeName;if(expandedExpert())bestKey+", "'+bestKey;if(expandedExpert())bestKey+"],
+ ["MANTÉN'} ${laneHolds.size>1?[...laneHolds.keys()].map(d=>glyph[d]).join(' + '):glyph[n.d]", "MANTÉN'} ${glyph[n.d]"],
+ ["{\n  for(let i=drawFrom;i<spawn;i", "{\n  for(let i=cursor;i<spawn;i"],
+ ["for(let i=drawFrom;i<spawn;i", "for(let i=cursor;i<spawn;i"],
+ ["?.draw(notes,drawFrom,spawn,t,hit", "?.draw(notes,cursor,spawn,t,hit"],
+ [" let drawFrom=cursor;\n for(const h of laneHolds.values())drawFrom=Math.min(drawFrom,h.n.id);\n window.RPBEncore?.drawHold(!soloOnly()&&diff!=='easy", " window.RPBEncore?.drawHold(diff!=='easy"],
+ ["|0,enabled:cinemaEnabled||soloOnly(),hold:!!activeHold", "|0,enabled:cinemaEnabled,hold:!!activeHold"],
+ [" draw(raw){if(songId==='synth-wars')synthArt(raw);window.RPBAdaptiveMotion?.frame", " draw(raw){window.RPBAdaptiveMotion?.frame"],
+ [" const held=note.holding||activeHold?.n==", " const held=activeHold?.n=="],
+ [".delete(d);\n if(soloOnly()){\n  const h=laneHolds.get(d),raw=music.currentTime;\n  if(state==='playing'&&h&&!h.assisted)finishLaneHold(h,raw-settings.offset/1000>=h.n.t+h.n.hold-.075,raw);\n  return;\n }\n if(state!==", ".delete(d);if(state!=="],
+ ["duration:.85};if(soloOnly()){\n if(!fresh||laneHolds.has(d))return;\n const limit=windows[diff][3];\n let target=null;\n for(let i=cursor;i<notes.length&&notes[i].t<=t+limit;i++){\n  const n=notes[i];\n  if(n.d===d&&!n.done&&!n.holding&&(!target||Math.abs(t-n.t)<Math.abs(t-target.t)))target=n;\n }\n if(!target){\n  const next=notes[cursor];\n  if(next&&!activeHold&&Math.abs(next.t-t)<=limit&&notes[cursor+1]?.t!==next.t&&notes[cursor-1]?.t!==next.t){\n   mark(next,'miss',raw,null);advance(t,raw);\n  }\n  return;\n }\n const delta=t-target.t,g=grade(delta);\n if(target.hold&&g!=='miss')beginLaneHold(target,g,delta,raw);\n else mark(target,g,raw,delta);\n advance(t,raw);return;\n}\nif(activeHold){if", "duration:.85};if(activeHold){if"],
+ [" if(soloOnly())return advanceLanes(t,raw,offset);\n", ""],
+ ["// Lane holds keep their note alive for both renderers while the input cursor advances.\nfunction beginLaneHold(n,g,delta,raw,assisted=false){\n const h={n,g,delta,assisted,usedAssist:assisted};\n laneHolds.set(n.d,h);n.holding=true;activeHold=h;\n p.pose={action:n.d,start:raw,duration:n.hold};\n $('verticalTargets').classList.add('holding');\n}\nfunction finishLaneHold(h,ok,raw){\n const {n,g,delta,usedAssist}=h;\n laneHolds.delete(n.d);n.holding=false;\n mark(n,ok?g:'miss',raw,ok?delta:null,ok&&usedAssist);\n activeHold=laneHolds.values().next().value||null;\n if(!activeHold){$('holdStatus').textContent='';$('verticalTargets').classList.remove('holding')}\n}\nfunction advanceLanes(t,raw,offset){\n for(const h of laneHolds.values()){\n  const end=h.n.t+h.n.hold;\n  if(t>=end)finishLaneHold(h,held.has(h.n.d)||h.assisted&&end<=skill.end-offset,raw);\n  else if(!skillActive(raw)){\n   h.assisted=false;\n   if(!held.has(h.n.d)&&raw>=resumeGrace)finishLaneHold(h,false,raw);\n  }\n }\n while(cursor<notes.length){\n  const n=notes[cursor];\n  if(n.done||n.holding){cursor++;continue}\n  if(t>=n.t&&n.t>=skill.start-offset&&n.t<skill.end-offset){\n   if(n.hold&&t<n.t+n.hold&&skillActive(raw))beginLaneHold(n,'perfect',0,raw,true);\n   else mark(n,n.t+n.hold<=skill.end-offset?'perfect':'miss',raw,0,true);\n  }else if(t>n.t+windows[diff][3])mark(n,'miss',raw,null);\n  else break;\n  cursor++;\n }\n skillHUD(raw);\n}\n", ""],
+ [" detuvo.'){if(closePrologue){if(message==='El ritmo se detuvo.')closePrologue();return;}if($('intro", " detuvo.'){if($('intro"],
+ ["state='loading';\n const wall=$('synthBackdrop');wall.hidden=songId!=='synth-wars';\n if(!wall.hidden){wall.style.opacity='0';wall.style.transform='';for(const el of wall.children)el.style.opacity='0'}\n try{await showTrackTitle(id);\n if(id!==run||state!=='loading')return;\n if(!wall.hidden&&settings.video&&!practiceRun)await prologue();\n if(window.RPBProgressReady)", "state='loading';try{await showTrackTitle(id);if(window.RPBProgressReady)"],
+ ["let closePrologue=null;\nfunction prologue(){\n const wrap=$('synthPrologue'),clip=wrap.querySelector('video'),skip=wrap.querySelector('button');\n return new Promise(resolve=>{\n  const done=()=>{\n   clearTimeout(timeout);closePrologue=null;clip.onended=clip.onerror=skip.onclick=clip.onplaying=null;\n   clip.pause();clip.removeAttribute('src');clip.load();wrap.hidden=true;resolve();\n  };\n  const timeout=setTimeout(done,10000);\n  clip.onplaying=()=>clearTimeout(timeout);\n  closePrologue=clip.onended=clip.onerror=skip.onclick=done;\n  clip.volume=clamp(settings.volume/100,0,1);\n  clip.src=songs[songId].path+'Synth-Wars-Intro-ES-v3.mp4';\n  wrap.hidden=false;skip.focus({preventScroll:true});clip.play().catch(()=>{if(closePrologue===done)done()});\n });\n}\nfunction synthArt(t){\n const wall=$('synthBackdrop'),motion=settings.effects&&!menuReducedMotion.matches;\n wall.style.opacity=String(clamp(Math.min(t/1.8,(chart.duration-t)/2.6),0,1));\n if(!motion)return;\n const {spans,energy}=window.RPBSynthArt,mask=spans.find(([a,b])=>a<=t&&t<b)?.[2]||3;\n const power=energy[Math.floor(t*25)];\n wall.style.transform='scale('+(1.026+.018*Math.sin(t*.75))+')';\n for(let i=0;i<2;i++)wall.children[i].style.opacity=String((mask & (1<<i)) ? .22+(power?.[i]||0)/380 : 0);\n}\nasync function start(", "async function start("],
+ ["(deferLobby=false){closePrologue?.();$('synthBackdrop').hidden=true;practiceRun=null;practiceCurve=", "(deferLobby=false){practiceRun=null;practiceCurve="],
+ ["held.clear();laneHolds.clear();activeHold=null;resumeGrace=", "held.clear();activeHold=null;resumeGrace="],
+ [" page(id){if(id==='versus'&&soloOnly())pickSong(previousSong);$('gachaReveal')", " page(id){$('gachaReveal')"],
+ ["  song.textContent=songs[h.song]?.variants?.[h.route]?.title||songs[h.song]", "  song.textContent=songs[h.song]"],
+ ["  button.hidden=solo&&button.dataset.diff!=='hard';\n  button.disabled=solo;\n", ""],
+ [" const solo=soloOnly();\n if(solo)diff='hard';\n $('rankOpen').disabled=solo;\n $('difficultyLabel').textContent=solo?'Ruta · Experto':'Dificultad';\n for(const button of document.querySelectorAll('[data-solo-route]')){\n  button.hidden=!solo;\n  button.classList.toggle('selected',button.dataset.soloRoute===routeName);\n  button.setAttribute('aria-pressed',String(button.dataset.soloRoute===routeName));\n }\n", ""],
+ [".size){endSkill(raw);if(soloOnly())return advance(raw-settings.offset/1000,raw);if(activeHold", ".size){endSkill(raw);if(activeHold"],
+ [" for(const h of laneHolds.values())h.assisted=h.usedAssist=true;\n", ""],
+ ["endSkill(music.currentTime);for(const h of laneHolds.values())h.assisted=false;if(activeHold?.", "endSkill(music.currentTime);if(activeHold?."],
+ ["songId].chart;\nconst versusIds=Object.keys(songs).filter(id=>!songs[id].soloOnly);\nconst soloOnly=()=>!!songs[songId].soloOnly;\nconst coverFor=track=>track.cover||track.path+'cover.jpg';\nlet routeName='David',previousSong=songId,previousDiff;\nconst laneHolds=new Map();\n\n", "songId].chart;\n"],
+ ["l.chart)continue;if(l.soloOnly){\n if(!l.variants||Object.values(l.variants).some(c=>CBChart.validate(c,true,{soloExpert:true}).errors.length))continue;\n songs[l.id]=l;\n continue;\n}\nlet playable;try{", "l.chart)continue;let playable;try{"]
+]){
+ assert.equal(isolatedGame.split(hook).length,2,'Solo variant hook '+hook.slice(0,55));
+ isolatedGame=isolatedGame.replace(hook,()=>prior);
+}
 // Only pass the song and its existing exclusion windows to the presentation layer.
 const restArgs="hudPresentation({raw,songId,excluded:CBChart.excludedFor(chart,diff),start:showAt";
 assert.equal(isolatedGame.split(restArgs).length,2);

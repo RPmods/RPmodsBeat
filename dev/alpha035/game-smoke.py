@@ -102,9 +102,22 @@ with sync_playwright() as p:
         covers=page.evaluate("""async()=>{const status=await RPBMediaCache.status();return status.files.filter(f=>f.path.endsWith("/cover.jpg")).map(f=>f.path)}""")
         assert len(covers)==5,covers
         assert len(cover_requests)==5 and all("rpbMedia=" in u for u in cover_requests),cover_requests
-        page.wait_for_function("""()=>[...document.querySelectorAll("#soloTracks img,#versusTracks img")].every(i=>i.src.startsWith("blob:")&&i.complete&&i.naturalWidth>0)""",timeout=15000)
-        assert page.evaluate("""()=>{const a=[...document.querySelectorAll("#soloTracks img")],b=[...document.querySelectorAll("#versusTracks img")];return a.length===5&&b.length===5&&a.every((im,i)=>im.src===b[i].src)}""")
-        print("PASS five versioned covers shared across catalog and versus",device,flush=True)
+        # The five normal songs use versioned cached JPEGs in both catalogs.
+        # Synth Wars is solo-only and uses the existing event WebP, not a preflight cover.
+        page.wait_for_function("""()=>{
+            const shared=[...document.querySelectorAll('#soloTracks [data-song]:not([data-song="synth-wars"]) img,#versusTracks img')];
+            const event=document.querySelector('#soloTracks [data-song="synth-wars"] img');
+            return shared.length===10&&shared.every(i=>i.src.startsWith('blob:')&&i.complete&&i.naturalWidth>0)
+                &&event?.complete&&event.naturalWidth>0
+                &&new URL(event.src).pathname.endsWith('/assets/levels/synth-wars/Synth-Wars.webp');
+        }""",timeout=15000)
+        assert page.evaluate("""()=>{
+            const covers=scope=>new Map([...document.querySelectorAll(scope+' [data-song]')].map(b=>[b.dataset.song,b.querySelector('img')?.src]));
+            const solo=covers('#soloTracks'),versus=covers('#versusTracks');
+            return solo.size===6&&versus.size===5&&solo.has('synth-wars')&&!versus.has('synth-wars')
+                &&[...versus].every(([id,src])=>src?.startsWith('blob:')&&solo.get(id)===src);
+        }"""),"Expected five shared versioned covers and one solo-exclusive event"
+        print("PASS five versioned shared covers and decoded Solo-only Synth Wars artwork",device,flush=True)
         expect(page.locator("#rpbTutorialOffer")).to_be_hidden()
         expect(page.locator("#alphaNoticeContinue")).to_be_enabled()
         expect(page.locator("#alphaNotice")).to_be_visible()
@@ -205,11 +218,13 @@ with sync_playwright() as p:
         page.locator("#event01Open").click()
         expect(page.locator("#event01Dialog")).to_be_visible()
         page.locator("#synthEvent").click()
-        synth=page.frame_locator("#synthStage iframe")
-        expect(synth.locator("#players button")).to_have_count(2)
-        expect(synth.locator("#play")).to_be_visible()
-        page.locator("#synthExit").click()
-        expect(page.locator("#synthStage iframe")).to_have_count(0)
+        expect(page.locator('#soloTracks [data-song="synth-wars"]')).to_have_attribute('aria-pressed','true')
+        expect(page.locator('#songNoteCount')).to_have_text('803')
+        page.locator('[data-solo-route="Gary"]').click()
+        expect(page.locator('#songNoteCount')).to_have_text('823')
+        expect(page.locator('#difficulty [data-diff="easy"]')).to_be_hidden()
+        page.locator('#soloTracks [data-song="aiscream"]').click()
+        page.evaluate("""document.querySelector('.sidebar .nav[data-page=home]').click()""")
         page.locator("#lobbyFriends").click()
         expect(page.locator("#accountDialog")).to_be_visible()
         page.keyboard.press("Escape")
@@ -608,7 +623,7 @@ with sync_playwright() as p:
         click_page("play")
         yokai=page.locator('#soloTracks [data-song="yokai-watch-ed-1"]')
         expect(yokai).to_be_visible()
-        expect(page.locator('#soloTracks .track-option')).to_have_count(5)
+        expect(page.locator('#soloTracks .track-option')).to_have_count(6)
         gera=page.locator('#soloTracks [data-song="yokai-gera-gera-po"]')
         gera.click()
         expect(page.locator("#rpbPracticeAudio")).to_be_visible()

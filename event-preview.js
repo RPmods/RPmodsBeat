@@ -2,10 +2,10 @@
 (()=>{
  'use strict';
  const $=id=>document.getElementById(id);
- const events=$('event01Dialog'),stage=$('synthStage'),shell=$('shell');
- if(!events||!stage||!shell)return;
+ const events=$('event01Dialog'),shell=$('shell');
+ if(!events||!shell)return;
  const resume=()=>{
-  if(!stage.open&&!window.RPBTutorial?.active&&window.CBGame?.canSwitch()&&!shell.inert&&!shell.classList.contains('hidden'))window.CBLobby?.play();
+  if(!window.RPBTutorial?.active&&window.CBGame?.canSwitch()&&!shell.inert&&!shell.classList.contains('hidden'))window.CBLobby?.play();
  };
  $('event01Open').addEventListener('click',()=>{
   events.showModal();
@@ -13,25 +13,19 @@
  });
  $('event01Close').onclick=()=>events.close();
  events.addEventListener('close',resume);
- let frame,focus;
- function launch(e){
-  if(stage.open||!window.CBGame?.canSwitch()||window.CBOnline?.busy||window.CBOnline?.room||shell.inert)return;
-  if(window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return;
-  focus=e.currentTarget===$('synthSolo')?e.currentTarget:$('event01Open');
+ function selectLevel(){
+  if(!window.CBGame?.canSwitch()||window.CBOnline?.busy||window.CBOnline?.room||shell.inert)return;
   for(const dialog of [events,$('levelEventNotice')])if(dialog.open)dialog.close();
-  window.CBLobby?.stop(true);
-  shell.inert=true;
-  frame=document.createElement('iframe');
-  frame.title='Synth Wars · Experto';
-  frame.src='assets/levels/synth-wars/index.html?v=5';
-  frame.onload=()=>{if(stage.open)frame?.focus()};
-  stage.append(frame);
-  stage.showModal();
+  $('rpbSongSearch').value='';
+  $('rpbSongFilter').value='all';
+  $('rpbSongSearch').dispatchEvent(new Event('input'));
+  document.querySelector('.sidebar [data-page="play"]').click();
+  const track=document.querySelector('#soloTracks [data-song="synth-wars"]');
+  track.click();
+  const list=track.parentElement;
+  if(list.scrollHeight>list.clientHeight)list.scrollTop=list.scrollHeight;
+  if(matchMedia('(max-width:760px)').matches)document.querySelector('#play .track').scrollIntoView({block:'start'});
+  document.querySelector('[data-solo-route][aria-pressed=true]').focus({preventScroll:true});
  }
- for(const id of ['synthEvent','synthSolo','synthNow'])$(id).onclick=launch;
- $('synthExit').onclick=()=>stage.close();
- stage.addEventListener('close',()=>{
-  frame?.remove();frame=null;shell.inert=false;
-  focus?.focus({preventScroll:true});resume();
- });
+ for(const id of ['synthEvent','synthNow'])$(id).onclick=selectLevel;
 })();
