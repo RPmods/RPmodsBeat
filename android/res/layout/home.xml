@@ -30,6 +30,10 @@
                 android:background="@drawable/secondary" android:drawableStart="@drawable/check_update"
                 android:drawablePadding="10dp" android:textColor="#F0F4FF" android:textSize="15sp"
                 android:textAllCaps="false" android:text="Buscar actualizaciones"/>
+            <ProgressBar android:id="@+id/updateProgress" style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:max="100" android:progressTint="#99FAF2" android:visibility="gone"
+                android:contentDescription="Progreso de descarga de actualización"/>
             <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:minLines="2" android:gravity="center" android:layout_marginTop="14dp"
                 android:textColor="#DCDEF2" android:textSize="13sp" android:accessibilityLiveRegion="polite"/>

@@ -51,7 +51,7 @@ adb shell dumpsys meminfo "$pkg" | grep -E "WebViews: +0"
 # Execute the release parser on Android's own org.json, outside the game package.
 sdk="$ANDROID_HOME/platforms/android-35/android.jar"
 classes=$(mktemp -d)
-javac --release 8 -classpath "$sdk" -d "$classes" android/Updates.java android/UpdateCheckTest.java android/BeatEngine.java android/Charts.java android/EventRewardTest.java
+javac --release 8 -classpath "$sdk" -d "$classes" android/Updates.java android/ApkUpdate.java android/UpdateCheckTest.java android/BeatEngine.java android/Charts.java android/EventRewardTest.java
 "$ANDROID_HOME/build-tools/35.0.0/d8" --lib "$sdk" --min-api 26 --output "$classes/test.jar" "$classes"/io/github/rpmods/beat/player/*.class
 adb push "$classes/test.jar" /data/local/tmp/beat-test.jar
 adb shell chmod 444 /data/local/tmp/beat-test.jar

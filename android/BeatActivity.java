@@ -12,6 +12,7 @@ import android.widget.*;
 import java.io.*;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.*;
 import static io.github.rpmods.beat.player.Spark.*;
 import static io.github.rpmods.beat.player.Charts.Note;
@@ -23,6 +24,9 @@ public final class BeatActivity extends Activity implements StageView.Host {
     private Button update,browse;
     private int installed;
     private Updates available;
+    private File verifiedUpdate;
+    private AtomicBoolean downloadCancelled;
+    private ProgressBar updateProgress;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final Map<String,Bitmap> art=new HashMap<>();
@@ -64,6 +68,7 @@ public final class BeatActivity extends Activity implements StageView.Host {
         home=getLayoutInflater().inflate(R.layout.home,root,false);
         root.addView(home);
         status=findViewById(R.id.status);update=findViewById(R.id.update);browse=findViewById(R.id.browse);
+        updateProgress=findViewById(R.id.updateProgress);
         browse.setOnClickListener(v->visitReleases("https://github.com/RPmods/RPmodsBeat/releases"));
         try(InputStream is=getAssets().open("catalog.json");ByteArrayOutputStream buf=new ByteArrayOutputStream()){
             byte[] b=new byte[16384];int n;while((n=is.read(b))>0)buf.write(b,0,n);
@@ -71,6 +76,7 @@ public final class BeatActivity extends Activity implements StageView.Host {
             songs=service.catalog.getJSONArray("songs");song=songs.getJSONObject(0);
             PackageInfo app=getPackageManager().getPackageInfo(getPackageName(),0);
             installed=app.versionCode;
+            pruneDownloadedApks();
             ((TextView)findViewById(R.id.build)).setText("ANDROID  /  "+app.versionName);
         }catch(Exception e){status.setText("El catálogo está dañado. Vuelve a instalar la app.");return;}
         ((ImageView)findViewById(R.id.aurora)).setImageBitmap(image("aurora.webp"));
@@ -79,7 +85,7 @@ public final class BeatActivity extends Activity implements StageView.Host {
             if(service.uid.isEmpty())account();else if(!service.room.isEmpty())room();else library(true);
         });
         findViewById(R.id.account).setOnClickListener(v->account());
-        update.setOnClickListener(v->{if(available==null)check();else visitReleases(available.page);});
+        update.setOnClickListener(v->updateAction());
         check();
     }
     private void visitReleases(String url) {
@@ -87,8 +93,119 @@ public final class BeatActivity extends Activity implements StageView.Host {
         catch (ActivityNotFoundException e) { status.setText("Abre GitHub Releases de RPmods/RPmodsBeat en un navegador."); }
     }
 
+    private void pruneDownloadedApks(){
+        File[] files=ApkUpdate.folder(this).listFiles();
+        if(files==null)return;
+        for(File file:files){
+            java.util.regex.Matcher apk=Updates.APK.matcher(file.getName());
+            if(apk.matches()&&Integer.parseInt(apk.group(1))<=installed)file.delete();
+            else if(file.getName().startsWith("downloading-")&&System.currentTimeMillis()-file.lastModified()>86400000L)file.delete();
+        }
+    }
+
+    private void updateAction(){
+        if(downloadCancelled!=null){
+            downloadCancelled.set(true);update.setEnabled(false);status.setText("Cancelando descarga…");return;
+        }
+        if(verifiedUpdate!=null){
+            if(verifiedUpdate.isFile()&&available!=null&&verifiedUpdate.length()==available.size){installUpdate();return;}
+            verifiedUpdate=null;
+        }
+        if(available==null){check();return;}
+        Updates target=available;
+        new AlertDialog.Builder(this).setTitle("Actualización disponible")
+            .setMessage(String.format(Locale.ROOT,"Versión %d · %.1f MB. Se descargará la APK oficial de GitHub y se comprobará su firma. Podrás seguir jugando y decidir cuándo instalarla.",target.code,target.size/(1024.0*1024.0)))
+            .setNegativeButton("Ahora no",null).setPositiveButton("Descargar",(d,i)->downloadUpdate(target)).show();
+    }
+
+    private void downloadUpdate(Updates target){
+        if(downloadCancelled!=null||target!=available)return;
+        AtomicBoolean cancelled=new AtomicBoolean();downloadCancelled=cancelled;
+        verifiedUpdate=null;
+        update.setText("Cancelar descarga");update.setEnabled(true);
+        updateProgress.setProgress(0);updateProgress.setVisibility(View.VISIBLE);
+        status.setText("Descargando actualización… 0%");
+        new Thread(()->{
+            File temp=null,ready=null;
+            String failure=null;
+            boolean verifying=false;
+            try{
+                File dir=ApkUpdate.folder(this);
+                temp=target.download(dir,cancelled,(bytes,total)->{
+                    int p=(int)(100L*bytes/total);
+                    runOnUiThread(()->{
+                        if(isDestroyed()||isFinishing()||downloadCancelled!=cancelled||cancelled.get())return;
+                        updateProgress.setProgress(p);
+                        if(p%5==0||p==100)status.setText("Descargando actualización… "+p+"%");
+                    });
+                });
+                if(cancelled.get())throw new InterruptedIOException();
+                verifying=true;
+                runOnUiThread(()->{
+                    if(isDestroyed()||isFinishing()||downloadCancelled!=cancelled||cancelled.get())return;
+                    status.setText("Verificando paquete y firma…");
+                });
+                ApkUpdate.verify(this,temp,target.code);
+                if(cancelled.get())throw new InterruptedIOException();
+                File candidate=new File(dir,target.name);
+                if(!temp.renameTo(candidate))throw new IOException("No se pudo guardar la APK verificada.");
+                ready=candidate;
+                // Do not invalidate an installer URI for this exact version. Remove only stale files.
+                File[] files=dir.listFiles();
+                if(files!=null)for(File file:files)if(!candidate.equals(file)&&Updates.APK.matcher(file.getName()).matches())file.delete();
+            }catch(Exception e){
+                if(!cancelled.get())failure=verifying||e instanceof Updates.InvalidDownload?e.getMessage():"No se pudo descargar o verificar el archivo. Revisa tu conexión y el espacio libre.";
+            }finally{
+                if(temp!=null)temp.delete();
+            }
+            final File downloaded=ready;
+            final String error=failure;
+            runOnUiThread(()->{
+                if(isDestroyed()||isFinishing()||downloadCancelled!=cancelled)return;
+                downloadCancelled=null;
+                updateProgress.setVisibility(View.GONE);update.setEnabled(true);
+                browse.setVisibility(View.VISIBLE);
+                if(cancelled.get()){
+                    if(downloaded!=null)downloaded.delete();
+                    update.setText("Descargar actualización");status.setText("Descarga cancelada. Puedes reintentar cuando quieras.");
+                }else if(downloaded==null){
+                    update.setText("Reintentar descarga");status.setText(error==null?"No se pudo verificar la APK.":error);
+                }else{
+                    verifiedUpdate=downloaded;
+                    update.setText("Instalar actualización");
+                    status.setText("Versión "+target.code+" descargada y verificada. Instala cuando hayas terminado de jugar.");
+                }
+            });
+        },"apk-downloader").start();
+    }
+
+    private void installUpdate(){
+        if(stage!=null||busy){message("Termina la partida antes de instalar.");return;}
+        if(!getPackageManager().canRequestPackageInstalls()){
+            new AlertDialog.Builder(this).setTitle("Permiso de instalación")
+                .setMessage("Android requiere que autorices a RPmods Beat como origen de instalación. Activa el permiso en Ajustes, vuelve al juego y pulsa Instalar actualización. Android te pedirá confirmar la instalación.")
+                .setNegativeButton("Cancelar",null).setPositiveButton("Abrir ajustes",(d,i)->{
+                    try{startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));}
+                    catch(ActivityNotFoundException|SecurityException e){status.setText("No se pudo abrir Ajustes. Puedes instalar manualmente desde GitHub.");}
+                }).show();
+            return;
+        }
+        Uri uri=Uri.parse("content://"+getPackageName()+".updates/"+verifiedUpdate.getName());
+        Intent installer=new Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        installer.setClipData(ClipData.newRawUri("Actualización de RPmods Beat",uri));
+        try{
+            startActivity(installer);
+            status.setText("Confirma la instalación en Android. Si cancelas, puedes volver a intentarlo.");
+        }catch(ActivityNotFoundException|SecurityException e){status.setText("Android no abrió el instalador. Puedes usar GitHub Releases.");}
+    }
+
     private void check() {
+        available=null;
+        verifiedUpdate=null;
         browse.setVisibility(View.GONE);
+        updateProgress.setVisibility(View.GONE);
+        update.setText("Buscar actualizaciones");
         update.setEnabled(false);
         status.setText("Comprobando versiones de Android…");
         new Thread(() -> {
@@ -102,8 +219,9 @@ public final class BeatActivity extends Activity implements StageView.Host {
                     else if (next.code <= installed) status.setText("Ya tienes la versión más reciente.");
                     else {
                         available = next;
-                        update.setText("Ver actualización en GitHub");
-                        status.setText("Versión " + next.code + " disponible. La instalación requiere tu confirmación.");
+                        browse.setVisibility(View.VISIBLE);
+                        update.setText("Descargar actualización");
+                        status.setText(String.format(Locale.ROOT,"Versión %d disponible · %.1f MB. Puedes descargarla desde aquí.",next.code,next.size/(1024.0*1024.0)));
                     }
                 });
             } catch (Exception e) {
@@ -583,6 +701,7 @@ public final class BeatActivity extends Activity implements StageView.Host {
         if(back.equals("solo")||back.equals("versus"))library(back.equals("versus"));else home();
     }
     @Override protected void onDestroy(){
+        if(downloadCancelled!=null)downloadCancelled.set(true);
         main.removeCallbacks(sync);if(stage!=null)stage.release();
         if(service!=null)worker.execute(()->{
             try{service.leave();service.exitGroup();}catch(Exception ignored){}
