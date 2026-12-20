@@ -102,9 +102,22 @@ with sync_playwright() as p:
         covers=page.evaluate("""async()=>{const status=await RPBMediaCache.status();return status.files.filter(f=>f.path.endsWith("/cover.jpg")).map(f=>f.path)}""")
         assert len(covers)==5,covers
         assert len(cover_requests)==5 and all("rpbMedia=" in u for u in cover_requests),cover_requests
-        page.wait_for_function("""()=>[...document.querySelectorAll("#soloTracks img,#versusTracks img")].every(i=>i.src.startsWith("blob:")&&i.complete&&i.naturalWidth>0)""",timeout=15000)
-        assert page.evaluate("""()=>{const a=[...document.querySelectorAll("#soloTracks img")],b=[...document.querySelectorAll("#versusTracks img")];return a.length===5&&b.length===5&&a.every((im,i)=>im.src===b[i].src)}""")
-        print("PASS five versioned covers shared across catalog and versus",device,flush=True)
+        # The five normal songs use versioned cached JPEGs in both catalogs.
+        # Synth Wars is solo-only and uses the existing event WebP, not a preflight cover.
+        page.wait_for_function("""()=>{
+            const shared=[...document.querySelectorAll('#soloTracks [data-song]:not([data-song="synth-wars"]) img,#versusTracks img')];
+            const event=document.querySelector('#soloTracks [data-song="synth-wars"] img');
+            return shared.length===10&&shared.every(i=>i.src.startsWith('blob:')&&i.complete&&i.naturalWidth>0)
+                &&event?.complete&&event.naturalWidth>0
+                &&new URL(event.src).pathname.endsWith('/assets/levels/synth-wars/Synth-Wars.webp');
+        }""",timeout=15000)
+        assert page.evaluate("""()=>{
+            const covers=scope=>new Map([...document.querySelectorAll(scope+' [data-song]')].map(b=>[b.dataset.song,b.querySelector('img')?.src]));
+            const solo=covers('#soloTracks'),versus=covers('#versusTracks');
+            return solo.size===6&&versus.size===5&&solo.has('synth-wars')&&!versus.has('synth-wars')
+                &&[...versus].every(([id,src])=>src?.startsWith('blob:')&&solo.get(id)===src);
+        }"""),"Expected five shared versioned covers and one solo-exclusive event"
+        print("PASS five versioned shared covers and decoded Solo-only Synth Wars artwork",device,flush=True)
         expect(page.locator("#rpbTutorialOffer")).to_be_hidden()
         expect(page.locator("#alphaNoticeContinue")).to_be_enabled()
         expect(page.locator("#alphaNotice")).to_be_visible()
