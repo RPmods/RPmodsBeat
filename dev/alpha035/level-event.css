@@ -70,8 +70,11 @@ html body #levelEventNotice[open] {
 
 #synthDuel:not([open]),#synthDuel [hidden],#synthBackdrop em[hidden],#synthDuelScore[hidden]{display:none!important}
 #swLobby,#synthDuel{box-sizing:border-box;background:#091426;color:#f5fcff;border:1px solid #80ccea;border-radius:18px}
-#swLobby{width:100%;padding:16px;margin-bottom:10px;background:linear-gradient(115deg,#81301d,#12162e 52%,#116084);text-align:left}
-#swLobby strong{float:right}
+/* Keep the entry below the standard Arena modes so their compact layout stays intact. */
+#swLobby{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;width:100%;min-width:0;min-height:44px;padding:12px 16px;margin:10px 0;background:linear-gradient(115deg,#81301d,#12162e 52%,#116084);text-align:left;white-space:normal;scroll-margin-block:8px}
+#swLobby span{min-width:0;overflow-wrap:anywhere}
+#swLobby strong{flex-shrink:0}
+#versus[data-arena-open] #swLobby{display:none!important}
 #synthDuel{margin:auto;width:min(94vw,510px);padding:0;max-height:92dvh;overflow:auto;box-shadow:0 24px 80px #000b}
 #synthDuel::backdrop{background:#020819da}
 #synthDuel header{padding:26px 22px;background:linear-gradient(75deg,#060916,#06091622),url("../../assets/levels/synth-wars/Synth-Wars.webp") center 35%/cover}
