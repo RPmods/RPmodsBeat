@@ -30,4 +30,4 @@ sha256sum "$apk"
 unzip -Z1 "$apk" > "$out/inventory"
 if grep -E '^assets/.*\.(html|css|js|mjs)$' "$out/inventory"; then exit 1; fi
 grep -qx 'assets/catalog.json' "$out/inventory"
-test "$(grep -c '^assets/.*\.mp3$' "$out/inventory")" = 5
+test "$(grep -c '^assets/.*\.mp3$' "$out/inventory")" = 6

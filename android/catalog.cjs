@@ -35,5 +35,14 @@ const songs=levels.map(level=>{
  }
  return {id,...meta,artist:base.artist,maps};
 });
-fs.writeFileSync(path.join(out,'catalog.json'),JSON.stringify({songs,revision:engine.revision,probe:expert.catalogProbe,apiKey:CB_FIREBASE.apiKey,database:CB_FIREBASE.databaseURL}));
+// Synth Wars is a sixth, local-only song; do not mix it into the signed online catalogue.
+const synth=require('../assets/levels/synth-wars/data.js');
+const variants=Object.fromEntries(Object.entries(synth.variants).map(([name,chart])=>{
+ assert.deepEqual(schema.validate(chart,true,{soloExpert:true}).errors,[]);
+ return [name,{title:chart.title,maps:{expert:{notes:chart.charts.hard.map(note),pairs:[],sections:[]}}}];
+}));
+copy(synth.path+'song.mp3','synth-wars.mp3');
+copy(synth.cover,'synth-wars.webp');
+const soloEvent={id:synth.id,title:synth.title,artist:synth.chart.artist,durationMs:Math.round(synth.chart.duration*1000),soloOnly:true,variants};
+fs.writeFileSync(path.join(out,'catalog.json'),JSON.stringify({songs,soloEvent,revision:engine.revision,probe:expert.catalogProbe,apiKey:CB_FIREBASE.apiKey,database:CB_FIREBASE.databaseURL}));
 if(test)fs.writeFileSync(test,JSON.stringify(cases));

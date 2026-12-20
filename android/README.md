@@ -16,4 +16,12 @@ La compilación sin credenciales genera RPmodsBeat-preview.apk con clave tempora
 
 ## Alcance
 
-La versión nativa incluye Solitario, cinco canciones y cinco avatares, calibración, Beat Surge, récords, identificación, clasificación y acceso a Versus. El cliente móvil usa su propia presentación de resultados y consulta la sala a intervalos. La recuperación tras matar el proceso, los vídeos, el tutorial guiado, las compras, el gacha y el vestidor completo siguen siendo funciones de la web. Los cambios en el catálogo requieren publicar otra APK.
+La versión nativa incluye Solitario, cinco canciones online, Synth Wars en solitario (David y Gary) y cinco avatares, calibración, Beat Surge, récords, identificación, clasificación y acceso a Versus. El cliente móvil usa su propia presentación de resultados y consulta la sala a intervalos. La recuperación tras matar el proceso, los vídeos, el tutorial guiado, las compras, el gacha y el vestidor completo siguen siendo funciones de la web. Los cambios en el catálogo requieren publicar otra APK.
+
+## Synth Wars (versión 2.7.1-native)
+
+El evento usa los mismos mapas de Experto que la web, sin Beat Surge. Con al menos el 85 % de precisión se obtiene una victoria: 100 BC y 5 BCR. Una derrota con al menos una nota acertada otorga 50 BC. El máximo se cobra una sola vez por cuenta; si primero pierdes, una victoria posterior añade 50 BC y 5 BCR. Las partidas incompletas o sin aciertos no dan premios. El APK requiere iniciar sesión con RPmods ID antes de jugar para registrar el premio en la cuenta compartida con la web. Tras ganar o perder, si falla la sincronización, toca el aviso de resultados para reintentar. La aplicación no incluye todavía una interfaz de gacha: los BCR se gastan en la web con la misma cuenta. La escritura usa ETag y preserva el resto del perfil. El identificador de aplicación y el catálogo de salas se mantienen.
+
+### Publicación estable desde GitHub Actions
+
+Una vez aprobado y fusionado el PR, ejecuta manualmente **Android stable release** en la rama main. Configura los secretos del repositorio RPB_KEYSTORE_BASE64 (el archivo de firma existente en base64), RPB_KEY_ALIAS, RPB_STORE_PASSWORD, RPB_KEY_PASSWORD y RPB_SIGNING_CERT_SHA256 (huella SHA-256 del certificado de la versión instalada, no una clave nueva). El workflow comprueba que la firma coincide antes de publicar el APK y su checksum; no se ejecuta para PR ni usa la firma temporal. Si falta la clave original o la huella no coincide, se detiene y no publica un APK incompatible.

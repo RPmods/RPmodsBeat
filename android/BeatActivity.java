@@ -33,6 +33,7 @@ public final class BeatActivity extends Activity implements StageView.Host {
     private SharedPreferences local;
     private JSONArray songs;
     private JSONObject song;
+    private String eventRoute="David";
     private String diff="expert",artist,screen="home",back="home",offer="";
     private int latency,size=1;
     private boolean busy,polling,foreground;
@@ -170,6 +171,8 @@ public final class BeatActivity extends Activity implements StageView.Host {
         e.setSingleLine();e.setInputType(type);e.setMinHeight(dp(52));panel.addView(e);return e;
     }
     private String value(EditText e){return e.getText().toString().trim();}
+    private boolean event(){return song.optBoolean("soloOnly");}
+    private String cover(JSONObject track){return track.optBoolean("soloOnly")?"synth-wars.webp":track.optString("id")+".jpg";}
     private void library(boolean online){
         section(online?"versus":"solo",online?"Versus":"Solitario","home");
         if(online){
@@ -189,18 +192,19 @@ public final class BeatActivity extends Activity implements StageView.Host {
             action("Amigos y grupo",false,this::social);
         }
         label(online?"Crear una sala privada":"Elige una canción",23,WHITE);
-        for(int i=0;i<songs.length();i++){
-            JSONObject track=songs.optJSONObject(i);int secs=track.optInt("durationMs")/1000;
+        for(int i=0;i<songs.length()+(online?0:1);i++){
+            JSONObject track=i==songs.length()?service.catalog.optJSONObject("soloEvent"):songs.optJSONObject(i);
+            if(track==null)continue;int secs=track.optInt("durationMs")/1000;
             String time=String.format(Locale.ROOT,"%d:%02d",secs/60,secs%60);
             LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
             row.setBackgroundResource(R.drawable.secondary);row.setPadding(dp(9),dp(9),dp(12),dp(9));
             ImageView cover=new ImageView(this);cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            cover.setImageBitmap(image(track.optString("id")+".jpg"));row.addView(cover,dp(76),dp(76));
+            cover.setImageBitmap(image(cover(track)));row.addView(cover,dp(76),dp(76));
             LinearLayout column=new LinearLayout(this);column.setOrientation(LinearLayout.VERTICAL);column.setPadding(dp(14),0,0,0);
             TextView title=new TextView(this);title.setText(track.optString("title"));title.setTextSize(17);title.setTextColor(WHITE);
             TextView sub=new TextView(this);sub.setText(track.optString("artist")+"   ·   "+time);sub.setTextSize(12);sub.setTextColor(MINT);
             column.addView(title);column.addView(sub);row.addView(column,new LinearLayout.LayoutParams(0,-2,1));
-            row.setOnClickListener(v->{song=track;details(online);});row.setClickable(true);
+            row.setOnClickListener(v->{if(song!=track&&track.optBoolean("soloOnly"))eventRoute="David";song=track;details(online);});row.setClickable(true);
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(10);panel.addView(row,lp);
         }
     }
@@ -208,9 +212,14 @@ public final class BeatActivity extends Activity implements StageView.Host {
     private void details(boolean online){
         section(online?"private":"track",online?"Configurar sala":"Preparar partida",online?"versus":"solo");
         ImageView cover=new ImageView(this);cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        cover.setImageBitmap(image(song.optString("id")+".jpg"));panel.addView(cover,-1,dp(146));
+        cover.setImageBitmap(image(cover(song)));panel.addView(cover,-1,dp(146));
         label(song.optString("title"),23,WHITE);label(song.optString("artist"),14,MINT);
-        action("Dificultad   ·   "+level(),false,()->{
+        if(event()){
+            label("Evento 01 · Experto · Solo",17,MINT);
+            action("Ruta   ·   "+eventRoute+"  ↔",false,()->{eventRoute=eventRoute.equals("David")?"Gary":"David";details(false);});
+            label("Alcanza al menos el 85 % de precisión: 100 BC + 5 BCR. Si pierdes: 50 BC. Recompensa máxima por cuenta y evento; sin Beat Surge.",14,WHITE);
+            if(service.uid.isEmpty())label("Inicia sesión con RPmods ID antes de jugar para recibir monedas y cristales en el gacha web.",14,MUTED);
+        }else action("Dificultad   ·   "+level(),false,()->{
             diff=diff.equals("expert")?"easy":diff.equals("easy")?"normal":"expert";details(online);
         });
         action(online?"Crear sala   ·   "+size+" vs "+size:"Empezar",true,()->{
@@ -233,10 +242,10 @@ public final class BeatActivity extends Activity implements StageView.Host {
                 public void onProgressChanged(SeekBar s,int p,boolean from){latency=p-200;text.setText("Calibración   ·   "+latency+" ms");}
             });
             label("Récord local    "+local.getInt(bestKey(),0)+" / 13000",14,MINT);
-            action("Top 10",false,this::ranking);
+            if(!event())action("Top 10",false,this::ranking);
         }
     }
-    private String bestKey(){return "best."+service.uid+"."+song.optString("id")+"."+diff;}
+    private String bestKey(){return "best."+service.uid+"."+song.optString("id")+"."+(event()?eventRoute:diff);}
     private void ranking(){
         if(service.uid.isEmpty()){account();return;}
         final StringBuilder rows=new StringBuilder();
@@ -306,8 +315,8 @@ public final class BeatActivity extends Activity implements StageView.Host {
                         main.post(()->{
                             if(page!=current)return;
                             label("Grupo   •   "+name,15,MINT);
-                            if(!id.equals(service.uid)&&service.partySeat==0)action("Duelo con "+name+"   ·   "+song.optString("title"),false,
-                                ()->execute(()->service.create(song,diff,1,false,id),this::room));
+                            if(!id.equals(service.uid)&&service.partySeat==0)action("Duelo con "+name+"   ·   "+(event()?songs.optJSONObject(0):song).optString("title"),false,
+                                ()->execute(()->service.create(event()?songs.optJSONObject(0):song,diff,1,false,id),this::room));
                         });
                     }
                 }
@@ -456,11 +465,14 @@ public final class BeatActivity extends Activity implements StageView.Host {
                 if(!"free".equals(m.optString("format")))teamSize=m.getInt("size");
                 start=SystemClock.elapsedRealtime()+service.startAt-service.now();
             }
-            routes=Charts.routes(song,diff,teamSize,versus?service.room:"");
-            BeatEngine game=new BeatEngine(routes[versus?service.slot%teamSize:0],diff,versus);
+            boolean challenge=event()&&!versus;
+            JSONObject map=challenge?song.getJSONObject("variants").getJSONObject(eventRoute):song;
+            String difficulty=challenge?"expert":diff;
+            routes=Charts.routes(map,difficulty,teamSize,versus?service.room:"");
+            BeatEngine game=new BeatEngine(routes[versus?service.slot%teamSize:0],difficulty,versus,challenge);
             String player=versus?service.character:artist;
             if(!Arrays.asList(artists).contains(player))player="ruby";
-            stage=new StageView(this,this,image("aurora.webp"),image(player+".png"),song.getString("title"),game,
+            stage=new StageView(this,this,image("aurora.webp"),image(player+".png"),map.getString("title"),game,
                 latency,song.getInt("durationMs"),start);
             change("stage",stage);stage.load(song.getString("id"));
         }catch(Exception e){playbackError();}
@@ -489,7 +501,7 @@ public final class BeatActivity extends Activity implements StageView.Host {
         stage=null;
         if(pauseMenu!=null)pauseMenu.dismiss();
         section("results","Resultados","home");
-        label(song.optString("title"),21,MINT);label(game.points()+" / 13000",32,WHITE);
+        label(event()?"Synth Wars · "+eventRoute:song.optString("title"),21,MINT);label(game.points()+" / 13000",32,WHITE);
         label(String.format(Locale.ROOT,"Precisión   %.2f %%     •     Combo   ×%d",game.accuracy()/100.0,game.best),16,WHITE);
         label(game.perfect+" perfectas    ·    "+game.misses+" fallos",15,MUTED);
         TextView notice=label("",14,MINT);
@@ -511,13 +523,44 @@ public final class BeatActivity extends Activity implements StageView.Host {
             });
         }else{
             String key=bestKey();local.edit().putInt(key,Math.max(game.points(),local.getInt(key,0))).apply();
-            if(!service.uid.isEmpty()&&!game.used)worker.execute(()->{
+            if(game.event){
+                int tier=game.synthTier();
+                label(tier==100?"¡Victoria!":tier==50?"Derrota":"Sin recompensa",23,tier==100?MINT:WHITE);
+                if(tier==0)notice.setText("Completa el desafío con al menos una nota acertada.");
+                else if(service.uid.isEmpty())notice.setText("Sin cuenta conectada. Inicia sesión antes de volver a jugar para reclamar en el gacha web.");
+                else claimEventReward(service.uid,tier,notice);
+            }else if(!service.uid.isEmpty()&&!game.used)worker.execute(()->{
                 try{service.submit(completed,difficulty,game);}
                 catch(Exception e){main.post(()->notice.setText("Récord guardado solo en este teléfono."));}
             });
             action("Repetir",true,()->play(null));
         }
         action("Volver al inicio",false,this::home);
+    }
+    private void claimEventReward(String uid,int tier,TextView notice){
+        if(busy)return;
+        busy=true;notice.setText("Guardando recompensa en tu cuenta…");
+        int current=page;
+        worker.execute(()->{
+            try{
+                int[] award=service.awardSynth(uid,tier);
+                main.post(()->{
+                    busy=false;
+                    if(page!=current||isDestroyed())return;
+                    notice.setOnClickListener(null);
+                    notice.setText(award[0]==0?"Ya reclamaste esta recompensa.":"+"+award[0]+" BC  ·  +"+award[1]+" BCR guardados en RPmods ID.");
+                });
+            }catch(Exception e){
+                main.post(()->{
+                    busy=false;
+                    if(page!=current||isDestroyed())return;
+                    notice.setText("No se pudo confirmar la recompensa. Toca aquí para reintentar sin duplicarla.");
+                    if(!notice.hasOnClickListeners()){
+                        notice.setOnClickListener(v->claimEventReward(uid,tier,notice));
+                    }
+                });
+            }
+        });
     }
     @Override public void onWindowFocusChanged(boolean focus){
         super.onWindowFocusChanged(focus);

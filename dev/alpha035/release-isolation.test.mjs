@@ -220,6 +220,68 @@ for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=f
 // Reverse exact Spark-only presentation changes before the historical engine comparison.
 await import("./synth-wars.test.cjs");
 let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+// Independently tested Synth Wars economy; restore only the reviewed event-specific deltas.
+for(const [updated,previous] of [
+ [
+  "function synthReward(profile,stats,total,assisted){\n if(!Number.isSafeInteger(total)||total<=0||stats.judged!==total||assisted)return {tier:0,coins:0,tickets:0};\n const {perfect,great,good}=stats.counts,units=perfect*10+great*8+good*5;\n if(!Number.isSafeInteger(units)||units<=0||units>total*10)return {tier:0,coins:0,tickets:0};\n const tier=units*100>=850*total?100:50,paid=profile.synthWarsReward>=100?100:profile.synthWarsReward>=50?50:0;\n if(tier<=paid)return {tier,coins:0,tickets:0};\n const coins=tier-paid,tickets=tier===100?5:0;\n if(profile.coins+coins>100000000||profile.tickets+tickets>100000000)return {tier,coins:0,tickets:0};\n profile.synthWarsReward=tier;profile.tickets+=tickets;\n return {tier,coins,tickets};\n}\nfunction finish(){if(state!=='playing')return;",
+  "function finish(){if(state!=='playing')return;"
+ ],
+ [
+  "function skillDown(source){\n if(demoMatch||soloOnly())return;",
+  "function skillDown(source){\n if(demoMatch)return;"
+ ],
+ [
+  "const active=skillActive(raw),ready=!soloOnly()&&skill.unlocked&&skill.charge>0,amount=soloOnly()?0:Math.max(0,skill.charge),value=ready?(amount/drain).toFixed(1)+' s':Math.floor(amount)+'%';",
+  "const active=skillActive(raw),ready=skill.unlocked&&skill.charge>0,amount=Math.max(0,skill.charge),value=ready?(amount/drain).toFixed(1)+' s':Math.floor(amount)+'%';"
+ ],
+ [
+  "const status=soloOnly()?'SIN BEAT SURGE · EVENTO':settings.deviceProfile==='mobile'?(active?'SUELTA PARA PAUSAR'",
+  "const status=settings.deviceProfile==='mobile'?(active?'SUELTA PARA PAUSAR'"
+ ],
+ [
+  "const key=[active,ready,value,Math.floor(amount),status].join('|');",
+  "const key=[active,ready,value,Math.floor(amount)].join('|');"
+ ],
+ [
+  "async function start(practiceConfig=null){if(window.CBOnline?.busy&&!onlineMatch)return;if(soloOnly()&&!practiceConfig&&window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return;",
+  "async function start(practiceConfig=null){if(window.CBOnline?.busy&&!onlineMatch)return;"
+ ],
+ [
+  "const eventPrize=soloOnly()?synthReward(profile,p,notes.length,skill.uses>0||skill.autoCount>0||!!forfeitWin):null;if(eventPrize)reward=eventPrize.coins;profile.coins+=reward;profile.matches++;",
+  "profile.coins+=reward;profile.matches++;"
+ ],
+ [
+  "eventPrize?(eventPrize.tier===100?'Victoria Synth Wars':eventPrize.tier===50?'Derrota Synth Wars':'Synth Wars sin premio'):isSolo?'Práctica':win?'Victoria':tie?'Empate':'Derrota',diff,score:ps",
+  "isSolo?'Práctica':win?'Victoria':tie?'Empate':'Derrota',diff,score:ps"
+ ],
+ [
+  "eventPrize?(eventPrize.tier===100?'¡Victoria Synth Wars!':eventPrize.tier===50?'Derrota Synth Wars':'Ruta sin recompensa'):isSolo?'¡Ruta completa!':win?'¡Victoria!':tie?'¡Empate!':'Derrota';",
+  "isSolo?'¡Ruta completa!':win?'¡Victoria!':tie?'¡Empate!':'Derrota';"
+ ],
+ [
+  "$('rewardText').textContent=eventPrize?(eventPrize.coins?'✦ +'+reward+' BC · +'+eventPrize.tickets+' BCR · Saldo '+profile.coins+' BC':eventPrize.tier?'Recompensa ya reclamada o saldo máximo.':'Completa la ruta sin asistencia y con al menos una nota acertada.'):'✦ +'+reward+' Beat Coins · Saldo '+profile.coins+' BC';",
+  "$('rewardText').textContent='✦ +'+reward+' Beat Coins · Saldo '+profile.coins+' BC';"
+ ],
+ [
+  "`${notes.length} movimientos · ${holds} sostenidas · Perfect ±${timing} ms · ${CBChart.phrasesFor(chart,diff).length} secciones estimadas`+(solo?' · Victoria ≥ 85%: 100 BC + 5 BCR · Derrota: 50 BC (premio único, sin Surge)':'')",
+  "`${notes.length} movimientos · ${holds} sostenidas · Perfect ±${timing} ms · ${CBChart.phrasesFor(chart,diff).length} secciones estimadas`"
+ ],
+ [
+  "eventPrize?'SYNTH WARS · EVENTO 01':isSolo?'SOLO TRAINING':isTeam?",
+  "isSolo?'SOLO TRAINING':isTeam?"
+ ],
+ [
+  "eventPrize?(eventPrize.tier===100?'victory':'ready'):isSolo?(personal>=7800?'victory':'ready'):win?'victory'",
+  "isSolo?(personal>=7800?'victory':'ready'):win?'victory'"
+ ],
+ [
+  "`${eventPrize?((p.counts.perfect*10+p.counts.great*8+p.counts.good*5)/(notes.length*10)*100).toFixed(2):accuracy(p)}% precisión personal · ${p.maxCombo} combo máximo\\n${diff.toUpperCase()}",
+  "`${accuracy(p)}% precisión personal · ${p.maxCombo} combo máximo\\n${diff.toUpperCase()}"
+ ]
+]){
+ assert.equal(isolatedGame.split(updated).length,2,"Synth Wars reward anchor");
+ isolatedGame=isolatedGame.replace(updated,previous);
+}
 // Undo exact Solo variant hooks only. Keep all previous checks on scoring,
 // timing, account writes and the multiplayer catalog below.
 for(const [hook,prior] of [

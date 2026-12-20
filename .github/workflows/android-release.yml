@@ -1,0 +1,65 @@
+name: Android stable release
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-stable-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-35 build-tools;35.0.0"
+          log-accepted-android-sdk-licenses: false
+      - name: Build and verify with the existing Android signing key
+        env:
+          RPB_KEYSTORE_BASE64: ${{ secrets.RPB_KEYSTORE_BASE64 }}
+          RPB_KEY_ALIAS: ${{ secrets.RPB_KEY_ALIAS }}
+          RPB_STORE_PASSWORD: ${{ secrets.RPB_STORE_PASSWORD }}
+          RPB_KEY_PASSWORD: ${{ secrets.RPB_KEY_PASSWORD }}
+          RPB_SIGNING_CERT_SHA256: ${{ secrets.RPB_SIGNING_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          : "${RPB_KEYSTORE_BASE64:?Missing signing keystore}" "${RPB_KEY_ALIAS:?Missing key alias}" "${RPB_STORE_PASSWORD:?Missing store password}" "${RPB_KEY_PASSWORD:?Missing key password}" "${RPB_SIGNING_CERT_SHA256:?Missing expected certificate SHA-256}"
+          umask 077
+          export RPB_KEYSTORE="$(mktemp)"
+          trap 'rm -f "$RPB_KEYSTORE"' EXIT
+          printf '%s' "$RPB_KEYSTORE_BASE64" | base64 --decode > "$RPB_KEYSTORE"
+          bash android/build.sh
+          code="$(sed -n 's/.*versionCode="\([0-9]*\)".*/\1/p' android/AndroidManifest.xml)"
+          apk="android/RPmodsBeat-Android-$code.apk"
+          actual="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          expected="$(printf '%s' "$RPB_SIGNING_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          [[ "$expected" =~ ^[a-f0-9]{64}$ && "$actual" == "$expected" ]] || { echo "Signing certificate does not match the configured release certificate"; exit 1; }
+          (cd android && sha256sum "RPmodsBeat-Android-$code.apk" > "RPmodsBeat-Android-$code.apk.sha256")
+      - name: Publish a stable release (never a preview key)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          code="$(sed -n 's/.*versionCode="\([0-9]*\)".*/\1/p' android/AndroidManifest.xml)"
+          version="$(sed -n 's/.*versionName="\([^"]*\)".*/\1/p' android/AndroidManifest.xml)"
+          tag="android-v$code"
+          apk="android/RPmodsBeat-Android-$code.apk"
+          test -s "$apk" && test -s "$apk.sha256"
+          # Do not move an existing tag or replace an already published build.
+          refs="$(git ls-remote --tags origin "refs/tags/$tag")"
+          test -z "$refs" || { echo "Android release tag already exists"; exit 1; }
+          gh release create "$tag" "$apk" "$apk.sha256" --target "$GITHUB_SHA" --title "RPmods Beat Android $version" --notes "Actualización nativa de RPmods Beat. Instala el APK firmado y conserva tus datos con la misma cuenta."

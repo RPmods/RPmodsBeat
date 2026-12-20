@@ -10,7 +10,7 @@ final class BeatEngine {
     final int[] window;
     final int[] held={-1,-1,-1,-1},last={-9999,-9999,-9999,-9999};
     final char[] flash=new char[4];
-    final boolean versus;
+    final boolean versus,event;
     final int[] echoAt=new int[3],echoLane=new int[3];
     int echoCount,echoSource=-1;
     int first,combo,streak,best,units,judged,gold=-9999,perfect,misses,feedback=-9999,prev;
@@ -19,7 +19,10 @@ final class BeatEngine {
     float energy;
 
     BeatEngine(Note[] notes,String difficulty,boolean online){
-        this.notes=notes;versus=online;
+        this(notes,difficulty,online,false);
+    }
+    BeatEngine(Note[] notes,String difficulty,boolean online,boolean localEvent){
+        this.notes=notes;versus=online;event=localEvent;
         trace=new char[notes.length];Arrays.fill(trace,'-');
         window=difficulty.equals("easy")?new int[]{65,115,175,210}:difficulty.equals("normal")?
             new int[]{45,85,135,180}:new int[]{30,60,105,150};
@@ -28,8 +31,8 @@ final class BeatEngine {
     static int score(int units,int count){return Math.round(1300f*units/Math.max(1,count));}
     int points(){return score(units,notes.length);}
     int accuracy(){return Math.round(1000f*units/Math.max(1,judged));}
-    void setBoost(boolean on){boost=on&&!versus&&unlocked&&energy>0;}
-    void charge(float v){if(!versus&&!boost){energy=Math.min(100f,energy+v);if(energy>=100)unlocked=true;}}
+    void setBoost(boolean on){boost=on&&!versus&&!event&&unlocked&&energy>0;}
+    void charge(float v){if(!versus&&!event&&!boost){energy=Math.min(100f,energy+v);if(energy>=100)unlocked=true;}}
     void mark(int i,char g,int t,boolean assisted){
         if(trace[i]!='-')return;
         int lane=notes[i].lane;
@@ -71,7 +74,7 @@ final class BeatEngine {
             if(n.hold<=0||grade=='m')mark(i,grade,t,false);
             else {
                 last[lane]=t;flash[lane]=grade;held[lane]=i;echoSource=i;
-                echoCount=n.hold>=2350?3:n.hold>=1480?2:n.hold>=850?1:0;
+                echoCount=event?0:n.hold>=2350?3:n.hold>=1480?2:n.hold>=850?1:0;
                 for(int j=0;j<echoCount;j++){
                     int d=(Math.round(n.time/100f)+j)%3;
                     echoLane[j]=d>=lane?d+1:d;
@@ -93,6 +96,16 @@ final class BeatEngine {
         char[] copy=Arrays.copyOf(trace,end);
         for(int i=0;i<end;i++)if(notes[i].end()>t+250)copy[i]='-';
         return new String(copy);
+    }
+    // Event tiers are shared with the web client; compare integer weights, not rounded display precision.
+    int synthTier(){
+        if(!event||used||judged!=notes.length||notes.length==0||units<=0)return 0;
+        return units*100L>=850L*notes.length?100:50;
+    }
+    static int[] synthAward(int previous,int tier){
+        if(tier!=50&&tier!=100)return new int[]{0,0};
+        int paid=previous>=100?100:previous>=50?50:0;
+        return tier<=paid?new int[]{0,0}:new int[]{tier-paid,tier==100?5:0};
     }
     void finish(int t){
         for(int i=first;i<notes.length;i++)if(trace[i]=='-')mark(i,'m',t,false);
