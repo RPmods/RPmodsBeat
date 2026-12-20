@@ -19,7 +19,11 @@ for(const [i,s] of ['David','Gary'].entries()){
 for(let player=0;player<2;player++){
  const arr=ctx.routes[['David','Gary'][player]];
  const start=arr.filter(n=>n[0]<21183);
- assert(start.length===24&&start.every((v,i)=>!v[2]&&(!i||Math.abs(v[0]-start[i-1][0]-522)<20)));
+ if(!player){
+  assert.equal(start.length,64);
+  assert(start.every(v=>!v[2]));
+  assert(start.some(v=>v[0]>=16820));
+ }else assert(start.length===24&&start.every((v,i)=>!v[2]&&(!i||Math.abs(v[0]-start[i-1][0]-522)<20)));
  for(let [i,[a,b,bits]] of ctx.spans.entries()){
   if(i&&bits&(1<<player)&&!(ctx.spans[i-1][2]&(1<<player))){
     const n=arr.find(q=>q[0]>=a*1000);
@@ -76,11 +80,12 @@ for(const chart of Object.values(ctx.level.variants)){
 
 // The actual result helper must not issue regular farming rewards, assistance rewards,
 // duplicate tickets or more than the maximum when a loss is upgraded to a win.
-const prize=vm.runInNewContext(block('function synthReward','function finish(){')+'\nsynthReward');
+const duelCode=fs.readFileSync('dev/alpha035/synth-duel.js','utf8');
+const prize=vm.runInNewContext(duelCode.slice(duelCode.indexOf('function reward('),duelCode.indexOf('let last=-1'))+'\nreward');
 const profile={coins:10,tickets:2};
 const stats=(p,g,o,m)=>({judged:p+g+o+m,counts:{perfect:p,great:g,good:o,miss:m}});
 const pay=(result,total,assisted=false)=>{
- const out=prize(profile,result,total,assisted);
+ const out=prize(profile,result,total,assisted,{score:8450});
  profile.coins+=out.coins;return [out.tier,out.coins,out.tickets];
 };
 assert.deepEqual(pay(stats(0,0,0,100),100),[0,0,0]);
@@ -88,11 +93,16 @@ assert.deepEqual(pay(stats(100,0,0,0),100,true),[0,0,0]);
 assert.deepEqual(pay(stats(84,0,0,15),100),[0,0,0]);
 assert.deepEqual(pay(stats(84,0,0,16),100),[50,50,0]);
 assert.deepEqual(pay(stats(84,0,0,16),100),[50,0,0]);
-assert.deepEqual(pay(stats(85,0,0,15),100),[100,50,5]);
+assert.deepEqual(pay(stats(85,0,0,15),100),[100,50,10]);
 assert.deepEqual(pay(stats(100,0,0,0),100),[100,0,0]);
 assert.deepEqual(pay(stats(40,0,0,60),100),[50,0,0]);
-assert.deepEqual(profile,{coins:110,tickets:7,synthWarsReward:100});
+assert.deepEqual(profile,{coins:110,tickets:12,synthDuelReward:100});
 const firstWin={coins:0,tickets:0};
-const won=prize(firstWin,stats(85,0,0,15),100,false);
-assert.equal(won.coins,100);assert.equal(won.tickets,5);
+const won=prize(firstWin,stats(85,0,0,15),100,false,{score:8100});
+assert.equal(won.coins,100);assert.equal(won.tickets,10);
+for(const opponent of [null,{score:8500},{score:8000,failed:true},{score:8000,consumed:true}]){
+ const p={coins:0,tickets:0};
+ assert.equal(prize(p,stats(85,0,0,15),100,false,opponent).coins,0);
+ assert.equal(p.tickets,0);
+}
 console.log('PASS Synth Wars result tiers, no duplicate reward, no assisted/incomplete/idle payout');

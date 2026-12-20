@@ -78,7 +78,7 @@
    toast.hidden=!invitation||!panel.hidden;
    return;
   }
-  if(panel.hidden)return;if(data?.type==="rpb-versus-close")close();
+  if(panel.hidden)return;if(data?.type==="rpb-synth-duel"){close(false);window.SynthDuel?.open();return;}if(data?.type==="rpb-versus-close")close();
   else if(data?.type==="rpb-versus-layout"){
    if(typeof data.playing==="boolean")panel.toggleAttribute("data-playing",data.playing);
    if(Number.isFinite(data.height)){

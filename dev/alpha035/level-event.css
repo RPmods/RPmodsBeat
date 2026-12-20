@@ -67,3 +67,44 @@ html body #levelEventNotice[open] {
 #play #soloTracks [data-song="synth-wars"] img,
 #soloNowArt[data-rpb-cover$="Synth-Wars.webp"]{object-fit:contain!important;background:#05041a}
 #play .trackimage:has(img[data-rpb-cover$="Synth-Wars.webp"]){background:#05041a}
+
+#synthDuel:not([open]),#synthDuel [hidden],#synthBackdrop em[hidden],#synthDuelScore[hidden]{display:none!important}
+#swLobby,#synthDuel{box-sizing:border-box;background:#091426;color:#f5fcff;border:1px solid #80ccea;border-radius:18px}
+/* Keep the entry below the standard Arena modes so their compact layout stays intact. */
+#swLobby{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;width:100%;min-width:0;min-height:44px;padding:12px 16px;margin:10px 0;background:linear-gradient(115deg,#81301d,#12162e 52%,#116084);text-align:left;white-space:normal;scroll-margin-block:8px}
+#swLobby span{min-width:0;overflow-wrap:anywhere}
+#swLobby strong{flex-shrink:0}
+#versus[data-arena-open] #swLobby{display:none!important}
+#synthDuel{margin:auto;width:min(94vw,510px);padding:0;max-height:92dvh;overflow:auto;box-shadow:0 24px 80px #000b}
+#synthDuel::backdrop{background:#020819da}
+#synthDuel header{padding:26px 22px;background:linear-gradient(75deg,#060916,#06091622),url("../../assets/levels/synth-wars/Synth-Wars.webp") center 35%/cover}
+#synthDuel h2{font-size:clamp(28px,6vw,44px);margin:6px 0}
+#synthDuel section{padding:18px}
+#synthDuel small{color:#c2dfeb;letter-spacing:.04em}
+#synthDuel :is(button,input,select){border:1px solid #507190;border-radius:12px;padding:12px;color:white;background:#13253c;font-weight:700}
+#synthDuel :is(select,input,#swStart,#swPractice){width:100%;margin-top:8px;box-sizing:border-box}
+#synthDuel #swClose{float:right;font-size:20px;line-height:1}
+#synthDuel #swStart{background:#9df4ff;color:#07192a}
+#synthDuel .swPair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#synthDuel .swPair>*{border-radius:14px;padding:20px 6px;text-align:center;overflow-wrap:anywhere;background:linear-gradient(120deg,#883321,#361927)}
+#synthDuel .swPair>:last-child{background:linear-gradient(120deg,#14365b,#096385)}
+#synthDuel .swPair [aria-pressed=true]{outline:2px solid white;outline-offset:2px}
+#swInvite{display:block;text-align:center;letter-spacing:.13em;font-size:20px;margin:18px 0}
+.swPrize{color:#ffdc95;line-height:1.6}
+#game[data-synth]{--fire:#ff8844;--ice:#53e4ff;--a:var(--fire);--b:var(--ice);background:#040911!important}
+#game[data-synth=david]{--b:#ffe581}
+#game[data-synth=gary]{--a:#699eff}
+#game[data-synth] #bg{display:none!important}
+#game[data-synth] #synthBackdrop{transform:none;background-color:#040911}
+#game[data-synth] #synthBackdrop i{mix-blend-mode:normal}
+#game[data-synth] .rhythm{border-inline:2px solid var(--a);border-right-color:var(--b);box-shadow:inset 12px 0 36px -28px var(--a),inset -12px 0 36px -28px var(--b)}
+#game[data-synth] .rhythm-head{background:linear-gradient(90deg,color-mix(in srgb,var(--a) 25%,#081322),#071222,color-mix(in srgb,var(--b) 25%,#081322))}
+#synthDuelScore{position:absolute;top:1%;left:50%;transform:translateX(-50%);z-index:12;max-width:80%;padding:5px 12px;border-radius:14px;background:#030919dc;color:white;border-bottom:2px solid var(--b);font-size:clamp(10px,1vw,14px);pointer-events:none;text-align:center}
+#synthBackdrop em b{position:absolute;bottom:-4%;height:18px;width:3px;border-radius:50%;background:var(--a);box-shadow:0 0 9px var(--a);animation:swRise 3s linear infinite}
+#synthBackdrop em b:nth-child(even){background:var(--b);box-shadow:0 0 9px var(--b)}
+#game[data-synth=gary] #synthBackdrop em b{height:7px;width:7px;border-radius:1px}
+#game[data-synth=both] #synthBackdrop em b:nth-child(even){animation-direction:reverse}
+@keyframes swRise{0%{opacity:0;transform:translateY(0)}20%,75%{opacity:.85}100%{opacity:0;transform:translate(44px,-108vh) rotate(150deg)}}
+@media(prefers-reduced-motion:reduce){#synthBackdrop em{display:none}}
+#shell.hidden{content-visibility:hidden}
+#shell.hidden *{animation-play-state:paused!important}

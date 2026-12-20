@@ -219,7 +219,7 @@ with sync_playwright() as p:
         expect(page.locator("#event01Dialog")).to_be_visible()
         page.locator("#synthEvent").click()
         expect(page.locator('#soloTracks [data-song="synth-wars"]')).to_have_attribute('aria-pressed','true')
-        expect(page.locator('#songNoteCount')).to_have_text('803')
+        expect(page.locator('#songNoteCount')).to_have_text('843')
         page.locator('[data-solo-route="Gary"]').click()
         expect(page.locator('#songNoteCount')).to_have_text('823')
         expect(page.locator('#difficulty [data-diff="easy"]')).to_be_hidden()
@@ -382,6 +382,15 @@ with sync_playwright() as p:
                 expect(page.locator("#rpbMobileMenu")).to_be_hidden()
                 for name,anchor in [("play","#startNormal"),("versus","#rpbPublicOnlineNotice .versus-entry"),("shop","#shopFocusBuy"),("inventory","#equipCharacter"),("profile","#saveProfile"),("gacha","#spinTen"),("home","#home .lobby-play")]:
                     audit_page(name,anchor)
+                # The event entry must remain reachable without moving the Arena modes
+                # behind the dock, including on a short landscape display.
+                audit_page("versus","#swLobby")
+                page.locator("#swLobby").click()
+                expect(page.locator("#synthDuel")).to_be_visible()
+                expect(page.locator("#swStart")).to_be_visible()
+                page.locator("#swClose").click()
+                expect(page.locator("#synthDuel")).to_be_hidden()
+            click_page("home")
             page.set_viewport_size({"width":width,"height":height})
             print("PASS five fixed tabs, secondary sheet, compact screens and rotation",width,height,flush=True)
         page.locator("#rpbMissionsOpen").click()

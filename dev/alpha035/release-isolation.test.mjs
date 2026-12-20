@@ -219,7 +219,111 @@ for(const [from,to] of [["music.volume=settings.volume/100;","music.volume=clamp
 for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').click()","$('deviceChooser').hidden=true;$('bootStart').hidden=false;$('bootStart').focus({preventScroll:true})"],["CBLobby.unlock();button.disabled=true;setLoadingArt('boot');","CBLobby.unlock();button.disabled=true;document.documentElement.dataset.rpbStartup='loading';setLoadingArt('boot');"],["overlay.classList.add('hidden');$('shell').inert=false},450)","overlay.classList.add('hidden');$('shell').inert=false;delete document.documentElement.dataset.rpbStartup},450)"]]){assert.equal(cinematicGame.split(from).length,2);cinematicGame=cinematicGame.replace(from,to);}
 // Reverse exact Spark-only presentation changes before the historical engine comparison.
 await import("./synth-wars.test.cjs");
+await import("./synth-room.test.cjs");
 let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+// Reconstruct the previous engine exactly before checking historical isolation.
+for(const [updated,previous] of [
+ [
+  "if((onlineMatch||window.SynthDuel?.current?.online)&&(message==='El ritmo se detuvo.'",
+  "if(onlineMatch&&(message==='El ritmo se detuvo.'"
+ ],
+ [
+  "eventPrize?(window.SynthDuel?.current?'SYNTH WARS · VERSUS 1v1':'SYNTH WARS · PRÁCTICA'):isSolo?",
+  "eventPrize?'SYNTH WARS · EVENTO 01':isSolo?"
+ ],
+ [
+  "$('rewardText').textContent=eventPrize?(eventPrize.coins?'✦ +'+reward+' BC · +'+eventPrize.tickets+' BCR · Saldo '+profile.coins+' BC':eventPrize.tier?'Recompensa ya reclamada o saldo máximo.':eventPrize.tie?'Empate sin premio':window.SynthDuel?.current?'Sin resultado válido o sin aciertos.':'Práctica sin premios · Compite desde Eventos'):'✦ +'+reward+' Beat Coins · Saldo '+profile.coins+' BC';if(eventPrize&&window.SynthDuel?.current){const rival=SynthDuel.current;$('resultDetail').textContent+=' · '+rival.rival+' '+(rival.failed?'sin conexión':(rival.score/100).toFixed(2)+'%');}",
+  "$('rewardText').textContent=eventPrize?(eventPrize.coins?'✦ +'+reward+' BC · +'+eventPrize.tickets+' BCR · Saldo '+profile.coins+' BC':eventPrize.tier?'Recompensa ya reclamada o saldo máximo.':eventPrize.tie?'Empate sin premio':window.SynthDuel?.current?'Sin resultado válido o sin aciertos.':'Práctica sin premios · Compite desde Eventos'):'✦ +'+reward+' Beat Coins · Saldo '+profile.coins+' BC';"
+ ],
+ [
+  "finishLoadingProgress(bar,ac.signal,soloOnly()?650:5000,progress)",
+  "finishLoadingProgress(bar,ac.signal,5000,progress)"
+ ],
+ [
+  "Math.max(150,(soloOnly()?650:5000)-(performance.now()-openedAt)))))return;const ready",
+  "Math.max(150,5000-(performance.now()-openedAt)))))return;const ready"
+ ],
+ [
+  "const gain=clamp((Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.4)*clamp(Number.isFinite(raw)?raw/1.4:0,0,1),0,1);if(music.volume!==gain)music.volume=gain;",
+  "music.volume=clamp((Number.isFinite(Number(settings.volume))?Number(settings.volume)/100:.4)*clamp(Number.isFinite(raw)?raw/1.4:0,0,1),0,1);"
+ ],
+ [
+  "const badge=$('combo').querySelector('strong');if(badge.textContent!==String(p.combo))badge.textContent=p.combo;",
+  "$('combo').querySelector('strong').textContent=p.combo;"
+ ],
+ [
+  "window.SynthDuel?.bind(route=>{\n if(state!=='menu'||CBOnline.busy||CBOnline.room){SynthDuel.reset();return}\n mode='normal';teamSize=1;routeName=route;pickSong('synth-wars');prepareSong();\n});\n$('startNormal').onclick=()=>{",
+  "$('startNormal').onclick=()=>{"
+ ],
+ [
+  "$('restartBtn').onclick=()=>{if(window.SynthDuel?.current)return returnToMenu('versus');",
+  "$('restartBtn').onclick=()=>{"
+ ],
+ [
+  "$('againBtn').onclick=()=>{if(window.SynthDuel?.current)return returnToMenu('versus');",
+  "$('againBtn').onclick=()=>{"
+ ],
+ [
+  "$('againBtn').textContent=window.SynthDuel?.current||onlineMatch?",
+  "$('againBtn').textContent=onlineMatch?"
+ ],
+ [
+  "eventPrize.tie?'Empate sin premio':window.SynthDuel?.current?'Sin resultado válido o sin aciertos.':'Práctica sin premios · Compite desde Eventos'",
+  "'Completa la ruta sin asistencia y con al menos una nota acertada.'"
+ ],
+ [
+  "eventPrize.tie?'Empate Synth Wars':window.SynthDuel?.current?'Duelo sin premio':'Práctica Synth Wars'",
+  "'Synth Wars sin premio'"
+ ],
+ [
+  "eventPrize.tie?'Empate':window.SynthDuel?.current?'Duelo sin premio':'Práctica Synth Wars'",
+  "'Ruta sin recompensa'"
+ ],
+ [
+  " · Práctica sin premios · Entra a Versus desde Eventos para competir",
+  " · Victoria ≥ 85%: 100 BC + 5 BCR · Derrota: 50 BC (premio único, sin Surge)"
+ ],
+ [
+  "function finish(){if(state!=='playing')return;\n if(soloOnly()&&!practiceRun&&!demoMatch&&window.SynthDuel?.current?.online&&!SynthDuel.current.settled){\n  const token=run;cancelAnimationFrame(raf);music.pause();advance(chart.duration+2,chart.duration);\n  state='waiting-results';$('synthDuelScore').textContent='Esperando resultado del rival…';\n  const {perfect,great,good}=p.counts;\n  SynthDuel.settle(Math.round((perfect*10+great*8+good*5)*1000/notes.length)).then(()=>{\n   if(token===run&&state==='waiting-results'){state='playing';finish()}\n  });\n  return;\n }\n if($('synthDuelScore'))$('synthDuelScore').hidden=true;\n ",
+  "function finish(){if(state!=='playing')return;"
+ ],
+ [
+  "function synthReward(profile,stats,total,assisted){\n return window.SynthDuel?.reward(profile,stats,total,assisted,SynthDuel.current)||{tier:0,coins:0,tickets:0};\n}\n",
+  "function synthReward(profile,stats,total,assisted){\n if(!Number.isSafeInteger(total)||total<=0||stats.judged!==total||assisted)return {tier:0,coins:0,tickets:0};\n const {perfect,great,good}=stats.counts,units=perfect*10+great*8+good*5;\n if(!Number.isSafeInteger(units)||units<=0||units>total*10)return {tier:0,coins:0,tickets:0};\n const tier=units*100>=850*total?100:50,paid=profile.synthWarsReward>=100?100:profile.synthWarsReward>=50?50:0;\n if(tier<=paid)return {tier,coins:0,tickets:0};\n const coins=tier-paid,tickets=tier===100?5:0;\n if(profile.coins+coins>100000000||profile.tickets+tickets>100000000)return {tier,coins:0,tickets:0};\n profile.synthWarsReward=tier;profile.tickets+=tickets;\n return {tier,coins,tickets};\n}\n"
+ ],
+ [
+  "if(!wall.hidden&&settings.video&&!practiceRun)await prologue();\n if(id!==run||state!=='loading')return;\n if(!wall.hidden&&window.SynthDuel?.current?.online&&!(await SynthDuel.ready())){\n  if(id===run&&state==='loading')returnToMenu('home',()=>alert('El rival se desconectó o la sala expiró.'));\n  return;\n }",
+  "if(!wall.hidden&&settings.video&&!practiceRun)await prologue();"
+ ],
+ [
+  "if(!wall.hidden){for(const el of wall.querySelectorAll('i'))el.style.opacity='0';window.SynthDuel?.scene(routeName)}",
+  "if(!wall.hidden){wall.style.opacity='0';wall.style.transform='';for(const el of wall.children)el.style.opacity='0'}"
+ ],
+ [
+  "function synthArt(t){window.SynthDuel?.draw(t,settings.effects&&!menuReducedMotion.matches,routeName)}\n",
+  "function synthArt(t){\n const wall=$('synthBackdrop'),motion=settings.effects&&!menuReducedMotion.matches;\n wall.style.opacity=String(clamp(Math.min(t/1.8,(chart.duration-t)/2.6),0,1));\n if(!motion)return;\n const {spans,energy}=window.RPBSynthArt,mask=spans.find(([a,b])=>a<=t&&t<b)?.[2]||3;\n const power=energy[Math.floor(t*25)];\n wall.style.transform='scale('+(1.026+.018*Math.sin(t*.75))+')';\n for(let i=0;i<2;i++)wall.children[i].style.opacity=String((mask & (1<<i)) ? .22+(power?.[i]||0)/380 : 0);\n}\n"
+ ],
+ [
+  "wrap.hidden=false;skip.focus({preventScroll:true});window.SynthDuel?.sound(clip);",
+  "wrap.hidden=false;skip.focus({preventScroll:true});"
+ ],
+ [
+  "clip.ontimeupdate=null;if(!clip.ended)window.SynthDuel?.silence();clip.pause();clip.removeAttribute('src');",
+  "clip.pause();clip.removeAttribute('src');"
+ ],
+ [
+  "$('songCancel').onclick=()=>{window.SynthDuel?.reset();",
+  "$('songCancel').onclick=()=>{"
+ ],
+ [
+  "function stop(deferLobby=false){closePrologue?.();window.SynthDuel?.reset();if(songId==='synth-wars'){music.pause();music.removeAttribute('src');music.load();celebration.pause();celebration.removeAttribute('src');celebration.load();for(const url of mediaURLs)URL.revokeObjectURL(url);mediaURLs=[];cachedSong='';}",
+  "function stop(deferLobby=false){closePrologue?.();"
+ ]
+]){
+ assert.equal(isolatedGame.split(updated).length,2,"Synth duel anchor "+updated.slice(0,45));
+ isolatedGame=isolatedGame.replace(updated,()=>previous);
+}
+
 // Independently tested Synth Wars economy; restore only the reviewed event-specific deltas.
 for(const [updated,previous] of [
  [
