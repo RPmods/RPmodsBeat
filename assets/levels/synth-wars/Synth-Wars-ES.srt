@@ -1,0 +1,57 @@
+1
+00:00:01,400 --> 00:00:02,520
+¡No!
+
+2
+00:00:06,160 --> 00:00:08,160
+¡Gary! ¡Es Gary!
+
+3
+00:00:08,280 --> 00:00:11,040
+Es él. ¡De verdad es él!
+
+4
+00:00:11,200 --> 00:00:14,360
+Estoy tan emocionado
+que apenas puedo contenerme.
+
+5
+00:00:14,480 --> 00:00:17,080
+Hola, David, mi medio hermano.
+
+6
+00:00:17,920 --> 00:00:19,880
+Ah, hola, Gareth.
+
+7
+00:00:19,960 --> 00:00:21,880
+Qué gusto volver a verte.
+
+8
+00:00:21,920 --> 00:00:23,480
+No te hagas el inocente.
+
+9
+00:00:23,560 --> 00:00:25,800
+Lo oí todo, David. Y eso no está bien.
+
+10
+00:00:25,880 --> 00:00:28,280
+Oye, ¿de verdad eres el rey de Synthos?
+
+11
+00:00:28,360 --> 00:00:31,280
+Ya volví, así que parece que sí.
+
+12
+00:00:31,400 --> 00:00:33,680
+¡Ciudadanos de Synthos!
+
+13
+00:00:33,880 --> 00:00:37,040
+¡Impugno formalmente el derecho
+de David al trono!
+
+14
+00:00:37,120 --> 00:00:39,840
+Te arrepentirás de este día, Gareth.
