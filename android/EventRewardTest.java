@@ -15,7 +15,7 @@ public final class EventRewardTest {
         expect(event.getBoolean("soloOnly"),"Local event");
         for(String route:new String[]{"David","Gary"}){
             Note[] notes=Charts.routes(event.getJSONObject("variants").getJSONObject(route),"expert",1,"")[0];
-            expect(notes.length==(route.equals("David")?864:823),"Route note count "+route);
+            expect(notes.length==(route.equals("David")?976:823),"Route note count "+route);
             BeatEngine game=new BeatEngine(notes,"expert",false,true);
             int[] release={-1,-1,-1,-1};
             for(Note n:notes){

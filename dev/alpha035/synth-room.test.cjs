@@ -2,7 +2,7 @@ const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/st
 const room={};let slot=null,offset=0;
 function client(uid,kind){
  const nodes={};
- const node=()=>({style:{},dataset:{},children:[],setAttribute(){},querySelectorAll(){return []},querySelector(s){return s==='.swPair'?{}:null},showModal(){this.open=true},close(){this.open=false},append(e){this.children.push(e);this.lastElementChild=e},remove(){}});
+ const node=()=>({set innerHTML(html){if(html.startsWith('<b>'))this.children=[node(),node(),node(),node()]},style:{},dataset:{},children:[],setAttribute(){},querySelectorAll(){return []},querySelector(s){return s==='.swPair'?{}:null},showModal(){this.open=true},close(){this.open=false},append(e){this.children.push(e);this.lastElementChild=e},remove(){}});
  const get=id=>nodes[id]??=node();
  const api={uid,now:()=>Date.now()+offset,request:async(path,method,value,root)=>{
   if(root==='rpbSynthQueue1'){
@@ -11,8 +11,8 @@ function client(uid,kind){
   }
   assert.equal(root,'rpbSynthDuels1');
   const [code,key]=path.split('/');
-  if(method==='GET')return room[code];
-  const data=room[code]??={}; assert(!data[key]);return data[key]={...value,at:Date.now()};
+  if(method==='GET')return key?room[code]?.[key]:room[code];
+  const data=room[code]??={}; assert(key.startsWith('live')||!data[key]);return data[key]={...value,at:Date.now()};
  }};
  const ctx={CHERRY_LEVELS:[],document:{querySelector:()=>null,getElementById:get,createElement:node,body:node()},CBGame:{canSwitch:()=>true,profile:()=>({name:uid})},RPBAccountProfile:{guard:()=>true,synthTransport:()=>api},crypto:require('node:crypto').webcrypto,performance,setTimeout:fn=>setTimeout(fn,2)};
  ctx.window=ctx;
@@ -29,6 +29,16 @@ function client(uid,kind){
  await new Promise(r=>setTimeout(r,10));assert.equal(started,false);
  assert.deepEqual(await Promise.all([early,b.d.ready()]),[true,true]);
  assert.equal(a.d.current.start,b.d.current.start);
+ for(const client of [a,b]){
+  const s=client.d.current.mine;
+  for(let i=0;i<s.total;i++)client.d.hit('perfect');
+  assert.equal(s.points,13000);assert.equal(s.bonus,1000);
+  for(let i=0;i<2;i++)client.get("synthBackdrop").append({style:{}});
+  client.d.scene(client.ctx.side);
+  client.d.draw(1,true,client.ctx.side);
+ }
+ await new Promise(r=>setTimeout(r,5));
+ assert.equal(b.d.current.foe.points,13000);
  await Promise.all([a.d.settle(9040),b.d.settle(8830)]);
  assert.equal(a.d.current.score,8830);assert.equal(b.d.current.score,9040);
  const x=client('X','quick'),y=client('Y','quick');
@@ -36,10 +46,20 @@ function client(uid,kind){
  await Promise.all([pending,y.start()]);assert.equal(x.d.current.rival,'Y');assert.equal(y.d.current.rival,'X');
  offset=13000;
  for(const kind of ['quick']){
-  const bot=client('Rod',kind);await bot.start();assert(bot.d.current.score>0&&bot.d.current.score<=10000);
+  const bot=client('Rod',kind);await bot.start();const s=bot.d.current.mine;
+  for(let i=0;i<9;i++)bot.d.hit('perfect');
+  bot.d.hit('great');assert.equal(s.streak,0);
+  for(let i=0;i<10;i++)bot.d.hit('perfect');
+  assert.equal(s.blocks,1);assert(s.bonus>0);
+  bot.d.hit('perfect',true);assert.equal(s.streak,0);
   assert.equal(bot.d.current.online,false);assert.equal(await bot.d.ready(),true);
   const wall=bot.get('synthBackdrop');wall.append({style:{}});wall.append({style:{}});
-  bot.d.scene('David');assert.deepEqual([25,60,160].map(t=>{bot.d.draw(t,true,'David');return bot.get('game').dataset.synth}),['david','gary','both']);
+  bot.d.scene('David');bot.d.draw(0,true,'David');assert.equal(bot.d.current.score,0);
+  assert.equal(bot.get('game').dataset.duel,'yes');
+  bot.d.draw(30,true,'David');const before=bot.d.current.score;
+  bot.d.draw(50,true,'David');assert.equal(bot.d.current.score,before);
+  bot.d.draw(65,true,'David');assert(bot.d.current.score>before);
+  assert.deepEqual([25,60,160].map(t=>{bot.d.draw(t,true,'David');return bot.get('game').dataset.synth}),['david','gary','both']);
   let writes=0;
   for(const el of wall.children.slice(0,2))el.style=new Proxy({}, {set(obj,key,value){writes++;obj[key]=value;return true}});
   for(let frame=0;frame<120*200;frame++)bot.d.draw(frame/120,true,'David');

@@ -20,6 +20,8 @@ for(let player=0;player<2;player++){
  const arr=ctx.routes[['David','Gary'][player]];
  const start=arr.filter(n=>n[0]<21183);
  if(!player){
+  const reprise=arr.filter(([t])=>t>=113026&&t<138079);
+  assert.equal(reprise.length,178);
   const solo=arr.filter(([t])=>t>=21183&&t<53500);
   assert(solo.slice(1).every(([t],i)=>t-solo[i][0]<=260));
  }
@@ -59,7 +61,7 @@ const block=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.indexO
 const engine=block('function beginLaneHold','function botAdvance')+block('function press(d)','function setFrame');
 for(const chart of Object.values(ctx.level.variants)){
  const notes=chart.charts.hard.map(n=>({...n})),grades=[];
- const game={notes,held:new Set(),laneHolds:new Map(),p:{},cursor:0,activeHold:null,state:'playing',
+ const game={window:{},songId:'synth-wars',notes,held:new Set(),laneHolds:new Map(),p:{},cursor:0,activeHold:null,state:'playing',
   music:{paused:false},settings:{offset:0},skill:{start:-1,end:-1},resumeGrace:0,
   soloOnly:()=>true,hudStart:()=>4.4,diff:'hard',windows:{hard:[.03,.06,.09,.12]},
   skillActive:()=>false,skillHUD(){},skillTick(){},boardBurst(){},buttonBurst(){},
@@ -85,7 +87,7 @@ const prize=vm.runInNewContext(duelCode.slice(duelCode.indexOf('function reward(
 const profile={coins:10,tickets:2};
 const stats=(p,g,o,m)=>({judged:p+g+o+m,counts:{perfect:p,great:g,good:o,miss:m}});
 const pay=(result,total,assisted=false)=>{
- const out=prize(profile,result,total,assisted,{score:8450});
+ const out=prize(profile,result,total,assisted,{score:10140,mine:{points:result.counts.perfect*120}});
  profile.coins+=out.coins;return [out.tier,out.coins,out.tickets];
 };
 assert.deepEqual(pay(stats(0,0,0,100),100),[0,0,0]);
@@ -98,9 +100,9 @@ assert.deepEqual(pay(stats(100,0,0,0),100),[100,0,0]);
 assert.deepEqual(pay(stats(40,0,0,60),100),[50,0,0]);
 assert.deepEqual(profile,{coins:110,tickets:12,synthDuelReward:100});
 const firstWin={coins:0,tickets:0};
-const won=prize(firstWin,stats(85,0,0,15),100,false,{score:8100});
+const won=prize(firstWin,stats(85,0,0,15),100,false,{score:9800,mine:{points:10200}});
 assert.equal(won.coins,100);assert.equal(won.tickets,10);
-for(const opponent of [null,{score:8500},{score:8000,failed:true},{score:8000,consumed:true}]){
+for(const opponent of [null,{score:10200,mine:{points:10200}},{score:8000,failed:true},{score:8000,consumed:true}]){
  const p={coins:0,tickets:0};
  assert.equal(prize(p,stats(85,0,0,15),100,false,opponent).coins,0);
  assert.equal(p.tickets,0);

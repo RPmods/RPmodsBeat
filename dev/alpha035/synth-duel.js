@@ -8,7 +8,7 @@ const dialog=document.createElement('dialog');
 dialog.id='synthDuel';dialog.setAttribute('aria-labelledby','synthHeading');
 dialog.innerHTML=`<header><button aria-label="Cerrar" id="swClose">×</button><small>EVENTO 01 · VERSUS 1v1</small><h2 id="synthHeading">Synth Wars</h2></header>
 <section><div id="swAccess"><h3>Entra a Versus</h3><p>Inicia sesión para guardar tus premios o juega como invitado en este dispositivo.</p><button id="swLogin">Iniciar sesión</button><button id="swGuest">Jugar como invitado</button></div><div id="swSelect"><div class="swPair"><button data-sw="David" aria-pressed="true">David</button><button data-sw="Gary" aria-pressed="false">Gary</button></div>
-<p>Gana la mayor precisión. La búsqueda rápida te asigna la ruta libre.</p>
+<p>Máximo de 13 000 puntos. Hasta 12 000 por precisión y 1 000 por bloques de 10 Perfect consecutivos. La búsqueda rápida te asigna la ruta libre.</p>
 <label>Experto · 1v1<select id="swOpponent"><option value="quick">Buscar partida</option><option value="host">Crear sala privada</option><option value="join">Unirme con código</option></select></label>
 <input id="swCode" hidden maxlength="12" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off">
 <p class="swPrize">Victoria · 100 BC + 10 BCR<br>Derrota · 50 BC</p>
@@ -68,6 +68,7 @@ function open(){
 }
 function reset(){
  if(current?.online&&current.code&&!current.settled)void call(current,'/cancelled',true).catch(()=>{});
+ $('swBoard')?.remove();delete $('game').dataset.duel;
  current=null;silence();delete $('game').dataset.synth;
  $('synthDuelScore')?.remove();$('synthBackdrop').querySelector('em')?.remove();
 }
@@ -135,19 +136,82 @@ async function quickMatch(d,who){
     throw e;
    }
    d.online=false;d.rival=['Nova','Pulse','Aria','Neon'][Math.floor(Math.random()*4)];
-   d.score=botScore(opposite(d.side));return;
+   return;
   }
   await wait(Math.min(850,left));
  }
 }
-function botScore(route){
- const chance=.92;
- const n=window.CHERRY_LEVELS.find(x=>x.id==='synth-wars').variants[route].charts.hard.length;
- let points=0;
- for(let i=0;i<n;i++){
-  const r=Math.random();points+=r<chance-.16?10:r<chance?8:r<chance+.07?5:0;
+function tracker(total){
+ return {total,units:0,streak:0,blocks:0,bonus:0,points:0};
+}
+function record(s,g,assisted=false){
+ s.units+=({perfect:10,great:8,good:5})[g]||0;
+ s.streak=g==='perfect'&&!assisted?s.streak+1:0;
+ if(s.streak&&s.streak%10===0)s.blocks++;
+ s.bonus=Math.round(1000*s.blocks/Math.max(1,Math.floor(s.total/10)));
+ s.points=Math.round(1200*s.units/s.total)+s.bonus;
+}
+function prepare(d){
+ const charts=window.CHERRY_LEVELS.find(x=>x.id==='synth-wars').variants;
+ const other=charts[opposite(d.side)].charts.hard;
+ d.mine=tracker(charts[d.side].charts.hard.length);
+ d.foe=tracker(other.length);
+ d.cursor=0;d.nextSync=0;
+ if(!d.online)d.timeline=other.map(n=>{
+  const r=Math.random();
+  return {t:n.t+n.hold,g:r<.76?'perfect':r<.92?'great':r<.99?'good':'miss'};
+ }).sort((a,b)=>a.t-b.t);
+}
+function hit(g,assisted){
+ if(current?.mine)record(current.mine,g,assisted);
+}
+function advanceRival(d,t){
+ if(!d.online){
+  while(d.cursor<d.timeline.length&&d.timeline[d.cursor].t<=t)record(d.foe,d.timeline[d.cursor++].g);
+  d.score=d.foe.points;
+ }else if(!d.busy&&!d.settled&&t>=d.nextSync){
+  d.busy=true;d.nextSync=t+1.5;
+  const points=d.mine.points;
+  const send=points===d.sent?null:call(d,'/live'+d.seat,{at:stamp,points}).then(()=>d.sent=points);
+  Promise.allSettled([send,call(d,'/live'+d.peer)]).then(([,read])=>{
+   d.busy=false;
+   const p=read.value?.points;
+   if(current===d&&!d.settled&&Number.isInteger(p)&&p>=d.foe.points&&p<=13000)d.foe.points=p;
+  });
  }
- return Math.round(points*1000/n);
+}
+function complete(){
+ if(!current)return;
+ if(!current.online)advanceRival(current,Infinity);
+ $('swBoard')?.remove();
+}
+function board(d){
+ const panel=document.createElement('div');panel.id='swBoard';panel.hidden=true;
+ for(const key of ['mine','foe']){
+  const card=document.createElement('section'),side=key==='mine'?d.side:opposite(d.side);
+  card.className=side;
+  card.innerHTML='<b></b><strong></strong><small></small><i></i>';
+  card.children[0].textContent=side+' · '+(key==='mine'?'Tú':d.rival);
+  panel.append(card);
+ }
+ $('game').append(panel);d.panel=panel;
+}
+function paint(d,t){
+ advanceRival(d,t);
+ const panel=d.panel;
+ if(!panel)return;
+ panel.hidden=false;
+ const delta=d.mine.points-d.foe.points;
+ const id=[delta,d.mine.points,d.mine.streak].join('/');
+ if(d.paint===id)return;
+ d.paint=id;
+ for(const [i,s] of [d.mine,d.foe].entries()){
+  const [,points,info,bar]=panel.children[i].children;
+  points.textContent=String(s.points).padStart(5,'0');
+  info.textContent=i?(delta===0?'Empate':delta>0?'Vas ganando por '+delta:'Te faltan '+(-delta)+' para empatar'):
+    'Perfect ×'+s.streak+' · Bono +'+s.bonus;
+  bar.style.transform='scaleX('+s.points/13000+')';
+ }
 }
 $('swStart').onclick=async()=>{
  if(current||!window.CBGame.canSwitch()||window.CBOnline?.busy||window.CBOnline?.room)return;
@@ -184,6 +248,7 @@ $('swStart').onclick=async()=>{
    }
   }
   if(current!==d)return;
+  prepare(d);
   $('swA').textContent=d.side+' · Tú';$('swB').textContent=opposite(d.side)+' · '+d.rival;
   $('swStatus').textContent='Duelo confirmado';await wait(950);
   if(current!==d)return;
@@ -234,11 +299,11 @@ async function settle(mine){
 }
 function reward(profile,stats,total,assisted,duel){
  const none={tier:0,coins:0,tickets:0};
- if(!Number.isSafeInteger(total)||total<=0||!duel||duel.failed||duel.consumed||!Number.isInteger(duel.score)||duel.score<0||duel.score>10000||assisted||!total||stats.judged!==total)return none;
+ if(!Number.isSafeInteger(total)||total<=0||!duel||duel.failed||duel.consumed||!Number.isInteger(duel.score)||duel.score<0||duel.score>13000||assisted||!total||stats.judged!==total)return none;
  duel.consumed=true;
  const {perfect,great,good}=stats.counts,units=perfect*10+great*8+good*5;
  if(!Number.isInteger(units)||units<=0||units>10*total)return none;
- const mine=Math.round(1000*units/total);
+ const mine=duel.mine.points;
  if(mine===duel.score)return {...none,tie:true};
  const tier=mine>duel.score?100:50,paid=[50,100].includes(profile.synthDuelReward)?profile.synthDuelReward:0;
  if(paid>=tier)return {...none,tier};
@@ -249,6 +314,7 @@ function reward(profile,stats,total,assisted,duel){
 }
 let last=-1,turn=-1;
 function scene(route){
+ if(current){$('game').dataset.duel='yes';board(current)}
  last=turn=-1;$('game').dataset.synth='both';
  const wall=$('synthBackdrop');wall.style.opacity='0';
  wall.querySelector('em')?.remove();
@@ -265,12 +331,13 @@ function scene(route){
 }
 function draw(t,motion,route){
  const tick=Math.floor(t*25);if(tick===last)return;last=tick;
+ if(current)paint(current,t);
  const {spans,energy}=RPBSynthArt,mask=spans.find(([a,b])=>a<=t&&t<b)?.[2]||3;
  const wall=$('synthBackdrop');
  if(wall.style.opacity==='0')wall.style.opacity='1';
  if(mask!==turn){
   turn=mask;$('game').dataset.synth=['rest','david','gary','both'][mask];
-  $('synthDuelScore').textContent=route+'  /  '+(mask===3?'DÚO':mask===1?'DAVID':'GARY')+(current?'  ·  VS '+current.rival:'  ·  Práctica');
+  $('synthDuelScore').textContent=(current?'1v1':'Práctica')+'  /  '+(mask===3?'DÚO':mask===1?'DAVID':'GARY');
   wall.lastElementChild.hidden=!motion;
  }
  for(let i=0;i<2;i++){
@@ -278,5 +345,5 @@ function draw(t,motion,route){
   if(wall.children[i].style.opacity!==target)wall.children[i].style.opacity=target;
  }
 }
-window.SynthDuel={open,bind(fn){launch=fn},get current(){return current},reset,ready,settle,reward,sound,silence,scene,draw};
+window.SynthDuel={open,bind(fn){launch=fn},get current(){return current},reset,ready,settle,hit,complete,reward,sound,silence,scene,draw};
 })();

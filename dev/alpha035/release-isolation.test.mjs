@@ -221,6 +221,36 @@ for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=f
 await import("./synth-wars.test.cjs");
 await import("./synth-room.test.cjs");
 let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+for(const [after,before] of [
+ [
+  "rival.score+' pts · Tu bono +'+rival.mine.bonus+' pts'",
+  "(rival.score/100).toFixed(2)+'%'"
+ ],
+ [
+  "let win=!isSolo&&!duel?.failed&&ps>bs,tie=!isSolo&&!duel?.failed&&ps===bs;",
+  "let win=!isSolo&&ps>bs,tie=!isSolo&&ps===bs;"
+ ],
+ [
+  "isSolo=mode==='normal'&&!duel;if(isTeam)[ps,bs]",
+  "isSolo=mode==='normal';if(isTeam)[ps,bs]"
+ ],
+ [
+  "const duel=soloOnly()?window.SynthDuel?.current:null;\nif(duel)SynthDuel.complete();\nlet personal=duel?duel.mine.points:score(p),ps=personal,bs=duel?(duel.score??0):score(b),isTeam=",
+  "let personal=score(p),ps=personal,bs=score(b),isTeam="
+ ],
+ [
+  "  SynthDuel.settle(SynthDuel.current.mine.points)",
+  "  const {perfect,great,good}=p.counts;\n  SynthDuel.settle(Math.round((perfect*10+great*8+good*5)*1000/notes.length))"
+ ],
+ [
+  "judge(p,'p',n,g,t,delta,assisted);globalThis.SynthDuel?.hit(g,assisted);",
+  "judge(p,'p',n,g,t,delta,assisted);"
+ ]
+]){
+ assert.equal(isolatedGame.split(after).length,2,"Synth Wars scoreboard");
+ isolatedGame=isolatedGame.replace(after,()=>before);
+}
+
 assert.equal(isolatedGame.split("try{\n  if(!wall.hidden&&settings.video&&!practiceRun){\n   $('game').dataset.rpbMotion=String(settings.effects&&(settings.deviceProfile==='mobile'?settings.mobileHudEffects:settings.pcHudEffects!==false));\n   $('intro').classList.remove('local-prelude','leaving','visible');\n   $('intro').setAttribute('aria-hidden','true');\n   dismissSongLoad();\n  }else await showTrackTitle(id);").length,2);
 isolatedGame=isolatedGame.replace("try{\n  if(!wall.hidden&&settings.video&&!practiceRun){\n   $('game').dataset.rpbMotion=String(settings.effects&&(settings.deviceProfile==='mobile'?settings.mobileHudEffects:settings.pcHudEffects!==false));\n   $('intro').classList.remove('local-prelude','leaving','visible');\n   $('intro').setAttribute('aria-hidden','true');\n   dismissSongLoad();\n  }else await showTrackTitle(id);","try{await showTrackTitle(id);");
 
