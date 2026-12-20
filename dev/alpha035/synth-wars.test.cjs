@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const ctx={};vm.runInNewContext(fs.readFileSync('assets/levels/synth-wars/data.js','utf8')+';Object.assign(this,{routes,spans});',ctx);
+const ctx={};vm.runInNewContext(fs.readFileSync('assets/levels/synth-wars/data.js','utf8').replace('window.CHERRY_LEVELS.push(level);','Object.assign(this,{routes,spans,level});').replace('window.RPBSynthArt','this.art'),ctx);
 for(const [i,s] of ['David','Gary'].entries()){
  const chart=JSON.parse(fs.readFileSync('assets/levels/synth-wars/'+s+'.json'));
  assert.deepEqual(Object.keys(chart.charts),['hard']);
@@ -41,4 +41,35 @@ for(const n of ['David','Gary']){
  assert.equal(c.outroStart,c.excluded.at(-1)[0]);
  assert(c.charts.hard.every(x=>x.t+x.hold<=c.outroStart));
  assert(c.charts.hard.length>=800);
+}
+
+const schema=require('../../chart-schema.js');
+for(const [name,chart] of Object.entries(ctx.level.variants)){
+ assert.deepEqual(chart.charts,require('../../assets/levels/synth-wars/'+name+'.json').charts);
+ assert.deepEqual(schema.validate(chart,true,{soloExpert:true}).errors,[]);
+}
+
+// Feed the actual engine's input handlers a deterministic audio clock.
+const source=fs.readFileSync('alpha035-game.js','utf8');
+const block=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.indexOf(a)));
+const engine=block('function beginLaneHold','function botAdvance')+block('function press(d)','function setFrame');
+for(const chart of Object.values(ctx.level.variants)){
+ const notes=chart.charts.hard.map(n=>({...n})),grades=[];
+ const game={notes,held:new Set(),laneHolds:new Map(),p:{},cursor:0,activeHold:null,state:'playing',
+  music:{paused:false},settings:{offset:0},skill:{start:-1,end:-1},resumeGrace:0,
+  soloOnly:()=>true,hudStart:()=>4.4,diff:'hard',windows:{hard:[.03,.06,.09,.12]},
+  skillActive:()=>false,skillHUD(){},skillTick(){},boardBurst(){},buttonBurst(){},
+  $:()=>({classList:{contains:()=>false,add(){},remove(){}}}),grade:d=>d===0?'perfect':'miss',
+  mark(n,g){assert(!n.done);n.done=true;grades.push(g)}};
+ vm.runInNewContext(engine,game);
+ const events=notes.flatMap(n=>[[n.t,true,n.d],[n.t+(n.hold||.04),false,n.d]]).sort((a,b)=>a[0]-b[0]);
+ for(const [t,down,d] of events){
+  game.music.currentTime=t;
+  game.advance(t,t);
+  if(down)game.press(d);else game.release(d);
+ }
+ game.advance(203,203);
+ assert.equal(game.laneHolds.size,0);
+ assert.equal(grades.length,notes.length);
+ assert(grades.every(g=>g==='perfect'));
 }

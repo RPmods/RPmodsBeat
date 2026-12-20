@@ -49,12 +49,21 @@ html body #levelEventNotice[open] {
 }
 #levelEventNotice[open] .event-frame{background-image:url("../../assets/levels/synth-wars/Synth-Wars.webp")}
 #levelEventNotice #synthNow{color:#141026;background:linear-gradient(115deg,#7befff,#c6baff);cursor:pointer}
-#synthStage:not([open]),#synthSolo[hidden]{display:none!important}
-html body #synthStage[open]{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;background:#04051a;border-radius:0}
-#synthStage iframe{width:100%;height:100%;border:0}
-#synthExit{position:absolute;left:10px;bottom:8px;z-index:2;border:1px solid #aaa8e666;border-radius:9px;background:#08091ed9;color:white;font:600 14px system-ui;padding:8px 12px;cursor:pointer}
-#synthSolo,#synthEvent{display:grid;align-content:center;gap:4px;min-height:62px;border:1px solid #928ef8;border-radius:10px;color:white;font:800 15px system-ui;background:linear-gradient(#06031f60,#06031f95),url("../../assets/levels/synth-wars/Synth-Wars.webp") center 43%/cover;cursor:pointer;text-shadow:0 1px 5px #000}
+#synthEvent{display:grid;align-content:center;gap:4px;min-height:62px;border:1px solid #928ef8;border-radius:10px;color:white;font:800 15px system-ui;background:linear-gradient(#06031f60,#06031f95),url("../../assets/levels/synth-wars/Synth-Wars.webp") center 43%/cover;cursor:pointer;text-shadow:0 1px 5px #000}
 #synthEvent{margin-top:12px;width:100%;min-height:120px;font-size:21px}
-#synthSolo small,#synthEvent small{color:#aef4ff;font-size:12px}
-#synthSolo:hover,#synthEvent:hover{border-color:#9bffff}
-@media(max-width:650px){#synthExit{top:4px;bottom:auto;left:2px;width:32px;overflow:hidden;font-size:0;padding:6px}#synthExit:before{content:"‹";font-size:20px}}
+#synthEvent small{color:#aef4ff;font-size:12px}
+#synthEvent:hover{border-color:#9bffff}
+#difficulty button[hidden],#synthBackdrop[hidden],#synthPrologue[hidden]{display:none!important}
+#difficulty [data-solo-route][aria-pressed=true]{background:#52378a;color:white;box-shadow:inset 0 0 0 2px #eeaaff}
+#synthBackdrop,#synthPrologue{position:absolute;inset:0;overflow:hidden;background:#030417}
+#synthBackdrop{pointer-events:none;background:url("../../assets/levels/synth-wars/Synth-Wars.webp") center/cover;transform:scale(1.02)}
+#synthBackdrop i{position:absolute;inset:0;background:radial-gradient(circle at 18% 46%,#ff774e99,transparent 33%);mix-blend-mode:screen;transition:opacity .18s}
+#synthBackdrop i+i{background:radial-gradient(circle at 82% 46%,#76ecff99,transparent 33%)}
+#synthPrologue{z-index:99999;background:black}
+#synthPrologue video{width:100%;height:100%;object-fit:contain}
+#synthPrologue button{position:absolute;top:4%;right:3%;background:#121432dc;color:white}
+
+#play .trackimage img[data-rpb-cover$="Synth-Wars.webp"],
+#play #soloTracks [data-song="synth-wars"] img,
+#soloNowArt[data-rpb-cover$="Synth-Wars.webp"]{object-fit:contain!important;background:#05041a}
+#play .trackimage:has(img[data-rpb-cover$="Synth-Wars.webp"]){background:#05041a}

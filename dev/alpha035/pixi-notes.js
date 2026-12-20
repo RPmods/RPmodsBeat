@@ -103,7 +103,7 @@ function draw(notes,from,to,t,hit,speed,size,hold,order,keyLabel,distance=null){
  frame++;
  for(let i=from;i<to;i++){
   const n=notes[i];if(!n||n.done)continue;
-  const entry=acquire(n.id),held=hold?.n===n,p=project(n,t,hit,speed,width,size,held,order,distance);
+  const entry=acquire(n.id),held=n.holding||hold?.n===n,p=project(n,t,hit,speed,width,size,held,order,distance);
   entry.frame=frame;
   const tex=texture(n.d,keyLabel(n.d),!!n.hold,n.teamWidth>1,held);
   if(entry.note.texture!==tex||entry.size!==size){
