@@ -1,0 +1,40 @@
+SYNTH WARS    /    RPmods Beat    /    Experto    /    v5
+Un Show Más · Prueba local para un jugador
+
+Extrae la carpeta completa. Abre index.html en Chrome o Edge en PC.
+Selecciona a Gary o David y pulsa Jugar ahora. Puedes omitir la introducción.
+Si el navegador bloquea el audio, pulsa Continuar.
+
+Controles
+Usa las flechas o A W S D. Toca simultáneamente las dos notas de un acorde.
+Las barras luminosas indican notas sostenidas. Mantén la tecla hasta que
+la punta de la barra llegue a la línea de acierto. Sigue tocando en los
+demás carriles. También puedes tocar varios carriles en pantalla táctil.
+Esc o el botón de pausa detienen la partida.
+
+Tiempos de pulsación en el MP3
+0:04,499 – 0:16,487    Apertura compartida. Una nota por golpe de bombo.
+0:16,820 – 0:19,963    Fondo despejado antes de que baje la primera nota.
+0:21,183               Primer golpe del solo de David
+0:54,575               Primer golpe del solo de Gary
+1:11,268               Dúo
+1:36,309               Gary
+1:53,026               David
+2:18,079               Gary
+2:34,772               Dúo final
+3:16,240 – 3:18,800    Mantén las dos teclas del último acorde.
+                       David usa izquierda + derecha. Gary usa arriba + abajo.
+
+El tablero aparece antes de cada relevo para que la nota llegue a la línea
+al empezar tu frase. El fondo reacciona a las sostenidas y a tus aciertos.
+La preferencia de movimiento reducido atenúa los efectos visuales.
+
+David    803 notas, 107 acordes dobles y 23 sostenidas
+Gary     823 notas, 97 acordes dobles y 27 sostenidas
+Los totales incluyen las dos teclas de cada acorde. Las dos rutas tienen
+un máximo de 1 000 000 de puntos. Un acierto Bien vale un 65 % del Perfecto.
+
+La introducción v3 con los subtítulos se mantiene en esta edición.
+El MP3 original no se ha recodificado. Los JSON de esta demo contienen
+únicamente la ruta de Experto de cada personaje. El reloj arranca en el MP3.
+Esta demo no se conecta a Firebase ni activa el evento 1v1 en el juego publicado.

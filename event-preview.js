@@ -1,23 +1,37 @@
-/* Preview only: no song registration, autoplay, gameplay or Firebase integration. */
-(()=>{'use strict';
- const $=id=>document.getElementById(id), open=$('event01Open'), dialog=$('event01Dialog'), close=$('event01Close'), audio=$('event01Audio'), status=$('event01Status');
- if(!open||!dialog||!close||!audio||!status)return;
- const asset='assets/audio/event01-preview.mp3';
- const normal='Audio de prueba · 1:48 · No jugable todavía.';
- open.addEventListener('click',()=>{
-  if(dialog.open)return;
-  dialog.showModal();
+// Event 01 is a local Expert level. Keep the signed Arena catalogue unchanged.
+(()=>{
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const events=$('event01Dialog'),stage=$('synthStage'),shell=$('shell');
+ if(!events||!stage||!shell)return;
+ const resume=()=>{
+  if(!stage.open&&!window.RPBTutorial?.active&&window.CBGame?.canSwitch()&&!shell.inert&&!shell.classList.contains('hidden'))window.CBLobby?.play();
+ };
+ $('event01Open').addEventListener('click',()=>{
+  events.showModal();
   window.CBLobby?.stop(false);
-  status.textContent=normal;
-  audio.volume=Math.max(0,Math.min(1,Number($('lobbyVolume')?.value??50)/100));
-  audio.src=asset;
  });
- close.addEventListener('click',()=>dialog.close());
- audio.addEventListener('error',()=>{if(dialog.open)status.textContent='El audio del adelanto aún no está disponible. Próximamente.';});
- audio.addEventListener('ended',()=>{if(dialog.open)status.textContent='Fin del adelanto · Evento en preparación.';});
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open)audio.pause();});
- dialog.addEventListener('close',()=>{
-  audio.pause();audio.removeAttribute('src');audio.load();
-  if(!window.RPBTutorial?.active&&$('home')?.classList.contains('active')&&!$('shell')?.classList.contains('hidden')&&$('game')?.classList.contains('hidden'))window.CBLobby?.play();
+ $('event01Close').onclick=()=>events.close();
+ events.addEventListener('close',resume);
+ let frame,focus;
+ function launch(e){
+  if(stage.open||!window.CBGame?.canSwitch()||window.CBOnline?.busy||window.CBOnline?.room||shell.inert)return;
+  if(window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return;
+  focus=e.currentTarget===$('synthSolo')?e.currentTarget:$('event01Open');
+  for(const dialog of [events,$('levelEventNotice')])if(dialog.open)dialog.close();
+  window.CBLobby?.stop(true);
+  shell.inert=true;
+  frame=document.createElement('iframe');
+  frame.title='Synth Wars · Experto';
+  frame.src='assets/levels/synth-wars/index.html?v=5';
+  frame.onload=()=>{if(stage.open)frame?.focus()};
+  stage.append(frame);
+  stage.showModal();
+ }
+ for(const id of ['synthEvent','synthSolo','synthNow'])$(id).onclick=launch;
+ $('synthExit').onclick=()=>stage.close();
+ stage.addEventListener('close',()=>{
+  frame?.remove();frame=null;shell.inert=false;
+  focus?.focus({preventScroll:true});resume();
  });
 })();

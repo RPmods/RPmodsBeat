@@ -20,7 +20,9 @@ function render(){
   label.textContent=(favorites.has(id)?'★ · ':'')+(available?tools.cacheLabel(id,files):'Caché no disponible');
  }
  fav.textContent=favorites.has(active)?'★ Quitar favorito':'☆ Añadir favorito';fav.setAttribute('aria-pressed',String(favorites.has(active)));
- summary.textContent=visible+' de '+songs.length+' canciones'+(visible?'':' · Cambia los filtros');
+ const special=$("synthSolo");
+ if(special){special.hidden=f!=="all"||!"synth wars gary david un show más".includes(q);if(!special.hidden)visible++;}
+ summary.textContent=visible+' de '+(songs.length+Number(!!special))+' canciones'+(visible?'':' · Cambia los filtros');
 }
 async function refresh(){const n=++refreshSeq,s=await cache.status();if(n!==refreshSeq)return;files=s.files;partials=s.partials||[];available=s.available;render();if(dialog.open)renderDownloads();}
 function renderDownloads(){
