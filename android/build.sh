@@ -11,7 +11,7 @@ mkdir "$out/assets"
 node catalog.cjs "$out/assets"
 aapt2 compile --dir res -o "$out/res.zip"
 aapt2 link -A "$out/assets" -0 mp3 -o "$out/base.apk" -I "$platform" --manifest AndroidManifest.xml --java "$out" "$out/res.zip"
-javac --release 8 -classpath "$platform" -d "$out/classes" BeatActivity.java Charts.java BeatEngine.java StageView.java Scoreboard.java Spark.java Updates.java "$out/io/github/rpmods/beat/player/R.java"
+javac --release 8 -classpath "$platform" -d "$out/classes" BeatActivity.java Charts.java BeatEngine.java StageView.java Scoreboard.java Spark.java Updates.java ApkUpdate.java UpdateProvider.java "$out/io/github/rpmods/beat/player/R.java"
 d8 --min-api 26 --lib "$platform" --output "$out" "$out/classes/io/github/rpmods/beat/player/"*.class
 (cd "$out" && zip -q base.apk classes.dex)
 zipalign -f 4 "$out/base.apk" "$out/aligned.apk"
