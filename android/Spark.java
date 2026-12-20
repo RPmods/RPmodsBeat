@@ -163,6 +163,26 @@ final class Spark {
         String path=rankPath(song,diff)+"/"+uid;Reply old=read(path);
         if(old.object().optInt("accuracy",-1)<score.accuracy())claim(path,obj("accuracy",score.accuracy(),"notes",score.judged,"updatedAt",ts()),old);
     }
+    // Conditional writes preserve purchases and progress made on a different device.
+    int[] awardSynth(String expectedUid,int tier)throws Exception{
+        require(!uid.isEmpty()&&uid.equals(expectedUid),"La cuenta cambió.");
+        require(tier==50||tier==100,"Resultado inválido.");
+        String path="users/"+uid;
+        for(int attempt=0;attempt<3;attempt++){
+            Reply old=read(path);
+            JSONObject record=old.object(),profile=record.optJSONObject("profile");
+            require(profile!=null,"No hay perfil guardado.");
+            int[] award=BeatEngine.synthAward(profile.optInt("synthWarsReward"),tier);
+            if(award[0]==0)return award;
+            long coins=profile.getLong("coins")+award[0],tickets=profile.getLong("tickets")+award[1];
+            require(coins<=100000000&&tickets<=100000000,"El saldo supera el límite.");
+            profile.put("coins",coins).put("tickets",tickets).put("synthWarsReward",tier);
+            record.put("updatedAt",ts());
+            try{claim(path,record,old);return award;}
+            catch(Problem e){if(e.status!=412)throw e;}
+        }
+        throw new Problem(0,"La cuenta cambió durante el guardado.");
+    }
     JSONObject identity()throws Exception{return obj("uid",uid,"name",name,"char",character);}
     void group(boolean open)throws Exception{
         require(room.isEmpty(),"Sal primero de tu sala.");
@@ -229,6 +249,7 @@ final class Spark {
         throw new Problem(0,"No quedan plazas.");
     }
     void create(JSONObject song,String diff,int size,boolean quick,String opponent)throws Exception{
+        require(!song.optBoolean("soloOnly"),"Este evento es solo para un jugador.");
         require(room.isEmpty()&&size>=1&&size<=5,"Ya estás en una sala.");
         boolean expert=expanded&&(quick||diff.equals("expert"));
         require(expanded||song.optBoolean("legacy"),"El servidor aún no ofrece esta canción.");

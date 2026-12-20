@@ -51,8 +51,13 @@ adb shell dumpsys meminfo "$pkg" | grep -E "WebViews: +0"
 # Execute the release parser on Android's own org.json, outside the game package.
 sdk="$ANDROID_HOME/platforms/android-35/android.jar"
 classes=$(mktemp -d)
-javac --release 8 -classpath "$sdk" -d "$classes" android/Updates.java android/UpdateCheckTest.java
+javac --release 8 -classpath "$sdk" -d "$classes" android/Updates.java android/UpdateCheckTest.java android/BeatEngine.java android/Charts.java android/EventRewardTest.java
 "$ANDROID_HOME/build-tools/35.0.0/d8" --lib "$sdk" --min-api 26 --output "$classes/test.jar" "$classes"/io/github/rpmods/beat/player/*.class
 adb push "$classes/test.jar" /data/local/tmp/beat-test.jar
 adb shell chmod 444 /data/local/tmp/beat-test.jar
 adb shell 'CLASSPATH=/data/local/tmp/beat-test.jar app_process /system/bin io.github.rpmods.beat.player.UpdateCheckTest'
+
+# Validate both event maps and economy using the exact catalog from the built APK.
+unzip -p android/RPmodsBeat-preview.apk assets/catalog.json > "$classes/catalog.json"
+adb push "$classes/catalog.json" /data/local/tmp/beat-catalog.json
+adb shell 'CLASSPATH=/data/local/tmp/beat-test.jar app_process /system/bin io.github.rpmods.beat.player.EventRewardTest /data/local/tmp/beat-catalog.json'

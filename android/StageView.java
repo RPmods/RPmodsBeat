@@ -84,8 +84,8 @@ final class StageView extends View {
         top=(h<450*dp?56:83)*dp;
         float bottom=padTop-8*dp;
         skill.set(left,padTop-58*dp,right,padTop-6*dp);
-        if(!engine.versus&&h<450*dp&&left>74*dp)skill.set(6*dp,padTop-22*dp,left-6*dp,padBottom);
-        else if(!engine.versus)bottom=skill.top-5*dp;
+        if(!engine.versus&&!engine.event&&h<450*dp&&left>74*dp)skill.set(6*dp,padTop-22*dp,left-6*dp,padBottom);
+        else if(!engine.versus&&!engine.event)bottom=skill.top-5*dp;
         hit=bottom-Math.min(column*.49f,(bottom-top)*.21f);
         pause.set(w-58*dp,4*dp,w-6*dp,54*dp);
     }
@@ -118,7 +118,7 @@ final class StageView extends View {
         text(c,points,info-38*dp,43*dp,24,Color.WHITE,88*dp);
         text(c,combo,info+33*dp,41*dp,22,0xff86faef,44*dp);
         text(c,"COMBO",info+66*dp,40*dp,9,0xff86faef,32*dp);
-        if(top>60*dp)text(c,engine.versus?rival:"SOLITARIO",info,64*dp,11,0xffffb4d3,w-art-80*dp);
+        if(top>60*dp)text(c,engine.versus?rival:engine.event?"SYNTH WARS":"SOLITARIO",info,64*dp,11,0xffffb4d3,w-art-80*dp);
         card(c,pause.left,pause.top,pause.width(),pause.height(),0xff28274c,15);
         for(int i=0;i<2;i++)card(c,pause.centerX()+(i*9-7)*dp,20*dp,5*dp,18*dp,Color.WHITE,2);
         card(c,left,top-4*dp,right-left,3*dp,0xff444267,2);
@@ -172,7 +172,7 @@ final class StageView extends View {
                 }
             }
         }
-        if(!engine.versus){
+        if(!engine.versus&&!engine.event){
             card(c,skill.left,skill.top,skill.width(),skill.height(),engine.boost?0xff873664:0xff23274a,11);
             text(c,engine.unlocked?"MANTÉN • BEAT SURGE":"BEAT SURGE",skill.centerX(),skill.centerY(),13,
                 engine.unlocked?0xffffe4a3:0xffbfcdec,skill.width()-10*dp);
@@ -210,7 +210,7 @@ final class StageView extends View {
         if(a==MotionEvent.ACTION_DOWN||a==MotionEvent.ACTION_POINTER_DOWN){
             if(pause.contains(x,y)){host.pauseGame();return true;}
             if(!playing)return true;
-            if(!engine.versus&&skill.contains(x,y)){fingers.put(id,4);engine.setBoost(true);}
+            if(!engine.versus&&!engine.event&&skill.contains(x,y)){fingers.put(id,4);engine.setBoost(true);}
             else if(x>=left&&x<right&&y>=hit-column*.6f&&y<=padBottom){
                 int lane=Math.min(3,(int)((x-left)/column));
                 if(fingers.indexOfValue(lane)<0)engine.tap(lane,time());
