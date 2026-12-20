@@ -38,6 +38,9 @@ public final class BeatActivity extends Activity implements StageView.Host {
     private JSONArray songs;
     private JSONObject song;
     private String eventRoute="David";
+    private boolean eventDuel;
+    private int synthBot=1,opponentAccuracy;
+    private final String[] synthNames={"Fácil","Normal","Experto"};
     private String diff="expert",artist,screen="home",back="home",offer="";
     private int latency,size=1;
     private boolean busy,polling,foreground;
@@ -292,8 +295,13 @@ public final class BeatActivity extends Activity implements StageView.Host {
     private boolean event(){return song.optBoolean("soloOnly");}
     private String cover(JSONObject track){return track.optBoolean("soloOnly")?"synth-wars.webp":track.optString("id")+".jpg";}
     private void library(boolean online){
+        eventDuel=false;
         section(online?"versus":"solo",online?"Versus":"Solitario","home");
         if(online){
+            if(service.catalog.optJSONObject("soloEvent")!=null)
+                action("Synth Wars · Evento 1v1 contra bot",true,()->{
+                    song=service.catalog.optJSONObject("soloEvent");eventDuel=true;details(false);
+                });
             label(service.name+"   •   "+size+" vs "+size,19,WHITE);
             action("Partida rápida   ·   Experto",true,()->{
                 JSONObject pick=songs.optJSONObject(service.expanded?new Random().nextInt(songs.length()):0);
@@ -328,15 +336,18 @@ public final class BeatActivity extends Activity implements StageView.Host {
     }
     private String level(){return diff.equals("expert")?"Experto":diff.equals("normal")?"Difícil":"Fácil";}
     private void details(boolean online){
-        section(online?"private":"track",online?"Configurar sala":"Preparar partida",online?"versus":"solo");
+        section(online?"private":"track",online?"Configurar sala":"Preparar partida",online||eventDuel?"versus":"solo");
         ImageView cover=new ImageView(this);cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
         cover.setImageBitmap(image(cover(song)));panel.addView(cover,-1,dp(146));
         label(song.optString("title"),23,WHITE);label(song.optString("artist"),14,MINT);
         if(event()){
-            label("Evento 01 · Experto · Solo",17,MINT);
+            label(eventDuel?"Evento 01 · Experto · Versus 1v1":"Experto · Práctica sin premios",17,MINT);
             action("Ruta   ·   "+eventRoute+"  ↔",false,()->{eventRoute=eventRoute.equals("David")?"Gary":"David";details(false);});
-            label("Alcanza al menos el 85 % de precisión: 100 BC + 5 BCR. Si pierdes: 50 BC. Recompensa máxima por cuenta y evento; sin Beat Surge.",14,WHITE);
-            if(service.uid.isEmpty())label("Inicia sesión con RPmods ID antes de jugar para recibir monedas y cristales en el gacha web.",14,MUTED);
+            if(eventDuel){
+                action("Bot · "+synthNames[synthBot]+"  ↔",false,()->{synthBot=(synthBot+1)%3;details(false);});
+                label("Gana por precisión. Victoria de 100 BC y 10 tickets. Derrota de 50 BC. Premio máximo por evento.",14,WHITE);
+            }
+            if(eventDuel&&service.uid.isEmpty())label("Inicia sesión con RPmods ID antes de jugar para recibir monedas y cristales en el gacha web.",14,MUTED);
         }else action("Dificultad   ·   "+level(),false,()->{
             diff=diff.equals("expert")?"easy":diff.equals("easy")?"normal":"expert";details(online);
         });
@@ -584,6 +595,16 @@ public final class BeatActivity extends Activity implements StageView.Host {
                 start=SystemClock.elapsedRealtime()+service.startAt-service.now();
             }
             boolean challenge=event()&&!versus;
+            if(challenge&&eventDuel){
+                int count=Charts.routes(song.getJSONObject("variants").getJSONObject(eventRoute.equals("David")?"Gary":"David"),"expert",1,"")[0].length;
+                Random rng=new Random();int units=0;
+                double rate=new double[]{.55,.76,.92}[synthBot];
+                for(int i=0;i<count;i++){
+                    double r=rng.nextDouble();
+                    units+=r<rate-.16?10:r<rate?8:r<rate+.07?5:0;
+                }
+                opponentAccuracy=Math.round(1000f*units/Math.max(1,count));
+            }
             JSONObject map=challenge?song.getJSONObject("variants").getJSONObject(eventRoute):song;
             String difficulty=challenge?"expert":diff;
             routes=Charts.routes(map,difficulty,teamSize,versus?service.room:"");
@@ -642,9 +663,11 @@ public final class BeatActivity extends Activity implements StageView.Host {
         }else{
             String key=bestKey();local.edit().putInt(key,Math.max(game.points(),local.getInt(key,0))).apply();
             if(game.event){
-                int tier=game.synthTier();
+                int tier=eventDuel?game.synthTier(opponentAccuracy):0;
+                if(eventDuel)label("Bot · "+synthNames[synthBot]+" · "+opponentAccuracy/100f+" %",16,MINT);
                 label(tier==100?"¡Victoria!":tier==50?"Derrota":"Sin recompensa",23,tier==100?MINT:WHITE);
-                if(tier==0)notice.setText("Completa el desafío con al menos una nota acertada.");
+                if(!eventDuel)notice.setText("Práctica sin premios. Entra por Versus para competir.");
+                else if(tier==0)notice.setText(game.accuracy()==opponentAccuracy?"Empate sin premio":"Completa el desafío con al menos un acierto.");
                 else if(service.uid.isEmpty())notice.setText("Sin cuenta conectada. Inicia sesión antes de volver a jugar para reclamar en el gacha web.");
                 else claimEventReward(service.uid,tier,notice);
             }else if(!service.uid.isEmpty()&&!game.used)worker.execute(()->{

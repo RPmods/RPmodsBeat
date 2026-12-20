@@ -27,5 +27,6 @@
   if(matchMedia('(max-width:760px)').matches)document.querySelector('#play .track').scrollIntoView({block:'start'});
   document.querySelector('[data-solo-route][aria-pressed=true]').focus({preventScroll:true});
  }
- for(const id of ['synthEvent','synthNow'])$(id).onclick=selectLevel;
+ $('synthEvent').onclick=selectLevel;
+ for(const id of ['synthVersus','synthNow','swLobby'])$(id).onclick=()=>window.SynthDuel.open();
 })();

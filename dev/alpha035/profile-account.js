@@ -104,11 +104,11 @@
  }
  async function rankList(song,diff,hash){if(!transport?.uid)throw Error("Inicia sesión con RPmods ID para consultar el Top 10.");return transport.rankList(song,diff,hash);}
  async function rankSubmit(song,diff,hash,accuracy,notes){const uid=loadedUid;if(!uid||uid!==transport?.uid)return false;await saveChain;if(uid!==loadedUid||uid!==transport.uid||conflict||!sameSession(uid))throw Error("El récord no se guardó: revisa la sincronización de tu cuenta.");const saved=await transport.rankSubmit(song,diff,hash,accuracy,notes);try{if(uid===transport.uid)await transport.publishAppearance();}catch(e){console.warn("Directorio Top 10:",e.message);}return saved;}
- window.RPBAccountProfile={rankList,rankSubmit,save,guard(){if(!transport?.uid||loadedUid===transport.uid&&phase==="ready"&&!conflict)return true;screen("menu");msg("Recupera o recarga el perfil de tu cuenta antes de modificar el progreso.");if(!dialog.open)dialog.showModal();return false;},get signed(){return !!transport?.uid;},get loaded(){return !!loadedUid;},get writable(){return !!loadedUid&&!conflict&&phase==="ready";}};
+ window.RPBAccountProfile={synthTransport:()=>loadedUid&&loadedUid===transport.uid&&phase==="ready"&&!conflict?{get uid(){return transport.uid},now:transport.now,request:(path,method,value,root)=>{if(root!=="rpbSynthDuels1"||!/^([A-F0-9]{12})(\/(a|b|readya|readyb|scorea|scoreb|cancelled))?$/.test(path))throw Error("Sala inválida");return transport.request(path,method,value,root)}}:null,rankList,rankSubmit,save,guard(){if(!transport?.uid||loadedUid===transport.uid&&phase==="ready"&&!conflict)return true;screen("menu");msg("Recupera o recarga el perfil de tu cuenta antes de modificar el progreso.");if(!dialog.open)dialog.showModal();return false;},get signed(){return !!transport?.uid;},get loaded(){return !!loadedUid;},get writable(){return !!loadedUid&&!conflict&&phase==="ready";}};
  async function init(){
   const previous=window.CB_FIREBASE;
   try{await load("firebase-config.js");window.RPB_ACCOUNT_FIREBASE=Object.freeze({...window.CB_FIREBASE});}finally{window.CB_FIREBASE=previous;}
-  await load("dev/alpha035/spark-environment.js?v=3");await load("dev/alpha035/spark-transport.js?v=15");
+  await load("dev/alpha035/spark-environment.js?v=3");await load("dev/alpha035/spark-transport.js?v=16");
   transport=window.RPBSparkTransport.create();await transport.restore();await hydrate();
  }
  async function act(fn){if(busy||!transport)return;busy=true;render();try{await fn();}catch(e){msg(e.message);}finally{busy=false;render();if(syncPending){syncPending=false;queueMicrotask(sync);}}}

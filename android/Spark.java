@@ -172,11 +172,11 @@ final class Spark {
             Reply old=read(path);
             JSONObject record=old.object(),profile=record.optJSONObject("profile");
             require(profile!=null,"No hay perfil guardado.");
-            int[] award=BeatEngine.synthAward(profile.optInt("synthWarsReward"),tier);
+            int[] award=BeatEngine.synthAward(profile.optInt("synthDuelReward"),tier);
             if(award[0]==0)return award;
             long coins=profile.getLong("coins")+award[0],tickets=profile.getLong("tickets")+award[1];
             require(coins<=100000000&&tickets<=100000000,"El saldo supera el límite.");
-            profile.put("coins",coins).put("tickets",tickets).put("synthWarsReward",tier);
+            profile.put("coins",coins).put("tickets",tickets).put("synthDuelReward",tier);
             record.put("updatedAt",ts());
             try{claim(path,record,old);return award;}
             catch(Problem e){if(e.status!=412)throw e;}

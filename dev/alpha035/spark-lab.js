@@ -70,7 +70,7 @@ if(embedded){
  document.body.dataset.arenaEmbedded="";
  $("onlineBack").hidden=true;
  const main=document.querySelector("main");
- const sendLayout=()=>parent.postMessage({type:"rpb-versus-layout",height:main.getBoundingClientRect().height,modal:!!document.querySelector("dialog[open]")},location.origin);
+ const sendLayout=()=>parent.postMessage({type:"rpb-versus-layout",height:main.getBoundingClientRect().height,modal:!!session||!!document.querySelector("dialog[open]")},location.origin);
  new ResizeObserver(sendLayout).observe(main);
  const dialogs=new MutationObserver(sendLayout);
  for(const dialog of document.querySelectorAll("dialog"))dialogs.observe(dialog,{attributes:true,attributeFilter:["open"]});
@@ -656,6 +656,12 @@ window.addEventListener("storage",e=>{
  else if(!transport.uid&&!busy)void authAction(async()=>{if(await transport.syncSession())finishAuth();});
 });
 if(arenaUI){$("arenaViews").after($("rpbParty"));$("rpbParty").hidden=false;partyController=window.RPBSparkParty?.mount({transport,isReloading:isArenaReloading,openFriends:()=>openSocial(),confirm:ask,requestAccess:()=>{if(!transport.uid)authView("warning");else if(transport.accessState!=="ready")notice("Comprueba tu conexión y el acceso a Versus.","error");},getSession:()=>session,getRoom:()=>room,assign:(s,isPublic)=>{assign(s);publicMatch=isPublic;render();},config:(mode,size)=>mode==="private"?{...selectedConfig(),size}:publicConfig(size),notice,leaveMatch:async()=>{if(session){if(internalRoom(room?.meta))await partyController?.complete(session.id);await transport.leave(session.slot);}forget();clear();}});}
+if(embedded){
+ $("swArena").hidden=false;
+ $("swArena").onclick=()=>{
+  if(!session&&!busy&&!partyController?.active())parent.postMessage({type:"rpb-synth-duel"},location.origin);
+ };
+}
 if(arenaUI)$("rpbPartyInvites").onclick=()=>openSocial("activity");
 setInterval(()=>{if(!embedded||embeddedVisible||session){render();renderPeerFeed();}},200);setInterval(coordinate,350);setInterval(()=>{save();flush();},2000);render();
 })();
