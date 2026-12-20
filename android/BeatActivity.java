@@ -39,8 +39,7 @@ public final class BeatActivity extends Activity implements StageView.Host {
     private JSONObject song;
     private String eventRoute="David";
     private boolean eventDuel;
-    private int synthBot=1,opponentAccuracy;
-    private final String[] synthNames={"Fácil","Normal","Experto"};
+    private int opponentAccuracy;
     private String diff="expert",artist,screen="home",back="home",offer="";
     private int latency,size=1;
     private boolean busy,polling,foreground;
@@ -299,7 +298,7 @@ public final class BeatActivity extends Activity implements StageView.Host {
         section(online?"versus":"solo",online?"Versus":"Solitario","home");
         if(online){
             if(service.catalog.optJSONObject("soloEvent")!=null)
-                action("Synth Wars · Evento 1v1 contra bot",true,()->{
+                action("Synth Wars · Evento 1v1 · Experto",true,()->{
                     song=service.catalog.optJSONObject("soloEvent");eventDuel=true;details(false);
                 });
             label(service.name+"   •   "+size+" vs "+size,19,WHITE);
@@ -344,7 +343,7 @@ public final class BeatActivity extends Activity implements StageView.Host {
             label(eventDuel?"Evento 01 · Experto · Versus 1v1":"Experto · Práctica sin premios",17,MINT);
             action("Ruta   ·   "+eventRoute+"  ↔",false,()->{eventRoute=eventRoute.equals("David")?"Gary":"David";details(false);});
             if(eventDuel){
-                action("Bot · "+synthNames[synthBot]+"  ↔",false,()->{synthBot=(synthBot+1)%3;details(false);});
+                label("Duelo 1v1 · Experto",16,MINT);
                 label("Gana por precisión. Victoria de 100 BC y 10 tickets. Derrota de 50 BC. Premio máximo por evento.",14,WHITE);
             }
             if(eventDuel&&service.uid.isEmpty())label("Inicia sesión con RPmods ID antes de jugar para recibir monedas y cristales en el gacha web.",14,MUTED);
@@ -598,7 +597,7 @@ public final class BeatActivity extends Activity implements StageView.Host {
             if(challenge&&eventDuel){
                 int count=Charts.routes(song.getJSONObject("variants").getJSONObject(eventRoute.equals("David")?"Gary":"David"),"expert",1,"")[0].length;
                 Random rng=new Random();int units=0;
-                double rate=new double[]{.55,.76,.92}[synthBot];
+                double rate=.92;
                 for(int i=0;i<count;i++){
                     double r=rng.nextDouble();
                     units+=r<rate-.16?10:r<rate?8:r<rate+.07?5:0;
@@ -664,7 +663,7 @@ public final class BeatActivity extends Activity implements StageView.Host {
             String key=bestKey();local.edit().putInt(key,Math.max(game.points(),local.getInt(key,0))).apply();
             if(game.event){
                 int tier=eventDuel?game.synthTier(opponentAccuracy):0;
-                if(eventDuel)label("Bot · "+synthNames[synthBot]+" · "+opponentAccuracy/100f+" %",16,MINT);
+                if(eventDuel)label( "Rival · "+opponentAccuracy/100f+" %",16,MINT);
                 label(tier==100?"¡Victoria!":tier==50?"Derrota":"Sin recompensa",23,tier==100?MINT:WHITE);
                 if(!eventDuel)notice.setText("Práctica sin premios. Entra por Versus para competir.");
                 else if(tier==0)notice.setText(game.accuracy()==opponentAccuracy?"Empate sin premio":"Completa el desafío con al menos un acierto.");

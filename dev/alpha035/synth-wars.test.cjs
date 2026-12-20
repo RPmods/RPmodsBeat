@@ -20,10 +20,10 @@ for(let player=0;player<2;player++){
  const arr=ctx.routes[['David','Gary'][player]];
  const start=arr.filter(n=>n[0]<21183);
  if(!player){
-  assert.equal(start.length,64);
-  assert(start.every(v=>!v[2]));
-  assert(start.some(v=>v[0]>=16820));
- }else assert(start.length===24&&start.every((v,i)=>!v[2]&&(!i||Math.abs(v[0]-start[i-1][0]-522)<20)));
+  const solo=arr.filter(([t])=>t>=21183&&t<53500);
+  assert(solo.slice(1).every(([t],i)=>t-solo[i][0]<=260));
+ }
+ assert(start.length===24&&start.every((v,i)=>!v[2]&&(!i||Math.abs(v[0]-start[i-1][0]-522)<20)));
  for(let [i,[a,b,bits]] of ctx.spans.entries()){
   if(i&&bits&(1<<player)&&!(ctx.spans[i-1][2]&(1<<player))){
     const n=arr.find(q=>q[0]>=a*1000);

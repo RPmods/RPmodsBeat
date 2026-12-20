@@ -221,6 +221,31 @@ for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=f
 await import("./synth-wars.test.cjs");
 await import("./synth-room.test.cjs");
 let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+assert.equal(isolatedGame.split("try{\n  if(!wall.hidden&&settings.video&&!practiceRun){\n   $('game').dataset.rpbMotion=String(settings.effects&&(settings.deviceProfile==='mobile'?settings.mobileHudEffects:settings.pcHudEffects!==false));\n   $('intro').classList.remove('local-prelude','leaving','visible');\n   $('intro').setAttribute('aria-hidden','true');\n   dismissSongLoad();\n  }else await showTrackTitle(id);").length,2);
+isolatedGame=isolatedGame.replace("try{\n  if(!wall.hidden&&settings.video&&!practiceRun){\n   $('game').dataset.rpbMotion=String(settings.effects&&(settings.deviceProfile==='mobile'?settings.mobileHudEffects:settings.pcHudEffects!==false));\n   $('intro').classList.remove('local-prelude','leaving','visible');\n   $('intro').setAttribute('aria-hidden','true');\n   dismissSongLoad();\n  }else await showTrackTitle(id);","try{await showTrackTitle(id);");
+
+for(const [after,before] of [
+ [
+  "music.currentTime=window.SynthDuel?.current?.online?Math.max(0,(SynthDuel.current.api.now()-SynthDuel.current.start)/1000):demoMatch?clamp((demoMatch.hooks.now()-demoMatch.room.startAt)/1000,0,chart.duration):onlineMatch?",
+  "music.currentTime=demoMatch?clamp((demoMatch.hooks.now()-demoMatch.room.startAt)/1000,0,chart.duration):onlineMatch?"
+ ],
+ [
+  "if(!wall.hidden&&window.RPBProgressReady)await window.RPBProgressReady;\n if(id!==run||state!=='loading')return;\n if(!wall.hidden&&window.SynthDuel?.current?.online&&!(await SynthDuel.ready())){",
+  "if(!wall.hidden&&window.SynthDuel?.current?.online&&!(await SynthDuel.ready())){"
+ ],
+ [
+  "if(songId==='synth-wars'&&settings.video&&!practiceConfig){\n  const introClip=$('synthPrologue').querySelector('video');\n  introClip.preload='auto';introClip.src=songs[songId].path+'Synth-Wars-Intro-ES-v3.mp4';\n }\n const wallpaper=setLoadingArt('songLoad'),artReady=",
+  "const wallpaper=setLoadingArt('songLoad'),artReady="
+ ],
+ [
+  "if(!clip.getAttribute('src'))clip.src=songs[songId].path+'Synth-Wars-Intro-ES-v3.mp4';",
+  "clip.src=songs[songId].path+'Synth-Wars-Intro-ES-v3.mp4';"
+ ]
+]){
+ assert.equal(isolatedGame.split(after).length,2,"Synth loading and shared clock");
+ isolatedGame=isolatedGame.replace(after,()=>before);
+}
+
 // Reconstruct the previous engine exactly before checking historical isolation.
 for(const [updated,previous] of [
  [

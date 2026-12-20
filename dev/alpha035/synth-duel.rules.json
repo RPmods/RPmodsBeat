@@ -1,0 +1,105 @@
+{
+  "rpbSynthDuels1": {
+    "$code": {
+      ".read": "auth != null && $code.matches(/^[A-F0-9]{12}$/)",
+      "a": {
+        ".write": "auth != null && !data.exists() && $code.matches(/^[A-F0-9]{12}$/) && !data.parent().child('cancelled').exists()",
+        ".validate": "newData.hasChildren(['uid','name','at','side']) && newData.child('uid').val() === auth.uid && newData.child('name').isString() && newData.child('name').val().length <= 24 && newData.child('at').val() === now && (newData.child('side').val() === 'David' || newData.child('side').val() === 'Gary')",
+        "uid": {
+          ".validate": true
+        },
+        "name": {
+          ".validate": true
+        },
+        "at": {
+          ".validate": true
+        },
+        "side": {
+          ".validate": true
+        },
+        "$other": {
+          ".validate": false
+        },
+        "quick": {
+          ".validate": "newData.val() === true"
+        }
+      },
+      "readya": {
+        ".write": "auth != null && !data.exists() && $code.matches(/^[A-F0-9]{12}$/) && !data.parent().child('cancelled').exists() && data.parent().child('a/uid').val() === auth.uid && data.parent().child('b/at').val() > now - 180000",
+        ".validate": "newData.child('at').val() === now",
+        "at": {
+          ".validate": true
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "scorea": {
+        ".write": "auth != null && !data.exists() && $code.matches(/^[A-F0-9]{12}$/) && !data.parent().child('cancelled').exists() && data.parent().child('a/uid').val() === auth.uid && data.parent().child('readya/at').val() > now - 600000 && data.parent().child('readyb/at').val() > now - 600000 && data.parent().child('readya/at').val() < now - 203000 && data.parent().child('readyb/at').val() < now - 203000",
+        ".validate": "newData.child('at').val() === now && newData.child('points').isNumber() && newData.child('points').val() >= 0 && newData.child('points').val() <= 10000 && newData.child('points').val() % 1 === 0",
+        "at": {
+          ".validate": true
+        },
+        "points": {
+          ".validate": true
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "b": {
+        ".write": "auth != null && !data.exists() && $code.matches(/^[A-F0-9]{12}$/) && !data.parent().child('cancelled').exists() && data.parent().child('a/uid').val() !== auth.uid && data.parent().child('a/at').val() > now - 120000 && (!data.parent().child('a/quick').exists() || (root.child('rpbSynthQueue1/slot').val() === $code && data.parent().child('a/at').val() > now - 12000)) && !data.parent().child('expired').exists()",
+        ".validate": "newData.hasChildren(['uid','name','at']) && newData.child('uid').val() === auth.uid && newData.child('name').isString() && newData.child('name').val().length <= 24 && newData.child('at').val() === now",
+        "uid": {
+          ".validate": true
+        },
+        "name": {
+          ".validate": true
+        },
+        "at": {
+          ".validate": true
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "readyb": {
+        ".write": "auth != null && !data.exists() && $code.matches(/^[A-F0-9]{12}$/) && !data.parent().child('cancelled').exists() && data.parent().child('b/uid').val() === auth.uid && data.parent().child('b/at').val() > now - 180000",
+        ".validate": "newData.child('at').val() === now",
+        "at": {
+          ".validate": true
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "scoreb": {
+        ".write": "auth != null && !data.exists() && $code.matches(/^[A-F0-9]{12}$/) && !data.parent().child('cancelled').exists() && data.parent().child('b/uid').val() === auth.uid && data.parent().child('readya/at').val() > now - 600000 && data.parent().child('readyb/at').val() > now - 600000 && data.parent().child('readya/at').val() < now - 203000 && data.parent().child('readyb/at').val() < now - 203000",
+        ".validate": "newData.child('at').val() === now && newData.child('points').isNumber() && newData.child('points').val() >= 0 && newData.child('points').val() <= 10000 && newData.child('points').val() % 1 === 0",
+        "at": {
+          ".validate": true
+        },
+        "points": {
+          ".validate": true
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "cancelled": {
+        ".write": "auth != null && !data.exists() && (data.parent().child('a/uid').val() === auth.uid || data.parent().child('b/uid').val() === auth.uid) && !data.parent().child('scorea').exists() && !data.parent().child('scoreb').exists()",
+        ".validate": "newData.val() === true"
+      },
+      "expired": {
+        ".write": "auth != null && !data.exists() && data.parent().child('a/quick').val() === true && data.parent().child('a/uid').val() === auth.uid && !data.parent().child('b').exists() && data.parent().child('a/at').val() <= now - 12000",
+        ".validate": "newData.val() === true"
+      }
+    }
+  },
+  "rpbSynthQueue1": {
+    "slot": {
+      ".read": "auth != null",
+      ".write": "auth != null && newData.isString() && newData.val().matches(/^[A-F0-9]{12}$/) && root.child('rpbSynthDuels1').child(newData.val()).child('a/uid').val() === auth.uid && root.child('rpbSynthDuels1').child(newData.val()).child('a/quick').val() === true && !root.child('rpbSynthDuels1').child(newData.val()).child('cancelled').exists() && !root.child('rpbSynthDuels1').child(newData.val()).child('b').exists() && root.child('rpbSynthDuels1').child(newData.val()).child('a/at').val() > now - 12000 && (!data.exists() || root.child('rpbSynthDuels1').child(data.val()).child('a/at').val() <= now - 12000 || root.child('rpbSynthDuels1').child(data.val()).child('cancelled').exists() || root.child('rpbSynthDuels1').child(data.val()).child('b').exists())"
+    }
+  }
+}
