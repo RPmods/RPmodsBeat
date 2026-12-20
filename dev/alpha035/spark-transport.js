@@ -3,12 +3,12 @@
 const environment=window.RPBSparkEnvironment?.resolve(location,window.RPB_SPARK_STAGING,window.CB_FIREBASE)||window.RPBSparkEnvironment?.resolveAccount(location,window.RPB_ACCOUNT_FIREBASE);
 const TS={".sv":"timestamp"};
 function rankPath(song,diff,hash){if(!/^[a-z0-9-]{1,60}$/.test(song)||!["easy","normal","hard"].includes(diff)||!/^[a-f0-9]{1,8}$/.test(hash))throw Error("Clasificación inválida");return [song,diff,hash].join("/");}
-function create({allowGuest=false}={}){
+function create({allowGuest=false,duelGuest=false}={}){
  if(!environment)throw Error("Entorno de pruebas no autorizado");
  let token=null,uid=null,stream=null,code=null,data=null,offset=0,base=performance.now(),wall=Date.now(),clockReady=false,refreshToken=null,expiresAt=0,refreshing=null,authEpoch=0,accessState='signed-out',email="";
  let expertCatalog=false;
  const listeners=new Set();let online=false,writes=0;
- const sessionKey="rpb.resonance.auth.session.v1",guestKey="rpb.resonance.guest.session.v1";let guest=false;
+ const sessionKey="rpb.resonance.auth.session.v1",guestKey=duelGuest?"rpb.synth.guest.v1":"rpb.resonance.guest.session.v1";let guest=false;
  function storedSession(){try{const account=JSON.parse(localStorage.getItem(sessionKey)||sessionStorage.getItem(sessionKey)||"null");return account|| (allowGuest?JSON.parse(sessionStorage.getItem(guestKey)||"null"):null);}catch{return null;}}
  function persist(){if(environment.kind!=="production"||!uid||!refreshToken)return;if(guest){try{sessionStorage.setItem(guestKey,JSON.stringify({uid,refreshToken,email:"",guest:true}));}catch{}return;}try{localStorage.setItem(sessionKey,JSON.stringify({uid,refreshToken,email}));sessionStorage.removeItem(sessionKey);if(allowGuest)sessionStorage.removeItem(guestKey);}catch{try{sessionStorage.setItem(sessionKey,JSON.stringify({uid,refreshToken,email}));}catch{}}}
  function eraseSession(){if(environment.kind==="production"){if(guest){try{sessionStorage.removeItem(guestKey);}catch{}return;}try{localStorage.removeItem(sessionKey);}catch{}try{sessionStorage.removeItem(sessionKey);}catch{}}}
@@ -139,6 +139,11 @@ function create({allowGuest=false}={}){
   const p=await authCall("signInWithPassword",{email,password,returnSecureToken:true});adopt(p,email);
   if(environment.kind!=="production"){accessState="ready";return accessState;}
   return checkAccess();
+ },
+ async signDuelGuest(){
+  if(!allowGuest||environment.kind!=="production"||uid)throw Error("Sesión de invitado no disponible.");
+  const p=await authCall("signUp",{returnSecureToken:true});
+  adopt(p,"",true);
  },
  async signGuest(name){
   name=String(name||"").trim();

@@ -7,15 +7,41 @@ let current=null,launch=null,context,source,echo,feedback;
 const dialog=document.createElement('dialog');
 dialog.id='synthDuel';dialog.setAttribute('aria-labelledby','synthHeading');
 dialog.innerHTML=`<header><button aria-label="Cerrar" id="swClose">×</button><small>EVENTO 01 · VERSUS 1v1</small><h2 id="synthHeading">Synth Wars</h2></header>
-<section><div id="swSelect"><div class="swPair"><button data-sw="David" aria-pressed="true">David</button><button data-sw="Gary" aria-pressed="false">Gary</button></div>
-<p>Gana la mayor precisión. Cada uno toca su propia ruta.</p>
-<label>Rival<select id="swOpponent"><option value="standard">Bot · Normal</option><option value="easy">Bot · Fácil</option><option value="expert">Bot · Experto</option><option value="host">Jugador · Crear sala</option><option value="join">Jugador · Unirme por código</option></select></label>
+<section><div id="swAccess"><h3>Entra a Versus</h3><p>Inicia sesión para guardar tus premios o juega como invitado en este dispositivo.</p><button id="swLogin">Iniciar sesión</button><button id="swGuest">Jugar como invitado</button></div><div id="swSelect"><div class="swPair"><button data-sw="David" aria-pressed="true">David</button><button data-sw="Gary" aria-pressed="false">Gary</button></div>
+<p>Gana la mayor precisión. La búsqueda rápida te asigna la ruta libre.</p>
+<label>Experto · 1v1<select id="swOpponent"><option value="quick">Buscar partida</option><option value="host">Crear sala privada</option><option value="join">Unirme con código</option></select></label>
 <input id="swCode" hidden maxlength="12" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off">
 <p class="swPrize">Victoria · 100 BC + 10 BCR<br>Derrota · 50 BC</p>
 <small>Premio máximo por evento. Si ganas después de perder, recibes la diferencia. Empate sin premio.</small></div>
 <div id="swWait" hidden><div class="swPair"><b id="swA"></b><b id="swB"></b></div><strong id="swInvite"></strong></div>
-<p role="status" id="swStatus"></p><button id="swStart">Jugar duelo</button><button id="swPractice">Practicar sin premios</button></section>`;
+<p role="status" id="swStatus"></p><button id="swStart">Buscar partida</button><button id="swPractice">Practicar sin premios</button></section>`;
 document.body.append(dialog);
+let guest=null;
+function session(){return window.RPBAccountProfile?.synthTransport?.()||(guest?.guest&&guest.uid?guest:null)}
+function enter(){
+ dialog.close();
+ if(!document.querySelector('#versus.active'))document.querySelector('.sidebar [data-page="versus"]')?.click();
+ $('swAccess').hidden=true;waiting(false);$('swStatus').textContent='';
+ $('swOpponent').value='quick';$('swOpponent').onchange();dialog.showModal();
+}
+$('swLogin').onclick=()=>{
+ dialog.close();
+ const account=$('accountDialog');
+ account.addEventListener('close',()=>{if(session())enter()},{once:true});
+ $('accountOpen').click();
+};
+$('swGuest').onclick=async()=>{
+ const button=$('swGuest');button.disabled=true;
+ try{
+  if(!window.RPBSparkTransport)throw Error('Versus aún está conectando. Vuelve a intentarlo.');
+  const api=window.RPBSparkTransport.create({allowGuest:true,duelGuest:true});
+  await api.restore();
+  if(!api.uid)await api.signDuelGuest();
+  if(!api.guest)throw Error('Vuelve a iniciar sesión con tu cuenta.');
+  guest=api;if(dialog.open&&!$('swAccess').hidden)enter();
+ }catch(e){$('swStatus').textContent=e.message}
+ finally{button.disabled=false}
+};
 let side='David';
 function choose(name){
  side=name;
@@ -26,7 +52,7 @@ $('swOpponent').onchange=()=>{
  const kind=$('swOpponent').value;
  $('swCode').hidden=kind!=='join';
  dialog.querySelector('.swPair').hidden=kind==='join';
- $('swStart').textContent=kind==='host'?'Crear sala':kind==='join'?'Unirme':'Jugar duelo';
+ $('swStart').textContent=kind==='host'?'Crear sala':kind==='join'?'Unirme':'Buscar partida';
  $('swStatus').textContent=kind==='join'?'Jugarás la ruta libre.':'';
 };
 function waiting(on){
@@ -36,7 +62,9 @@ function waiting(on){
 function open(){
  if(!launch||!window.CBGame?.canSwitch()||current||dialog.open)return;
  for(const id of ['event01Dialog','levelEventNotice'])$(id)?.close();
- waiting(false);$('swStatus').textContent='';$('swInvite').textContent='';dialog.showModal();
+ $('swInvite').textContent='';$('swStatus').textContent='';
+ if(session())return enter();
+ $('swAccess').hidden=false;waiting(true);$('swWait').hidden=true;dialog.showModal();
 }
 function reset(){
  if(current?.online&&current.code&&!current.settled)void call(current,'/cancelled',true).catch(()=>{});
@@ -61,8 +89,59 @@ async function until(d,predicate,seconds){
  }
  throw Error('Se agotó el tiempo de espera.');
 }
-function botScore(route,kind){
- const chance={easy:.55,standard:.76,expert:.92}[kind];
+function randomCode(){
+ return Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
+}
+async function quickMatch(d,who){
+ const queue=(code)=>d.api.request('slot',code?'PUT':'GET',code,'rpbSynthQueue1');
+ const deadline=performance.now()+12000;
+ let offered=false;
+ while(current===d&&!offered&&performance.now()<deadline){
+  const code=await queue();
+  if(current!==d)return;
+  if(code){
+   d.code=code;
+   const other=await call(d);
+   if(other?.a?.quick&&!other.cancelled&&!other.expired&&!other.b&&other.a.uid!==d.uid&&d.api.now()-other.a.at<12000){
+    try{
+     await call(d,'/b',who);
+     d.seat='b';d.peer='a';d.side=opposite(other.a.side);d.rival=other.a.name;return;
+    }catch(e){if(e.status!==401&&e.status!==403)throw e}
+   }
+  }
+  d.code=randomCode();
+  const created=await call(d,'/a',{...who,side:d.side,quick:true});
+  if(current!==d)return;
+  try{await queue(d.code);offered=true;d.expires=created.at+12000}
+  catch(e){
+   await call(d,'/cancelled',true);
+   if((e.status!==401&&e.status!==403)||await queue()===code)throw e;
+   await wait(180);
+  }
+ }
+ if(!offered)throw Error('No se pudo reservar la sala. Inténtalo otra vez.');
+ while(current===d){
+  const left=d.expires+200-d.api.now();
+  const room=await call(d);
+  if(!room||room.cancelled)throw Error('Sala cancelada.');
+  $('swStatus').textContent='Buscando partida · '+Math.max(0,Math.ceil(left/1000))+' s';
+  if(room.b){d.rival=room.b.name;return}
+  if(left<=0){
+   // Join closes at the server deadline. Recheck the seat before falling back.
+   try{await call(d,'/expired',true)}
+   catch(e){
+    const final=await call(d);
+    if(final?.b&&!final.cancelled){d.rival=final.b.name;return}
+    throw e;
+   }
+   d.online=false;d.rival=['Nova','Pulse','Aria','Neon'][Math.floor(Math.random()*4)];
+   d.score=botScore(opposite(d.side));return;
+  }
+  await wait(Math.min(850,left));
+ }
+}
+function botScore(route){
+ const chance=.92;
  const n=window.CHERRY_LEVELS.find(x=>x.id==='synth-wars').variants[route].charts.hard.length;
  let points=0;
  for(let i=0;i<n;i++){
@@ -73,19 +152,22 @@ function botScore(route,kind){
 $('swStart').onclick=async()=>{
  if(current||!window.CBGame.canSwitch()||window.CBOnline?.busy||window.CBOnline?.room)return;
  if(window.RPBAccountProfile&&!RPBAccountProfile.guard())return;
- const kind=$('swOpponent').value,online=kind==='host'||kind==='join';
+ const kind=$('swOpponent').value,online=true;
  const d=current={kind,online,side};
  waiting(true);$('swA').textContent=side+' · Tú';$('swB').textContent='Esperando rival…';
  $('swStatus').textContent='Preparando duelo…';
  try{
   if(online){
-   d.api=window.RPBAccountProfile?.synthTransport?.();
+   d.api=session();
    if(!d.api?.uid)throw Error('Entra con tu RPmods ID para jugar en línea.');
-   d.uid=d.api.uid;d.seat=kind==='host'?'a':'b';d.peer=d.seat==='a'?'b':'a';
-   d.code=kind==='host'?Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase():$('swCode').value.trim().toUpperCase();
+   d.uid=d.api.uid;d.seat=kind==='join'?'b':'a';d.peer=d.seat==='a'?'b':'a';
+   d.code=kind!=='join'?randomCode().toUpperCase():$('swCode').value.trim().toUpperCase();
    if(!/^[A-F0-9]{12}$/.test(d.code))throw Error('El código debe tener 12 caracteres.');
    const who={uid:d.uid,name:String(CBGame.profile().name).slice(0,24),at:stamp};
-   if(kind==='host'){
+   if(kind==='quick'){
+    $('swStatus').textContent='Buscando partida · Experto';
+    await quickMatch(d,who);
+   }else if(kind==='host'){
     await call(d,'/a',{...who,side});
     if(current!==d)return;
     $('swInvite').textContent=d.code;
@@ -96,9 +178,11 @@ $('swStart').onclick=async()=>{
     d.side=opposite(room.a.side);
     await call(d,'/b',who);
    }
-   const room=await until(d,r=>r.a&&r.b,120);
-   d.rival=room[d.peer].name;
-  }else{d.rival='CPU · '+opposite(side);d.score=botScore(opposite(side),kind)}
+   if(kind!=='quick'){
+    const room=await until(d,r=>r.a&&r.b,120);
+    d.rival=room[d.peer].name;
+   }
+  }
   if(current!==d)return;
   $('swA').textContent=d.side+' · Tú';$('swB').textContent=opposite(d.side)+' · '+d.rival;
   $('swStatus').textContent='Duelo confirmado';await wait(950);
@@ -166,7 +250,7 @@ function reward(profile,stats,total,assisted,duel){
 let last=-1,turn=-1;
 function scene(route){
  last=turn=-1;$('game').dataset.synth='both';
- const wall=$('synthBackdrop');wall.style.opacity='1';
+ const wall=$('synthBackdrop');wall.style.opacity='0';
  wall.querySelector('em')?.remove();
  {
   const field=document.createElement('em');
@@ -183,12 +267,16 @@ function draw(t,motion,route){
  const tick=Math.floor(t*25);if(tick===last)return;last=tick;
  const {spans,energy}=RPBSynthArt,mask=spans.find(([a,b])=>a<=t&&t<b)?.[2]||3;
  const wall=$('synthBackdrop');
+ if(wall.style.opacity==='0')wall.style.opacity='1';
  if(mask!==turn){
   turn=mask;$('game').dataset.synth=['rest','david','gary','both'][mask];
   $('synthDuelScore').textContent=route+'  /  '+(mask===3?'DÚO':mask===1?'DAVID':'GARY')+(current?'  ·  VS '+current.rival:'  ·  Práctica');
   wall.lastElementChild.hidden=!motion;
  }
- for(let i=0;i<2;i++)wall.children[i].style.opacity=mask&(1<<i)?String(.28+(motion?(energy[tick]?.[i]||0)/260:0)):'0';
+ for(let i=0;i<2;i++){
+  const target=mask&(1<<i)?String(Math.round(28+(motion?(energy[tick]?.[i]||0)/2.6:0))/100):'0';
+  if(wall.children[i].style.opacity!==target)wall.children[i].style.opacity=target;
+ }
 }
 window.SynthDuel={open,bind(fn){launch=fn},get current(){return current},reset,ready,settle,reward,sound,silence,scene,draw};
 })();

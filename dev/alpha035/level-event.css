@@ -108,3 +108,15 @@ html body #levelEventNotice[open] {
 @media(prefers-reduced-motion:reduce){#synthBackdrop em{display:none}}
 #shell.hidden{content-visibility:hidden}
 #shell.hidden *{animation-play-state:paused!important}
+
+#game[data-synth] #synthBackdrop{opacity:0;transition:opacity .85s ease-out}
+#game[data-synth] #synthBackdrop[style*="opacity: 0;"]{transition:none}
+#synthDuel #swAccess button{display:block;width:100%;margin:12px 0;min-height:46px}
+#synthDuel #swLogin{background:#a3f4ff;color:#092331}
+#synthDuel #swWait{padding:22px 0;background:radial-gradient(ellipse,#163854,transparent 72%)}
+#swWait .swPair b{display:grid;place-items:center;min-height:88px;border:1px solid #ffac87}
+#swWait .swPair b+b{border-color:#78ebff}
+#swWait::after{content:"";display:block;height:3px;background:linear-gradient(90deg,transparent,#91edff,transparent) center/45% 100% no-repeat;animation:swScan 1.35s infinite alternate ease-in-out}
+@keyframes swScan{from{background-position:0%}to{background-position:100%}}
+@media(prefers-reduced-motion:reduce){#swWait::after{animation:none}#game[data-synth] #synthBackdrop{transition:none}}
+@media(max-height:480px){#synthDuel header{padding:12px 18px}#synthDuel section{padding:12px}#synthDuel h2{font-size:24px}}
