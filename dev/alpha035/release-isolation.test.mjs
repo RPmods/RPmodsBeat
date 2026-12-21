@@ -223,6 +223,142 @@ await import("./synth-room.test.cjs");
 let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
 for(const [after,before] of [
  [
+  "function updateHud(t){\n if(window.SynthDuel?.current){\n  const combo=$('combo').querySelector('strong'),value=String(p.combo);\n  if(combo.textContent!==value)combo.textContent=value;\n  hudText('songTime',fmt(t)+' / '+fmt(Math.round(chart.duration)));\n  $('songProgress').style.width=clamp(t/chart.duration*100,0,100)+'%';\n  return;\n }\n let ps=",
+  "function updateHud(t){let ps="
+ ],
+ [
+  "versus:!isSolo,win:!!win&&(!duel||eventPrize?.tier===100),expert:",
+  "versus:!isSolo,win:!!win,expert:"
+ ],
+ [
+  "if(win&&(!duel||eventPrize?.tier===100))profile.wins++;let bestKey=",
+  "if(win)profile.wins++;let bestKey="
+ ],
+ [
+  "if(state!=='menu'||document.hidden||now-lastMenuFrame<15||!$('boot').classList.contains('hidden')||document.querySelector('dialog.rpb-resonance[open]'))return;",
+  "if(state!=='menu'||document.hidden||!$('boot').classList.contains('hidden')||now-lastMenuFrame<15)return;"
+ ],
+ [
+  "if(!forfeitWin&&(!duel||eventPrize?.tier||eventPrize?.tie))profile.best[bestKey]",
+  "if(!forfeitWin)profile.best[bestKey]"
+ ],
+ [
+  "duel?.kind==='host'||duel?.kind==='join'?'Duelo privado':window.SynthDuel?.current?'Duelo sin premio':'Práctica Synth Wars'):isSolo?'Práctica'",
+  "window.SynthDuel?.current?'Duelo sin premio':'Práctica Synth Wars'):isSolo?'Práctica'"
+ ],
+ [
+  "eventPrize?(duel?.kind==='host'||duel?.kind==='join'?'Duelo privado':eventPrize.tier===100?'¡Victoria Synth Wars!'",
+  "eventPrize?(eventPrize.tier===100?'¡Victoria Synth Wars!'"
+ ],
+ [
+  "Práctica sin premios · Compite desde Eventos')):",
+  "Práctica sin premios · Compite desde Eventos'):"
+ ],
+ [
+  "eventPrize?(eventPrize.reason|| (eventPrize.coins?",
+  "eventPrize?(eventPrize.coins?"
+ ],
+ [
+  "if(eventPrize){reward=eventPrize.coins;}",
+  "if(eventPrize)reward=eventPrize.coins;"
+ ],
+ [
+  "globalThis.SynthDuel?.hit(g,assisted,n.t,delta);",
+  "globalThis.SynthDuel?.hit(g,assisted);"
+ ],
+ [
+  "$('redeemStatus').textContent='Código incorrecto';};\n\n",
+  "if(code!=='rpmods55'){$('redeemStatus').textContent='Código incorrecto';return}profile.tickets+=10;store.set('profile',profile);syncProfile();renderGacha();$('redeemStatus').textContent='+10 BCR · código local de pruebas reutilizable';};\n\n"
+ ],
+ [
+  "const cash=currencyItem(entry.id);if(cash)currencyArt(art,cash);else paint(art,item.character||profile.char,'idle',true,previewLook(item));let info=document.createElement('div');info.className='gacha-history-info';",
+  "paint(art,item.character||profile.char,'idle',true,previewLook(item));let info=document.createElement('div');info.className='gacha-history-info';"
+ ],
+ [
+  "renderArt:(el,item)=>{if(item.currency){currencyArt(el,item);return null}const character=",
+  "renderArt:(el,item)=>{const character="
+ ],
+ [
+  "if(r.item.currency){\n const box=document.createElement('div'),art=document.createElement('div'),label=document.createElement('b');\n box.className='gacha-item rare';art.className='currency-prize';\n currencyArt(art,r.item);label.textContent=r.item.name+' · Abonado';\n box.append(art,label);grid.append(box);continue;\n}let box=gachaCard(r.item,r.rarity,count===1);",
+  "let box=gachaCard(r.item,r.rarity,count===1);"
+ ],
+ [
+  "pulls=entries.map(r=>{\n if(r.item.currency){\n  profile[r.item.currency]+=r.item.amount;\n  profile.gachaHistory.unshift({id:r.id,name:r.item.name,rarity:r.rarity,time:new Date().toISOString(),duplicate:false});\n  return {...r,duplicate:false};\n }\n const duplicate=own",
+  "pulls=entries.map(r=>{const duplicate=own"
+ ],
+ [
+  "const credit=entries.reduce((n,r)=>n+(r.item.currency==='coins'?r.item.amount:0),0);\nif(profile.coins+credit>100000000)throw Error('Saldo de monedas al límite.');\nprofile.tickets-=count;let shards=",
+  "profile.tickets-=count;let shards="
+ ],
+ [
+  "...r,item:currencyItem(r.id)||lookup(r.id)",
+  "...r,item:lookup(r.id)"
+ ],
+ [
+  "}spinBusy=true;",
+  "}else{profile.tickets-=count;pulls=Array.from({length:count},pullOne)}spinBusy=true;"
+ ],
+ [
+  "let pulls;{if(!window.RPBGacha)",
+  "const local=localBannerMode();let pulls;if(local){if(!window.RPBGacha)"
+ ],
+ [
+  "// All active banners use the same draw and debit path.\n",
+  "function pullOne(){let roll=Math.random(),rarity=roll<.005?'exotic':roll<.055?'legendary':roll<.40?'epic':'rare',pool=eligiblePool(rarity),item=lookup(pool[Math.floor(Math.random()*pool.length)]),duplicate=own(item.id)||(!item.exclusive&&item.parts?.every(own));if(duplicate)profile.coins+=15;else grantItem(item);profile.gachaHistory.unshift({id:item.id,name:item.name,rarity,time:new Date().toISOString(),duplicate});return {item,rarity,duplicate}}\n"
+ ],
+ [
+  "si llevas 79 invocaciones",
+  "si llevas 59 invocaciones"
+ ],
+ [
+  "p.exotic+'/80 · Exótico siguiente '+(p.rate*100).toLocaleString('es')",
+  "p.exotic+'/60 · Exótico siguiente '+Math.round(p.rate*100)"
+ ],
+ [
+  "const localBannerMode=()=>!!window.RPB_DEV_MODE",
+  "const localBannerMode=()=>window.RPB_DEV_MODE&&!CBOnline.active"
+ ],
+ [
+  "function currencyItem(id){\n if(id==='bc-five')return {id,name:'5 Beat Coins',currency:'coins',amount:5};\n if(id==='bcr-one')return {id,name:'1 ticket BCR',currency:'tickets',amount:1};\n}\nfunction currencyArt(el,item){\n const img=document.createElement('img');\n img.src='dev/alpha035/assets/beat-'+(item.currency==='coins'?'coin':'crystal')+'.png';\n img.alt=item.name;img.style.cssText='width:68%;height:68%;object-fit:contain;margin:auto';\n el.replaceChildren(img);\n}\nfunction currentBanner(){",
+  "function currentBanner(){"
+ ]
+]){
+ assert.equal(isolatedGame.split(after).length,2,"Event eligibility and banner rewards");
+ isolatedGame=isolatedGame.replace(after,()=>before);
+}
+assert.equal(isolatedGame.split("$('onlineQuit').onclick=()=>{\n if(window.SynthDuel?.current){\n  if(state!=='playing')return;\n  const btn=$('onlineQuit');\n  if(btn.dataset.confirm===String(run)){\n   returnToMenu('versus');return;\n  }\n  btn.dataset.confirm=String(run);btn.textContent='\u00bfSalir sin premio?';\n  setTimeout(()=>{delete btn.dataset.confirm;btn.textContent='\u00d7'},2400);\n  return;\n }\n if(onlineMatch").length,2);
+isolatedGame=isolatedGame.replace("$('onlineQuit').onclick=()=>{\n if(window.SynthDuel?.current){\n  if(state!=='playing')return;\n  const btn=$('onlineQuit');\n  if(btn.dataset.confirm===String(run)){\n   returnToMenu('versus');return;\n  }\n  btn.dataset.confirm=String(run);btn.textContent='\u00bfSalir sin premio?';\n  setTimeout(()=>{delete btn.dataset.confirm;btn.textContent='\u00d7'},2400);\n  return;\n }\n if(onlineMatch",()=>"$('onlineQuit').onclick=()=>{if(onlineMatch");
+for(const [after,before] of [
+ [
+  "const scenes=loadingRotation.filter(x=>['meli-velvet','pink-tide','pink-dream','guizz-cyberstage','keey-neon','wizz-winter-forest'].includes(x.id));\n const scene=scenes[loadingIndex++%scenes.length];",
+  "const scene=loadingRotation[loadingIndex++%loadingRotation.length];"
+ ],
+ [
+  "retrigger($('resultOverlay'),'result-enter');\n if(duel){\n  $('game').dataset.mode='duel';\n  SynthDuel.results(duel,profile,paint,other(),win,tie);\n  ++reviewToken;\n  resultLife.start(4300);\n }else startTeamReview()",
+  "retrigger($('resultOverlay'),'result-enter');startTeamReview()"
+ ],
+ [
+  "paint($('resultBotArt'),duel?.avatar||other(),win?",
+  "paint($('resultBotArt'),other(),win?"
+ ],
+ [
+  "Saldo máximo alcanzado.",
+  "Recompensa ya reclamada o saldo máximo."
+ ],
+ [
+  "if(mode==='normal'&&!window.SynthDuel?.current)refreshSoloTrack()",
+  "if(mode==='normal')refreshSoloTrack()"
+ ],
+ [
+  "if(window.SynthDuel?.current && !message.startsWith('Audio no disponible'))return;if(closePrologue){if(message===",
+  "if(closePrologue){if(message==="
+ ]
+]){
+ assert.equal(isolatedGame.split(after).length,2,"Synth results and loading art");
+ isolatedGame=isolatedGame.replace(after,()=>before);
+}
+for(const [after,before] of [
+ [
   "rival.score+' pts · Tu bono +'+rival.mine.bonus+' pts'",
   "(rival.score/100).toFixed(2)+'%'"
  ],

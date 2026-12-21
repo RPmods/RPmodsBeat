@@ -31,18 +31,19 @@ public final class EventRewardTest {
         }
         Note[] notes=new Note[100];
         for(int i=0;i<notes.length;i++)notes[i]=new Note(i*1000,i%4,0,i);
-        for(int hits:new int[]{0,84,85,100}){
+        for(int hits:new int[]{0,1,10,34,35,84,85,100}){
             BeatEngine game=new BeatEngine(notes,"expert",false,true);
             for(int i=0;i<hits;i++)game.tap(notes[i].lane,notes[i].time);
             expect(hits==100||game.synthTier(8450)==0,"No incomplete result");
             game.finish(100000);
             expect(game.synthTier(game.accuracy())==0,"Draw");
-            expect(game.synthTier(8450)==(hits==0?0:hits>=85?100:50),"Tier "+hits);
+            expect(game.synthTier(8450)==(hits<35?0:hits>=85?100:50),"Tier "+hits);
         }
-        expect(Arrays.equals(BeatEngine.synthAward(0,50),new int[]{50,0}),"Loss");
-        expect(Arrays.equals(BeatEngine.synthAward(50,100),new int[]{50,10}),"Upgrade");
-        expect(Arrays.equals(BeatEngine.synthAward(100,100),new int[]{0,0}),"No duplication");
-        expect(Arrays.equals(BeatEngine.synthAward(0,100),new int[]{100,10}),"First win");
+        for(int repeat=0;repeat<2;repeat++){
+            expect(Arrays.equals(BeatEngine.synthAward(50),new int[]{50,0}),"Loss");
+            expect(Arrays.equals(BeatEngine.synthAward(100),new int[]{100,10}),"Win");
+            expect(Arrays.equals(BeatEngine.synthAward(0),new int[]{0,0}),"No award");
+        }
         System.out.println("PASS Android Synth Wars maps and reward tiers");
     }
 }

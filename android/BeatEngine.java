@@ -100,12 +100,15 @@ final class BeatEngine {
     // Event tiers are shared with the web client; compare integer weights, not rounded display precision.
     int synthTier(int rival){
         if(!event||used||judged!=notes.length||notes.length==0||units<=0)return 0;
+        if((notes.length-misses)*10<notes.length)return 0;
+        int sections=0;
+        for(int i=0;i<notes.length;i++)if(trace[i]!='m'&&trace[i]!='-')sections|=1<<((i*3)/notes.length);
+        if(Integer.bitCount(sections)<2)return 0;
         return rival<0||rival>10000||accuracy()==rival?0:accuracy()>rival?100:50;
     }
-    static int[] synthAward(int previous,int tier){
+    static int[] synthAward(int tier){
         if(tier!=50&&tier!=100)return new int[]{0,0};
-        int paid=previous>=100?100:previous>=50?50:0;
-        return tier<=paid?new int[]{0,0}:new int[]{tier-paid,tier==100?10:0};
+        return new int[]{tier,tier==100?10:0};
     }
     void finish(int t){
         for(int i=first;i<notes.length;i++)if(trace[i]=='-')mark(i,'m',t,false);

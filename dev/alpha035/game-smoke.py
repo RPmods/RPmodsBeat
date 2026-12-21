@@ -507,6 +507,7 @@ with sync_playwright() as p:
         if width in [393,1366]:
             for _ in range(10): page.locator("#buyTicket").click()
             assert page.evaluate("CBGame.profile().tickets")==10
+            coins_before=page.evaluate("CBGame.profile().coins")
             if device=="pc":
                 page.evaluate("""() => {
                     window.rpbPhaseTrace=[];
@@ -517,7 +518,17 @@ with sync_playwright() as p:
                     });
                     observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-phase']});
                 }""")
+            # Guarantee coverage of the new wallet prizes without making reveal timing random.
+            page.evaluate("""() => {
+                const original=window.RPBGacha;
+                window.rpbSmokeGacha=original;
+                window.RPBGacha={...original,rollBatch:(...args)=>{
+                    const rolls=[.5,.17,.5,.05];
+                    return original.rollBatch(...args,()=>rolls.shift()??.5);
+                }};
+            }""")
             page.locator("#spinTen").click()
+            page.evaluate("window.RPBGacha=window.rpbSmokeGacha;delete window.rpbSmokeGacha")
             expect(page.locator("dialog.rpb-resonance")).to_be_visible()
             if device=="mobile": page.keyboard.press("Escape")
             else:
@@ -545,7 +556,12 @@ with sync_playwright() as p:
                 expect(page.locator("#gachaReveal .gacha-item:visible")).to_have_count(10)
                 assert "charge" in page.evaluate("rpbPhaseTrace")
                 assert ("prize" in page.evaluate("rpbPhaseTrace"))==bool(premium)
-            assert page.evaluate("CBGame.profile().tickets")==0
+            assert page.locator("#gachaReveal .currency-prize").count()==2
+            rewards=page.evaluate("CBGame.profile().gachaHistory.slice(0,10)")
+            assert sum(r["id"]=="bcr-one" for r in rewards)==1
+            assert sum(r["id"]=="bc-five" for r in rewards)==1
+            assert page.evaluate("CBGame.profile().tickets")==1
+            assert page.evaluate("CBGame.profile().coins")==coins_before+5
             assert page.evaluate("CBGame.profile().gachaHistory.length")==11
             page.locator("#gachaReveal .close-rewards").click()
             print("PASS real 10-pull reveal and single debit",device,flush=True)

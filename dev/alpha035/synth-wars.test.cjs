@@ -81,28 +81,42 @@ for(const chart of Object.values(ctx.level.variants)){
 }
 
 // The actual result helper must not issue regular farming rewards, assistance rewards,
-// duplicate tickets or more than the maximum when a loss is upgraded to a win.
+// duplicate tickets for one match. New matches pay independently.
 const duelCode=fs.readFileSync('dev/alpha035/synth-duel.js','utf8');
-const prize=vm.runInNewContext(duelCode.slice(duelCode.indexOf('function reward('),duelCode.indexOf('let last=-1'))+'\nreward');
+const prize=vm.runInNewContext(duelCode.slice(duelCode.indexOf('function reward('),duelCode.indexOf('let last=-1'))+'\nreward',{performance:{now:()=>204000}});
 const profile={coins:10,tickets:2};
 const stats=(p,g,o,m)=>({judged:p+g+o+m,counts:{perfect:p,great:g,good:o,miss:m}});
+const match=(hits,score=10140)=>({kind:'quick',score,variation:true,firstFrame:0,hits,sections:7,mine:{total:100,units:hits*10,points:hits*120,blocks:0}});
+for(const changes of [{kind:'host'},{kind:'join'},{invalid:true},{sections:1},{firstFrame:200000},{online:true,settled:true,peerUid:'X',uid:'X'},{hits:2}]){
+ const account={coins:0,tickets:0};
+ const r=prize(account,stats(85,0,0,15),100,false,{...match(85),...changes});
+ assert.equal(r.coins,0);assert.equal(account.tickets,0);
+}
+const pairAccount={coins:0,tickets:0};
+for(const [hits,score,expected] of [[85,1300,100],[12,11000,50],[85,1300,0]]){
+ const r=prize(pairAccount,stats(hits,0,0,100-hits),100,false,{...match(hits,score),online:true,uid:'A',peerUid:'B',settled:true});
+ assert.equal(r.coins,expected);
+}
+assert.equal(prize({},stats(100,0,0,0),100,false,{...match(100),variation:false}).coins,0);
 const pay=(result,total,assisted=false)=>{
- const out=prize(profile,result,total,assisted,{score:10140,mine:{points:result.counts.perfect*120}});
+ const out=prize(profile,result,total,assisted,match(result.counts.perfect));
  profile.coins+=out.coins;return [out.tier,out.coins,out.tickets];
 };
 assert.deepEqual(pay(stats(0,0,0,100),100),[0,0,0]);
 assert.deepEqual(pay(stats(100,0,0,0),100,true),[0,0,0]);
 assert.deepEqual(pay(stats(84,0,0,15),100),[0,0,0]);
 assert.deepEqual(pay(stats(84,0,0,16),100),[50,50,0]);
-assert.deepEqual(pay(stats(84,0,0,16),100),[50,0,0]);
-assert.deepEqual(pay(stats(85,0,0,15),100),[100,50,10]);
-assert.deepEqual(pay(stats(100,0,0,0),100),[100,0,0]);
-assert.deepEqual(pay(stats(40,0,0,60),100),[50,0,0]);
-assert.deepEqual(profile,{coins:110,tickets:12,synthDuelReward:100});
+assert.deepEqual(pay(stats(84,0,0,16),100),[50,50,0]);
+assert.deepEqual(pay(stats(85,0,0,15),100),[100,100,10]);
+assert.deepEqual(pay(stats(100,0,0,0),100),[100,100,10]);
+assert.deepEqual(pay(stats(40,0,0,60),100),[50,50,0]);
+assert.deepEqual(profile,{coins:360,tickets:22});
 const firstWin={coins:0,tickets:0};
-const won=prize(firstWin,stats(85,0,0,15),100,false,{score:9800,mine:{points:10200}});
+const once=match(85,9800);
+const won=prize(firstWin,stats(85,0,0,15),100,false,once);
+assert.equal(prize(firstWin,stats(85,0,0,15),100,false,once).coins,0);
 assert.equal(won.coins,100);assert.equal(won.tickets,10);
-for(const opponent of [null,{score:10200,mine:{points:10200}},{score:8000,failed:true},{score:8000,consumed:true}]){
+for(const opponent of [null,match(85,10200),{score:8000,failed:true},{score:8000,consumed:true}]){
  const p={coins:0,tickets:0};
  assert.equal(prize(p,stats(85,0,0,15),100,false,opponent).coins,0);
  assert.equal(p.tickets,0);

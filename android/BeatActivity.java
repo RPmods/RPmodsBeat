@@ -39,7 +39,8 @@ public final class BeatActivity extends Activity implements StageView.Host {
     private JSONObject song;
     private String eventRoute="David";
     private boolean eventDuel;
-    private int opponentAccuracy;
+    private int opponentAccuracy,opponentArtist,opponentPoints;
+    private String opponentName;
     private String diff="expert",artist,screen="home",back="home",offer="";
     private int latency,size=1;
     private boolean busy,polling,foreground;
@@ -344,7 +345,7 @@ public final class BeatActivity extends Activity implements StageView.Host {
             action("Ruta   ·   "+eventRoute+"  ↔",false,()->{eventRoute=eventRoute.equals("David")?"Gary":"David";details(false);});
             if(eventDuel){
                 label("Duelo 1v1 · Experto",16,MINT);
-                label("Gana por precisión. Victoria de 100 BC y 10 tickets. Derrota de 50 BC. Premio máximo por evento.",14,WHITE);
+                label("Gana por precisión. Victoria de 100 BC y 10 tickets. Derrota de 50 BC. Premios por cada duelo válido.",14,WHITE);
             }
             if(eventDuel&&service.uid.isEmpty())label("Inicia sesión con RPmods ID antes de jugar para recibir monedas y cristales en el gacha web.",14,MUTED);
         }else action("Dificultad   ·   "+level(),false,()->{
@@ -594,14 +595,23 @@ public final class BeatActivity extends Activity implements StageView.Host {
                 start=SystemClock.elapsedRealtime()+service.startAt-service.now();
             }
             boolean challenge=event()&&!versus;
+            Note[] rivalNotes=null;
+            int[] rivalHits=null;
             if(challenge&&eventDuel){
-                int count=Charts.routes(song.getJSONObject("variants").getJSONObject(eventRoute.equals("David")?"Gary":"David"),"expert",1,"")[0].length;
+                rivalNotes=Charts.routes(song.getJSONObject("variants").getJSONObject(eventRoute.equals("David")?"Gary":"David"),"expert",1,"")[0].clone();
+                Arrays.sort(rivalNotes,Comparator.comparingInt(Note::end));
+                int count=rivalNotes.length;
+                rivalHits=new int[count];
                 Random rng=new Random();int units=0;
+                do{opponentArtist=rng.nextInt(artists.length);}while(artists[opponentArtist].equals(artist));
+                opponentName=new String[]{"Luna","Nova","Pulse","Aria","Neon"}[opponentArtist];
                 double rate=.92;
                 for(int i=0;i<count;i++){
                     double r=rng.nextDouble();
                     units+=r<rate-.16?10:r<rate?8:r<rate+.07?5:0;
+                    rivalHits[i]=BeatEngine.score(units,count);
                 }
+                opponentPoints=BeatEngine.score(units,count);
                 opponentAccuracy=Math.round(1000f*units/Math.max(1,count));
             }
             JSONObject map=challenge?song.getJSONObject("variants").getJSONObject(eventRoute):song;
@@ -612,6 +622,7 @@ public final class BeatActivity extends Activity implements StageView.Host {
             if(!Arrays.asList(artists).contains(player))player="ruby";
             stage=new StageView(this,this,image("aurora.webp"),image(player+".png"),map.getString("title"),game,
                 latency,song.getInt("durationMs"),start);
+            if(rivalNotes!=null)stage.setOpponent(opponentName,rivalNotes,rivalHits);
             change("stage",stage);stage.load(song.getString("id"));
         }catch(Exception e){playbackError();}
     }
@@ -622,7 +633,7 @@ public final class BeatActivity extends Activity implements StageView.Host {
     }
     @Override public void pauseGame(){
         if(stage==null||pauseMenu!=null)return;
-        boolean live=stage.engine.versus;
+        boolean live=stage.engine.versus||stage.hasOpponent();
         if(!live)stage.pause();
         pauseMenu=new AlertDialog.Builder(this).setTitle(live?"¿Salir de Versus?":"Pausa")
             .setMessage(live?"La canción sigue para todos los jugadores.":song.optString("title"))
@@ -630,12 +641,12 @@ public final class BeatActivity extends Activity implements StageView.Host {
             .setPositiveButton("Salir",(d,i)->{
                 if(stage==null)return;
                 stage.release();stage=null;
-                if(live){room();leaveRoom();}else details(false);
+                if(live&&!eventDuel){room();leaveRoom();}else details(false);
             }).setCancelable(false).create();
         pauseMenu.setOnDismissListener(d->pauseMenu=null);pauseMenu.show();
     }
     @Override public void endGame(BeatEngine game){
-        if(stage==null)return;
+        if(stage==null||stage.engine!=game)return;
         stage=null;
         if(pauseMenu!=null)pauseMenu.dismiss();
         section("results","Resultados","home");
@@ -663,10 +674,16 @@ public final class BeatActivity extends Activity implements StageView.Host {
             String key=bestKey();local.edit().putInt(key,Math.max(game.points(),local.getInt(key,0))).apply();
             if(game.event){
                 int tier=eventDuel?game.synthTier(opponentAccuracy):0;
-                if(eventDuel)label( "Rival · "+opponentAccuracy/100f+" %",16,MINT);
+                if(eventDuel){
+                    ImageView rivalArt=new ImageView(this);
+                    rivalArt.setImageBitmap(image(artists[opponentArtist]+".png"));
+                    rivalArt.setContentDescription(names[opponentArtist]);
+                    panel.addView(rivalArt,-1,dp(100));
+                    label(opponentName+" · "+names[opponentArtist]+" · "+opponentPoints+" pts · "+opponentAccuracy/100f+" %",16,MINT);
+                }
                 label(tier==100?"¡Victoria!":tier==50?"Derrota":"Sin recompensa",23,tier==100?MINT:WHITE);
                 if(!eventDuel)notice.setText("Práctica sin premios. Entra por Versus para competir.");
-                else if(tier==0)notice.setText(game.accuracy()==opponentAccuracy?"Empate sin premio":"Completa el desafío con al menos un acierto.");
+                else if(tier==0)notice.setText(game.accuracy()==opponentAccuracy?"Empate sin premio":"Acierta al menos el 10 % de las notas y participa en dos tramos.");
                 else if(service.uid.isEmpty())notice.setText("Sin cuenta conectada. Inicia sesión antes de volver a jugar para reclamar en el gacha web.");
                 else claimEventReward(service.uid,tier,notice);
             }else if(!service.uid.isEmpty()&&!game.used)worker.execute(()->{

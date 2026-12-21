@@ -35,6 +35,15 @@ final class StageView extends View {
     private int lastPosition,shownScore=-1,shownCombo=-1;
     private String points="0",combo="0";
     String rival="";
+    private Note[] opponent;
+    private int[] opponentScore;
+    private int nextOpponent;
+    private String opponentName;
+    private long duelStart;
+    boolean hasOpponent(){return opponent!=null;}
+    void setOpponent(String name,Note[] notes,int[] scores){
+        opponent=notes;opponentScore=scores;opponentName=name;rival=name+" · 0 pts";
+    }
     private static final Typeface BOLD=Typeface.create("sans-serif-black",Typeface.NORMAL);
     private static final Typeface LABEL=Typeface.create("sans-serif-medium",Typeface.NORMAL);
     StageView(Context ctx,Host host,Bitmap sky,Bitmap artist,String title,BeatEngine engine,
@@ -74,7 +83,7 @@ final class StageView extends View {
     }
     void resume(){
         if(!paused||done)return;
-        paused=false;resumeAt=engine.versus?scheduled:SystemClock.elapsedRealtime()+1200;invalidate();
+        paused=false;resumeAt=engine.versus?scheduled:SystemClock.elapsedRealtime()+(hasOpponent()?0:1200);invalidate();
     }
     private int time(){return playing?music.getCurrentPosition()-latency:lastPosition;}
     @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
@@ -114,13 +123,17 @@ final class StageView extends View {
         float art=top-8*dp;
         box.set(4*dp,0,4*dp+art,art);c.drawBitmap(artist,null,box,ink);
         float info=(art+w-56*dp)/2;
-        text(c,title,info,18*dp,13,0xffc6c9ee,w-art-77*dp);
+        while(hasOpponent()&&nextOpponent<opponent.length&&opponent[nextOpponent].end()<=t){
+            rival=opponentName+" · "+opponentScore[nextOpponent++]+" pts";
+        }
+        text(c,hasOpponent()&&top<=60*dp?rival:title,info,18*dp,13,0xffc6c9ee,w-art-77*dp);
         text(c,points,info-38*dp,43*dp,24,Color.WHITE,88*dp);
         text(c,combo,info+33*dp,41*dp,22,0xff86faef,44*dp);
         text(c,"COMBO",info+66*dp,40*dp,9,0xff86faef,32*dp);
-        if(top>60*dp)text(c,engine.versus?rival:engine.event?"SYNTH WARS":"SOLITARIO",info,64*dp,11,0xffffb4d3,w-art-80*dp);
+        if(top>60*dp)text(c,(engine.versus||hasOpponent())?rival:engine.event?"SYNTH WARS":"SOLITARIO",info,64*dp,11,0xffffb4d3,w-art-80*dp);
         card(c,pause.left,pause.top,pause.width(),pause.height(),0xff28274c,15);
-        for(int i=0;i<2;i++)card(c,pause.centerX()+(i*9-7)*dp,20*dp,5*dp,18*dp,Color.WHITE,2);
+        if(hasOpponent())text(c,"×",pause.centerX(),36*dp,22,Color.WHITE,44*dp);
+        else for(int i=0;i<2;i++)card(c,pause.centerX()+(i*9-7)*dp,20*dp,5*dp,18*dp,Color.WHITE,2);
         card(c,left,top-4*dp,right-left,3*dp,0xff444267,2);
         card(c,left,top-4*dp,(right-left)*Math.min(1f,Math.max(0,t/(float)duration)),3*dp,0xff85f6e6,2);
         float size=Math.min(column*.84f,(hit-top)*.46f);
@@ -190,6 +203,11 @@ final class StageView extends View {
             if(engine.versus){
                 if(now-scheduled>=duration){finish();return;}
                 music.seekTo(Math.max(0,now-scheduled),MediaPlayer.SEEK_CLOSEST);
+            }
+            if(hasOpponent()){
+                if(duelStart==0)duelStart=now;
+                else if(now-duelStart>=duration){finish();return;}
+                else music.seekTo(now-duelStart,MediaPlayer.SEEK_CLOSEST);
             }
             music.start();playing=true;
         }

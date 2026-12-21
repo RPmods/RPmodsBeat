@@ -197,6 +197,14 @@
     const ray=d.createElement('i');ray.style.setProperty('--ray-angle',j*137.508+'deg');ray.style.setProperty('--ray-delay',j%5*90+'ms');rays.append(ray);
    }
    stage.prepend(rays);
+   const dial=d.createElement('div');
+   dial.className='resonanceDial';dial.setAttribute('aria-hidden','true');
+   for(let j=0;j<12;j++){
+    const spark=d.createElement('span');
+    spark.style.setProperty('--bearing',j*30+'deg');
+    dial.append(spark);
+   }
+   rays.append(dial);
    const spotlight=spotlightIndices(pulls);
    let cursor=0;
    function deal(){
@@ -256,15 +264,15 @@
     const inPrize=['prize','spotlight'].includes(scene.dataset.phase),portrait=w<761&&h>w;
     const cx=inPrize&&!portrait?w*.32:w*.5,cy=inPrize?h*.44:h*.49;
     ctx.fillStyle=colors[burstRarity]||colors.rare;
+    const charging=scene.dataset.phase==='charge'||scene.dataset.phase==='anticipation';
     for(let k=0;k<total;k++){
-     const charging=scene.dataset.phase==='charge'||scene.dataset.phase==='anticipation';
      const angle=k*2.399963+(charging?age*1.35:age*.24),life=2.1+(k%7)*.25;
      if(charging){
       const f=(age/(1.2+k%4*.19)+k*.139)%1;
       const radius=Math.min(w,h)*(.08+.46*(1-f));
       ctx.globalAlpha=Math.sin(f*Math.PI)*.84;
       ctx.save();ctx.translate(cx+Math.cos(angle)*radius,cy+Math.sin(angle)*radius*.8);
-      ctx.rotate(angle);ctx.fillRect(-4,-1,6+9*f,2);ctx.restore();
+      ctx.rotate(angle);ctx.beginPath();ctx.moveTo(-5,0);ctx.lineTo(0,-2);ctx.lineTo(4+11*f,0);ctx.lineTo(0,2);ctx.closePath();ctx.fill();ctx.restore();
       continue;
      }
      const t=age<.85?Math.max(0,age-(k%5)*.018):((age+k*.033)%life+life)%life;
@@ -290,7 +298,7 @@
     stage.hidden=false;
     const arrival=reduced?0:premium?(lite?1150:pull.rarity==='exotic'?2800:pull.rarity==='legendary'?2200:1450):650;
     stage.style.setProperty('--prize-arrival',arrival+'ms');
-    stage.dataset.arriving='no';void stage.offsetWidth;stage.dataset.arriving='yes';
+    stage.dataset.arriving='yes';
     for(const [i,signal] of [...signals.children].entries()){
      if(i===index)signal.setAttribute('aria-current','step');else signal.removeAttribute('aria-current');
     }
@@ -308,7 +316,8 @@
     next.textContent=cursor===pulls.length?"Ver colección completa":"Continuar";
     next.disabled=!reduced;
     next.setAttribute('aria-label',cursor===pulls.length?'Ver la colección completa':'Revelar la recompensa '+(cursor+1)+' de '+pulls.length);
-    stage.style.animation="none";void stage.offsetWidth;stage.style.animation="";
+    // The stage is hidden between prizes, so its CSS animations restart on display.
+    stage.style.setProperty('--prize-tone',colors[pull.rarity]||colors.rare);
     const unveil=()=>{
      if(active!==session||token!==stamp)return;
      scene.dataset.phase="prize";next.disabled=false;
@@ -325,8 +334,13 @@
     if(cursor===pulls.length)onSkip();
     else {button.focus({preventScroll:true});deal();}
    };
+   let lastPaint=-Infinity;
    const animate=now=>{
     if(active!==session)return;
+    if(d.hidden||now-lastPaint<(lite?32:15)){
+     session.frame=requestAnimationFrame(animate);return;
+    }
+    lastPaint=now;
     particles(now);
     if(metadata&&root.CherryMotion&&!reduced&&!d.hidden){
      const t=now/1000;
@@ -371,13 +385,16 @@
   const d=root.document,panel=d?.getElementById("rpbPityPanel");
   if(!panel)return;
   panel.hidden=false;
-  d.getElementById("rpbPityNumber").textContent=p.exotic+" / 60";
-  d.getElementById("rpbPityMeter").value=p.exotic;
+  const limited=b.group==="limited",limit=limited?120:80;
+  d.getElementById("rpbPityNumber").textContent=(limited?p.since:p.exotic)+" / "+limit;
+  d.getElementById("rpbPityMeter").max=limit;
+  d.getElementById("rpbPityMeter").value=limited?p.since:p.exotic;
   panel.dataset.guaranteed=String(b.group==="limited"&&p.guaranteed);
   const hint=panel.querySelector('.resonance-guarantee');
   if(hint){
-   const left=Math.max(1,60-p.exotic),epic=Math.max(1,10-p.epic);
-   hint.textContent=(left===1?'Próxima invocación: exótico garantizado.':'Exótico en un máximo de '+left+' invocaciones.')+' Épico o superior en '+epic+'.';
+   const left=Math.max(1,Math.min(80-p.exotic,120-p.since)),epic=Math.max(1,10-p.epic);
+   hint.textContent='Exótico en ≤ '+left+(limited?(p.guaranteed?' · Destacado asegurado':' · 50/50 · Destacado en ≤ '+(120-p.since)):'')+' · Épico o superior en ≤ '+epic;
+
   }
  }
  return {plan,begin,end,pity,warm,spotlightIndices};
