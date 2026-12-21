@@ -242,3 +242,32 @@ body>.gacha-reveal .pull-grid .gacha-item{height:clamp(150px,25dvh,210px)!import
  #gachaReveal:not(.hidden) .pull-heading,
  #gachaReveal:not(.hidden) .close-rewards{animation:rpbGachaPanelIn .24s ease-out both}
 }
+
+/* The wallet icon occupies the flexible art row in both summary layouts. */
+html body[data-rpb-layout=stage] > #gachaReveal .pull-grid .gacha-item.wallet-card {
+  display:grid !important;
+  grid-template-rows: auto minmax(0,1fr) auto auto !important;
+  grid-template-columns: minmax(0,1fr) !important;
+  justify-items: center;
+  align-items: center;
+}
+html body[data-rpb-layout=stage] > #gachaReveal .pull-grid .wallet-card > .currency-prize {
+  grid-row: 2 !important;
+  display:grid;
+  place-items:center;
+  min-height:0;
+  width:100%;
+  height:100%;
+  background:radial-gradient(closest-side,#839cff29,transparent);
+}
+html body[data-rpb-layout=stage] > #gachaReveal .wallet-card .currency-prize img {
+  position:static !important;
+  max-width:96px;
+  max-height:96px;
+  min-height:0;
+  transform:none !important;
+}
+html body[data-rpb-layout=stage] > #gachaReveal .pull-grid .wallet-card > b {grid-row:3 !important}
+html body[data-rpb-layout=stage] > #gachaReveal .pull-grid .wallet-card > .pull-status {grid-row:4 !important}
+html body[data-rpb-layout=stage] > #gachaReveal .pull-grid .gacha-item.wallet-card[hidden] {display:none !important}
+html body[data-rpb-layout=stage] > #gachaReveal .pull-grid .wallet-card > .gacha-rarity {grid-row:1 !important}

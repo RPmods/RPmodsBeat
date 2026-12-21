@@ -24,7 +24,7 @@ with sync_playwright() as p:
         page.locator("#demoFunds").click()
         # Force one ticket reward followed by ordinary deterministic rolls.
         page.locator("#pull10").evaluate("""button=>{
-            const previous=Math.random,rolls=[.5,.17];
+            const previous=Math.random,rolls=[.5,.12];
             Math.random=()=>rolls.shift()??.5;
             try{button.click()}finally{Math.random=previous}
         }""")
@@ -54,3 +54,4 @@ with sync_playwright() as p:
         print("PASS lab",width,height)
         page.close()
     browser.close()
+

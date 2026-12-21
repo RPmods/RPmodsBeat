@@ -44,7 +44,7 @@ r=mockRun(0);r.call(1);assert.equal(r.saved(),0);assert.equal(r.profile.gachaHis
  console.log('PASS shard exchange: exact cost, insufficient funds, busy state and account guard');
 }
 
-for(const [roll,coins,tickets] of [[.05,155,0],[.17,150,1]]){
+for(const [roll,coins,tickets] of [[.05,155,0],[.12,150,1]]){
  const seq=[.8,roll],r=mockRun(1,[],{},true,"classic",()=>seq.shift());
  r.call(1);r.finish();r.finish();
  assert.equal(r.profile.tickets,tickets);assert.equal(r.profile.coins,coins);

@@ -523,7 +523,7 @@ with sync_playwright() as p:
                 const original=window.RPBGacha;
                 window.rpbSmokeGacha=original;
                 window.RPBGacha={...original,rollBatch:(...args)=>{
-                    const rolls=[.5,.17,.5,.05];
+                    const rolls=[.5,.12,.5,.05];
                     return original.rollBatch(...args,()=>rolls.shift()??.5);
                 }};
             }""")
@@ -545,6 +545,18 @@ with sync_playwright() as p:
                     page.locator('.rpb-prize-next').click()
             expect(page.locator("dialog.rpb-resonance")).to_have_count(0,timeout=10000)
             expect(page.locator("#gachaReveal .pull-grid .gacha-item")).to_have_count(10)
+            icons=page.locator("#gachaReveal .currency-prize img")
+            expect(icons).to_have_count(2)
+            assert icons.evaluate_all("""async images=>{
+                await Promise.all(images.map(img=>img.decode()));
+                return images.every(img=>{
+                    const card=img.closest('.gacha-item');
+                    const r=img.getBoundingClientRect(),c=card.getBoundingClientRect();
+                    return r.width>0 && r.height>0 && r.top>=c.top && r.bottom<=c.bottom &&
+                        r.left>=c.left && r.right<=c.right && Math.abs(r.left+r.right-c.left-c.right)<4 &&
+                        r.bottom<=card.querySelector('b').getBoundingClientRect().top+1;
+                });
+            }"""), "Wallet reward artwork clipped or misaligned"
             if device=="mobile":
                 expect(page.locator("#gachaReveal .gacha-item:visible")).to_have_count(4)
                 next_rewards=page.get_by_role("button",name="Siguientes premios")
@@ -1167,3 +1179,4 @@ with sync_playwright() as p:
         print("PASS saved video-off preference prevents startup and lobby video prefetch",flush=True)
         ctx.close()
     browser.close()
+
