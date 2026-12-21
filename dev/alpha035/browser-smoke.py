@@ -22,9 +22,15 @@ with sync_playwright() as p:
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),(width,height,tab,"overflow")
         page.locator('[data-tab="gacha"]').click()
         page.locator("#demoFunds").click()
-        page.locator("#pull10").click()
+        # Force one ticket reward followed by ordinary deterministic rolls.
+        page.locator("#pull10").evaluate("""button=>{
+            const previous=Math.random,rolls=[.5,.17];
+            Math.random=()=>rolls.shift()??.5;
+            try{button.click()}finally{Math.random=previous}
+        }""")
         assert page.locator("#pullResults .result").count()==10
-        assert "110 BCR" in page.locator("#crystals").inner_text()
+        assert page.locator("#pullResults .result[data-item=bcr-one]").count()==1
+        assert page.locator("#crystals").inner_text()=="111 BCR"
         page.locator('[data-tab="missions"]').click()
         for _ in range(3):
             page.locator("#simulateResult").click()
