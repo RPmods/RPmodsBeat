@@ -221,6 +221,23 @@ for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=f
 await import("./synth-wars.test.cjs");
 await import("./synth-room.test.cjs");
 let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+for(const [before,after] of [
+ [
+  "nonExotic*.05/.995",
+  "nonExotic*.01/.995"
+ ],
+ [
+  "nonExotic*.60/.995",
+  "nonExotic*.885/.995"
+ ],
+ [
+  "box.className='gacha-item rare';art.className='currency-prize';\n currencyArt(art,r.item);label.textContent=r.item.name+' · Abonado';\n box.append(art,label);",
+  "box.className='gacha-item rare wallet-card';art.className='currency-prize';\n const badge=document.createElement('span'),status=document.createElement('small');\n badge.className='gacha-rarity';badge.textContent=r.item.currency==='coins'?'MONEDAS':'TICKET';\n currencyArt(art,r.item);label.textContent=r.item.name;\n status.className='pull-status';status.textContent='Abonado al saldo';\n box.append(badge,art,label,status);"
+ ]
+]) {
+ assert.equal(isolatedGame.split(after).length,2,"Wallet card and rarity display");
+ isolatedGame=isolatedGame.replace(after,()=>before);
+}
 for(const [after,before] of [
  [
   "function updateHud(t){\n if(window.SynthDuel?.current){\n  const combo=$('combo').querySelector('strong'),value=String(p.combo);\n  if(combo.textContent!==value)combo.textContent=value;\n  hudText('songTime',fmt(t)+' / '+fmt(Math.round(chart.duration)));\n  $('songProgress').style.width=clamp(t/chart.duration*100,0,100)+'%';\n  return;\n }\n let ps=",

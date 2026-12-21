@@ -32,7 +32,7 @@ check(G.bannerStatus(data,classic).rate===1,"120 hard guarantee");
 draw=G.rollBatch(data,classic,1,1,()=>.999);
 check(draw.result[0].id===classic.featured&&G.bannerStatus(draw,classic).since===0,"featured resets");
 check(G.rollBatch({},classic,1,1,()=>.5).result[0].rarity==="rare","normal rare pool");
-for(const [v,id] of [[.05,"bc-five"],[.17,"bcr-one"]]){
+for(const [v,id] of [[.05,"bc-five"],[.12,"bcr-one"]]){
  const seq=[.7,v];check(G.rollBatch({},classic,1,1,()=>seq.shift()).result[0].id===id,"currency "+id);
 }
 const permanent=G.rollBatch({pity:{standard:{exotic:79,epic:0,guaranteed:true}}},standard,1,1,()=>.999);
@@ -75,4 +75,16 @@ for(const b of [winter,classic,{...classic,featured:"exotic-shark",offBanner:poo
  check(final.result[9].id===b.featured&&G.bannerStatus(final,b).since===0,"ten-pull hard cap "+b.featured);
  const won=G.rollBatch({pity:{[b.featured]:{exotic:79,since:79}}},b,1,1,()=>.1);
  check(won.result[0].id===b.featured&&!G.bannerStatus(won,b).guaranteed,"80th featured "+b.featured);
+}
+
+for(const banner of [standard,classic,winter]){
+ const totals={rare:0,epic:0,legendary:0,exotic:0};
+ for(let i=0;i<1000;i++){
+  const roll=G.rollBatch({},banner,1,1,()=>(i+.5)/1000);
+  totals[roll.result[0].rarity]++;
+ }
+ check(totals.exotic===5&&totals.legendary===10&&totals.epic===100&&totals.rare===885,"base distribution "+(banner.featured||"standard"));
+ const seq=[.01,.5,.01,.5];
+ const batch=G.rollBatch({},banner,10,10,()=>seq.shift()??.5);
+ check(batch.result.filter(r=>r.rarity==="legendary").length===2,"double legendary remains possible");
 }

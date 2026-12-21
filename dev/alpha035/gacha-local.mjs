@@ -34,9 +34,9 @@ export function rollBatch(data,banner,count,balance,rng=Math.random){
  const pick=pool=>{if(!Array.isArray(pool)||!pool.length)throw Error("Catálogo vacío");return pool[Math.floor(random()*pool.length)]};
  for(let i=0;i<count;i++){const rate=bannerExoticRate(p),v=random();let rarity,id;
   if(v<rate){rarity="exotic";if(banner.group==="standard"){id=pick(banner.pools.exotic);p.guaranteed=false}else{const win=p.guaranteed||p.since>=119||random()<.5;id=win?banner.featured:pick(banner.offBanner);p.guaranteed=!win}}
-  else{const u=(v-rate)/(1-rate);rarity=u<.05/.995?"legendary":u<.395/.995||p.epic>=9?"epic":"rare";if(rarity==="rare"){
+  else{rarity=v<.015?"legendary":v<.115||p.epic>=9?"epic":"rare";if(rarity==="rare"){
     const bonus=random();
-    id=bonus<.15?"bc-five":bonus<.20?"bcr-one":pick(banner.pools.rare);
+    id=bonus<.09/.885?"bc-five":bonus<.12/.885?"bcr-one":pick(banner.pools.rare);
    }else id=pick(banner.pools[rarity])}
   p={...p,since:rarity==="exotic"&&!p.guaranteed?0:p.since+1,exotic:rarity==="exotic"?0:p.exotic+1,epic:rarity==="rare"?p.epic+1:0};result.push({id,rarity,duplicateShards:rates[rarity]});
  }
