@@ -39,10 +39,11 @@ public final class EventRewardTest {
             expect(game.synthTier(game.accuracy())==0,"Draw");
             expect(game.synthTier(8450)==(hits==0?0:hits>=85?100:50),"Tier "+hits);
         }
-        expect(Arrays.equals(BeatEngine.synthAward(0,50),new int[]{50,0}),"Loss");
-        expect(Arrays.equals(BeatEngine.synthAward(50,100),new int[]{50,10}),"Upgrade");
-        expect(Arrays.equals(BeatEngine.synthAward(100,100),new int[]{0,0}),"No duplication");
-        expect(Arrays.equals(BeatEngine.synthAward(0,100),new int[]{100,10}),"First win");
+        for(int repeat=0;repeat<2;repeat++){
+            expect(Arrays.equals(BeatEngine.synthAward(50),new int[]{50,0}),"Loss");
+            expect(Arrays.equals(BeatEngine.synthAward(100),new int[]{100,10}),"Win");
+            expect(Arrays.equals(BeatEngine.synthAward(0),new int[]{0,0}),"No award");
+        }
         System.out.println("PASS Android Synth Wars maps and reward tiers");
     }
 }

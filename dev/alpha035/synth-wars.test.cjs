@@ -81,7 +81,7 @@ for(const chart of Object.values(ctx.level.variants)){
 }
 
 // The actual result helper must not issue regular farming rewards, assistance rewards,
-// duplicate tickets or more than the maximum when a loss is upgraded to a win.
+// duplicate tickets for one match. New matches pay independently.
 const duelCode=fs.readFileSync('dev/alpha035/synth-duel.js','utf8');
 const prize=vm.runInNewContext(duelCode.slice(duelCode.indexOf('function reward('),duelCode.indexOf('let last=-1'))+'\nreward');
 const profile={coins:10,tickets:2};
@@ -94,13 +94,15 @@ assert.deepEqual(pay(stats(0,0,0,100),100),[0,0,0]);
 assert.deepEqual(pay(stats(100,0,0,0),100,true),[0,0,0]);
 assert.deepEqual(pay(stats(84,0,0,15),100),[0,0,0]);
 assert.deepEqual(pay(stats(84,0,0,16),100),[50,50,0]);
-assert.deepEqual(pay(stats(84,0,0,16),100),[50,0,0]);
-assert.deepEqual(pay(stats(85,0,0,15),100),[100,50,10]);
-assert.deepEqual(pay(stats(100,0,0,0),100),[100,0,0]);
-assert.deepEqual(pay(stats(40,0,0,60),100),[50,0,0]);
-assert.deepEqual(profile,{coins:110,tickets:12,synthDuelReward:100});
+assert.deepEqual(pay(stats(84,0,0,16),100),[50,50,0]);
+assert.deepEqual(pay(stats(85,0,0,15),100),[100,100,10]);
+assert.deepEqual(pay(stats(100,0,0,0),100),[100,100,10]);
+assert.deepEqual(pay(stats(40,0,0,60),100),[50,50,0]);
+assert.deepEqual(profile,{coins:360,tickets:22});
 const firstWin={coins:0,tickets:0};
-const won=prize(firstWin,stats(85,0,0,15),100,false,{score:9800,mine:{points:10200}});
+const once={score:9800,mine:{points:10200}};
+const won=prize(firstWin,stats(85,0,0,15),100,false,once);
+assert.equal(prize(firstWin,stats(85,0,0,15),100,false,once).coins,0);
 assert.equal(won.coins,100);assert.equal(won.tickets,10);
 for(const opponent of [null,{score:10200,mine:{points:10200}},{score:8000,failed:true},{score:8000,consumed:true}]){
  const p={coins:0,tickets:0};

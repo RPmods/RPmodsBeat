@@ -221,6 +221,37 @@ for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=f
 await import("./synth-wars.test.cjs");
 await import("./synth-room.test.cjs");
 let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+assert.equal(isolatedGame.split("$('onlineQuit').onclick=()=>{\n if(window.SynthDuel?.current){\n  if(state!=='playing')return;\n  const btn=$('onlineQuit');\n  if(btn.dataset.confirm===String(run)){\n   returnToMenu('versus');return;\n  }\n  btn.dataset.confirm=String(run);btn.textContent='\u00bfSalir sin premio?';\n  setTimeout(()=>{delete btn.dataset.confirm;btn.textContent='\u00d7'},2400);\n  return;\n }\n if(onlineMatch").length,2);
+isolatedGame=isolatedGame.replace("$('onlineQuit').onclick=()=>{\n if(window.SynthDuel?.current){\n  if(state!=='playing')return;\n  const btn=$('onlineQuit');\n  if(btn.dataset.confirm===String(run)){\n   returnToMenu('versus');return;\n  }\n  btn.dataset.confirm=String(run);btn.textContent='\u00bfSalir sin premio?';\n  setTimeout(()=>{delete btn.dataset.confirm;btn.textContent='\u00d7'},2400);\n  return;\n }\n if(onlineMatch",()=>"$('onlineQuit').onclick=()=>{if(onlineMatch");
+for(const [after,before] of [
+ [
+  "const scenes=loadingRotation.filter(x=>['meli-velvet','pink-tide','pink-dream','guizz-cyberstage','keey-neon','wizz-winter-forest'].includes(x.id));\n const scene=scenes[loadingIndex++%scenes.length];",
+  "const scene=loadingRotation[loadingIndex++%loadingRotation.length];"
+ ],
+ [
+  "retrigger($('resultOverlay'),'result-enter');\n if(duel){\n  $('game').dataset.mode='duel';\n  SynthDuel.results(duel,profile,paint,other(),win,tie);\n  ++reviewToken;\n  resultLife.start(4300);\n }else startTeamReview()",
+  "retrigger($('resultOverlay'),'result-enter');startTeamReview()"
+ ],
+ [
+  "paint($('resultBotArt'),duel?.avatar||other(),win?",
+  "paint($('resultBotArt'),other(),win?"
+ ],
+ [
+  "Saldo máximo alcanzado.",
+  "Recompensa ya reclamada o saldo máximo."
+ ],
+ [
+  "if(mode==='normal'&&!window.SynthDuel?.current)refreshSoloTrack()",
+  "if(mode==='normal')refreshSoloTrack()"
+ ],
+ [
+  "if(window.SynthDuel?.current && !message.startsWith('Audio no disponible'))return;if(closePrologue){if(message===",
+  "if(closePrologue){if(message==="
+ ]
+]){
+ assert.equal(isolatedGame.split(after).length,2,"Synth results and loading art");
+ isolatedGame=isolatedGame.replace(after,()=>before);
+}
 for(const [after,before] of [
  [
   "rival.score+' pts · Tu bono +'+rival.mine.bonus+' pts'",

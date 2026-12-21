@@ -2,7 +2,7 @@ const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/st
 const room={};let slot=null,offset=0;
 function client(uid,kind){
  const nodes={};
- const node=()=>({set innerHTML(html){if(html.startsWith('<b>'))this.children=[node(),node(),node(),node()]},style:{},dataset:{},children:[],setAttribute(){},querySelectorAll(){return []},querySelector(s){return s==='.swPair'?{}:null},showModal(){this.open=true},close(){this.open=false},append(e){this.children.push(e);this.lastElementChild=e},remove(){}});
+ const node=()=>({set innerHTML(html){if(html.startsWith('<b>')||html.startsWith('<small>'))this.children=[node(),node(),node(),node()]},classList:{add(){},remove(){}},previousElementSibling:{},replaceChildren(){this.children=[]},style:{},dataset:{},children:[],setAttribute(){},querySelectorAll(){return []},querySelector(s){return s==='.swPair'?{}:null},showModal(){this.open=true},close(){this.open=false},append(e){this.children.push(e);this.lastElementChild=e},remove(){}});
  const get=id=>nodes[id]??=node();
  const api={uid,now:()=>Date.now()+offset,request:async(path,method,value,root)=>{
   if(root==='rpbSynthQueue1'){
@@ -64,6 +64,16 @@ function client(uid,kind){
   for(const el of wall.children.slice(0,2))el.style=new Proxy({}, {set(obj,key,value){writes++;obj[key]=value;return true}});
   for(let frame=0;frame<120*200;frame++)bot.d.draw(frame/120,true,'David');
   assert(writes<10001);console.log('200 s at simulated 120 Hz, opacity writes:',writes);
+  bot.d.complete();
+  const duel=bot.d.current, portraits=[];
+  bot.d.results(duel,{name:'Rod',char:'ruby'},(art,char)=>portraits.push(char),'ruby',true,false);
+  assert.deepEqual(portraits,['ruby',duel.avatar,'ruby',duel.avatar]);
+  assert(['guizz','meli','neko','zomby','ruby'].includes(duel.avatar));
+  for(const root of ['teamReview','teamWinner']){
+   const opponent=bot.get(root).children[0].children[1];
+   assert.equal(opponent.children[2].textContent,duel.rival);
+   assert.equal(opponent.children[3].textContent,duel.score.toLocaleString('es-PE')+' pts');
+  }
   bot.d.reset();assert.equal(bot.d.current,null);
  }
  console.log('PASS room join, ready, cross-scores, quick pairing, expert fallback, three board turns, reset');

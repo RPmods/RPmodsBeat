@@ -102,10 +102,9 @@ final class BeatEngine {
         if(!event||used||judged!=notes.length||notes.length==0||units<=0)return 0;
         return rival<0||rival>10000||accuracy()==rival?0:accuracy()>rival?100:50;
     }
-    static int[] synthAward(int previous,int tier){
+    static int[] synthAward(int tier){
         if(tier!=50&&tier!=100)return new int[]{0,0};
-        int paid=previous>=100?100:previous>=50?50:0;
-        return tier<=paid?new int[]{0,0}:new int[]{tier-paid,tier==100?10:0};
+        return new int[]{tier,tier==100?10:0};
     }
     void finish(int t){
         for(int i=first;i<notes.length;i++)if(trace[i]=='-')mark(i,'m',t,false);

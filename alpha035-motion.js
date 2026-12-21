@@ -877,6 +877,13 @@ window.CherryMotion=(()=>{
   return i;
  }
  function update(el,c,l,action,t,stamp=action,side=1,cue={}){
+  // Skip pose sampling on stage frames the renderer would discard.
+  const previous=instances.get(el);
+  if(cue.stage&&!cue.final&&previous?.renderAt!==undefined&&previous.action===action&&
+     previous.stamp===stamp&&previous.c===c&&t>=previous.lastTime&&el.contains(previous.cv)){
+   const hz=onMobile()?(cue.secondary?20:30):(cue.secondary?30:60);
+   if(t-previous.renderAt<1/hz-.001)return;
+  }
   const i=mount(el,c,l),rewind=t<i.lastTime;
   if(i.stamp!==stamp||i.action!==action||rewind){
    i.from=rewind?neutral():i.last;
