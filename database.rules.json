@@ -39,7 +39,7 @@
         },
         "scorea": {
           ".write": "auth != null && !data.exists() && $code.matches(/^[A-F0-9]{12}$/) && !data.parent().child('cancelled').exists() && data.parent().child('a/uid').val() === auth.uid && data.parent().child('readya/at').val() > now - 600000 && data.parent().child('readyb/at').val() > now - 600000 && data.parent().child('readya/at').val() < now - 203000 && data.parent().child('readyb/at').val() < now - 203000",
-          ".validate": "newData.child('at').val() === now && newData.child('points').isNumber() && newData.child('points').val() >= 0 && newData.child('points').val() <= 10000 && newData.child('points').val() % 1 === 0",
+          ".validate": "newData.child('at').val() === now && newData.child('points').isNumber() && newData.child('points').val() >= 0 && newData.child('points').val() <= 13000 && newData.child('points').val() % 1 === 0",
           "at": {
             ".validate": true
           },
@@ -78,7 +78,7 @@
         },
         "scoreb": {
           ".write": "auth != null && !data.exists() && $code.matches(/^[A-F0-9]{12}$/) && !data.parent().child('cancelled').exists() && data.parent().child('b/uid').val() === auth.uid && data.parent().child('readya/at').val() > now - 600000 && data.parent().child('readyb/at').val() > now - 600000 && data.parent().child('readya/at').val() < now - 203000 && data.parent().child('readyb/at').val() < now - 203000",
-          ".validate": "newData.child('at').val() === now && newData.child('points').isNumber() && newData.child('points').val() >= 0 && newData.child('points').val() <= 10000 && newData.child('points').val() % 1 === 0",
+          ".validate": "newData.child('at').val() === now && newData.child('points').isNumber() && newData.child('points').val() >= 0 && newData.child('points').val() <= 13000 && newData.child('points').val() % 1 === 0",
           "at": {
             ".validate": true
           },
@@ -96,6 +96,32 @@
         "expired": {
           ".write": "auth != null && !data.exists() && data.parent().child('a/quick').val() === true && data.parent().child('a/uid').val() === auth.uid && !data.parent().child('b').exists() && data.parent().child('a/at').val() <= now - 12000",
           ".validate": "newData.val() === true"
+        },
+        "livea": {
+          ".write": "auth != null && newData.exists() && (!data.exists() || data.child('at').val() <= now - 750) && !data.parent().child('scorea').exists() && $code.matches(/^[A-F0-9]{12}$/) && !data.parent().child('cancelled').exists() && data.parent().child('a/uid').val() === auth.uid && data.parent().child('readya/at').val() > now - 600000 && data.parent().child('readyb/at').val() > now - 600000",
+          ".validate": "newData.child('at').val() === now && newData.child('points').isNumber() && newData.child('points').val() >= 0 && newData.child('points').val() <= 13000 && newData.child('points').val() % 1 === 0 && (!data.exists() || newData.child('points').val() >= data.child('points').val())",
+          "at": {
+            ".validate": true
+          },
+          "points": {
+            ".validate": true
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "liveb": {
+          ".write": "auth != null && newData.exists() && (!data.exists() || data.child('at').val() <= now - 750) && !data.parent().child('scoreb').exists() && $code.matches(/^[A-F0-9]{12}$/) && !data.parent().child('cancelled').exists() && data.parent().child('b/uid').val() === auth.uid && data.parent().child('readya/at').val() > now - 600000 && data.parent().child('readyb/at').val() > now - 600000",
+          ".validate": "newData.child('at').val() === now && newData.child('points').isNumber() && newData.child('points').val() >= 0 && newData.child('points').val() <= 13000 && newData.child('points').val() % 1 === 0 && (!data.exists() || newData.child('points').val() >= data.child('points').val())",
+          "at": {
+            ".validate": true
+          },
+          "points": {
+            ".validate": true
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     },

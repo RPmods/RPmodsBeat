@@ -120,3 +120,15 @@ html body #levelEventNotice[open] {
 @keyframes swScan{from{background-position:0%}to{background-position:100%}}
 @media(prefers-reduced-motion:reduce){#swWait::after{animation:none}#game[data-synth] #synthBackdrop{transition:none}}
 @media(max-height:480px){#synthDuel header{padding:12px 18px}#synthDuel section{padding:12px}#synthDuel h2{font-size:24px}}
+
+/* Two independent charts share one duel scoreboard. Keep pause/fullscreen accessible. */
+#game[data-duel=yes] #hud :is(.solo-track-card,.matchtop .scorebox,.matchtop .matchmid),
+#swBoard[hidden]{display:none!important}
+#swBoard{position:absolute;inset:1.5% 2% auto;display:flex;justify-content:space-between;pointer-events:none;z-index:13;color:white;font:700 clamp(10px,1vw,15px)/1.25 system-ui}
+#swBoard section{--tint:#ff886a;position:relative;width:31%;max-width:360px;box-sizing:border-box;border:1px solid var(--tint);border-radius:12px 3px;overflow:hidden;padding:.45em .9em .65em;background:linear-gradient(115deg,#30151dfa,#0c102aef)}
+#swBoard .Gary{--tint:#75e7ff;background:linear-gradient(115deg,#132d52fa,#0c102aef)}
+#swBoard b,#swBoard small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tint)}
+#swBoard strong{font-size:clamp(20px,min(3vw,5vh),46px);font-variant-numeric:tabular-nums}
+#swBoard i{position:absolute;bottom:0;height:3px;left:0;width:100%;background:var(--tint);transform-origin:left}
+#game[data-duel=yes] #synthDuelScore{max-width:26%;text-align:center;pointer-events:none}
+@media(max-width:650px){#swBoard section{width:38%;padding:.45em}#game[data-duel=yes] #synthDuelScore{max-width:17%;padding:4px;font-size:10px}}

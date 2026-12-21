@@ -219,7 +219,7 @@ with sync_playwright() as p:
         expect(page.locator("#event01Dialog")).to_be_visible()
         page.locator("#synthEvent").click()
         expect(page.locator('#soloTracks [data-song="synth-wars"]')).to_have_attribute('aria-pressed','true')
-        expect(page.locator('#songNoteCount')).to_have_text('864')
+        expect(page.locator('#songNoteCount')).to_have_text('976')
         page.locator('[data-solo-route="Gary"]').click()
         expect(page.locator('#songNoteCount')).to_have_text('823')
         expect(page.locator('#difficulty [data-diff="easy"]')).to_be_hidden()
