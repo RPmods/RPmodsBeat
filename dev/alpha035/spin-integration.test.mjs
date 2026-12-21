@@ -8,22 +8,22 @@ const end=src.indexOf("function gachaCard(",start);
 assert.ok(start>=0 && end>start);
 const catalog=src.slice(start,end);
 const spin=src.slice(src.indexOf("function spin(count)"),src.indexOf("$('spinGacha').onclick"));
-function mockRun(balance,known=[],startPity={},mode=true,banner="classic"){
+function mockRun(balance,known=[],startPity={},mode=true,banner="classic",rng=()=>.999){
  const profile={tickets:balance,coins:150,owned:[...known],gachaHistory:[],rpbGacha:{pity:startPity,shards:0}},nodes=new Map();let timer,cleared=0,saved=0;
  function el(){return {dataset:{},style:{setProperty(){}},classList:{add(){},remove(){}},children:[],hidden:false,append(...c){this.children.push(...c)},replaceChildren(){this.children=[]}}}
  const $=id=>{if(!nodes.has(id))nodes.set(id,el());return nodes.get(id)};
- const module={...G,rollBatch:(d,b,n,v)=>G.rollBatch(d,b,n,v,()=>.999)};
+ const module={...G,rollBatch:(d,b,n,v)=>G.rollBatch(d,b,n,v,rng)};
  const f=new Function("profile","summonPool","RPBGacha","window","$","document","store","syncProfile","localBannerMode","lookup","own","grantItem","gachaCard","rarityLabel","renderGachaHistory","renderInventory","renderShop","refreshBannerStatus","setTimeout","clearTimeout","pullOne","let spinBusy=false;"+catalog+spin+";return spin;");
  const call=f(profile,banner,module,{RPBGacha:module},$,{createElement:el},{set(){saved++}},()=>{},()=>mode,id=>({id,name:id,exclusive:true}),id=>profile.owned.includes(id),item=>profile.owned.push(item.id),el,{rare:"Raro",epic:"Épico",legendary:"Legendario",exotic:"Exótico"},()=>{},()=>{},()=>{},()=>{},fn=>{timer=fn;return 1},()=>{cleared++},()=>{throw Error("Legacy draw must not run")});
  return {profile,$,call,finish:()=>timer?.(),saved:()=>saved,cleared:()=>cleared}
 }
-let r=mockRun(10);r.call(10);assert.equal(r.profile.tickets,0);assert.equal(r.profile.gachaHistory.length,10);assert.equal(r.saved(),1);assert.equal(r.profile.rpbGacha.pity.limited.epic,0);assert.equal(r.profile.rpbGacha.shards,8);assert.equal(r.$("rpbGachaSkip").hidden,false);r.call(1);assert.equal(r.saved(),1);r.$("rpbGachaSkip").onclick();assert.equal(r.$("rpbGachaSkip").hidden,true);const cleared=r.cleared();r.finish();assert.equal(r.cleared(),cleared);assert.equal(r.$("gachaReveal").children[0].children.length,10);assert.equal(r.$("gachaReveal").children[0].children[1].dataset.duplicate,"true");console.log("PASS actual spin function: debit, history, duplicate shards, skip idempotency");
+let r=mockRun(10);r.call(10);assert.equal(r.profile.tickets,0);assert.equal(r.profile.gachaHistory.length,10);assert.equal(r.saved(),1);assert.equal(r.profile.rpbGacha.pity["exotic-galaxy"].epic,0);assert.equal(r.profile.rpbGacha.shards,8);assert.equal(r.$("rpbGachaSkip").hidden,false);r.call(1);assert.equal(r.saved(),1);r.$("rpbGachaSkip").onclick();assert.equal(r.$("rpbGachaSkip").hidden,true);const cleared=r.cleared();r.finish();assert.equal(r.cleared(),cleared);assert.equal(r.$("gachaReveal").children[0].children.length,10);assert.equal(r.$("gachaReveal").children[0].children[1].dataset.duplicate,"true");console.log("PASS actual spin function: debit, history, duplicate shards, skip idempotency");
 r=mockRun(1,[],{limited:{exotic:59,epic:0,guaranteed:true}},true,"shark");
 r.call(1);
 assert.equal(r.profile.tickets,0);
 assert.deepEqual(r.profile.owned,["exotic-shark"]);
 assert.equal(r.profile.gachaHistory[0].rarity,"exotic");
-assert.equal(r.profile.rpbGacha.pity.limited.exotic,0);
+assert.equal(r.profile.rpbGacha.pity["exotic-shark"].exotic,0);
 assert.equal(r.saved(),1);
 console.log("PASS Pink Tide uses the limited guarantee and debits exactly once");
 r=mockRun(0);r.call(1);assert.equal(r.saved(),0);assert.equal(r.profile.gachaHistory.length,0);console.log("PASS actual spin function: insufficient funds");
@@ -43,3 +43,12 @@ r=mockRun(0);r.call(1);assert.equal(r.saved(),0);assert.equal(r.profile.gachaHis
  window.RPBAccountProfile={guard:()=>false};exchange();assert.equal(profile.rpbGacha.shards,10);
  console.log('PASS shard exchange: exact cost, insufficient funds, busy state and account guard');
 }
+
+for(const [roll,coins,tickets] of [[.05,155,0],[.17,150,1]]){
+ const seq=[.8,roll],r=mockRun(1,[],{},true,"classic",()=>seq.shift());
+ r.call(1);r.finish();r.finish();
+ assert.equal(r.profile.tickets,tickets);assert.equal(r.profile.coins,coins);
+ assert.equal(r.profile.gachaHistory.length,1);assert.equal(r.profile.owned.length,0);
+ assert.equal(r.profile.rpbGacha.shards,0);assert.equal(r.saved(),1);
+}
+console.log("PASS wallet-only rewards and repeated reveal");

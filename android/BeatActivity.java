@@ -683,7 +683,7 @@ public final class BeatActivity extends Activity implements StageView.Host {
                 }
                 label(tier==100?"¡Victoria!":tier==50?"Derrota":"Sin recompensa",23,tier==100?MINT:WHITE);
                 if(!eventDuel)notice.setText("Práctica sin premios. Entra por Versus para competir.");
-                else if(tier==0)notice.setText(game.accuracy()==opponentAccuracy?"Empate sin premio":"Completa el desafío con al menos un acierto.");
+                else if(tier==0)notice.setText(game.accuracy()==opponentAccuracy?"Empate sin premio":"Acierta al menos el 10 % de las notas y participa en dos tramos.");
                 else if(service.uid.isEmpty())notice.setText("Sin cuenta conectada. Inicia sesión antes de volver a jugar para reclamar en el gacha web.");
                 else claimEventReward(service.uid,tier,notice);
             }else if(!service.uid.isEmpty()&&!game.used)worker.execute(()->{

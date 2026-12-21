@@ -385,13 +385,16 @@
   const d=root.document,panel=d?.getElementById("rpbPityPanel");
   if(!panel)return;
   panel.hidden=false;
-  d.getElementById("rpbPityNumber").textContent=p.exotic+" / 60";
-  d.getElementById("rpbPityMeter").value=p.exotic;
+  const limited=b.group==="limited",limit=limited?120:80;
+  d.getElementById("rpbPityNumber").textContent=(limited?p.since:p.exotic)+" / "+limit;
+  d.getElementById("rpbPityMeter").max=limit;
+  d.getElementById("rpbPityMeter").value=limited?p.since:p.exotic;
   panel.dataset.guaranteed=String(b.group==="limited"&&p.guaranteed);
   const hint=panel.querySelector('.resonance-guarantee');
   if(hint){
-   const left=Math.max(1,60-p.exotic),epic=Math.max(1,10-p.epic);
-   hint.textContent=(left===1?'Próxima invocación: exótico garantizado.':'Exótico en un máximo de '+left+' invocaciones.')+' Épico o superior en '+epic+'.';
+   const left=Math.max(1,Math.min(80-p.exotic,120-p.since)),epic=Math.max(1,10-p.epic);
+   hint.textContent='Exótico en ≤ '+left+(limited?(p.guaranteed?' · Destacado asegurado':' · 50/50 · Destacado en ≤ '+(120-p.since)):'')+' · Épico o superior en ≤ '+epic;
+
   }
  }
  return {plan,begin,end,pity,warm,spotlightIndices};

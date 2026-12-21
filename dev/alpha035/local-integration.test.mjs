@@ -22,16 +22,20 @@ check(profile.owned.length===1&&profile.owned[0]==="legacy"&&profile.looks.ruby.
 const pools={exotic:["exotic-galaxy","zomby-nexus"],legendary:["legend-nebula","legend-rose","zomby-astral","zomby-night"],epic:["set-ocean","set-plum","zomby-starmap","zomby-void"],rare:["accessory-moon","accessory-notes","accessory-bow","eyes-aqua","eyes-violet","cloth-gold","hair-peach","hair-silver","hair-rose","cloth-blue","cloth-crimson","eyes-emerald","eyes-rose"]};
 const classic=G.bannerFor("classic",pools),zomby=G.bannerFor("zomby",pools),standard=G.bannerFor("all",pools);
 let data={},draw;
-for(let i=0;i<59;i++){draw=G.rollBatch(data,classic,1,120-i,()=>.999);data={pity:draw.pity}}
-check(data.pity.limited.exotic===59,"actual catalog hard pity counter");
-draw=G.rollBatch(data,classic,1,61,()=>.999);data={pity:draw.pity};
-check(draw.result[0].id==="zomby-nexus"&&data.pity.limited.guaranteed,"50/50 loss chooses real off-banner cosmetic");
-for(let i=0;i<59;i++){draw=G.rollBatch(data,zomby,1,60-i,()=>.999);data={pity:draw.pity}}
-draw=G.rollBatch(data,zomby,1,1,()=>.999);
-check(draw.result[0].id==="zomby-nexus"&&!draw.pity.limited.guaranteed,"limited guarantee carries across banners, max 120");
-const unrelated=G.rollBatch(data,standard,1,1,()=>.999);
-check(unrelated.result[0].rarity==="rare"&&unrelated.pity.limited.exotic===59,"permanent pity independent");
-const permanent=G.rollBatch({pity:{standard:{exotic:59,epic:0,guaranteed:true}}},standard,1,1,()=>.999);
+for(let i=0;i<79;i++){draw=G.rollBatch(data,classic,1,120-i,()=>.999);data={pity:draw.pity}}
+check(G.bannerStatus(data,classic).exotic===79,"80th draw is due");
+draw=G.rollBatch(data,classic,1,41,()=>.999);data={pity:draw.pity};
+check(draw.result[0].id==="zomby-nexus"&&G.bannerStatus(data,classic).guaranteed,"50/50 loss");
+check(G.bannerStatus(data,zomby).since===0,"different featured banner independent");
+for(let i=0;i<39;i++){draw=G.rollBatch(data,classic,1,40-i,()=>.999);data={pity:draw.pity}}
+check(G.bannerStatus(data,classic).rate===1,"120 hard guarantee");
+draw=G.rollBatch(data,classic,1,1,()=>.999);
+check(draw.result[0].id===classic.featured&&G.bannerStatus(draw,classic).since===0,"featured resets");
+check(G.rollBatch({},classic,1,1,()=>.5).result[0].rarity==="rare","normal rare pool");
+for(const [v,id] of [[.05,"bc-five"],[.17,"bcr-one"]]){
+ const seq=[.7,v];check(G.rollBatch({},classic,1,1,()=>seq.shift()).result[0].id===id,"currency "+id);
+}
+const permanent=G.rollBatch({pity:{standard:{exotic:79,epic:0,guaranteed:true}}},standard,1,1,()=>.999);
 check(permanent.result[0].id==="zomby-nexus"&&!permanent.pity.standard.guaranteed,"permanent has no featured 50/50");
 const ten=G.rollBatch({},classic,10,10,()=>.999);
 check(ten.result.length===10&&ten.result[9].rarity==="epic","epic minimum every ten with real catalog");
@@ -42,7 +46,7 @@ blocked=false;try{G.rollBatch({},classic,1,1,()=>1)}catch{blocked=true}check(blo
 
 const winterPools={exotic:["winter-set-ruby"],legendary:["winter-set-guizz"],epic:["winter-set-neko","winter-set-zomby"],rare:["winter-item-snowflake","winter-item-bell","winter-item-candy"]};
 const winter=G.bannerFor("winter",pools,winterPools);
-check(winter.group==="limited"&&winter.featured==="winter-set-ruby","winter shares existing limited pity");
+check(winter.group==="limited"&&winter.featured==="winter-set-ruby","winter has a featured exotic");
 const guaranteed=G.rollBatch({pity:{limited:{exotic:59,epic:0,guaranteed:true}}},winter,1,1,()=>0);
 check(guaranteed.result[0].id==="winter-set-ruby","winter featured guaranteed");
 check(JSON.stringify(G.bannerFor("all",pools,winterPools))===JSON.stringify(standard),"permanent pool unchanged");
@@ -63,3 +67,12 @@ check(JSON.stringify(G.bannerFor("zomby",pools,winterPools))===JSON.stringify(zo
      check(JSON.stringify(browserGacha.rollBatch(pity,actual,10,10,()=>roll))===JSON.stringify(G.rollBatch(pity,expected,10,10,()=>roll)),"browser roll parity: "+selection+" "+roll);
    }
  }
+
+for(const b of [winter,classic,{...classic,featured:"exotic-shark",offBanner:pools.exotic}]){
+ let state={};
+ for(let i=0;i<11;i++)state=G.rollBatch(state,b,10,10,()=>.999);
+ const final=G.rollBatch(state,b,10,10,()=>.999);
+ check(final.result[9].id===b.featured&&G.bannerStatus(final,b).since===0,"ten-pull hard cap "+b.featured);
+ const won=G.rollBatch({pity:{[b.featured]:{exotic:79,since:79}}},b,1,1,()=>.1);
+ check(won.result[0].id===b.featured&&!G.bannerStatus(won,b).guaranteed,"80th featured "+b.featured);
+}

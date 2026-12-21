@@ -11,8 +11,8 @@ dialog.innerHTML=`<header><button aria-label="Cerrar" id="swClose">×</button><s
 <p>Máximo de 13 000 puntos. Hasta 12 000 por precisión y 1 000 por bloques de 10 Perfect consecutivos. La búsqueda rápida te asigna la ruta libre.</p>
 <label>Experto · 1v1<select id="swOpponent"><option value="quick">Buscar partida</option><option value="host">Crear sala privada</option><option value="join">Unirme con código</option></select></label>
 <input id="swCode" hidden maxlength="12" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off">
-<p class="swPrize">Victoria · 100 BC + 10 BCR<br>Derrota · 50 BC</p>
-<small>Premios en cada duelo completado sin asistencia. Empate sin premio.</small></div>
+<p id="swPrize" class="swPrize">Victoria · 100 BC + 10 BCR<br>Derrota · 50 BC</p>
+<small>Solo búsqueda rápida con participación durante la canción. Salas privadas, empates y asistencia sin premios.</small></div>
 <div id="swWait" hidden><div class="swPair"><b id="swA"></b><b id="swB"></b></div><strong id="swInvite"></strong></div>
 <p role="status" id="swStatus"></p><button id="swStart">Buscar partida</button><button id="swPractice">Practicar sin premios</button></section>`;
 document.body.append(dialog);
@@ -50,6 +50,7 @@ function choose(name){
 for(const b of dialog.querySelectorAll('[data-sw]'))b.onclick=()=>choose(b.dataset.sw);
 $('swOpponent').onchange=()=>{
  const kind=$('swOpponent').value;
+ $('swPrize').hidden=kind!=='quick';
  $('swCode').hidden=kind!=='join';
  dialog.querySelector('.swPair').hidden=kind==='join';
  $('swStart').textContent=kind==='host'?'Crear sala':kind==='join'?'Unirme':'Buscar partida';
@@ -164,8 +165,18 @@ function prepare(d){
   return {t:n.t+n.hold,g:r<.76?'perfect':r<.92?'great':r<.99?'good':'miss'};
  }).sort((a,b)=>a.t-b.t);
 }
-function hit(g,assisted){
- if(current?.mine)record(current.mine,g,assisted);
+function hit(g,assisted,time,delta){
+ const d=current;
+ if(!d?.mine)return;
+ record(d.mine,g,assisted);
+ if(g==='miss'||assisted)return;
+ d.hits=(d.hits||0)+1;
+ d.sections=(d.sections||0)|(time<65?1:time<137?2:4);
+ if(Number.isFinite(delta)){
+  if(d.delta!==undefined&&d.delta!==delta)d.variation=true;
+  d.delta=delta;
+ }
+
 }
 function advanceRival(d,t){
  if(!d.online){
@@ -331,6 +342,10 @@ async function settle(mine){
   await call(d,'/score'+d.seat,{at:stamp,points:mine});
   const room=await until(d,r=>r['score'+d.peer],60);
   d.score=room['score'+d.peer].points;
+  const peer=room[d.peer],self=room[d.seat];
+  if(!peer?.uid||peer.uid===d.uid||self?.uid!==d.uid||room.cancelled||
+     d.score<d.foe.points||room['score'+d.peer].at<d.start+199000)d.invalid=true;
+  d.peerUid=peer?.uid;
  }catch{d.failed=true}
  d.settled=true;
 }
@@ -338,11 +353,37 @@ function reward(profile,stats,total,assisted,duel){
  const none={tier:0,coins:0,tickets:0};
  if(!Number.isSafeInteger(total)||total<=0||!duel||duel.failed||duel.consumed||!Number.isInteger(duel.score)||duel.score<0||duel.score>13000||assisted||!total||stats.judged!==total)return none;
  duel.consumed=true;
- const {perfect,great,good}=stats.counts,units=perfect*10+great*8+good*5;
+ if(duel.kind!=='quick')return {...none,reason:'Sala privada · Sin premios de evento'};
+ const reject=reason=>({...none,reason});
+ const {perfect,great,good,miss}=stats.counts,units=perfect*10+great*8+good*5;
+ const m=duel.mine;
+ if(duel.invalid||!m||m.total!==total||!Number.isFinite(duel.firstFrame)||performance.now()-duel.firstFrame<195000||
+    ![perfect,great,good,miss].every(n=>Number.isSafeInteger(n)&&n>=0)||
+    perfect+great+good+miss!==total||m.units!==units||!Number.isInteger(m.blocks)||m.blocks<0||m.blocks>Math.floor(perfect/10)||
+    m.points!==Math.round(1200*units/total)+Math.round(1000*m.blocks/Math.max(1,Math.floor(total/10)))||
+    (duel.online&&(!duel.settled||!duel.peerUid||duel.peerUid===duel.uid)))
+  return reject('Sin premio · No se pudo validar el resultado');
+ if(duel.hits!==perfect+great+good||duel.hits<Math.ceil(total*.1)||![3,5,6,7].includes(duel.sections))
+  return reject('Sin premio · Se requieren aciertos en al menos dos tramos y el 10 % de las notas');
+ if(!duel.variation&&perfect>=total*.95)
+  return reject('Sin premio · Patrón de entradas idénticas');
+ if(duel.online&&duel.score<500)
+  return reject('Sin premio · Participación rival insuficiente');
  if(!Number.isInteger(units)||units<=0||units>10*total)return none;
  const mine=duel.mine.points;
  if(mine===duel.score)return {...none,tie:true};
  const tier=mine>duel.score?100:50;
+ // A repeated pairing alone is normal in a small queue. Require alternating
+ // one-sided losses with the same opponent within a short window as well.
+ if(duel.online){
+  const now=Date.now(),key=duel.peerUid;
+  const recent=Array.isArray(profile.swRecent)?profile.swRecent.filter(x=>x&&now>=x.at&&now-x.at<1800000).slice(-5):[];
+  const low=Math.min(mine,duel.score)<2000&&Math.abs(mine-duel.score)>6500;
+  const pair=recent.filter(x=>x.peer===key).slice(-2);
+  profile.swRecent=[...recent,{peer:key,at:now,tier,low}];
+  if(low&&pair.length===2&&pair.every(x=>x.low)&&pair[0].tier===tier&&pair[1].tier!==tier)
+   return reject('Sin premio · Resultados alternos con participación mínima repetida');
+ }
  const coins=tier,tickets=tier===100?10:0;
  if(profile.coins+coins>100000000||profile.tickets+tickets>100000000)return {...none,tier};
  profile.tickets+=tickets;
@@ -367,7 +408,10 @@ function scene(route){
 }
 function draw(t,motion,route){
  const tick=Math.floor(t*25);if(tick===last)return;last=tick;
- if(current)paint(current,t);
+ if(current){
+  if(current.firstFrame===undefined)current.firstFrame=performance.now();
+  paint(current,t);
+ }
  const {spans,energy}=RPBSynthArt,mask=spans.find(([a,b])=>a<=t&&t<b)?.[2]||3;
  const wall=$('synthBackdrop');
  if(wall.style.opacity==='0')wall.style.opacity='1';
