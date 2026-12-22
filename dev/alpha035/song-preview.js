@@ -1,4 +1,4 @@
-/* Catalog clips use the Lite rendition on both devices; prefetch is optional, bounded and never gates startup. */
+/* Selected HD clips stream on demand; prefetch is optional, bounded and never gates startup. */
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id),v=$('rpbSongPreview'),lang=$('rpbPracticeLanguage'),box=$('rpbPracticeAudio'),play=$('play'),shell=$('shell'),load=$('songLoad'),boot=$('boot'),library=$('soloTracks'),start=$('startNormal');
@@ -10,7 +10,7 @@ let lastSong='',activeKey='',startAt=0,endAt=0,previewTimer=0,retryTimer=0,watch
 let prefetchJob=null,prefetchTimer=0,prefetchChecking=false,started=document.documentElement.dataset.rpbStartup==='loading';
 const attempted=new Set(),saved=new Set();
 const manifest=window.RPBMediaManifest||{};
-const lite=id=>id==='unity'?null:window.RPBRhythmTools?.songPaths(id)?.lite;
+const lite=id=>id==='unity'||window.RPBLevelVideoMode?.(id)==='hd'?null:window.RPBRhythmTools?.songPaths(id)?.lite;
 const videoEnabled=()=>window.CBGame?.tutorialPreferences?.()?.video!==false;
 const catalogVisible=()=>window===window.top&&videoEnabled()&&!document.hidden&&play.classList.contains('active')&&!shell.classList.contains('hidden')&&!shell.inert&&load.classList.contains('hidden')&&boot.classList.contains('hidden')&&!window.RPBTutorial?.active;
 function syncLanguage(id){
@@ -66,7 +66,7 @@ function refresh(){
  const id=selected();syncLanguage(id);
  schedulePrefetch();
  if(!catalogVisible()){clear();retries=0;return;}
- const path=lite(id),meta=manifest[path];
+ const path=window.RPBLevelVideoMode?.(id)==='hd'?RPBRhythmTools.songPaths(id).hd:lite(id),meta=manifest[path];
  if(!meta){clear();return;}
  const key=path+'?rpbMedia='+meta.version;
  if(activeKey===key)return;

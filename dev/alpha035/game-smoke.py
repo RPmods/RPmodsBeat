@@ -863,6 +863,8 @@ with sync_playwright() as p:
             assert page.locator("#rpbLoadingArtist").text_content().strip()
             expect(page.locator("#intro")).to_have_class(__import__("re").compile("local-prelude"),timeout=55000)
             expect(page.locator("#intro h1")).to_have_text("Yokai Watch ED 1")
+            expect(page.locator("#intro")).to_have_css("background-image","none")
+            expect(page.locator("#intro")).to_have_css("background-color","rgb(0, 0, 0)")
             expect(page.locator("#intro .song-intro-motif")).to_be_hidden()
             expect(page.locator("#intro .introline")).to_be_hidden()
             if not page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches"):

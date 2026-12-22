@@ -1,6 +1,6 @@
 #game #intro[data-song=unity]{
  --title-main:#e1fdff;--title-accent:#fd88ff;
- background:linear-gradient(180deg,#09092926,#09062082 52%,#06061bc9),url("../../assets/levels/unity/cover.jpg") center/cover no-repeat!important
+
 }
 #game #intro[data-song=dreamers]{--title-main:#fff0cd;--title-accent:#ff966c}
 #game #intro[data-song=hana-ni-natte]{--title-main:#f5ffef;--title-accent:#ef93b7}

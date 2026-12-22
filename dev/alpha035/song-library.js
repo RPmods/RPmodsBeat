@@ -10,6 +10,15 @@ let favorites=new Set(),files=[],partials=[],available=false,job=null,refreshSeq
 try{const stored=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(stored))favorites=new Set(stored.filter(id=>ids.has(id)));}catch{}
 const chosen=()=>lib.querySelector('[aria-pressed="true"]')?.dataset.song||lib.querySelector('.selected')?.dataset.song||songs[0]?.id;
 function persist(){try{localStorage.setItem(key,JSON.stringify([...favorites]));}catch{}}
+// Match the saved device preference. Cache contents never determine playback.
+let appliedQuality=$('videoQuality').value;
+$('saveSettings').addEventListener('click',()=>{if(!$('settings').open)appliedQuality=$('videoQuality').value;});
+function videoMode(id){
+ if(id!=='dreamers'&&id!=='hana-ni-natte')return null;
+ return appliedQuality==='hd'?'hd':'lite';
+}
+window.RPBLevelVideoMode=videoMode;
+$('settings').addEventListener('close',render);
 function render(){
  const q=search.value.trim().toLocaleLowerCase(),f=filter.value,active=chosen();let visible=0;
  for(const b of lib.querySelectorAll('[data-song]')){
@@ -17,6 +26,13 @@ function render(){
   const show=(!q||(s?.title||b.textContent).toLocaleLowerCase().includes(q))&&(f==='all'||f==='fav'&&favorites.has(id)||f==='saved'&&saved);
   b.hidden=!show;b.style.display=show?'':'none';if(show)visible++;
   let label=b.querySelector('.rpb-song-cache');if(!label){label=document.createElement('small');label.className='rpb-song-cache';b.append(label);}
+  const mode=videoMode(id);
+  if(mode){
+   const playing=CBGame.tutorialPreferences().video===false?'Solo audio':mode==='hd'?'HD 720p':'Lite';
+   label.textContent=(favorites.has(id)?'★ · ':'')+playing+(saved?' · Audio guardado':'');
+   label.title='Caché: '+tools.cacheLabel(id,files);
+   continue;
+  }
   label.textContent=(id==='unity'?'Fondo animado · ':'')+(favorites.has(id)?'★ · ':'')+(available?tools.cacheLabel(id,files):'Caché no disponible');
  }
  fav.textContent=favorites.has(active)?'★ Quitar favorito':'☆ Añadir favorito';fav.setAttribute('aria-pressed',String(favorites.has(active)));
@@ -41,7 +57,7 @@ function renderDownloads(){
 }
 search.addEventListener('input',render);filter.addEventListener('change',render);lib.addEventListener('click',()=>render());
 fav.addEventListener('click',()=>{const id=chosen();if(!ids.has(id))return;if(favorites.has(id))favorites.delete(id);else favorites.add(id);persist();render();});
-$('rpbDownloadsOpen').addEventListener('click',()=>{if(!CBGame.canSwitch())return;status.textContent='';progress.value=0;dialog.showModal();refresh();});
+$('rpbDownloadsOpen').addEventListener('click',()=>{if(!CBGame.canSwitch())return;status.textContent='';progress.value=0;const mode=videoMode(chosen());if(mode)quality.value=mode;dialog.showModal();refresh();});
 quality.addEventListener('change',renderDownloads);
 start.addEventListener('click',async()=>{
  if(job||!CBGame.canSwitch())return;
