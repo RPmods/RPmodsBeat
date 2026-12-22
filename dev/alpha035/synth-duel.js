@@ -235,6 +235,8 @@ function results(d,profile,paint,fallback,win,tie){
  }
 }
 function rivalActor(d){
+ // Scene creation and the peer ready signal can both request this pair.
+ if(d.actorPanel===d.panel)return;
  const local=CBGame.profile().char;
  const avatar=d.avatar|| (local==='neko'?'ruby':'neko');
  d.avatar=avatar;
@@ -253,7 +255,7 @@ function rivalActor(d){
  self.className='swActor swLocal '+d.side;self.dataset.artist=local;
  const portrait=document.createElement('div'),caption=document.createElement('span');
  portrait.className='swChibi';portrait.setAttribute('aria-hidden','true');
- caption.textContent=player.name;self.append(portrait);self.append(caption);d.panel.append(self);
+ caption.textContent=player.name;self.append(portrait);self.append(caption);d.panel.append(self);d.actorPanel=d.panel;
  window.CherryMotion?.applyStatic(portrait,local,player.looks?.[local]||{},'idle',true,false);
  window.CherryMotion?.applyStatic(art,avatar,{},'idle',false,false);
 }

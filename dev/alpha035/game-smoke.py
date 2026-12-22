@@ -966,6 +966,21 @@ with sync_playwright() as p:
             expect(page.locator("#game")).to_have_attribute("data-mode","solo")
             avatar=page.locator("#game .stage .player-dancer")
             expect(avatar).to_be_visible()
+            # At the countdown even an explicitly visible motion layer must stay suppressed.
+            assert avatar.evaluate('''el=>{
+                const game=el.closest('#game'), sprite=el.querySelector('#pSprite');
+                const old=game.dataset.duel, child=document.createElement('canvas');
+                child.style.visibility='visible';
+                sprite.append(child);
+                try {
+                    game.dataset.duel='yes';
+                    return getComputedStyle(sprite).display==='none' && !child.getClientRects().length;
+                } finally {
+                    child.remove();
+                    if(old===undefined)delete game.dataset.duel;else game.dataset.duel=old;
+                }
+            }''')
+            assert avatar.evaluate("""el=>getComputedStyle(el.querySelector('#pSprite')).display!=='none'""")
             a=avatar.bounding_box()
             assert a and a["width"]>0 and a["height"]>0,(device,a)
             assert avatar.evaluate("""el=>{
