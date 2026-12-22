@@ -33,14 +33,17 @@ const queueRule="(!"+isExpert+" && "+queueFor(false)+") || ("+isExpert+" && "+qu
 const signature=value=>typeof value==="string"?createHash("sha256").update(value).digest("hex"):"";
 // Known variants of these exact validators. A custom installation needs a review of its own predicates.
 const previousMeta=new Set([
+ "e3d6e743ee89f76d29c599cc919af96233abba7cf46c6a4ee5838a3fc9592e3d",
  "b53f05750047c7190eb07856eb6f07591fefb9554e1ae672d9ae71b4bb7e436c",
  "c1f5270ae6ebec08c24f06e96ece06e7d8560c58f841ab9d734f9f376efcdbf6"
 ]);
 const previousQueue=new Set([
+ "4112c58ca1d8dcd19fd8808ceef52544ed79f12d2d3b3b4664765cebb70d8287",
  "35ab2dd41ec2de57f9c8834a83f960f6a669caeb7d3a4ff82883b038ce9ddcec",
  "9837d6ce2c0a01ba4835b3db5796e730c5a5778c26b7768778e518b702b843e7"
 ]);
 const legacyPatterns=[
+ "^[1-5]_((aiscream|nakano|yokai-watch-ed-1|asphyxia-co-shu-nie|yokai-gera-gera-po)_(easy|normal|hard)|public_hard|(aiscream|nakano|yokai-watch-ed-1|asphyxia-co-shu-nie|yokai-gera-gera-po|public)_hard_expert036)$",
  "^[1-5]_((aiscream|nakano)_(easy|normal|hard)|public_hard)$",
  "^[1-5]_((aiscream|nakano)_(easy|normal|hard)|public_hard|(aiscream|nakano|public)_hard_expert036)$"
 ];

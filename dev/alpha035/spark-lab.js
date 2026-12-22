@@ -10,7 +10,10 @@ const expertRoutes=window.RPBExpertRoutes;
 const catalog=expertRoutes.onlineTracks;
 const stagedExpert=new URLSearchParams(location.search).get("rpb-expert")==="1";
 const expandedExpertEnabled=()=>environment.kind==="production"?transport.expertCatalog:stagedExpert;
-const availableSongs=()=>Object.keys(catalog).filter(song=>expandedExpertEnabled()||catalog[song].legacy);
+const availableSongs=()=>Object.keys(catalog).filter(song=>{
+ if(!expandedExpertEnabled())return catalog[song].legacy;
+ return environment.kind!=="production"||transport.trioCatalog||!["unity","dreamers","hana-ni-natte"].includes(song);
+});
 let leavingMatch=false,departureRetry=false,inputDeparture=false;const announcedDepartures=new Set();let lastPeerRender="",departureNoticeTimer=0;
 let session=null,room=null,model=null,ledger=null,computed=null,dirty=true,accepted={},sequence=0,finalAck=false,writeBusy=false,lastWrite=-Infinity,busy=false,prepared=false,running=false,epoch=0;
 const frame=$("frame"),overlay=$("frameOverlay");let audioHeld=false;

@@ -3,6 +3,9 @@
 "use strict";
 const lanes=["left","up","right","down"];
 const arrangements={
+ "hana-ni-natte":{"remove":[],"add":[[2230,1],[9580,1],[19730,2],[27370,2],[31220,2],[35520,1],[43010,3],[46920,0],[52950,3],[57080,1],[60830,3],[64270,0],[70360,0],[78630,3],[83320,2],[91130,0],[93950,0],[99570,2],[102070,2],[104790,0],[118480,2],[121760,0],[130510,0],[132230,3],[133790,2],[133790,1],[134730,2],[135980,2],[137380,2],[137380,1],[138790,3],[139730,3],[142440,1],[145510,1],[145510,0],[148320,3],[148320,2],[151460,0],[155500,2],[158320,0],[159570,2],[160680,2],[160680,1],[163580,3],[165200,3],[165200,2],[166450,0],[167870,0],[169580,2],[169580,1],[176450,1],[177860,0],[177860,3],[178950,0],[184900,2],[186130,2],[186130,1],[187390,2],[193330,1],[194880,2],[194880,1]]},
+ "dreamers":{"remove":[],"add":[[16880,0],[21530,1],[25630,3],[29900,0],[34720,1],[43780,2],[48480,3],[53170,0],[61650,3],[88450,2],[97930,3],[100880,0],[104080,0],[109650,2],[115520,0],[121060,2],[123980,2],[127220,1],[129740,1],[132740,1],[135110,0],[160830,0],[170860,3],[173740,2],[179600,1],[181350,2],[181350,1],[183170,0],[187790,1],[200960,0],[200960,3],[204760,1],[206510,1],[206510,0],[208280,2],[210330,1],[217790,0],[224380,0],[228480,1],[228480,0],[235650,0],[239010,0],[244280,3],[245740,3],[247790,3],[247790,2],[249250,1],[250720,3],[252620,0],[252620,3]]},
+ "unity":{"remove":[],"add":[[3810,2],[8380,2],[13810,3],[18670,0],[23710,1],[28670,3],[33530,2],[37240,0],[47240,2],[52280,3],[57140,0],[62100,1],[71710,2],[76670,3],[80950,2],[84280,1],[87710,2],[90850,1],[94380,2],[103710,2],[106960,0],[109810,1],[113240,0],[116950,2],[146660,0],[156670,0],[157520,3],[160380,1],[160380,0],[162380,1],[164090,1],[169530,2],[171140,1],[171140,0],[172950,1],[175240,0],[177240,0],[177240,3],[179140,0],[180950,1],[182660,2],[182660,1],[184380,1],[186100,2],[187810,1],[187810,0],[190100,2],[191810,2],[195530,0],[198950,0],[198950,3],[200950,2],[202670,1],[204670,0],[204670,3],[208100,3],[213430,0],[213430,3],[215540,1],[217250,2],[218850,2],[218850,1],[221140,2],[222860,1],[224610,1],[224610,0],[226670,0],[228390,0]]},
  "aiscream":{
   remove:[
    [183005,2],[186369,2],[217770,1],
@@ -117,7 +120,10 @@ const onlineTracks=Object.freeze(Object.fromEntries(Object.entries({
  nakano:{title:"Because It Was You",path:"assets/nakano/",durationMs:275342,hash:"7ff4e961",expertHash:"fe6b7059",legacy:true},
  "yokai-watch-ed-1":{title:"Yokai Watch ED 1",path:"assets/levels/yokai-watch-ed-1/",durationMs:251690,hash:"c07a0b1",expertHash:"265ff203"},
  "asphyxia-co-shu-nie":{title:"asphyxia",path:"assets/levels/asphyxia-co-shu-nie/",durationMs:212193,hash:"5a8e3142",expertHash:"e58feeff"},
- "yokai-gera-gera-po":{title:'Yo-Kai Watch "GERA GERA PO" Opening 1',path:"assets/levels/yokai-gera-gera-po/",durationMs:85440,hash:"c2f5e2e3",expertHash:"7e1085f0"}
+ "yokai-gera-gera-po":{title:'Yo-Kai Watch "GERA GERA PO" Opening 1',path:"assets/levels/yokai-gera-gera-po/",durationMs:85440,hash:"c2f5e2e3",expertHash:"7e1085f0"},
+ "unity":{"title":"Unity","path":"assets/levels/unity/","durationMs":236000,"hash":"6818a822","expertHash":"a1a5b693"},
+ "dreamers":{"title":"Dreamers","path":"assets/levels/dreamers/","durationMs":257184,"hash":"1e96b587","expertHash":"1e49bda3"},
+ "hana-ni-natte":{"title":"Hana ni Natte","path":"assets/levels/hana-ni-natte/","durationMs":198000,"hash":"afe2ac0c","expertHash":"9d7ebc9d"}
 }).map(([id,track])=>[id,Object.freeze(track)])));
 const onlineHashes=Object.freeze(Object.fromEntries(Object.entries(onlineTracks).map(([id,track])=>[id,track.expertHash])));
 const queuePattern=new RegExp(`^[1-5]_((${Object.keys(onlineTracks).join('|')})_(easy|normal|hard)|public_hard|(${Object.keys(onlineTracks).join('|')}|public)_hard_expert036)$`);

@@ -32,9 +32,57 @@
     "version": "c351f86a046e71f0efc3cef1b3a26d3e9a7ee54b",
     "bytes": 5092668
   },
+  "assets/levels/dreamers/background-lite.mp4": {
+    "version": "16b7ba2bb6125350aa8b04facc13ad15cac5df38",
+    "bytes": 6259256
+  },
+  "assets/levels/dreamers/background.mp4": {
+    "version": "34ba3341ea7d9f3ca145e30dba362064df3b2b77",
+    "bytes": 6548467
+  },
+  "assets/levels/dreamers/cover.jpg": {
+    "version": "e758935c4fb51f8c6ee891b94847d6006baed985",
+    "bytes": 26970
+  },
+  "assets/levels/dreamers/song.mp3": {
+    "version": "b2ae93608c7965fd766c13da9eb99a32307f6ffe",
+    "bytes": 5148067
+  },
+  "assets/levels/hana-ni-natte/background-lite.mp4": {
+    "version": "eeeeeb9aecd1923abe029f9504bc751af154e527",
+    "bytes": 4364376
+  },
+  "assets/levels/hana-ni-natte/background.mp4": {
+    "version": "097ec61bf8583b8fc708ca3c7a6834fdcfb63dc5",
+    "bytes": 9803538
+  },
+  "assets/levels/hana-ni-natte/cover.jpg": {
+    "version": "c4b4bc166c2926476e3350e57cf21e3433c670ed",
+    "bytes": 105195
+  },
+  "assets/levels/hana-ni-natte/song.mp3": {
+    "version": "fc7c6af4c97902dd57b2ef2849133d386ab8ddce",
+    "bytes": 3961355
+  },
   "assets/levels/synth-wars/song.mp3": {
     "version": "3a174661dd7fb6b5b67cb93bcb6702a19a7d67f4",
     "bytes": 4890886
+  },
+  "assets/levels/unity/background-lite.mp4": {
+    "version": "7475a5b9f890fb5e77402698aa94d800ccd14dc6",
+    "bytes": 1004057
+  },
+  "assets/levels/unity/background.mp4": {
+    "version": "51beb14b26c282f8cec3cff39bf00e8ea712b521",
+    "bytes": 4006704
+  },
+  "assets/levels/unity/cover.jpg": {
+    "version": "37f41efb2b39b47af4dd6a5ebf9e91da99186bba",
+    "bytes": 885173
+  },
+  "assets/levels/unity/song.mp3": {
+    "version": "46bfae0d5085cefd8a7dcf4bd9daa6ed94e976ea",
+    "bytes": 4721518
   },
   "assets/levels/yokai-gera-gera-po/background-lite.mp4": {
     "version": "aa8054238cf61fdba973169aca5a962cca611db7",

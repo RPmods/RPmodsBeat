@@ -16,7 +16,7 @@ const actor={};assert.ok(c.allow(actor,1));assert.equal(c.allow(actor,1.01),fals
 for(let i=0;i<92;i++){now+=50;c.frame(now,true)}assert.equal(c.tier(),2);
 for(let i=0;i<190;i++){now+=16;c.frame(now,true)}assert.equal(c.tier(),1);
 c.frame(now,false);assert.equal(c.tier(),0);assert.ok(c.allow(actor,1));
-for(const id of ['aiscream','nakano','asphyxia-co-shu-nie','yokai-watch-ed-1']){const p=T.songPaths(id);for(const file of Object.values(p))assert.ok(manifest[file],file);assert.equal(T.cacheLabel(id,[{path:p.audio},{path:p.lite}]),'Audio · Lite');}
+for(const id of ['aiscream','nakano','asphyxia-co-shu-nie','yokai-watch-ed-1','unity','dreamers','hana-ni-natte']){const p=T.songPaths(id);for(const file of Object.values(p))assert.ok(manifest[file],file);assert.equal(T.cacheLabel(id,[{path:p.audio},{path:p.lite}]),'Audio · Lite');}
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8'),html=read('../../index.html');
 assert.equal(html,read('../../alpha035.html'));assert.match(html,/data-release="0.35.1"/);assert.match(html,/data-release="0.35-cache"/);assert.match(html,/data-release="0.35-chords"/);assert.equal((html.match(/<span>Actual<\/span>/g)||[]).length,1);
 for(const id of ['rpbSongSearch','rpbSongFilter','rpbSongFavorite','rpbDownloads','rpbCalibration','rpbAdaptiveMotion'])assert.equal(html.split('id="'+id+'"').length,2,id);
@@ -24,6 +24,7 @@ console.log('PASS calibration, generated WAV, adaptive hysteresis, media paths a
 
 // Real opening data plus synthetic short/long rest and calibration cases.
 const levels=JSON.parse(read('../../levels.js').trim().replace(/^window\.CHERRY_LEVELS=/,'').replace(/;$/,''));
+levels.push(...require('./trio.js'));
 const nakano=levels.find(x=>x.id==='nakano').chart;
 for(const d of ['easy','normal','hard']){
  const timing=nakano.timing[d],first=nakano.charts[d][0].t;
