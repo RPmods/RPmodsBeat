@@ -10,9 +10,9 @@ SONGS = {
     "yokai-watch-ed-1": "265ff203",
     "asphyxia-co-shu-nie": "e58feeff",
     "yokai-gera-gera-po": "7e1085f0",
-    "unity": "a1a5b693",
-    "dreamers": "1e49bda3",
-    "hana-ni-natte": "9d7ebc9d",
+    "unity": "7c4f55e3",
+    "dreamers": "81c40b67",
+    "hana-ni-natte": "5cbc64ab",
 }
 ROOM_CODE = re.compile(r"Código: ([A-F0-9]{12})")
 
