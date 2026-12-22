@@ -27,7 +27,7 @@ console.log("PASS loading: 5 seconds, reduced motion, suspended frames, cancella
 const poolStart=src.indexOf("const newLoadingArt=["),poolEnd=src.indexOf("let loadingIndex=0;",poolStart);
 const rotation=vm.runInNewContext(src.slice(poolStart,poolEnd)+";loadingRotation.map(x=>x.id)");
 assert.deepEqual([...rotation].sort(),[
- "astral-raven","guizz-cyberstage","keey-neon","meli-velvet","neon-duel","pink-dream","pink-tide","studio-afterglow","wizz-winter-forest"
+ "astral-raven","guizz-cyberstage","keey-neon","ladyfuyu","neon-duel","pink-dream","pink-tide","studio-afterglow","wizz-winter-forest"
 ]);
 for(const id of rotation){
  for(const suffix of ["","-mobile"]){
