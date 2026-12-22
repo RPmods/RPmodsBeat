@@ -97,6 +97,7 @@
   active=null;
   current.timers.forEach(timer=>clearTimeout(timer));
   if(current.frame)cancelAnimationFrame(current.frame);
+  current.resize?.disconnect();
   (current.scene.getAnimations?.({subtree:true})||[]).forEach(animation=>animation.cancel());
   current.audio?.close().catch(()=>{});
   if(current.scene.open)current.scene.close();
@@ -230,6 +231,11 @@
    const session=active;
    const canvas=scene.querySelector('.rpb-vfx-canvas'),ctx=canvas?.getContext('2d');
    let width=0,height=0,burstAt=0,burstRarity=rarity;
+   let dirty=true,ratio=1,density=0;
+   if(ctx&&root.ResizeObserver){
+    session.resize=new root.ResizeObserver(()=>{dirty=true});
+    session.resize.observe(scene);
+   }
    function rewardSound(kind,delay){
     const audio=session.audio;if(!audio||audio.state==='closed')return;
     try{
@@ -246,10 +252,17 @@
    // Analytic particles need no allocations per frame and keep the same timing at 30/60/120 Hz.
    function particles(now){
     if(!ctx||d.hidden)return;
-    const w=scene.clientWidth,h=scene.clientHeight,ratio=Math.min(root.devicePixelRatio||1,1.5,1920/Math.max(w,1),1080/Math.max(h,1));
-    if(width!==w||height!==h||canvas.width!==Math.round(w*ratio)){
-     width=w;height=h;canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);
+    if(dirty||!session.resize||density!==(root.devicePixelRatio||1)){
+     width=scene.clientWidth;height=scene.clientHeight;
+     if(!width||!height)return;
+     dirty=false;density=root.devicePixelRatio||1;
+     ratio=Math.min(density,lite?1:1.5,1920/width,1080/height);
+     const px=Math.round(width*ratio),py=Math.round(height*ratio);
+     if(canvas.width!==px)canvas.width=px;
+     if(canvas.height!==py)canvas.height=py;
+     ctx.setTransform(ratio,0,0,ratio,0,0);
     }
+    const w=width,h=height;
     ctx.clearRect(0,0,w,h);
     if(winter){
      ctx.fillStyle='#efffff';ctx.font='16px serif';
@@ -389,6 +402,10 @@
   d.getElementById("rpbPityNumber").textContent=(limited?p.since:p.exotic)+" / "+limit;
   d.getElementById("rpbPityMeter").max=limit;
   d.getElementById("rpbPityMeter").value=limited?p.since:p.exotic;
+  const caption=panel.querySelector('div > span');
+  if(caption)caption.textContent=limited?'GARANTÍA DEL DESTACADO':'GARANTÍA EXÓTICA';
+  const meter=d.getElementById('rpbPityMeter');
+  meter.setAttribute('aria-label',limited?'Progreso del destacado':'Progreso del exótico');
   panel.dataset.guaranteed=String(b.group==="limited"&&p.guaranteed);
   const hint=panel.querySelector('.resonance-guarantee');
   if(hint){

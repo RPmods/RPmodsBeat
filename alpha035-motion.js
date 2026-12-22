@@ -8,6 +8,7 @@ window.CherryMotion=(()=>{
  const assetRoot=globalThis.document?.currentScript?.dataset?.assetRoot||'';
  const stagePoses=globalThis.document?.currentScript?.hasAttribute('data-stage-poses')===true;
  const imgs=new Map(),textures=new Map(),instances=new WeakMap();
+ const textureWeights=new Map();
  const aimStates=new WeakMap();
  function lobbyAim(el){
   const stage=el.closest('.lobby-stage');
@@ -60,8 +61,7 @@ window.CherryMotion=(()=>{
  const encore=['exotic-aurora-pulse','legend-solar-arc','legend-prism-bloom'];
  const accessoryImage=icon=>winterIcons[icon]?`assets/ui/winter/${winterIcons[icon]}.svg`:icon==='encore-crescent'?'assets/ui/encore/crescent-clip.webp':`assets/ui/${icon}.svg`;
  const icons=['crown','moon','heart','notes','bow','encore-crescent',...Object.keys(winterIcons)];
- const effectIcons={'legend-nebula':'crown','legend-rose':'moon','legend-midnight':'notes','epic-ocean':'moon','epic-dream':'notes','exotic-aurora-pulse':'encore-crescent','legend-prism-bloom':'encore-crescent','legend-solar-arc':'crown'};
- function appearance(c,l={}){let outfit=l.accessory?.startsWith('fx-')?l.accessory.slice(3):'original';if(outfit.startsWith('zomby-')&&c!=='zomby')outfit='original';let icon=effectIcons[outfit]||(icons.includes(l.accessory)?l.accessory:null);let fx=l.accessory==='winter-halo'?'assets/ui/winter/halo.svg':encore.includes(outfit)?'assets/ui/encore/aurora-ring.webp':outfit==='exotic-galaxy'?`assets/ui/galaxy-${c}.svg`:outfit.startsWith('zomby-')||outfit.startsWith('legend-')?`assets/ui/${outfit}.svg`:l.accessory==='aura'?'assets/ui/aura.svg':null;return {outfit,icon,fx,cloth:l.cloth||'original'}}
+ function appearance(c,l={}){let outfit=l.accessory?.startsWith('fx-')?l.accessory.slice(3):'original';if(outfit.startsWith('zomby-')&&c!=='zomby')outfit='original';let icon=(icons.includes(l.accessory)?l.accessory:null);let fx=l.accessory==='winter-halo'?'assets/ui/winter/halo.svg':encore.includes(outfit)?'assets/ui/encore/aurora-ring.webp':outfit==='exotic-galaxy'?`assets/ui/galaxy-${c}.svg`:outfit.startsWith('zomby-')||outfit.startsWith('legend-')?`assets/ui/${outfit}.svg`:l.accessory==='aura'?'assets/ui/aura.svg':null;return {outfit,icon,fx,cloth:l.cloth||'original'}}
  function assets(c,l={},hd=false){
   c=data[c]?c:'ruby';
   if(c==='ruby'&&l.cloth==='shark')return ['assets/rig/ruby/shark.webp?v=afterglow3'];
@@ -178,6 +178,97 @@ window.CherryMotion=(()=>{
   return cv;
  }
  // Meli uses two complete drawings. Tint the fabrics, hair and irises independently.
+ // Garment artwork in the original 768px rig coordinates. Work only on the
+ // isolated fabric, before compositing hair, eyes, hands and the portrait.
+ const fabrics={
+  galaxy:['orbit','#111449','#008eaa','#9affff'],
+  'lunar-brocade':['lace','#44193f','#ab4565','#ffdf99'],
+  'stage-regalia':['chevron','#361334','#bd2648','#ffd582'],
+  'aurora-weave':['orbit','#0a2546','#188d92','#bfffe2'],
+  'solar-velvet':['chevron','#6e1b30','#d95729','#fff2af'],
+  'prism-silk':['facet','#44104f','#d0458a','#ffd5ff'],
+  'legend-nebula':['facet','#1d174b','#683ac6','#c6f4ff'],
+  'legend-rose':['lace','#531932','#b82d60','#ffcecc'],
+  'epic-ocean':['orbit','#092c58','#2372ab','#acfafa'],
+  'epic-dream':['facet','#351c65','#9956bc','#ffd9ff'],
+  'zomby-astral':['orbit','#301835','#ad593b','#ffdf95'],
+  'zomby-night':['lace','#101336','#423385','#d1bfff'],
+  'zomby-nexus':['chevron','#132355','#187eba','#aafaff'],
+  'zomby-void':['facet','#261346','#71368e','#ecbeff'],
+  'zomby-starmap':['orbit','#111e4a','#4968a9','#cfd9ff']
+ };
+ function weave(layer,c,cloth){
+  const [pattern,shade,dye,thread]=fabrics[cloth];
+  const g=layer.getContext('2d'),k=layer.width/768;
+  g.save();g.scale(k,k);g.globalCompositeOperation='source-atop';
+  const [center,top,bottom]=({ruby:[391,408,562],neko:[386,380,515],
+   guizz:[387,423,550],zomby:[384,382,661],meli:[384,366,513]})[c];
+  const silk=g.createLinearGradient(0,top,0,bottom);
+  for(const [p,color] of [[0,dye],[.32,shade],[.64,dye],[1,shade]])silk.addColorStop(p,color);
+  g.fillStyle=silk;g.globalAlpha=pattern==='lace'?.64:.46;g.fillRect(0,0,768,768);
+  g.globalAlpha=1;g.translate(center,0);g.lineJoin='round';g.lineCap='round';
+  function seam(d,width=2){
+   const path=new Path2D(d);
+   g.strokeStyle=shade;g.lineWidth=width+2;g.stroke(path);
+   g.strokeStyle=thread;g.lineWidth=width;g.stroke(path);
+  }
+  function panel(d){
+   const path=new Path2D(d);
+   const satin=g.createLinearGradient(0,top,55,bottom);
+   satin.addColorStop(0,shade+'cc');satin.addColorStop(.55,dye+'87');satin.addColorStop(1,shade+'dd');
+   g.fillStyle=satin;g.fill(path);g.strokeStyle=thread;g.lineWidth=1.7;g.stroke(path);
+  }
+  for(const side of [-1,1]){
+   g.save();g.scale(side,1);
+   // Each pair follows the shoulder, cuff, and opening of this artist's coat.
+   const [front,sleeve]={
+    ruby:['M0 454 L40 412 L31 448 Z','M67 423 Q83 483 123 487 M65 435 Q82 489 119 493'],
+    neko:['M22 368 L60 397 L44 409 L64 483 L50 493 Z','M78 423 Q82 456 124 472 M76 431 Q83 464 120 479'],
+    guizz:['M22 405 L48 429 L32 458 L19 468 Z','M54 448 L88 467 M61 486 L94 473'],
+    zomby:['M20 352 L78 369 L49 401 L61 478 L34 455 Z','M93 437 L127 466 M89 449 L119 475'],
+    meli:['M31 369 L11 410 L26 422 Z','M52 402 Q72 433 100 441 M50 409 Q69 439 94 448']
+   }[c];
+   panel(front);seam(sleeve);
+   if(c==='zomby')seam('M36 486 Q54 572 75 649 L139 621 M44 490 Q65 586 83 637 L132 616',3);
+   if(c==='guizz')seam('M16 500 L45 525 L47 503 M15 612 L36 636 L62 612',2.5);
+   if(c==='meli')seam('M19 430 Q46 487 78 479 M32 433 Q51 471 82 472');
+   if(c==='ruby')seam('M0 471 Q33 474 44 464 M0 477 Q33 480 46 470');
+   const y=bottom-31;
+   const hem={
+    ruby:'M0 475 L42 470 L93 533 Q54 561 0 561Z',
+    neko:'M38 430 L59 423 L77 494 L49 506Z',
+    guizz:'M0 501 L40 501 L52 536 L0 541Z',
+    meli:'M0 432 L44 434 L99 497 L0 513Z',
+    zomby:'M65 493 L84 503 L146 622 L76 651Z'
+   }[c];
+   g.clip(new Path2D(hem));
+   g.translate(0,y);
+   if(c==='neko'){g.translate(36,-8);g.scale(.32,.58);}
+   if(c==='guizz')g.scale(.55,.53);
+   if(c==='zomby'){g.translate(71,-4);g.rotate(-.32);g.scale(.79,1.35);}
+   if(pattern==='lace'){
+    seam('M0 0 Q55 -1 155 -47 M0 6 Q55 5 155 -41',2.4);
+    for(let i=0;i<6;i++){
+     g.save();const x=i*24;g.translate(x,-.002*x*x);g.rotate(-.004*x);
+     seam('M0 6 Q12 29 24 6 M4 3 Q12 -22 20 3 M12 -10 L12 4',1.6);g.restore();
+    }
+   }else if(pattern==='orbit'){
+    seam('M0 -23 C52 -23 78 26 163 -58 M0 12 Q72 4 147 -70',2);
+    for(let i=0;i<18;i++){
+     const x=(i*31+9)%145,h=(i*17)%56;
+     g.fillStyle=thread;g.beginPath();g.arc(x,-h,i%4?1.1:2.2,0,2*PI);g.fill();
+    }
+   }else if(pattern==='facet'){
+    for(let x=0;x<144;x+=24)panel('M'+x+' 0 l12 -33 12 33 -12 16 Z');
+    seam('M0 -38 L140 -38');
+   }else{
+    seam('M0 11 L47 -25 L82 1 L146 -62 M0 3 L47 -33 L82 -7 L146 -70',3);
+   }
+   g.restore();
+  }
+  g.restore();
+  return layer;
+ }
  function velvetTexture(src,l){
   if(!src)return null;
   const size=src.width,cv=canvas(size),ctx=cv.getContext('2d');
@@ -189,6 +280,8 @@ window.CherryMotion=(()=>{
    'solar-velvet':0xe59939,'aurora-weave':0x40d3ce,'prism-silk':0xde5cd1,'orchid-glass':0xd382ff,
    'copper-ember':0xcf6529,'glacier-indigo':0x686dff};
   if(!palette[l.eyes]&&!palette[l.cloth]&&!palette[l.hair])return cv;
+  const pattern=fabrics[l.cloth]&&canvas(size);
+  const fabric=pattern?.getContext('2d'),mask=fabric?.createImageData(size,size);
   const pixels=ctx.getImageData(0,0,size,size),rgba=pixels.data;
   // Both 1136-unit masters share the same eye line and hem. Restrict
   // dyes to the original pigment so gold trim, glasses and skin survive.
@@ -200,16 +293,33 @@ window.CherryMotion=(()=>{
    const tint=iris?palette[l.eyes]:y<.45&&g>r&&g>b?palette[l.hair]:
     y>.432&&r>g*1.7&&r>b*1.2?palette[l.cloth]:null;
    if(!tint||r>235||r+g+b<45)continue;
+   
+
    const light=Math.min(1.25,Math.max(r,g,b)/140);
    for(let k=0;k<3;k++)rgba[i+k]=rgba[i+k]*.2+((tint>>(16-8*k))&255)*light*.8;
+   if(mask&&y>.432&&r>g*1.7&&r>b*1.2){
+    mask.data[i]=rgba[i];mask.data[i+1]=rgba[i+1];mask.data[i+2]=rgba[i+2];mask.data[i+3]=rgba[i+3];
+   }
   }
   ctx.putImageData(pixels,0,0);
+  if(mask){
+   fabric.putImageData(mask,0,0);
+   weave(pattern,'meli',l.cloth);
+   // Use the original shaded cloth as the base for the embroidered pixels.
+   fabric.globalCompositeOperation='destination-over';
+   fabric.drawImage(cv,0,0);
+   return pattern;
+  }
   return cv;
  }
  function texture(c,l,hd=false){
   const urls=assets(c,l,hd);
   const key=c==='meli'?JSON.stringify([urls,l.hair,l.eyes,l.cloth]):fixedWinter(c,l)?['winter',c,hd,l.hair,l.eyes,...urls].join('|'):[l.cloth,l.hair,...urls].join('|');
-  if(textures.has(key))return textures.get(key);
+  if(textures.has(key)){
+   const cached=textures.get(key);
+   textures.delete(key);textures.set(key,cached);
+   return cached;
+  }
   const pending=Promise.all(urls.map(image)).then(async ims=>{
    if(c==='meli')return velvetTexture(ims[0],l);
    if(fixedWinter(c,l)){
@@ -226,45 +336,31 @@ window.CherryMotion=(()=>{
    ctx.globalCompositeOperation='source-atop';
    for(const [index,im] of ims.entries()){
     if(!index||!im)continue;
-    if(urls[index].includes('/costume/')){
-     const m=data[c],f=size/480;
-     ctx.filter=l.cloth==='lunar-brocade'?'hue-rotate(155deg) saturate(.65) brightness(1.12)':'none';
-     ctx.drawImage(im,(m.shoulders[0][0]-23)*f,(m.neck[1]+17)*f,(m.shoulders[1][0]-m.shoulders[0][0]+46)*f,73*f);
-     continue;
-    }
     const slot=urls[index].split('/').pop().split('-')[0];
     ctx.filter=materials[slot+'-'+l[slot]]?.[1]||'none';
-    ctx.drawImage(im,0,0,size,size);
+    if(slot==='cloth'&&fabrics[l.cloth]){
+     const layer=canvas(size),fabric=layer.getContext('2d');
+     fabric.filter=ctx.filter;fabric.drawImage(im,0,0,size,size);
+     ctx.filter='none';ctx.drawImage(weave(layer,c,l.cloth),0,0);
+     layer.width=layer.height=1;
+    }else ctx.drawImage(im,0,0,size,size);
    }
    ctx.filter='none';
-   if(l.cloth==='galaxy'||l.cloth==='lunar-brocade'){
-    const astral=l.cloth==='galaxy',m=data[c];
-    ctx.save();ctx.scale(size/480,size/480);ctx.translate(240,m.neck[1]+19);
-    ctx.beginPath();ctx.rect(-113,0,226,100);ctx.clip();
-    const tint=ctx.createLinearGradient(0,0,0,100);
-    tint.addColorStop(0,astral?'#0bdcde99':'#fff0cdb0');
-    tint.addColorStop(1,astral?'#11124a60':'#a51b60aa');
-    ctx.fillStyle=tint;ctx.fillRect(-113,0,226,100);
-    ctx.strokeStyle=astral?'#baffff':'#ffdc95';ctx.lineWidth=2;
-    for(const side of [-1,1]){
-     ctx.save();ctx.scale(side,1);ctx.beginPath();ctx.moveTo(0,25);
-     if(astral)ctx.lineTo(37,1);else ctx.quadraticCurveTo(33,35,42,4);
-     ctx.stroke();ctx.restore();
-    }
-    ctx.fillStyle=astral?'#d2ffff':'#ffefba';ctx.font='22px serif';ctx.textAlign='center';
-    ctx.fillText(astral?'✦':'☾',0,33);
-    if(astral){
-     for(let k=0;k<24;k++)ctx.fillRect((k*73)%126-63,48+k*31%50,k%3+1,k%3+1);
-    }else{
-     for(let x=-60;x<60;x+=20){ctx.beginPath();ctx.arc(x+10,77,10,0,Math.PI);ctx.stroke();}
-    }
-    ctx.restore();
-   }
    ctx.globalCompositeOperation='source-over';
    return cv;
   });
   textures.set(key,pending);
-  if(textures.size>24)textures.delete(textures.keys().next().value);
+  // A 1536px surface costs four times as much as a 768px thumbnail.
+  textureWeights.set(key,hd?4:1);
+  let used=0;
+  for(const id of textures.keys())used+=textureWeights.get(id);
+  while(used>32&&textures.size>1){
+   const id=textures.keys().next().value;
+   used-=textureWeights.get(id);textureWeights.delete(id);textures.delete(id);
+  }
+  pending.then(result=>{
+   if(!result&&textures.get(key)===pending){textures.delete(key);textureWeights.delete(key);}
+  },()=>{if(textures.get(key)===pending){textures.delete(key);textureWeights.delete(key);}});
   return pending;
  }
  const durations={left:.65,right:.65,up:.82,down:.55,entry:1.8,exit:1.5,victory:3.6,defeat:3.1,miss:1.2,perfect:1.25,'look-left':1.3,'look-right':1.3,'idle-breathe':6,'idle-tired':6.8,'idle-dance':6.8,'idle-excited':5.8,...Object.fromEntries(['wave','bow','spin','dance','think','pose','cheer'].map(x=>['wardrobe-'+x,4.7])),...Object.fromEntries(Array.from({length:5},(_,i)=>['fail-'+(i+1),1.4+i*.1])),...Object.fromEntries(Array.from({length:5},(_,i)=>['cheer-'+(i+1),1.3+i*.1]))};
