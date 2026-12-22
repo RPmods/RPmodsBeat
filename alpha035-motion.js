@@ -296,6 +296,8 @@ window.CherryMotion=(()=>{
   const pixels=ctx.getImageData(0,0,size,size),rgba=pixels.data;
   // Blend dye through the midtones. Preserve highlights and ink instead of
   // switching abruptly between the original pigment and a flat RGB multiplier.
+  const leftCurl=[[193,21],[212,22],[224,32],[233,43],[240,38],[248,30],[255,36],[263,48],[270,46]],rightCurl=
+    [[193,20],[212,20],[224,36],[233,37],[242,29],[251,35],[260,41],[266,33],[271,48]];
   const scale=480/size;
   for(let i=0;i<rgba.length;i+=4){
    if(!rgba[i+3])continue;
@@ -307,12 +309,22 @@ window.CherryMotion=(()=>{
    const eye=iris<1.3;
    // Ribbon tails share the lilac dye of the kimono.
    if(y<194&&dx>54&&lum>105&&dx>Math.min(90,54+(y-86)*.55))continue;
-   const curls=y<265&&(y<197||dx>19+(y-197)*.43);
-   const hair=curls&&(y<197||lum<107||dx>80&&y<250);
+   // Trace both curl tips separately. Their highlights are lighter than the
+   // shadows of the kimono, so luminance alone cannot separate these regions.
+   const edges=x<244?leftCurl:rightCurl;
+   let edge=0;
+   if(y>=193&&y<271){
+    const j=edges.findIndex(pt=>pt[0]>y);
+    if(j>0){const [a,m]=edges[j-1],[b,n]=edges[j];edge=m+(n-m)*(y-a)/(b-a);}
+   }
+   const curl=y>=193&&y<271&&Math.abs(x-244)>edge&&
+    (y<222||y<241&&dx>52||y<255&&dx>73||lum<100&&b>r);
+   const hair=y<193||curl;
    const silk=!eye&&!hair&&y>196;
    const tint=palette[eye?l.eyes:hair?l.hair:l.cloth];
    if(!tint||!(eye||hair||silk))continue;
    const strength=eye?smooth((1.3-iris)*3)*smooth((b-g)/32):
+    hair?smooth((b-g)/20)*smooth((b-r+13)/17):
     smooth((b-g)/29)*smooth((b-r+8)/22);
    if(!strength)continue;
    const tone=clamp(lum/255);

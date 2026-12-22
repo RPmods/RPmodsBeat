@@ -248,7 +248,13 @@ function rivalActor(d){
  name.textContent=d.rival;
  actor.append(art);actor.append(name);
  d.panel.append(actor);
- // Static texture is shared across turns; animate only the wrapper.
+ // Both portraits share a stage outside the solo HUD, even during rests.
+ const player=CBGame.profile(),self=document.createElement('div');
+ self.className='swActor swLocal '+d.side;self.dataset.artist=local;
+ const portrait=document.createElement('div'),caption=document.createElement('span');
+ portrait.className='swChibi';portrait.setAttribute('aria-hidden','true');
+ caption.textContent=player.name;self.append(portrait);self.append(caption);d.panel.append(self);
+ window.CherryMotion?.applyStatic(portrait,local,player.looks?.[local]||{},'idle',true,false);
  window.CherryMotion?.applyStatic(art,avatar,{},'idle',false,false);
 }
 function board(d){

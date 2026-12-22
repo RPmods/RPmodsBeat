@@ -220,7 +220,10 @@ for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=f
 // Reverse exact Spark-only presentation changes before the historical engine comparison.
 await import("./synth-wars.test.cjs");
 await import("./synth-room.test.cjs");
-let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n")
+ .replace("}[id];if(id==='profile')renderHistory();if(id==='shop')","}[id];syncProfile();renderHistory();if(id==='shop')")
+ .replace("&&!soloOnly()&&requested!=='unity',audioOnly","&&!soloOnly(),audioOnly")
+ .replace("if(spinBusy||profile.coins<40||window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return;","if(spinBusy||profile.coins<40)return;");
 for(const [after,before] of [
  [
   "+\"/base.png?v=fuyu1')\";entry.name",

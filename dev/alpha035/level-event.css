@@ -195,3 +195,34 @@ html body #levelEventNotice[open] {
  #swBoard .swActor span{display:none}
 }
 @media(prefers-reduced-motion:reduce){#swBoard .swActor{transition:none}}
+
+/* A shared floor holds both players clear of the background faces. */
+#game[data-duel=yes] #hud .player-dancer :is(#pSprite,.dancer-name,.nametag,.nameplate){visibility:hidden!important}
+#game[data-duel=yes] #hud .player-dancer> :not(#pFeedback,#pParticles){visibility:hidden!important}
+#game[data-duel=yes] #swBoard{bottom:0;align-items:start}
+#swBoard .swActor,#swBoard .swActor.Gary{
+ --step:0px;--size:.88;--pos:1;
+ top:auto;bottom:7%;right:6%;width:min(23vw,36vh);background:none;
+ opacity:.83;transform:translateX(calc(var(--pos)*var(--step))) scale(var(--size));
+ transition:transform .48s cubic-bezier(.22,.82,.28,1),opacity .3s ease;
+}
+#swBoard .swActor.swLocal{left:6%;right:auto;--pos:-1}
+#swBoard .swActor::before{content:"";position:absolute;bottom:12%;inset-inline:13%;height:8%;border:1px solid var(--tint);background:radial-gradient(ellipse,#050816c9 30%,color-mix(in srgb,var(--tint) 34%,transparent));border-radius:50%;box-shadow:0 0 14px color-mix(in srgb,var(--tint) 35%,transparent)}
+#swBoard[data-turn] .swActor .swChibi{animation:none}
+#swBoard:is([data-turn=mine],[data-turn=both]) .swActor.swLocal,
+#swBoard:is([data-turn=foe],[data-turn=both]) .swActor:not(.swLocal){--size:1;--step:-3vw;opacity:1}
+#swBoard[data-turn=mine] .swActor:not(.swLocal){transform:scale(.88);opacity:.83}
+#swBoard .swActor span{position:relative;display:inline-block;margin-top:-.3em}
+@media(prefers-reduced-motion:no-preference){
+ #swBoard[data-fx=on]:is([data-turn=mine],[data-turn=both]) .swActor.swLocal .swChibi,
+ #swBoard[data-fx=on]:is([data-turn=foe],[data-turn=both]) .swActor:not(.swLocal) .swChibi{
+  transform-origin:50% 90%;animation:swStep 1.04348s ease-in-out infinite}
+}
+@keyframes swStep{0%,100%{transform:rotate(-1deg)}25%,75%{transform:translateY(-2.4%) scale(1.005,1.01)}50%{transform:rotate(1deg)}}
+@media(max-width:760px),(orientation:portrait),(max-height:480px){
+ #swBoard .swActor,#swBoard .swActor.Gary{width:min(25vw,31vh);right:0;bottom:18%}
+ #swBoard .swActor.swLocal{left:0;right:auto}
+ #swBoard .swActor span{font-size:10px;padding:2px 5px}
+}
+@media(orientation:portrait){#swBoard .swActor,#swBoard .swActor.Gary{bottom:auto;top:12%;width:23vw}}
+@media(prefers-reduced-motion:reduce){#swBoard .swActor,#swBoard .swActor.Gary{transition:none}}

@@ -7,7 +7,7 @@ const {updateRules}=require("./backend/prepare-beta-versus.cjs");
 const source=C.parse(fs.readFileSync(require.resolve("../../levels.js"),"utf8"));
 source.push(require("./gera-po-level.js").level);
 source.push(...require("./trio.js"));
-const expected={"unity":772,"dreamers":895,"hana-ni-natte":841,aiscream:696,nakano:737,"yokai-watch-ed-1":712,"asphyxia-co-shu-nie":652,"yokai-gera-gera-po":354};
+const expected={"unity":836,"dreamers":1101,"hana-ni-natte":1019,aiscream:696,nakano:737,"yokai-watch-ed-1":712,"asphyxia-co-shu-nie":652,"yokai-gera-gera-po":354};
 assert.deepEqual(Object.keys(E.onlineTracks).sort(),Object.keys(expected).sort());
 assert.deepEqual(Object.keys(E.onlineTracks).filter(id=>E.onlineTracks[id].legacy),legacy.map(track=>track.id));
 const chartHash=chart=>{let h=2166136261;const key=Team.revision+"|"+JSON.stringify(chart);for(let i=0;i<key.length;i++)h=Math.imul(h^key.charCodeAt(i),16777619);return (h>>>0).toString(16);};

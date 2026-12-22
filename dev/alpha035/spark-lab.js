@@ -73,7 +73,7 @@ if(embedded){
  document.body.dataset.arenaEmbedded="";
  $("onlineBack").hidden=true;
  const main=document.querySelector("main");
- const sendLayout=()=>parent.postMessage({type:"rpb-versus-layout",height:main.getBoundingClientRect().height,modal:!!session||!!document.querySelector("dialog[open]")},location.origin);
+ const sendLayout=()=>parent.postMessage({type:"rpb-versus-layout",height:Math.ceil(main.getBoundingClientRect().bottom+scrollY),modal:!!session||!!document.querySelector("dialog[open]")},location.origin);
  new ResizeObserver(sendLayout).observe(main);
  const dialogs=new MutationObserver(sendLayout);
  for(const dialog of document.querySelectorAll("dialog"))dialogs.observe(dialog,{attributes:true,attributeFilter:["open"]});
@@ -599,7 +599,7 @@ function render(){
  const signed=!!transport.uid,m=room?.meta,start=room?.start?room.start+7000:0,end=start+(m?.durationMs||0),now=transport.now(),finished=!!start&&now>=end;
  $("workspace").dataset.signed=signed?"yes":"no";$("workspace").dataset.inRoom=session?"yes":"no";
  if(arenaUI){if(session&&$("workspace").dataset.view!=="room")arenaView("room");else if(!session&&$("workspace").dataset.view==="room")arenaView("party");}$("roomPanel").hidden=false;$("roomSetup").hidden=!!session;
- const access=transport.accessState,ready=access==="ready";text("accountState",!signed?"Invitado · elige tu nombre":ready?(transport.guest?"Invitado online":"RPmods ID conectado"):"Sesión iniciada");$("openGuest").hidden=!production||signed;$("openGuest").disabled=busy;$("openLogin").hidden=$("openRegister").hidden=signed;$("signOut").hidden=!signed;$("accessNotice").hidden=!signed||ready;
+ const access=transport.accessState,ready=access==="ready";text("accountState",!signed?"Invitado · elige tu nombre":ready?(transport.guest?"Invitado online":"RPmods ID conectado"):"Sesión iniciada");$("openGuest").hidden=!production||signed;$("openGuest").disabled=busy;$("openLogin").hidden=$("openRegister").hidden=signed;$("signOut").hidden=!signed||(embedded&&!transport.guest);$("accessNotice").hidden=!signed||ready;
  $("verifySend").hidden=access!=="verification";$("verifyCheck").disabled=$("verifySend").disabled=busy;
  const messages={verification:"Verifica tu correo electrónico antes de participar. Después pulsa Volver a comprobar.",rules:"Tu cuenta está conectada, pero el servidor aún no permite acceder a Versus. El administrador debe actualizar las reglas de partidas.",connection:"No se pudo comprobar el acceso al servidor. Revisa tu conexión e inténtalo nuevamente.",checking:"Comprobando el acceso…"};text("accessText",messages[access]||"");
  for(const id of ["loginSubmit","registerSubmit","recoverSubmit","authClose","openLogin","openRegister","warningLogin","warningRegister","warningCancel","loginRegister","loginRecover","registerBack","recoverBack"])$(id).disabled=busy;

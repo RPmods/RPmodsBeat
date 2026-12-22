@@ -17,7 +17,7 @@ function render(){
   const show=(!q||(s?.title||b.textContent).toLocaleLowerCase().includes(q))&&(f==='all'||f==='fav'&&favorites.has(id)||f==='saved'&&saved);
   b.hidden=!show;b.style.display=show?'':'none';if(show)visible++;
   let label=b.querySelector('.rpb-song-cache');if(!label){label=document.createElement('small');label.className='rpb-song-cache';b.append(label);}
-  label.textContent=(favorites.has(id)?'★ · ':'')+(available?tools.cacheLabel(id,files):'Caché no disponible');
+  label.textContent=(id==='unity'?'Fondo animado · ':'')+(favorites.has(id)?'★ · ':'')+(available?tools.cacheLabel(id,files):'Caché no disponible');
  }
  fav.textContent=favorites.has(active)?'★ Quitar favorito':'☆ Añadir favorito';fav.setAttribute('aria-pressed',String(favorites.has(active)));
  summary.textContent=visible+' de '+songs.length+' canciones'+(visible?'':' · Cambia los filtros');
@@ -25,12 +25,12 @@ function render(){
 async function refresh(){const n=++refreshSeq,s=await cache.status();if(n!==refreshSeq)return;files=s.files;partials=s.partials||[];available=s.available;render();if(dialog.open)renderDownloads();}
 function renderDownloads(){
  const id=chosen(),song=songs.find(x=>x.id===id),paths=tools.songPaths(id),mode=quality.value,requested=[paths.audio,...(mode==='audio'?[]:[paths[mode]])].filter(p=>manifest[p]),saved=new Set(files.map(f=>f.path)),partial=new Map(partials.map(f=>[f.path,f.bytes]));
- if(id==='synth-wars'&&mode!=='audio'){quality.value='audio';return renderDownloads();}
- quality.querySelectorAll('option').forEach(o=>o.disabled=id==='synth-wars'&&o.value!=='audio');
+ if(['unity','synth-wars'].includes(id)&&mode!=='audio'){quality.value='audio';return renderDownloads();}
+ quality.querySelectorAll('option').forEach(o=>o.disabled=['unity','synth-wars'].includes(id)&&o.value!=='audio');
  list.replaceChildren();
  const title=document.createElement('b');title.textContent=song?.title||'Canción';list.append(title);
  for(const [label,path] of [['Audio',paths.audio],['Vídeo Lite',paths.lite],['Vídeo HD',paths.hd]]){
-  if(!manifest[path])continue;
+  if(!manifest[path]||id==='unity'&&path!==paths.audio)continue;
   const row=document.createElement('div');row.className='rpb-resource-row';const info=document.createElement('span');info.textContent=label+' · '+(manifest[path].bytes/1e6).toFixed(1)+' MB · '+(saved.has(path)?'Guardado':partial.has(path)?(partial.get(path)/1e6).toFixed(1)+' MB parciales · Reanudable':'Pendiente');row.append(info);
   if(saved.has(path)||partial.has(path)){const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Eliminar';remove.disabled=!!job;remove.onclick=async()=>{if(job)return;remove.disabled=true;const ok=await cache.remove([path]);await refresh();status.textContent=ok?'Archivo eliminado del almacenamiento gestionado.':'No se pudo eliminar.';};row.append(remove);}
   list.append(row);

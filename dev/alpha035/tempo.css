@@ -1,0 +1,39 @@
+body,body :is(button,label,summary,.page,dialog,.game,.hud){user-select:none;-webkit-user-select:none}
+body img{-webkit-user-drag:none}
+body :is(input,textarea,code,output,[contenteditable=true],#roomCode,#swInvite,#accountUID,#profileUID){user-select:text!important;-webkit-user-select:text!important}
+#tempoProfile:not([hidden]){position:fixed;display:grid;gap:3px;z-index:350;width:min(245px,95vw);padding:7px;color:#f8f4ff;background:linear-gradient(150deg,#292344,#11162a 75%);border:1px solid #736991;box-shadow:0 15px 36px #04041499;border-radius:14px;max-height:95dvh;overflow:auto}
+#tempoProfile button{font:inherit;font-size:14px;font-weight:650;padding:12px 16px;min-height:44px;text-align:start;border-radius:8px;border:0;background:transparent;color:inherit}
+#tempoProfile button:is(:hover,:focus-visible){background:#48416a;color:#fff}
+#tempoProfile button:last-child{color:#ffabbc;border-top:1px solid #ffffff24}
+.tempoPrize,.tempoToken{position:fixed;z-index:9999;pointer-events:none}
+.tempoPrize{top:clamp(12px,18vh,180px);left:50%;translate:-50% 0;padding:10px 17px;background:linear-gradient(120deg,#302449fa,#111729fa);border:1px solid #af97df;border-radius:14px;box-shadow:0 8px 35px #05081777;color:#fff}
+.tempoPrize>div{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.tempoPrize img{width:38px;height:38px}.tempoPrize small{color:#e6dbff}
+.tempoToken{width:28px;height:28px}
+@media(prefers-reduced-motion:no-preference){
+ #tempoProfile:not([hidden]){animation:tempoDrop .14s ease-out}
+ .tempoPrize{animation:tempoDrop .22s ease-out,tempoDrop .23s 1.5s reverse forwards}
+}
+@keyframes tempoDrop{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
+/* The stage is painted by CSS, without a decoder running behind it. */
+#game:not(.hidden):has(#intro[data-song=unity]) #bg{display:none!important}
+#game:not(.hidden):has(#intro[data-song=unity])::before,
+#game:not(.hidden):has(#intro[data-song=unity])::after{content:"";position:absolute;inset:-3%;pointer-events:none;z-index:-3;background:url("../../assets/levels/unity/cover.jpg?v=tempo1") center/cover no-repeat}
+#game:not(.hidden):has(#intro[data-song=unity])::after{background:radial-gradient(ellipse at 60% 30%,#00caff55,transparent 34%),radial-gradient(ellipse at 18% 53%,#ff458a55,transparent 34%),radial-gradient(circle,#9cf8ff 1px,transparent 2px) 0 0/173px 127px;opacity:.65}
+html body[data-rpb-layout=stage] #game #intro[data-song=unity]{--letter-motion:unityArc;--title-main:#dbffff;--title-accent:#32e2ff;background:linear-gradient(#00152844,#021024aa),url("../../assets/levels/unity/cover.jpg?v=tempo1") center/cover!important}
+html body[data-rpb-layout=stage] #game #intro[data-song=dreamers]{--letter-motion:dreamLift;--title-main:#fff4dc;--title-accent:#ffae78;background:linear-gradient(115deg,#14232dbc,#45243680),url("../../assets/levels/dreamers/cover.jpg") center/cover!important}
+html body[data-rpb-layout=stage] #game #intro[data-song=hana-ni-natte]{--letter-motion:hanaPetal;--title-main:#ffeff4;--title-accent:#96ebbd;background:linear-gradient(125deg,#052920aa,#440f2b95),url("../../assets/levels/hana-ni-natte/cover.jpg") center/cover!important}
+html body[data-rpb-layout=stage] #game #intro[data-song=yokai-gera-gera-po]{--letter-motion:geraBeat}
+#game #intro[data-song=hana-ni-natte] h1{font-family:Georgia,serif!important;font-style:italic}
+#game #intro[data-song=unity] h1{letter-spacing:.15em!important;text-transform:uppercase}
+@media(prefers-reduced-motion:no-preference){
+ #game[data-rpb-motion=true]:not(.hidden):has(#intro[data-song=unity])::before{animation:skyPan 22s ease-in-out infinite alternate}
+ #game[data-rpb-motion=true]:not(.hidden):has(#intro[data-song=unity])::after{animation:skyDrift 9.143s linear infinite alternate,skyPulse 2.286s ease-in-out infinite}
+}
+@keyframes skyPan{to{transform:scale(1.045) translate(-1%,1.3%)}}
+@keyframes skyDrift{from{transform:translate(-2%,2%)}to{transform:translate(2%,-2%)}}
+@keyframes skyPulse{50%{opacity:.23}}
+@keyframes unityArc{from{opacity:0;transform:translateY(.55em) skewX(26deg) scaleY(.2)}65%{transform:translateY(-.08em)}to{opacity:1;transform:none}}
+@keyframes dreamLift{from{opacity:0;transform:translate(-.25em,.4em) rotate(-7deg)}to{opacity:1;transform:none}}
+@keyframes hanaPetal{from{opacity:0;transform:translate(.4em,-.5em) rotate(32deg) scale(.45)}to{opacity:1;transform:none}}
+@keyframes geraBeat{from{opacity:0;transform:rotate(-16deg) scale(.3)}60%{transform:rotate(7deg) scale(1.2)}to{opacity:1;transform:none}}
