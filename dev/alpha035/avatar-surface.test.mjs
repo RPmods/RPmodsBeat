@@ -37,8 +37,8 @@ for(const hd of [false,true]){
  const base=window.CherryMotion.assets('meli',{},hd)[0];
  const winter=window.CherryMotion.assets('meli',{cloth:'winter-meli'},hd)[0];
  const shark=window.CherryMotion.assets('ruby',{cloth:'shark'},hd)[0];
- assert.equal(base,'assets/rig/meli/'+(hd?'base-hd.webp':'base.png')+'?v=fuyu1');
- assert.equal(winter,'assets/skins/winter/'+(hd?'hd/':'')+'meli.webp?v=fuyu1');
+ assert.equal(base,'assets/rig/meli/'+(hd?'base-hd.webp':'base.png')+'?v=fuyu2');
+ assert.equal(winter,'assets/skins/winter/'+(hd?'hd/':'')+'meli.webp?v=fuyu2');
  assert.equal(shark,'assets/rig/ruby/shark.webp?v=afterglow3');
  for(const asset of [base,winter,shark])assert.ok(existsSync(new URL(asset.split('?')[0],root)),asset);
 }
