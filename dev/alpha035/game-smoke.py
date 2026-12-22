@@ -98,26 +98,26 @@ with sync_playwright() as p:
         expect(page.locator("#rpbInitialTutorial")).to_have_text("10 / 10")
         assert "MB" in page.locator("#rpbInitialDetail").text_content()
         assert "Música" in page.locator("#rpbInitialDetail").text_content()
-        expect(page.locator("#rpbInitialCovers")).to_have_text("5 / 5")
+        expect(page.locator("#rpbInitialCovers")).to_have_text("8 / 8")
         covers=page.evaluate("""async()=>{const status=await RPBMediaCache.status();return status.files.filter(f=>f.path.endsWith("/cover.jpg")).map(f=>f.path)}""")
-        assert len(covers)==5,covers
-        assert len(cover_requests)==5 and all("rpbMedia=" in u for u in cover_requests),cover_requests
-        # The five normal songs use versioned cached JPEGs in both catalogs.
+        assert len(covers)==8,covers
+        assert len(cover_requests)==8 and all("rpbMedia=" in u for u in cover_requests),cover_requests
+        # The eight normal songs use versioned cached JPEGs in both catalogs.
         # Synth Wars is solo-only and uses the existing event WebP, not a preflight cover.
         page.wait_for_function("""()=>{
             const shared=[...document.querySelectorAll('#soloTracks [data-song]:not([data-song="synth-wars"]) img,#versusTracks img')];
             const event=document.querySelector('#soloTracks [data-song="synth-wars"] img');
-            return shared.length===10&&shared.every(i=>i.src.startsWith('blob:')&&i.complete&&i.naturalWidth>0)
+            return shared.length===16&&shared.every(i=>i.src.startsWith('blob:')&&i.complete&&i.naturalWidth>0)
                 &&event?.complete&&event.naturalWidth>0
                 &&new URL(event.src).pathname.endsWith('/assets/levels/synth-wars/Synth-Wars.webp');
         }""",timeout=15000)
         assert page.evaluate("""()=>{
             const covers=scope=>new Map([...document.querySelectorAll(scope+' [data-song]')].map(b=>[b.dataset.song,b.querySelector('img')?.src]));
             const solo=covers('#soloTracks'),versus=covers('#versusTracks');
-            return solo.size===6&&versus.size===5&&solo.has('synth-wars')&&!versus.has('synth-wars')
+            return solo.size===9&&versus.size===8&&solo.has('synth-wars')&&!versus.has('synth-wars')
                 &&[...versus].every(([id,src])=>src?.startsWith('blob:')&&solo.get(id)===src);
-        }"""),"Expected five shared versioned covers and one solo-exclusive event"
-        print("PASS five versioned shared covers and decoded Solo-only Synth Wars artwork",device,flush=True)
+        }"""),"Expected eight shared versioned covers and one solo-exclusive event"
+        print("PASS eight versioned shared covers and decoded Solo-only Synth Wars artwork",device,flush=True)
         expect(page.locator("#rpbTutorialOffer")).to_be_hidden()
         expect(page.locator("#alphaNoticeContinue")).to_be_enabled()
         expect(page.locator("#alphaNotice")).to_be_visible()
@@ -167,7 +167,7 @@ with sync_playwright() as p:
         assert progress and progress["width"]>=width*.85 and progress["y"]>=height*.82,(width,height,progress)
         expect(page.locator("#boot")).to_have_class(__import__("re").compile("hidden"),timeout=65000)
         expect(page.locator("#home")).to_be_visible()
-        assert len(cover_requests)==5,cover_requests
+        assert len(cover_requests)==8,cover_requests
         event=page.locator("#levelEventNotice")
         expect(event).to_be_visible()
         expect(event.get_by_role("button",name="Jugar ahora")).to_be_enabled()
@@ -663,7 +663,7 @@ with sync_playwright() as p:
         click_page("play")
         yokai=page.locator('#soloTracks [data-song="yokai-watch-ed-1"]')
         expect(yokai).to_be_visible()
-        expect(page.locator('#soloTracks .track-option')).to_have_count(6)
+        expect(page.locator('#soloTracks .track-option')).to_have_count(9)
         gera=page.locator('#soloTracks [data-song="yokai-gera-gera-po"]')
         gera.click()
         expect(page.locator("#rpbPracticeAudio")).to_be_visible()
@@ -721,7 +721,7 @@ with sync_playwright() as p:
         for difficulty, count in [("easy","162"),("normal","262"),("hard","652")]:
             page.locator('#difficulty [data-diff="'+difficulty+'"]').click()
             expect(page.locator("#songNoteCount")).to_have_text(count)
-        expert_counts={"aiscream":"696","nakano":"737","yokai-watch-ed-1":"712","asphyxia-co-shu-nie":"652","yokai-gera-gera-po":"354"}
+        expert_counts={"aiscream":"696","nakano":"737","yokai-watch-ed-1":"712","asphyxia-co-shu-nie":"652","yokai-gera-gera-po":"354","unity":"772","dreamers":"895","hana-ni-natte":"841"}
         for song,count in expert_counts.items():
             page.locator(f'#soloTracks [data-song="{song}"]').click()
             expect(page.locator("#songNoteCount")).to_have_text(count)

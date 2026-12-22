@@ -80,6 +80,7 @@ console.log("PASS room lane identity, same timestamps and holds, deterministic r
  const source=fs.readFileSync(path.join(__dirname,"spark-transport.js"),"utf8");
  for(const scenario of [
   {status:200,expanded:true},
+  {status:200,expanded:true,oldCatalog:true},
   {status:403,expanded:false},
   {status:200,expanded:false,rollback:true},
   {status:200,expanded:false,accountOnly:true}
@@ -99,7 +100,7 @@ console.log("PASS room lane identity, same timestamps and holds, deterministic r
      return {ok:true,json:async()=>({idToken:"fixture",localId:"player",refreshToken:"fixture"})};
     }
     assert.equal(options.method,"GET");
-    const status=pathname.endsWith(expertRoutes.catalogProbe+".json")?scenario.status:200;
+    const status=pathname.endsWith(expertRoutes.catalogProbe+".json")?scenario.status:scenario.oldCatalog&&pathname.endsWith("1_unity_hard_expert036.json")?403:200;
     return {ok:status===200,status,json:async()=>null};
    }
   };
@@ -108,6 +109,7 @@ console.log("PASS room lane identity, same timestamps and holds, deterministic r
   const transport=sandbox.RPBSparkTransport.create({allowGuest:!scenario.accountOnly});
   assert.equal(await transport.signIn("fixture@example.invalid","test"),"ready");
   assert.equal(transport.expertCatalog,scenario.expanded);
+  assert.equal(transport.trioCatalog,scenario.expanded&&!scenario.oldCatalog);
   assert.equal(requests.some(p=>p.endsWith(expertRoutes.catalogProbe+".json")),!scenario.accountOnly&&!scenario.rollback);
  }
  console.log("PASS Beta catalog activation, legacy rule fallback, rollback and account-only access");
