@@ -66,11 +66,11 @@ window.CherryMotion=(()=>{
   c=data[c]?c:'ruby';
   if(c==='ruby'&&l.cloth==='shark')return ['assets/rig/ruby/shark.webp?v=afterglow3'];
   if(fixedWinter(c,l)){
-   const version=c==='ruby'?'winter-wallpapers1':c==='meli'?'velvet2':'winter-fit2';
+   const version=c==='ruby'?'winter-wallpapers1':c==='meli'?'fuyu1':'winter-fit2';
    return [`assets/skins/winter/${hd?'hd/':''}${c}.webp?v=${version}`];
   }
   const path=`assets/rig/${c}/`,layers=[path+(hd?'base-hd.webp':'base.png')];
-  if(c==='meli')return layers.map(url=>url+'?v=velvet2');
+  if(c==='meli')return layers.map(url=>url+'?v=fuyu1');
   for(const slot of ['cloth','hair','eyes']){
    const value=l[slot],layer=slot+'-'+value;
    if(materials[layer])layers.push(path+materials[layer][0]+(hd?'-hd.webp':'.png'));
@@ -177,7 +177,6 @@ window.CherryMotion=(()=>{
   ctx.clip(new Path2D(seam));ctx.drawImage(source,0,0,300,300);
   return cv;
  }
- // Meli uses two complete drawings. Tint the fabrics, hair and irises independently.
  // Garment artwork in the original 768px rig coordinates. Work only on the
  // isolated fabric, before compositing hair, eyes, hands and the portrait.
  const fabrics={
@@ -202,7 +201,7 @@ window.CherryMotion=(()=>{
   const g=layer.getContext('2d'),k=layer.width/768;
   g.save();g.scale(k,k);g.globalCompositeOperation='source-atop';
   const [center,top,bottom]=({ruby:[391,408,562],neko:[386,380,515],
-   guizz:[387,423,550],zomby:[384,382,661],meli:[384,366,513]})[c];
+   guizz:[387,423,550],zomby:[384,382,661],meli:[384,320,546]})[c];
   const silk=g.createLinearGradient(0,top,0,bottom);
   for(const [p,color] of [[0,dye],[.32,shade],[.64,dye],[1,shade]])silk.addColorStop(p,color);
   g.fillStyle=silk;g.globalAlpha=pattern==='lace'?.64:.46;g.fillRect(0,0,768,768);
@@ -226,22 +225,33 @@ window.CherryMotion=(()=>{
     neko:['M22 368 L60 397 L44 409 L64 483 L50 493 Z','M78 423 Q82 456 124 472 M76 431 Q83 464 120 479'],
     guizz:['M22 405 L48 429 L32 458 L19 468 Z','M54 448 L88 467 M61 486 L94 473'],
     zomby:['M20 352 L78 369 L49 401 L61 478 L34 455 Z','M93 437 L127 466 M89 449 L119 475'],
-    meli:['M31 369 L11 410 L26 422 Z','M52 402 Q72 433 100 441 M50 409 Q69 439 94 448']
+    meli:['M0 370 L30 324 L38 341 L11 378 Z','M79 424 Q112 446 128 485 M75 432 Q105 455 119 492']
    }[c];
    panel(front);seam(sleeve);
    if(c==='zomby')seam('M36 486 Q54 572 75 649 L139 621 M44 490 Q65 586 83 637 L132 616',3);
    if(c==='guizz')seam('M16 500 L45 525 L47 503 M15 612 L36 636 L62 612',2.5);
-   if(c==='meli')seam('M19 430 Q46 487 78 479 M32 433 Q51 471 82 472');
+   if(c==='meli')seam('M12 431 Q36 485 64 507 M23 431 Q47 481 73 501');
    if(c==='ruby')seam('M0 471 Q33 474 44 464 M0 477 Q33 480 46 470');
    const y=bottom-31;
    const hem={
     ruby:'M0 475 L42 470 L93 533 Q54 561 0 561Z',
     neko:'M38 430 L59 423 L77 494 L49 506Z',
     guizz:'M0 501 L40 501 L52 536 L0 541Z',
-    meli:'M0 432 L44 434 L99 497 L0 513Z',
+    meli:'M0 432 L44 434 L104 512 Q60 542 0 542Z',
     zomby:'M65 493 L84 503 L146 622 L76 651Z'
    }[c];
    g.clip(new Path2D(hem));
+   // Fold highlights stay inside the isolated garment and follow its flare.
+   const span={ruby:87,neko:73,guizz:49,meli:93,zomby:145}[c];
+   const pleat=g.createLinearGradient(0,0,span,0);
+   for(let n=0;n<4;n++){
+    pleat.addColorStop(n/4,shade+'70');
+    pleat.addColorStop((n+.38)/4,thread+'46');
+    pleat.addColorStop((n+.88)/4,shade+'22');
+   }
+   pleat.addColorStop(1,shade+'70');
+   g.fillStyle=pleat;
+   g.fillRect(0,top,span,bottom-top);
    g.translate(0,y);
    if(c==='neko'){g.translate(36,-8);g.scale(.32,.58);}
    if(c==='guizz')g.scale(.55,.53);
@@ -269,35 +279,35 @@ window.CherryMotion=(()=>{
   g.restore();
   return layer;
  }
- function velvetTexture(src,l){
+ function festivalTexture(src,l){
   if(!src)return null;
-  const size=src.width,cv=canvas(size),ctx=cv.getContext('2d');
-  ctx.drawImage(src,0,0);
+  const size=src.width;
   const palette={rose:0xff79ba,crimson:0xde204d,silver:0xe8ecff,plum:0x913bb5,ocean:0x328bdf,
    peach:0xff9851,emerald:0x29cc99,aqua:0x51ddee,amber:0xffb43a,violet:0x9961ed,mint:0x42ddb9,
    gold:0xffcd61,blue:0x4977ee,galaxy:0x28b6be,'lunar-brocade':0xffc681,'stage-regalia':0x9a74ff,
    'legend-rose':0xff4781,'legend-nebula':0x7856ef,'epic-ocean':0x38b9ee,'epic-dream':0xab54ce,
    'solar-velvet':0xe59939,'aurora-weave':0x40d3ce,'prism-silk':0xde5cd1,'orchid-glass':0xd382ff,
    'copper-ember':0xcf6529,'glacier-indigo':0x686dff};
-  if(!palette[l.eyes]&&!palette[l.cloth]&&!palette[l.hair])return cv;
+  if(!palette[l.eyes]&&!palette[l.cloth]&&!palette[l.hair])return src;
+  const cv=canvas(size),ctx=cv.getContext('2d');
+  ctx.drawImage(src,0,0);
   const pattern=fabrics[l.cloth]&&canvas(size);
   const fabric=pattern?.getContext('2d'),mask=fabric?.createImageData(size,size);
   const pixels=ctx.getImageData(0,0,size,size),rgba=pixels.data;
-  // Both 1136-unit masters share the same eye line and hem. Restrict
-  // dyes to the original pigment so gold trim, glasses and skin survive.
+  // Both kimonos share the same face and hair silhouette in 480-unit space.
+  // Preserve the pink ribbons, skin, floral trim and white fur.
   for(let i=0;i<rgba.length;i+=4){
    if(!rgba[i+3])continue;
-   const x=Math.abs((i/4%size)/size-.5),y=Math.floor(i/4/size)/size;
-   const r=rgba[i],g=rgba[i+1],b=rgba[i+2];
-   const iris=((x-.050)/.024)**2+((y-.359)/.024)**2<1 && r>g && g>b;
-   const tint=iris?palette[l.eyes]:y<.45&&g>r&&g>b?palette[l.hair]:
-    y>.432&&r>g*1.7&&r>b*1.2?palette[l.cloth]:null;
+   const x=(i/4%size)*480/size,y=Math.floor(i/4/size)*480/size;
+   const dx=Math.abs(x-240),r=rgba[i],g=rgba[i+1],b=rgba[i+2];
+   const iris=y>135&&y<161&&((x-(x<244?220:268))/11)**2+((y-150)/12)**2<1;
+   const hair=y<266&&(y<197||dx>20+(y-197)*.44)&&b>r+4&&b>g+9&&r<158;
+   const silk=y>196&&y<349&&!hair&&b>g+12&&b>r&&r>72;
+   const tint=iris?palette[l.eyes]:hair?palette[l.hair]:silk?palette[l.cloth]:null;
    if(!tint||r>235||r+g+b<45)continue;
-   
-
-   const light=Math.min(1.25,Math.max(r,g,b)/140);
+   const light=Math.min(1.25,Math.max(r,g,b)/(silk?218:140));
    for(let k=0;k<3;k++)rgba[i+k]=rgba[i+k]*.2+((tint>>(16-8*k))&255)*light*.8;
-   if(mask&&y>.432&&r>g*1.7&&r>b*1.2){
+   if(mask&&silk){
     mask.data[i]=rgba[i];mask.data[i+1]=rgba[i+1];mask.data[i+2]=rgba[i+2];mask.data[i+3]=rgba[i+3];
    }
   }
@@ -321,7 +331,10 @@ window.CherryMotion=(()=>{
    return cached;
   }
   const pending=Promise.all(urls.map(image)).then(async ims=>{
-   if(c==='meli')return velvetTexture(ims[0],l);
+   if(c==='meli'){
+    const source=ims[0]||await image(assets(c,l,!hd)[0]);
+    return festivalTexture(source,l);
+   }
    if(fixedWinter(c,l)){
     const source=ims[0]||await image(assets(c,l,!hd)[0]);
     const head=await texture(c,{hair:l.hair,eyes:l.eyes,cloth:'original'},hd);
@@ -953,7 +966,7 @@ window.CherryMotion=(()=>{
   }
   i.icon=look.icon;
   i.outfit=look.outfit;
-  const faces=(i.authored||i.fixedSkin?[]:spriteMode()?['happy','sad']:['happy','sad','blink']).map(face=>faceImage(c,face).then(img=>i[face]=img));
+  const faces=(c==='meli'||i.authored||i.fixedSkin?[]:spriteMode()?['happy','sad']:['happy','sad','blink']).map(face=>faceImage(c,face).then(img=>i[face]=img));
   if(!mobile||preview)image('assets/ui/motion/beat-glint.webp').then(img=>i.glint=img);
   Promise.all([texture(c,l,hd),look.icon?image(accessoryImage(look.icon)):null,...((spriteMode()||i.fixedSkin)?faces:[])]).then(([tex,icon])=>{
    if(instances.get(el)!==i||!el.classList.contains('motion-mounted')||!tex)return;
@@ -1049,5 +1062,5 @@ window.CherryMotion=(()=>{
   }
   return a;
  }
- return {update,mount,assets,appearance,staticLayers,applyStatic,actions,durations,sample,warm:(c,l)=>Promise.all([texture(c,l,!onMobile()),...(stagePoses||fixedWinter(c,l)?[]:(spriteMode()?['happy','sad']:['happy','sad','blink']).map(face=>faceImage(c,face)))]),vertices,wizzPoint,wizzBoundary,wizzAngle,wizzPose,spritePoint,spritePose,spriteAngle,eyeState,auditEyeFrame,strikeFrames,strikePose,setLegacyDiagnostics:enabled=>{legacyDiagnostics=enabled===true;},engine:'continuous-avatar',surfaceVertices,surfaceTopology:()=>({uv:surfaceUV,indices:surfaceIndex}),backend:()=>spriteMode()?'Canvas 2D sprites':pixiMesh.status().state==='ready'?'PixiJS continuo':'Canvas 2D continuo',warmRenderer:()=>spriteMode()?Promise.resolve(false):pixiMesh.warm(),pixiStatus:pixiMesh.status,pixiCanvas:pixiMesh.canvas};
+ return {update,mount,assets,appearance,staticLayers,applyStatic,actions,durations,sample,warm:(c,l)=>Promise.all([texture(c,l,!onMobile()), ...(c==='meli'||stagePoses||fixedWinter(c,l)?[]:(spriteMode()?['happy','sad']:['happy','sad','blink']).map(face=>faceImage(c,face)))]),vertices,wizzPoint,wizzBoundary,wizzAngle,wizzPose,spritePoint,spritePose,spriteAngle,eyeState,auditEyeFrame,strikeFrames,strikePose,setLegacyDiagnostics:enabled=>{legacyDiagnostics=enabled===true;},engine:'continuous-avatar',surfaceVertices,surfaceTopology:()=>({uv:surfaceUV,indices:surfaceIndex}),backend:()=>spriteMode()?'Canvas 2D sprites':pixiMesh.status().state==='ready'?'PixiJS continuo':'Canvas 2D continuo',warmRenderer:()=>spriteMode()?Promise.resolve(false):pixiMesh.warm(),pixiStatus:pixiMesh.status,pixiCanvas:pixiMesh.canvas};
 })();

@@ -450,9 +450,10 @@ with sync_playwright() as p:
         cast=page.locator('#rpbWinterCast')
         expect(cast).to_be_visible()
         equipped_before=page.evaluate("CBGame.profile().char")
+        expect(cast.locator('option[value="meli"]')).to_have_text("Ladyfuyu")
         for char in ['ruby','neko','guizz','zomby','meli']:
             cast.select_option(char)
-            version='winter-wallpapers1' if char=='ruby' else 'velvet2' if char=='meli' else 'winter-fit2'
+            version='winter-wallpapers1' if char=='ruby' else 'fuyu1' if char=='meli' else 'winter-fit2'
             winter_urls=page.evaluate("""c=>[true,false].map(hd=>CherryMotion.assets(c,{
                 cloth:'winter-'+c,hair:'silver',eyes:'aqua',accessory:'winter-snowflake'
             },hd))""",char)

@@ -133,7 +133,7 @@ html body[data-rpb-layout=stage] #shell #shop #shopPreview{
 #shell #gacha .summon-copy #rpbWinterCast{pointer-events:auto!important;cursor:pointer;position:relative;z-index:5}
 #rpbWinterCast:focus-visible{outline:3px solid #ace9ff;outline-offset:2px}
 html[data-device] body[data-rpb-layout=stage] #shell #gacha .summon-showcase[data-banner=winter]{
- background:radial-gradient(ellipse at 56% 45%,#76c5dc66,transparent 60%),linear-gradient(115deg,#0d1a36e6,#19264a65),url('../../assets/ui/loading/meli-velvet-mobile.webp') center/cover!important}
+ background:radial-gradient(ellipse at 56% 45%,#76c5dc66,transparent 60%),linear-gradient(115deg,#0d1a36e6,#19264a65),url('../../assets/ui/loading/ladyfuyu-mobile.webp') 83% center/cover!important}
 html[data-device] body[data-rpb-layout=stage] #shell #gacha .summon-showcase[data-banner=shark]{
  background:linear-gradient(100deg,#1b1138eb,#23224c80),url('../../assets/ui/loading/pink-dream-mobile.webp') center/cover!important}
 html[data-device] body[data-rpb-layout=stage] #shell #gacha .summon-showcase[data-banner=classic]{
