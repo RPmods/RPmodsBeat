@@ -221,6 +221,73 @@ for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=f
 await import("./synth-wars.test.cjs");
 await import("./synth-room.test.cjs");
 let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+{
+ const code=isolatedGame.slice(isolatedGame.indexOf("function routeWindow("),isolatedGame.indexOf("function renderTeamLive("));
+ const windowAt=Function(code+";return routeWindow")();
+ const route=Array.from({length:1200},(_,i)=>({t:Math.floor(i/2)/4,id:i}));
+ for(const t of [-1,0,.1,.15,42,78.75,149.9,166,11]){
+  assert.equal(windowAt(route,t).next,route.find(n=>n.t>=t-.1));
+  assert.deepEqual(windowAt(route,t).upcoming,route.filter(n=>n.t>=t-.15&&n.t<t+2.6).slice(0,4));
+ }
+ assert.deepEqual(windowAt([],0),{next:undefined,upcoming:[]});
+}
+for(const [after,before] of [
+ [
+  "Terciopelo carmesí con bordado dorado",
+  "Bolero ilustrado, bordado dorado y broches de rubí"
+ ],
+ [
+  "Brocado granate con encaje dorado",
+  "Bolero lunar con filigrana de plata y cristales"
+ ],
+ [
+  "Cabello ciruela · encaje rosa · aqua",
+  "Cabello ciruela · rosa · aqua · luna"
+ ],
+ [
+  "Cabello océano · violeta facetado · ámbar",
+  "Cabello océano · violeta · ámbar · corona"
+ ],
+ [
+  "Cobre encendido y terciopelo ámbar con ribetes dorados",
+  "Cobre encendido, terciopelo ámbar y corona solar"
+ ],
+ [
+  "Cabello orquídea y seda magenta con bordado facetado",
+  "Cabello orquídea, seda magenta y prendedor de cristal"
+ ],
+ [
+  "liveStars($('pStars'),thresholds.filter(v=>ps>=v).length,true);liveStars($('bStars')",
+  "if(mode==='versus'&&teamSize>1)[ps,bs]=teamTotals();liveStars($('pStars'),thresholds.filter(v=>ps>=v).length,true);liveStars($('bStars')"
+ ],
+ [
+  "let [a,z]=teamTotals();ps=a;bs=z;hudText('pScore'",
+  "let [a,z]=teamTotals();hudText('pScore'"
+ ],
+ [
+  "'RELEVO / DESCANSO');if(m.label.textContent!==teamLabel)m.label.textContent=teamLabel;if(m.stats!==p",
+  "'RELEVO / DESCANSO');if(m.stats!==p"
+ ],
+ [
+  "const teamLabel=demoMatch&&m.stats!==p?",
+  "m.label.textContent=demoMatch&&m.stats!==p?"
+ ],
+ [
+  "let signature=",
+  "let upcoming=m.notes.filter(n=>n.t>=t-.15&&n.t<t+2.6).slice(0,4),signature="
+ ],
+ [
+  "const {next,upcoming}=routeWindow(m.notes,t);let s=m.stats,active=",
+  "let s=m.stats,next=m.notes.find(n=>n.t>=t-.1),active="
+ ],
+ [
+  "// Routes are time-ordered, including simultaneous notes.\nfunction routeWindow(route,t){\n let lo=0,hi=route.length;\n while(lo<hi){\n  const mid=(lo+hi)>>>1;\n  if(route[mid].t<t-.15)lo=mid+1;else hi=mid;\n }\n const upcoming=[];\n let next;\n for(let j=lo;j<route.length;j++){\n  const note=route[j];\n  if(note.t>=t-.1&&!next)next=note;\n  if(note.t>=t+2.6)break;\n  if(upcoming.length<4)upcoming.push(note);\n  if(next&&upcoming.length===4)break;\n }\n return {next,upcoming};\n}\nfunction renderTeamLive(t){",
+  "function renderTeamLive(t){"
+ ]
+]){
+ assert.equal(isolatedGame.split(after).length,2,"Team note window");
+ isolatedGame=isolatedGame.replace(after,()=>before);
+}
 for(const [before,after] of [
  [
   "nonExotic*.05/.995",
