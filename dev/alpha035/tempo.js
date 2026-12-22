@@ -90,7 +90,13 @@
   const t=music.currentTime,id=intro.dataset.song;
   game.classList.toggle('dreamPulse',id==='dreamers'&&t>=14.5);
   game.classList.toggle('unityDrop',id==='unity'&&t>=155&&t<209);
-  if(id==='unity')game.style.setProperty('--sky-light',Math.max(0,Math.min(1,t/6,(214-t)/5)));
+  if(id==='unity'){
+   const light=Math.max(0,Math.min(1,t/6,(214-t)/5));
+   sky.style.setProperty('--sky-light',light);
+  }
  }
+ const sky=document.getElementById('unitySky');
+ new MutationObserver(update).observe(intro,{attributes:true,attributeFilter:['data-song']});
+ update();
  for(const name of ['playing','timeupdate','seeked','emptied'])music.addEventListener(name,update);
 })();
