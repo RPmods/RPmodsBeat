@@ -221,6 +221,31 @@ for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=f
 await import("./synth-wars.test.cjs");
 await import("./synth-room.test.cjs");
 let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n");
+for(const [after,before] of [
+ [
+  "+\"/base.png?v=fuyu1')\";entry.name",
+  "+\"/base.png')\";entry.name"
+ ],
+ [
+  "['ladyfuyu','pink-tide'",
+  "['meli-velvet','pink-tide'"
+ ],
+ [
+  "{id:'ladyfuyu',portrait:'83% 30%',landscape:'75% 30%'}",
+  "{id:'meli-velvet',portrait:'45% 30%',landscape:'center 30%'}"
+ ],
+ [
+  "['meli','Campanas de acebo','#ef4263'",
+  "['meli','Velvet Noël','#ec7791'"
+ ],
+ [
+  "['meli','Wisteria Waltz','plum','violet']",
+  "['meli','Velvet Rose','emerald','amber']"
+ ]
+]){
+ assert.equal(isolatedGame.split(after).length,2,"Ladyfuyu roster");
+ isolatedGame=isolatedGame.replace(after,()=>before);
+}
 {
  const code=isolatedGame.slice(isolatedGame.indexOf("function routeWindow("),isolatedGame.indexOf("function renderTeamLive("));
  const windowAt=Function(code+";return routeWindow")();

@@ -1,7 +1,8 @@
 /* The active cast is shared by the lobby and Arena. Legacy accounts are safe to load. */
 (()=>{
 "use strict";
-const names=Object.freeze({ruby:"WizzSv",neko:"Keeylongas",guizz:"GizzMurdock",zomby:"Zombyexx",meli:"Meli Meli"});
+// Keep the fifth slot key stable for saved looks, purchases and Arena peers.
+const names=Object.freeze({ruby:"WizzSv",neko:"Keeylongas",guizz:"GizzMurdock",zomby:"Zombyexx",meli:"Ladyfuyu"});
 const ids=Object.freeze(Object.keys(names));
 const active=id=>Object.hasOwn(names,id)?id:"ruby";
 function migrate(profile){

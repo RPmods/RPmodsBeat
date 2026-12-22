@@ -151,8 +151,8 @@ html body #levelEventNotice[open] {
 /* Restrict the two reactive lights to their half of the stage. */
 #synthBackdrop i{right:50%;mix-blend-mode:normal;background:radial-gradient(ellipse at 36% 46%,#ff774e73,transparent 62%)}
 #synthBackdrop i+i{left:50%;right:0;background:radial-gradient(ellipse at 64% 46%,#76ecff73,transparent 62%)}
-#rpbInitialLoad:not([hidden]){background:linear-gradient(90deg,#050919ae,#05091935 60%,#05091970),url('../../assets/ui/loading/meli-velvet.webp') center 30%/cover #070d1a!important}
-@media(orientation:portrait){#rpbInitialLoad:not([hidden]){background-image:linear-gradient(#05091945,#050919ac),url('../../assets/ui/loading/meli-velvet-mobile.webp')!important}}
+#rpbInitialLoad:not([hidden]){background:linear-gradient(90deg,#050919ae,#05091935 60%,#05091970),url('../../assets/ui/loading/ladyfuyu.webp') center 30%/cover #070d1a!important}
+@media(orientation:portrait){#rpbInitialLoad:not([hidden]){background-image:linear-gradient(#05091945,#050919ac),url('../../assets/ui/loading/ladyfuyu-mobile.webp')!important;background-position:83% center!important}}
 .rpb-resonance .rpb-prize-stage .rpb-prize-tier{color:var(--prize-tone);letter-spacing:.15em;text-transform:uppercase;border-block:1px solid currentColor;padding:.35em .8em}
 .rpb-resonance .rpb-prize-stage .rpb-prize-next{background:var(--prize-tone);color:#10152c;border-radius:12px;font-weight:850}
 .rpb-resonance .rpb-prize-counter{font-variant-numeric:tabular-nums;letter-spacing:.12em}

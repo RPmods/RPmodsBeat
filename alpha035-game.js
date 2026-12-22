@@ -687,7 +687,7 @@ function prepareLocalQueue(quick=false,requested=null){
  pendingBotSeed=null;roster.replaceChildren();roster.classList.add('rpb-local-roster');roster.style.setProperty('--rpb-queue-size',size);
  for(let side=0;side<2;side++){const group=document.createElement('section'),head=document.createElement('h3'),grid=document.createElement('div');group.className='rpb-queue-team';group.dataset.side=side?'nova':'cherry';head.textContent=side?'TEAM NOVA':'TEAM CHERRY';grid.className='rpb-queue-slots';group.append(head,grid);roster.append(group);
   for(let i=0;i<size;i++){const card=document.createElement('div'),art=document.createElement('div'),name=document.createElement('strong'),status=document.createElement('small');card.className='room-member rpb-queue-slot';art.className='party-avatar empty';art.textContent='＋';name.textContent='Plaza '+(i+1);status.textContent='Preparando';card.append(art,name,status);grid.append(card);cards.push({card,art,name,status,side,i})}}
- function fill(entry){entry.card.classList.add('filled');entry.art.classList.remove('empty');entry.art.textContent='';const local=entry.side===0&&entry.i===0;entry.art.style.backgroundImage="url('assets/rig/"+(local?profile.char:characters[(entry.i+entry.side+1)%characters.length])+"/base.png')";entry.name.textContent=local?profile.name:names[entry.side?5+entry.i:entry.i];entry.status.textContent=local?'Tú · listo':'Simulado · listo'}
+ function fill(entry){entry.card.classList.add('filled');entry.art.classList.remove('empty');entry.art.textContent='';const local=entry.side===0&&entry.i===0;entry.art.style.backgroundImage="url('assets/rig/"+(local?profile.char:characters[(entry.i+entry.side+1)%characters.length])+"/base.png?v=fuyu1')";entry.name.textContent=local?profile.name:names[entry.side?5+entry.i:entry.i];entry.status.textContent=local?'Tú · listo':'Simulado · listo'}
  fill(cards[0]);let filled=1;$('queueTitle').textContent=size+'v'+size+' · Preparando entrenamiento';$('queueText').textContent='1/'+cards.length+' plazas · participantes simulados';$('queue').showModal();
  const step=()=>{if(token!==localQueueToken||!$('queue').open)return;fill(cards[filled++]);$('queueText').textContent=filled+'/'+cards.length+' plazas · participantes simulados';if(filled===cards.length){$('queueTitle').textContent='Alineaciones preparadas';pendingBotSeed=seed;queueTimer=setTimeout(()=>{if(token!==localQueueToken||!$('queue').open)return;$('queue').close();prepareSong()},650)}else queueTimer=setTimeout(step,quick?Math.max(350,Math.floor(8000/(cards.length-1))):250)};
  queueTimer=setTimeout(step,quick?Math.max(350,Math.floor(8000/(cards.length-1))):250)
@@ -899,7 +899,7 @@ catalog.push(
  {id:'cloth-stage-regalia',slot:'cloth',value:'stage-regalia',name:'Encore Regalia',desc:'Terciopelo carmesí con bordado dorado',price:180,color:'#d5a1ff'},
  {id:'cloth-lunar-brocade',slot:'cloth',value:'lunar-brocade',name:'Lunar Brocade',desc:'Brocado granate con encaje dorado',price:185,color:'#9bdfef'}
 );
-for(const [character,name,hair,eyes] of [['ruby','Ruby Headliner','rose','rose'],['neko','Neko Encore','plum','violet'],['guizz','Violet Virtuoso','silver','amber'],['meli','Velvet Rose','emerald','amber'],['zomby','Astral Maestro','ocean','aqua']]){
+for(const [character,name,hair,eyes] of [['ruby','Ruby Headliner','rose','rose'],['neko','Neko Encore','plum','violet'],['guizz','Violet Virtuoso','silver','amber'],['meli','Wisteria Waltz','plum','violet'],['zomby','Astral Maestro','ocean','aqua']]){
  catalog.push({id:'set-encore-'+character,character,slot:'set',name,desc:'Vestuario de escenario ilustrado para '+charNames[character],price:345,color:'#d5adff',parts:['cloth-stage-regalia','hair-'+hair,'eyes-'+eyes,'accessory-aura']});
 }
 catalog.push(
@@ -913,7 +913,7 @@ catalog.push(
  {id:'exotic-shark',slot:'set',character:'ruby',name:'Pink Tide',desc:'WizzSv · Pijama tiburona rosa y burbujas de coral',exclusive:true,price:0,color:'#ffaacb',rarity:'exotic',parts:['cloth-shark']}
 );
 const winterCast=[
- ['meli','Velvet Noël','#ec7791','winter-bell','legendary'],
+ ['meli','Campanas de acebo','#ef4263','winter-bell','legendary'],
  ['ruby','Crimson Noel','#d94d70','winter-halo','exotic'],
  ['neko','Silent Winter','#74c7c8','winter-snowflake','epic'],
  ['guizz','Frost Stage','#99c8ee','winter-snowflake','legendary'],
@@ -1492,7 +1492,7 @@ const revealObserver=new MutationObserver(()=>{
 revealObserver.observe(revealNode,{attributes:true,childList:true});
 function liveStars(el,n,local=false,announce=true){let prev=Number(el.dataset.liveCount||0);if(el.children.length!==5){el.replaceChildren();for(let j=0;j<5;j++){let a=document.createElement('span');a.className='live-star';a.textContent='★';el.append(a)}}if(prev===n&&el.dataset.liveInit)return;el.dataset.liveInit='yes';el.dataset.liveCount=n;[...el.children].forEach((a,j)=>{a.classList.toggle('earned',j<n);if(j>=prev&&j<n){a.style.setProperty('--star-delay',(j-prev)*.13+'s');retrigger(a,'star-arrive')}});if(announce&&local&&n>prev){$('starToast').innerHTML='<span>★</span><b>'+n+' / 5 ESTRELLAS</b><small>¡SUBE EL RITMO!</small>';retrigger($('starToast'),'show')}}
 const newLoadingArt=[
- {id:'meli-velvet',portrait:'45% 30%',landscape:'center 30%'},
+ {id:'ladyfuyu',portrait:'83% 30%',landscape:'75% 30%'},
  {id:'pink-tide',portrait:'center',landscape:'center'},
  {id:'pink-dream',portrait:'center',landscape:'center'},
  {id:'guizz-cyberstage',portrait:'36% 33%',landscape:'center 18%'},
@@ -1523,7 +1523,7 @@ function updateLoadingWall(wall){
 }
 function setLoadingArt(id){
  const overlay=$(id),wall=overlay.querySelector('.loading-wall');
- const scenes=loadingRotation.filter(x=>['meli-velvet','pink-tide','pink-dream','guizz-cyberstage','keey-neon','wizz-winter-forest'].includes(x.id));
+ const scenes=loadingRotation.filter(x=>['ladyfuyu','pink-tide','pink-dream','guizz-cyberstage','keey-neon','wizz-winter-forest'].includes(x.id));
  const scene=scenes[loadingIndex++%scenes.length];
  wall.dataset.wall=scene.id;
  const url=updateLoadingWall(wall);
