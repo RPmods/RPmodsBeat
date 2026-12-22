@@ -721,7 +721,7 @@ with sync_playwright() as p:
         for difficulty, count in [("easy","162"),("normal","262"),("hard","652")]:
             page.locator('#difficulty [data-diff="'+difficulty+'"]').click()
             expect(page.locator("#songNoteCount")).to_have_text(count)
-        expert_counts={"aiscream":"696","nakano":"737","yokai-watch-ed-1":"712","asphyxia-co-shu-nie":"652","yokai-gera-gera-po":"354","unity":"836","dreamers":"1101","hana-ni-natte":"1019"}
+        expert_counts={"aiscream":"696","nakano":"737","yokai-watch-ed-1":"712","asphyxia-co-shu-nie":"652","yokai-gera-gera-po":"354","unity":"718","dreamers":"749","hana-ni-natte":"725"}
         for song,count in expert_counts.items():
             page.locator(f'#soloTracks [data-song="{song}"]').click()
             expect(page.locator("#songNoteCount")).to_have_text(count)

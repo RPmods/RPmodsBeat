@@ -52,7 +52,7 @@ function hudPresentation({raw,songId,excluded,start,rests,first,next,ahead,offse
  const nextRaw=Number.isFinite(next)?next+offset:Infinity;
  const returnAt=(end,note)=>Math.min(end-1.10,note-lead);
  const opening=enabled&&rests.find(([a,b])=>a-start<=2.2&&a>=start&&b-a>=3.5&&firstRaw>=b-.20&&returnAt(b,firstRaw)>start);
- const showAt=opening?Math.max(start,returnAt(opening[1],Math.min(firstRaw,nextRaw))):Math.max(0,Math.min(start,firstRaw-lead));
+ const showAt=songId==='unity'?4:opening?Math.max(start,returnAt(opening[1],Math.min(firstRaw,nextRaw))):Math.max(0,Math.min(start,firstRaw-lead));
  const showHud=raw>=showAt;
  if(!showHud||hold)return {showHud,cinematic:false,returning:false};
  // This rest also runs in audio-only play. Other songs keep their video policy.

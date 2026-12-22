@@ -82,3 +82,15 @@
  previous=balance();
  for(const [id] of wallet)observer.observe($(id),{childList:true,subtree:true,characterData:true});
 })();
+
+// Let the media clock drive scenery even after seeks, pauses and restarts.
+(()=>{
+ const game=document.getElementById('game'),music=document.getElementById('music'),intro=document.getElementById('intro');
+ function update(){
+  const t=music.currentTime,id=intro.dataset.song;
+  game.classList.toggle('dreamPulse',id==='dreamers'&&t>=14.5);
+  game.classList.toggle('unityDrop',id==='unity'&&t>=155&&t<209);
+  if(id==='unity')game.style.setProperty('--sky-light',Math.max(0,Math.min(1,t/6,(214-t)/5)));
+ }
+ for(const name of ['playing','timeupdate','seeked','emptied'])music.addEventListener(name,update);
+})();
