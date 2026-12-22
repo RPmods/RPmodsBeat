@@ -66,11 +66,11 @@ window.CherryMotion=(()=>{
   c=data[c]?c:'ruby';
   if(c==='ruby'&&l.cloth==='shark')return ['assets/rig/ruby/shark.webp?v=afterglow3'];
   if(fixedWinter(c,l)){
-   const version=c==='ruby'?'winter-wallpapers1':c==='meli'?'fuyu1':'winter-fit2';
+   const version=c==='ruby'?'winter-wallpapers1':c==='meli'?'fuyu2':'winter-fit2';
    return [`assets/skins/winter/${hd?'hd/':''}${c}.webp?v=${version}`];
   }
   const path=`assets/rig/${c}/`,layers=[path+(hd?'base-hd.webp':'base.png')];
-  if(c==='meli')return layers.map(url=>url+'?v=fuyu1');
+  if(c==='meli')return layers.map(url=>url+'?v=fuyu2');
   for(const slot of ['cloth','hair','eyes']){
    const value=l[slot],layer=slot+'-'+value;
    if(materials[layer])layers.push(path+materials[layer][0]+(hd?'-hd.webp':'.png'));
@@ -294,21 +294,38 @@ window.CherryMotion=(()=>{
   const pattern=fabrics[l.cloth]&&canvas(size);
   const fabric=pattern?.getContext('2d'),mask=fabric?.createImageData(size,size);
   const pixels=ctx.getImageData(0,0,size,size),rgba=pixels.data;
-  // Both kimonos share the same face and hair silhouette in 480-unit space.
-  // Preserve the pink ribbons, skin, floral trim and white fur.
+  // Blend dye through the midtones. Preserve highlights and ink instead of
+  // switching abruptly between the original pigment and a flat RGB multiplier.
+  const scale=480/size;
   for(let i=0;i<rgba.length;i+=4){
    if(!rgba[i+3])continue;
-   const x=(i/4%size)*480/size,y=Math.floor(i/4/size)*480/size;
+   const x=(i/4%size+.5)*scale,y=(Math.floor(i/4/size)+.5)*scale;
+   if(y>349)break;
    const dx=Math.abs(x-240),r=rgba[i],g=rgba[i+1],b=rgba[i+2];
-   const iris=y>135&&y<161&&((x-(x<244?220:268))/11)**2+((y-150)/12)**2<1;
-   const hair=y<266&&(y<197||dx>20+(y-197)*.44)&&b>r+4&&b>g+9&&r<158;
-   const silk=y>196&&y<349&&!hair&&b>g+12&&b>r&&r>72;
-   const tint=iris?palette[l.eyes]:hair?palette[l.hair]:silk?palette[l.cloth]:null;
-   if(!tint||r>235||r+g+b<45)continue;
-   const light=Math.min(1.25,Math.max(r,g,b)/(silk?218:140));
-   for(let k=0;k<3;k++)rgba[i+k]=rgba[i+k]*.2+((tint>>(16-8*k))&255)*light*.8;
+   const lum=(r*3+g*5+b*2)/10;
+   const iris=((x-(x<244?220:268))/11)**2+((y-150)/12)**2;
+   const eye=iris<1.3;
+   // Ribbon tails share the lilac dye of the kimono.
+   if(y<194&&dx>54&&lum>105&&dx>Math.min(90,54+(y-86)*.55))continue;
+   const curls=y<265&&(y<197||dx>19+(y-197)*.43);
+   const hair=curls&&(y<197||lum<107||dx>80&&y<250);
+   const silk=!eye&&!hair&&y>196;
+   const tint=palette[eye?l.eyes:hair?l.hair:l.cloth];
+   if(!tint||!(eye||hair||silk))continue;
+   const strength=eye?smooth((1.3-iris)*3)*smooth((b-g)/32):
+    smooth((b-g)/29)*smooth((b-r+8)/22);
+   if(!strength)continue;
+   const tone=clamp(lum/255);
+   const mid=silk ? .74 : .38;
+   const shadow=Math.min(1,tone/mid),shine=clamp((tone-mid)/(1-mid));
+   for(let k=0;k<3;k++){
+    const dye=(tint>>(16-8*k))&255;
+    const value=dye*shadow+(255-dye)*shine;
+    rgba[i+k]+=(value-rgba[i+k])*strength;
+   }
    if(mask&&silk){
-    mask.data[i]=rgba[i];mask.data[i+1]=rgba[i+1];mask.data[i+2]=rgba[i+2];mask.data[i+3]=rgba[i+3];
+    mask.data[i]=rgba[i];mask.data[i+1]=rgba[i+1];mask.data[i+2]=rgba[i+2];
+    mask.data[i+3]=rgba[i+3]*strength;
    }
   }
   ctx.putImageData(pixels,0,0);
