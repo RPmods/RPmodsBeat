@@ -1,4 +1,4 @@
-"""Two real browser clients and the Firebase emulator exercise the five Beta routes."""
+"""Two real browser clients and the Firebase emulator exercise the eight Beta routes."""
 import re
 from playwright.sync_api import expect, sync_playwright
 
@@ -10,6 +10,9 @@ SONGS = {
     "yokai-watch-ed-1": "265ff203",
     "asphyxia-co-shu-nie": "e58feeff",
     "yokai-gera-gera-po": "7e1085f0",
+    "unity": "a1a5b693",
+    "dreamers": "1e49bda3",
+    "hana-ni-natte": "9d7ebc9d",
 }
 ROOM_CODE = re.compile(r"Código: ([A-F0-9]{12})")
 
@@ -33,7 +36,9 @@ with sync_playwright() as playwright:
         assert "Beta v2.6.0" in page.title()
         assert page.locator("#songChoice option").evaluate_all("options=>options.map(option=>option.value)") == list(SONGS)
 
-    for song, route_hash in SONGS.items():
+    # Launching GERA leaves both clients in gameplay, so run that case last.
+    for song in sorted(SONGS, key=lambda key: key == "yokai-gera-gera-po"):
+        route_hash = SONGS[song]
         requests = []
 
         def capture(request):
@@ -90,7 +95,7 @@ with sync_playwright() as playwright:
     with a.expect_request(lambda req: req.method == "PUT" and "/meta.json" in req.url) as created:
         a.locator("#match").click()
     meta = created.value.post_data_json
-    assert meta["song"] == "yokai-gera-gera-po" and meta["hash"] == SONGS[meta["song"]] and meta["publicMatch"]
+    assert meta["song"] == "hana-ni-natte" and meta["hash"] == SONGS[meta["song"]] and meta["publicMatch"]
     expect(a.locator("#roomCode")).to_have_text(ROOM_CODE, timeout=20000)
     b.locator("#match").click()
     expect(b.locator("#roomCode")).to_have_text(a.locator("#roomCode").inner_text(), timeout=20000)

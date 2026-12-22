@@ -234,7 +234,26 @@ function results(d,profile,paint,fallback,win,tie){
   for(const id of ['resultMusic','againBtn','resultHome'])controls.append($(id));
  }
 }
+function rivalActor(d){
+ const local=CBGame.profile().char;
+ const avatar=d.avatar|| (local==='neko'?'ruby':'neko');
+ d.avatar=avatar;
+ const actor=document.createElement('div');
+ actor.className='swActor '+opposite(d.side);
+ actor.dataset.artist=avatar;
+ const art=document.createElement('div');
+ art.className='swChibi';
+ art.setAttribute('aria-hidden','true');
+ const name=document.createElement('span');
+ name.textContent=d.rival;
+ actor.append(art);actor.append(name);
+ d.panel.append(actor);
+ // Static texture is shared across turns; animate only the wrapper.
+ window.CherryMotion?.applyStatic(art,avatar,{},'idle',false,false);
+}
 function board(d){
+ $('swBoard')?.remove();
+ d.lastMine=d.lastPeer=d.lastStreak=undefined;
  const panel=document.createElement('div');panel.id='swBoard';panel.hidden=true;
  for(const key of ['mine','foe']){
   const card=document.createElement('section'),side=key==='mine'?d.side:opposite(d.side);
@@ -244,6 +263,7 @@ function board(d){
   panel.append(card);
  }
  $('game').append(panel);d.panel=panel;
+ if(!d.online||d.avatar)rivalActor(d);
 }
 function paint(d,t){
  advanceRival(d,t);
@@ -328,8 +348,19 @@ async function ready(){
  const d=current;if(!d?.online)return true;
  const hint=$('synthDuelScore');if(hint)hint.textContent='Esperando a que ambos estén listos…';
  try{
-  await call(d,'/ready'+d.seat,{at:stamp});
+  const artist=CBGame.profile().char;
+  const path='/ready'+d.seat;
+  try{
+   await call(d,path,{at:stamp,artist});
+  }catch(error){
+   // Older rules reject the optional field. Keep the original ready handshake.
+   if(error.status!==401&&error.status!==403)throw error;
+   await call(d,path,{at:stamp});
+  }
   const room=await until(d,r=>r.readya&&r.readyb,100);
+  const artistId=room['ready'+d.peer].artist;
+  if(window.RPBArtists?.ids.includes(artistId))d.avatar=artistId;
+  if(d.panel)rivalActor(d);
   d.start=Math.max(room.readya.at,room.readyb.at)+4500;
   await wait(Math.max(0,d.start-d.api.now()));
   return current===d&&d.api.now()-d.start<1200;
@@ -411,13 +442,19 @@ function draw(t,motion,route){
  if(current){
   if(current.firstFrame===undefined)current.firstFrame=performance.now();
   paint(current,t);
+  const fx=motion?'on':'off';
+  if(current.panel.dataset.fx!==fx)current.panel.dataset.fx=fx;
  }
- const {spans,energy}=RPBSynthArt,mask=spans.find(([a,b])=>a<=t&&t<b)?.[2]||3;
+ const {spans,energy}=RPBSynthArt,mask=spans.find(([a,b])=>a<=t&&t<b)?.[2]??3;
  const wall=$('synthBackdrop');
  if(wall.style.opacity==='0')wall.style.opacity='1';
  if(mask!==turn){
   turn=mask;$('game').dataset.synth=['rest','david','gary','both'][mask];
-  $('synthDuelScore').textContent=(current?'1v1':'Práctica')+'  /  '+(mask===3?'DÚO':mask===1?'DAVID':'GARY');
+  if(current){
+   const mine=current.side==='David'?1:2;
+   current.panel.dataset.turn=mask===0?'rest':mask===3?'both':mask===mine?'mine':'foe';
+   $('synthDuelScore').textContent=mask===0?'INTERLUDIO':mask===3?'DÚO':mask===mine?'TU TURNO':'TURNO RIVAL';
+  }else $('synthDuelScore').textContent='Práctica  /  '+(mask===0?'INTERLUDIO':mask===3?'DÚO':mask===1?'DAVID':'GARY');
   wall.lastElementChild.hidden=!motion;
  }
  for(let i=0;i<2;i++){

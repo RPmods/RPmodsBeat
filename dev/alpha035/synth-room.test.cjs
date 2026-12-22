@@ -1,6 +1,6 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 const room={};let slot=null,offset=0;
-function client(uid,kind){
+function client(uid,kind,legacy=false){
  const nodes={};
  const node=()=>({set innerHTML(html){if(html.startsWith('<b>')||html.startsWith('<small>'))this.children=[node(),node(),node(),node()]},classList:{add(){},remove(){}},previousElementSibling:{},replaceChildren(){this.children=[]},style:{},dataset:{},children:[],setAttribute(){},querySelectorAll(){return []},querySelector(s){return s==='.swPair'?{}:null},showModal(){this.open=true},close(){this.open=false},append(e){this.children.push(e);this.lastElementChild=e},remove(){}});
  const get=id=>nodes[id]??=node();
@@ -12,10 +12,11 @@ function client(uid,kind){
   assert.equal(root,'rpbSynthDuels1');
   const [code,key]=path.split('/');
   if(method==='GET')return key?room[code]?.[key]:room[code];
+  if(legacy&&key.startsWith('ready')&&value.artist)throw Object.assign(Error('Denied'),{status:403});
   const data=room[code]??={}; assert(key.startsWith('live')||!data[key]);return data[key]={...value,at:Date.now()};
  }};
- const ctx={CHERRY_LEVELS:[],document:{querySelector:()=>null,getElementById:get,createElement:node,body:node()},CBGame:{canSwitch:()=>true,profile:()=>({name:uid})},RPBAccountProfile:{guard:()=>true,synthTransport:()=>api},crypto:require('node:crypto').webcrypto,performance,setTimeout:fn=>setTimeout(fn,2)};
- ctx.window=ctx;
+ const ctx={CHERRY_LEVELS:[],document:{querySelector:()=>null,getElementById:get,createElement:node,body:node()},CBGame:{canSwitch:()=>true,profile:()=>({name:uid,char:uid==='Max'?'guizz':'ruby'})},RPBAccountProfile:{guard:()=>true,synthTransport:()=>api},crypto:require('node:crypto').webcrypto,performance,setTimeout:fn=>setTimeout(fn,2)};
+ ctx.window=ctx;ctx.RPBArtists={ids:['ruby','guizz']};
  for(const path of ['assets/levels/synth-wars/data.js','dev/alpha035/synth-duel.js'])vm.runInNewContext(fs.readFileSync(path,'utf8'),ctx);
  const d=ctx.SynthDuel;d.bind(side=>ctx.side=side);d.open();get('swOpponent').value=kind;
  return {ctx,d,get,start:()=>get('swStart').onclick()};
@@ -28,6 +29,8 @@ function client(uid,kind){
  const early=a.d.ready().then(ok=>{started=true;return ok});
  await new Promise(r=>setTimeout(r,10));assert.equal(started,false);
  assert.deepEqual(await Promise.all([early,b.d.ready()]),[true,true]);
+ assert.equal(a.d.current.avatar,'guizz');
+ assert.equal(b.d.current.avatar,'ruby');
  assert.equal(a.d.current.start,b.d.current.start);
  for(const client of [a,b]){
   const s=client.d.current.mine;
@@ -36,14 +39,26 @@ function client(uid,kind){
   for(let i=0;i<2;i++)client.get("synthBackdrop").append({style:{}});
   client.d.scene(client.ctx.side);
   client.d.draw(1,true,client.ctx.side);
+  const panel=client.d.current.panel;
+  assert.equal(panel.children[2].dataset.artist,client.d.current.avatar);
+  client.d.draw(19,true,client.ctx.side);
+  assert.equal(panel.dataset.turn,'rest');
+  for(const [time,role] of [[25,'David'],[60,'Gary'],[160,'both']]){
+   client.d.draw(time,true,client.ctx.side);
+   assert.equal(panel.dataset.turn,role==='both'?'both':role===client.ctx.side?'mine':'foe');
+   assert.equal(panel.hidden,false);
+  }
  }
  await new Promise(r=>setTimeout(r,5));
  assert.equal(b.d.current.foe.points,13000);
  await Promise.all([a.d.settle(9040),b.d.settle(8830)]);
  assert.equal(a.d.current.score,8830);assert.equal(b.d.current.score,9040);
- const x=client('X','quick'),y=client('Y','quick');
+ const x=client('X','quick',true),y=client('Y','quick',true);
  const pending=x.start();await new Promise(r=>setTimeout(r,5));
  await Promise.all([pending,y.start()]);assert.equal(x.d.current.rival,'Y');assert.equal(y.d.current.rival,'X');
+ for(const c of [x,y])c.d.scene(c.ctx.side);
+ assert.deepEqual(await Promise.all([x.d.ready(),y.d.ready()]),[true,true]);
+ for(const c of [x,y])assert.equal(c.d.current.panel.children[2].dataset.artist,'neko');
  offset=13000;
  for(const kind of ['quick']){
   const bot=client('Rod',kind);await bot.start();const s=bot.d.current.mine;
@@ -55,6 +70,7 @@ function client(uid,kind){
   assert.equal(bot.d.current.online,false);assert.equal(await bot.d.ready(),true);
   const wall=bot.get('synthBackdrop');wall.append({style:{}});wall.append({style:{}});
   bot.d.scene('David');bot.d.draw(0,true,'David');assert.equal(bot.d.current.score,0);
+  assert.equal(bot.d.current.panel.children[2].dataset.artist,bot.d.current.avatar);
   assert.equal(bot.get('game').dataset.duel,'yes');
   bot.d.draw(30,true,'David');const before=bot.d.current.score;
   bot.d.draw(50,true,'David');assert.equal(bot.d.current.score,before);
