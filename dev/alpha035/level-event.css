@@ -197,8 +197,9 @@ html body #levelEventNotice[open] {
 @media(prefers-reduced-motion:reduce){#swBoard .swActor{transition:none}}
 
 /* A shared floor holds both players clear of the background faces. */
-#game[data-duel=yes] #hud .player-dancer :is(#pSprite,.dancer-name,.nametag,.nameplate){visibility:hidden!important}
-#game[data-duel=yes] #hud .player-dancer> :not(#pFeedback,#pParticles){visibility:hidden!important}
+/* A motion canvas can set visibility:visible during the countdown.
+   Remove the solo artwork from layout, keeping judgement and particle hosts. */
+#game[data-duel=yes] #hud .stage .player-dancer > :is(#pSprite,.shadow,.dancerlabel){display:none!important}
 #game[data-duel=yes] #swBoard{bottom:0;align-items:start}
 #swBoard .swActor,#swBoard .swActor.Gary{
  --step:0px;--size:.88;--pos:1;

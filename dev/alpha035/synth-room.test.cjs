@@ -47,6 +47,10 @@ function client(uid,kind,legacy=false){
    client.d.draw(time,true,client.ctx.side);
    assert.equal(panel.dataset.turn,role==='both'?'both':role===client.ctx.side?'mine':'foe');
    assert.equal(panel.hidden,false);
+   const actors=panel.children.filter(el=>el.className?.startsWith('swActor '));
+   assert.equal(actors.length,2);
+   assert.equal(actors.filter(el=>el.className.includes('swLocal')).length,1);
+   assert.equal(actors[1].dataset.artist,client.ctx.CBGame.profile().char);
   }
  }
  await new Promise(r=>setTimeout(r,5));
