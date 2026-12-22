@@ -173,3 +173,25 @@ html body #levelEventNotice[open] {
 #game[data-duel=yes] #onlineQuit{display:inline-flex!important;align-items:center;justify-content:center}
 #game[data-duel=yes] #onlineQuit[data-confirm]{width:auto;padding:0 12px;background:#771d36;color:white}
 #game[data-duel=yes] #teamWinner .swFinal{grid-column:1/-1}
+
+/* Keep the opponent outside the solo HUD, which fades between phrases. */
+#swBoard .swActor{
+ --tint:#ff9a72;position:absolute;right:4%;top:calc(100% + 5vh);
+ width:clamp(100px,min(24vw,37vh),390px);text-align:center;
+ transition:opacity .25s,transform .25s;transform-origin:50% 90%;
+}
+#swBoard .swActor.Gary{--tint:#75e7ff;background:none}
+#swBoard .swChibi{position:relative;width:100%;aspect-ratio:1}
+#swBoard .swChibi canvas{position:absolute;inset:0;width:100%;height:100%}
+#swBoard .swActor span{display:inline-block;max-width:95%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:.3em .8em;border:1px solid var(--tint);background:#080e22ed;border-radius:2em}
+#swBoard[data-turn=mine] .swActor{opacity:.63;transform:scale(.76)}
+#swBoard[data-turn=foe] section:last-of-type,#swBoard[data-turn=mine] section:first-of-type,#swBoard[data-turn=both] section{box-shadow:0 0 13px color-mix(in srgb,var(--tint) 48%,transparent)}
+@media(prefers-reduced-motion:no-preference){
+ #swBoard[data-fx=on]:is([data-turn=foe],[data-turn=both]) .swChibi{animation:swBounce .85s ease-in-out infinite alternate}
+}
+@keyframes swBounce{to{transform:translateY(-3%) rotate(1.5deg)}}
+@media(max-width:760px),(orientation:portrait),(max-height:480px){
+ #swBoard .swActor{right:0;top:calc(100% + 3px);width:min(22vw,21vh)}
+ #swBoard .swActor span{display:none}
+}
+@media(prefers-reduced-motion:reduce){#swBoard .swActor{transition:none}}

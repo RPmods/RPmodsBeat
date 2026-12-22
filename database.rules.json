@@ -33,6 +33,9 @@
           "at": {
             ".validate": true
           },
+          "artist": {
+            ".validate": "newData.isString() && newData.val().matches(/^(ruby|neko|guizz|zomby|meli)$/)"
+          },
           "$other": {
             ".validate": false
           }
@@ -71,6 +74,9 @@
           ".validate": "newData.child('at').val() === now",
           "at": {
             ".validate": true
+          },
+          "artist": {
+            ".validate": "newData.isString() && newData.val().matches(/^(ruby|neko|guizz|zomby|meli)$/)"
           },
           "$other": {
             ".validate": false
