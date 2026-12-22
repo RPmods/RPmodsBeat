@@ -234,3 +234,18 @@ body[data-rpb-public=yes] #arenaJoinArea{
  body[data-rpb-public=yes] #arenaSocial:not([hidden]){min-height:420px}
  #arenaJoinArea .arena-code-fields{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Let the lobby own vertical scrolling. Only long friend lists scroll inside the drawer. */
+body[data-arena-embedded]{min-height:0;overflow-x:clip}
+body[data-arena-embedded] main{box-sizing:border-box;width:100%;margin-block:0;padding:0 3px 10px}
+body[data-arena-embedded] :is(#workspace,#arenaLayout,#setupPanel,#arenaSocialTabs,.social-row,.rpb-party-seat,.rpb-party-tools)>*{min-width:0}
+body[data-arena-embedded] #arenaLayout[data-friends]{width:100%;margin-inline:0}
+body[data-arena-embedded] #arenaSocial:not([hidden]){overflow-x:clip;overflow-y:auto;scrollbar-width:none}
+body[data-arena-embedded] #arenaSocial::-webkit-scrollbar{display:none}
+body[data-arena-embedded] #arenaSocial .auth-head{margin:0 -16px;padding-inline:16px}
+body[data-arena-embedded] #arenaSocialTabs button{padding-inline:2px}
+body[data-arena-embedded] #arenaSocial .social-row{grid-template-columns:35px minmax(0,1fr) fit-content(45%)}
+body[data-arena-embedded] #arenaSocial [data-social-pane=activity] .social-row{grid-template-columns:minmax(0,1fr) auto}
+html:has(body[data-arena-embedded]){overflow-x:clip;scrollbar-width:none}
+body,button{user-select:none;-webkit-user-select:none}
+:is(input,textarea,code,output,[contenteditable=true],#roomCode){user-select:text;-webkit-user-select:text}

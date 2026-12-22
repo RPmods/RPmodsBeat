@@ -33,11 +33,15 @@ const queueRule="(!"+isExpert+" && "+queueFor(false)+") || ("+isExpert+" && "+qu
 const signature=value=>typeof value==="string"?createHash("sha256").update(value).digest("hex"):"";
 // Known variants of these exact validators. A custom installation needs a review of its own predicates.
 const previousMeta=new Set([
+ "afa0c8dfa8c02c4b664f163a260f926cb89cdc14f6b11b13b73a405abeb9f7e5",
+ "8e1fe4d0047ffdf1746ccc39fd54f753ad91c750e4de9bc0a4406710e08f5c36",
  "e3d6e743ee89f76d29c599cc919af96233abba7cf46c6a4ee5838a3fc9592e3d",
  "b53f05750047c7190eb07856eb6f07591fefb9554e1ae672d9ae71b4bb7e436c",
  "c1f5270ae6ebec08c24f06e96ece06e7d8560c58f841ab9d734f9f376efcdbf6"
 ]);
 const previousQueue=new Set([
+ "10cad6510d80f4b3bc0f3f64e2babc1b0e16cdd7861616cc028cbea411480f93",
+ "b185922334df48924df15e350329167d6dfeb663cffb1c3b20ec0c0dd01fad56",
  "4112c58ca1d8dcd19fd8808ceef52544ed79f12d2d3b3b4664765cebb70d8287",
  "35ab2dd41ec2de57f9c8834a83f960f6a669caeb7d3a4ff82883b038ce9ddcec",
  "9837d6ce2c0a01ba4835b3db5796e730c5a5778c26b7768778e518b702b843e7"

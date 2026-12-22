@@ -10,7 +10,7 @@ let lastSong='',activeKey='',startAt=0,endAt=0,previewTimer=0,retryTimer=0,watch
 let prefetchJob=null,prefetchTimer=0,prefetchChecking=false,started=document.documentElement.dataset.rpbStartup==='loading';
 const attempted=new Set(),saved=new Set();
 const manifest=window.RPBMediaManifest||{};
-const lite=id=>window.RPBRhythmTools?.songPaths(id)?.lite;
+const lite=id=>id==='unity'?null:window.RPBRhythmTools?.songPaths(id)?.lite;
 const videoEnabled=()=>window.CBGame?.tutorialPreferences?.()?.video!==false;
 const catalogVisible=()=>window===window.top&&videoEnabled()&&!document.hidden&&play.classList.contains('active')&&!shell.classList.contains('hidden')&&!shell.inert&&load.classList.contains('hidden')&&boot.classList.contains('hidden')&&!window.RPBTutorial?.active;
 function syncLanguage(id){
