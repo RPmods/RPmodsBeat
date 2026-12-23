@@ -137,7 +137,7 @@
         ".write": "auth != null && auth.uid === $uid && newData.exists()",
         ".validate": "newData.hasChildren(['profile','updatedAt']) && (!data.child('redemptions/rpmodswelcome').exists() || newData.child('redemptions/rpmodswelcome').val() === data.child('redemptions/rpmodswelcome').val()) && (data.child('redemptions/rpmodswelcome').exists() || !newData.child('redemptions/rpmodswelcome').exists() || (newData.child('redemptions/rpmodswelcome').val() === 1 && root.child('codes/rpmodswelcome/enabled').val() === true && root.child('codes/rpmodswelcome/repeatable').val() === false && root.child('codes/rpmodswelcome/coins').val() === 1000 && newData.child('profile/coins').val() === data.child('profile/coins').val() + 1000))",
         "updatedAt": {
-          ".validate": "newData.isNumber()"
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0"
         },
         "profile": {
           ".validate": "newData.hasChildren(['name','char','coins','tickets','matches','wins']) && (!data.exists() || ((newData.child('name').val() === data.child('name').val() && newData.child('renameCount').val() === data.child('renameCount').val()) || (newData.child('name').val() !== data.child('name').val() && ((!data.child('renameCount').exists() && newData.child('renameCount').val() === 1 && newData.child('coins').val() === data.child('coins').val()) || (data.child('renameCount').val() === 0 && newData.child('renameCount').val() === 1 && newData.child('coins').val() === data.child('coins').val()) || (data.child('renameCount').val() >= 1 && newData.child('renameCount').val() === data.child('renameCount').val() + 1 && newData.child('coins').val() === data.child('coins').val() - 5000))))) && (data.exists() || !newData.child('renameCount').exists() || newData.child('renameCount').val() === 0)",
@@ -148,16 +148,16 @@
             ".validate": "newData.val() === 'ruby' || newData.val() === 'neko' || newData.val() === 'guizz' || newData.val() === 'meli' || newData.val() === 'zomby'"
           },
           "coins": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000"
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100000000"
           },
           "tickets": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000"
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100000000"
           },
           "matches": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000"
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100000000"
           },
           "wins": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000"
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100000000"
           },
           "renameCount": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000 && newData.val() % 1 === 0"
