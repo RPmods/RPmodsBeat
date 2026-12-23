@@ -49,6 +49,12 @@ async function expectDenied(response, label) {
     response.status + ": " + body);
 }
 
+async function expectValidationRejected(response, label) {
+  const body = await response.text();
+  assert.ok([400, 401, 403].includes(response.status), label + " unexpectedly returned " +
+    response.status + ": " + body);
+}
+
 async function run() {
   const [owner, other] = await Promise.all([signUp("owner"), signUp("other")]);
   const profile = {
@@ -81,11 +87,45 @@ async function run() {
     "Client write to protected redemption codes"
   );
 
+  // The live client already requires whole-number counters before hydrating or saving.
+  // Keep the same valid write path while rejecting fractions at the database boundary.
+  const integerUpdate = {
+    profile: { ...profile, coins: profile.coins + 1 },
+    updatedAt: Date.now()
+  };
+  const acceptedUpdate = await request("users/" + owner.localId, owner.idToken, "PUT", integerUpdate);
+  assert.equal(acceptedUpdate.status, 200, "A normal integer profile save must remain allowed.");
+
+  for (const field of ["coins", "tickets", "matches", "wins"]) {
+    const invalid = {
+      profile: { ...integerUpdate.profile, [field]: integerUpdate.profile[field] + 0.5 },
+      updatedAt: Date.now()
+    };
+    await expectValidationRejected(
+      await request("users/" + owner.localId, owner.idToken, "PUT", invalid),
+      "Fractional profile." + field
+    );
+    const unchanged = await request("users/" + owner.localId, owner.idToken);
+    assert.deepEqual((await unchanged.json()).profile, integerUpdate.profile,
+      "Rejected fractional profile." + field + " must not alter stored data.");
+  }
+
+  await expectValidationRejected(
+    await request("users/" + owner.localId, owner.idToken, "PUT", {
+      profile: integerUpdate.profile,
+      updatedAt: Date.now() + 0.5
+    }),
+    "Fractional updatedAt"
+  );
+
+  // This remains a KNOWN GAP: a whole-number balance can still be forged by its owner.
+  // The rule change above validates data shape only; it does not make the economy server-authoritative.
+  // Existing direct profile writes are intentionally preserved until the client migration is ready.
   // This currently passes because /users/$uid grants an authenticated owner a write
   // to the complete legacy record and the profile validation only bounds these values.
   const modified = {
     profile: {
-      ...profile,
+      ...integerUpdate.profile,
       coins: 999999,
       tickets: 999999,
       matches: 999999,
