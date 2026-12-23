@@ -48,8 +48,11 @@ const exchange=new Function('profile','CBOnline','window','store','$','syncProfi
  await handlers.focus();
  assert.equal(local.coins,161);
  record.profile.coins+=10;local.coins++;
+ console.log("DEBUG before conflict save",account.writable,local.coins,record.profile.coins,version);
  account.save(local);
- assert.equal(await account.settled(),false);assert.equal(account.guard(),false);
+ const conflictSettled=await account.settled();
+ console.log("DEBUG after conflict save",conflictSettled,account.writable,local.coins,record.profile.coins,version,writes,reads);
+ assert.equal(conflictSettled,false);assert.equal(account.guard(),false);
  assert.equal(record.profile.coins,171);assert.equal($('accountDialog').open,false);
  console.log('PASS ETag-cached writes, 42-save coalescing, lost acknowledgments, automatic refresh, conflicting second device');
 })().catch(e=>{console.error(e);process.exitCode=1});
