@@ -105,6 +105,7 @@ jobs:
           node dev/alpha035/backend/domain.test.mjs
           node dev/alpha035/backend/matchmaking.test.mjs
           node dev/alpha035/backend/gacha.test.cjs
+          node dev/alpha035/tempo-account.test.cjs
   browser:
     name: Browser / ${{ matrix.suite }}
     needs: logic
