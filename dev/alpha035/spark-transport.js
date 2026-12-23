@@ -103,7 +103,7 @@ function create({allowGuest=false,duelGuest=false}={}){
  return {get uid(){return uid;},get guest(){return guest;},get email(){return email;},get accessState(){return accessState;},get trioCatalog(){return trioCatalog&&accessState==="ready";},get expertCatalog(){return expertCatalog&&accessState==='ready';},get connected(){return online;},get writes(){return writes;},get data(){return data;},now,request,watch,stop,writeOnClose,releaseRoomOnClose,
  subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},
  async readProfile(){if(!uid)throw Error("Sesión requerida");return request(uid,"GET",undefined,"users",{versioned:true});},
- async writeProfile(record,etag){if(!uid||!etag)throw Error("Sesión requerida");return request(uid,"PUT",record,"users",{etag});},
+ async writeProfile(record,etag){if(!uid||!etag)throw Error("Sesión requerida");return request(uid,"PUT",record,"users",{etag,versioned:true});},
  async rankList(song,diff,hash){
   if(!uid)throw Error("Inicia sesión para consultar el Top 10.");const account=uid,path=rankPath(song,diff,hash);
   const raw=await request(path,"GET",undefined,"leaderboards",{query:{orderBy:JSON.stringify("accuracy"),limitToLast:10}});
