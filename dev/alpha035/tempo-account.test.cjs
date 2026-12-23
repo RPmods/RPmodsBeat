@@ -6,14 +6,15 @@ function $(id){
  return elements.get(id);
 }
 const uid='tempo',profile={name:'Test',char:'meli',coins:141,tickets:0,matches:3,wins:1,rpbGacha:{shards:423}};
-let local,record={profile,redemptions:{keep:1}},version=1,fault='',writes=0;
+let local,record={profile,redemptions:{keep:1}},version=1,fault='',writes=0,reads=0;
 const transport={uid,restore:async()=>{},syncSession:async()=>{},
- readProfile:async()=>({value:structuredClone(record),etag:version}),
+ readProfile:async()=>{reads++;return {value:structuredClone(record),etag:version};},
  async writeProfile(next,tag){
-  assert.equal(tag,version);
+  if(tag!==version)throw Object.assign(Error('etag mismatch'),{status:412});
   if(fault==='before'){fault='';throw Error('offline')}
   record=structuredClone(next);version++;writes++;
   if(fault==='after'){fault='';throw Error('lost acknowledgment')}
+  return {value:structuredClone(record),etag:version};
  }
 };
 const ctx={location:new URL('https://rpmods.github.io/RPmodsBeat/'),URLSearchParams,
@@ -35,17 +36,20 @@ const exchange=new Function('profile','CBOnline','window','store','$','syncProfi
  for(const failure of ['before','after']){
   fault=failure;spend();assert.equal(await account.settled(),true);
  }
+ const beforeBurstWrites=writes,beforeBurstReads=reads;
  for(let i=0;i<42;i++)spend();
  assert.equal(await account.settled(),true);
  assert.equal(record.profile.tickets,42);assert.equal(record.profile.rpbGacha.shards,3);
- assert.equal(record.redemptions.keep,1);assert.equal(writes,42);
+ assert.equal(record.redemptions.keep,1);
+ assert.equal(writes,beforeBurstWrites+1,'42 synchronous balance changes should collapse into one conditional profile write');
+ assert.equal(reads,beforeBurstReads,'cached ETag should avoid a profile GET for a normal save burst');
  assert.equal(account.guard(),true);assert.equal($('accountDialog').open,false);
  record.profile.coins+=20;version++;
  await handlers.focus();
  assert.equal(local.coins,161);
- record.profile.coins+=10;local.coins++;
+ record.profile.coins+=10;version++;local.coins++;
  account.save(local);
  assert.equal(await account.settled(),false);assert.equal(account.guard(),false);
  assert.equal(record.profile.coins,171);assert.equal($('accountDialog').open,false);
- console.log('PASS 42 exchanges, timeout before/after PUT, automatic refresh, conflicting second device');
+ console.log('PASS ETag-cached writes, 42-save coalescing, lost acknowledgments, automatic refresh, conflicting second device');
 })().catch(e=>{console.error(e);process.exitCode=1});
