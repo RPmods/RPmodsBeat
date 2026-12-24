@@ -474,6 +474,16 @@ with sync_playwright() as p:
         expect(page.locator("#summonName")).to_contain_text("Pink Tide")
         page.locator('#summonTabs [data-banner="all"]').click()
         page.locator("#buyTicket").click()
+        expect(page.locator("#crystalStore")).to_be_visible()
+        expect(page.locator("#crystalQty")).to_have_value("1")
+        page.locator("#crystalMax").click()
+        expect(page.locator("#crystalQty")).to_have_value("16")
+        expect(page.locator("#crystalLeft")).to_have_text("10 BC")
+        page.locator("#crystalCancel").click()
+        assert page.evaluate("CBGame.profile().coins")==650
+        page.locator("#buyTicket").click()
+        page.locator("#crystalConfirm").click()
+        assert page.evaluate("CBGame.profile().coins")==610
         assert page.evaluate("CBGame.profile().tickets")==1
         page.evaluate("window.rpbTestRandom=Math.random;Math.random=()=>.5")
         page.locator("#spinGacha").click()
@@ -506,7 +516,13 @@ with sync_playwright() as p:
         }""")
         page.locator("#gachaReveal .close-rewards").click()
         if width in [393,1366]:
-            for _ in range(10): page.locator("#buyTicket").click()
+            page.locator("#buyTicket").click()
+            page.locator("#crystalQty").fill("16")
+            expect(page.locator("#crystalConfirm")).to_be_disabled()
+            page.locator("#crystalQty").fill("10")
+            expect(page.locator("#crystalTotal")).to_have_text("400 BC")
+            page.locator("#crystalConfirm").click()
+            assert page.evaluate("CBGame.profile().coins")==210
             assert page.evaluate("CBGame.profile().tickets")==10
             coins_before=page.evaluate("CBGame.profile().coins")
             if device=="pc":
@@ -721,7 +737,7 @@ with sync_playwright() as p:
         for difficulty, count in [("easy","162"),("normal","262"),("hard","652")]:
             page.locator('#difficulty [data-diff="'+difficulty+'"]').click()
             expect(page.locator("#songNoteCount")).to_have_text(count)
-        expert_counts={"aiscream":"696","nakano":"737","yokai-watch-ed-1":"712","asphyxia-co-shu-nie":"652","yokai-gera-gera-po":"354","unity":"718","dreamers":"749","hana-ni-natte":"725"}
+        expert_counts={"aiscream":"696","nakano":"737","yokai-watch-ed-1":"712","asphyxia-co-shu-nie":"652","yokai-gera-gera-po":"354","unity":"929","dreamers":"497","hana-ni-natte":"793"}
         for song,count in expert_counts.items():
             page.locator(f'#soloTracks [data-song="{song}"]').click()
             expect(page.locator("#songNoteCount")).to_have_text(count)
@@ -898,8 +914,8 @@ with sync_playwright() as p:
             assert page.locator("#tint").evaluate("e=>Number(getComputedStyle(e).opacity)===0"),"video dimmed during intro"
             page.evaluate("""() => {const c=CHERRY_LEVELS.find(x=>x.id==='yokai-watch-ed-1').chart;document.getElementById('music').currentTime=CBChart.startFor(c,'normal')+.05;}""")
             page.wait_for_function("document.getElementById('hud').classList.contains('visible') && !document.getElementById('game').classList.contains('chart-intro')")
-            # The real input path emits a short receptor accent and an
-            # independent graded burst without sharing the artwork layer.
+            # Sample the actual canvas at the pressed receptor, then verify cleanup.
+            # The button and backdrop must stay fixed during the effect.
             # Keep the judgment clock stable across the trusted keyboard event.
             perfect_key=page.evaluate("""() => {
                 const settings=JSON.parse(localStorage.getItem('rpb-alpha035-dev.settings'));
@@ -914,27 +930,30 @@ with sync_playwright() as p:
             }""")
             try:
                 page.keyboard.press(perfect_key["key"])
+                page.wait_for_function("""dir=>{
+                    const c=document.querySelector('#boardFx canvas.lane-sparks');
+                    const index=CB31.directions.indexOf(dir);
+                    const x=Math.round(c.width*(index+.5)/4);
+                    const width=Math.min(Math.floor(c.width/8),36);
+                    return c.getContext('2d').getImageData(x-width,0,2*width,c.height)
+                        .data.some((value,i)=>i%4===3&&value>0);
+                }""",arg=perfect_key["dir"],timeout=1500)
                 perfect_fx=page.evaluate("""({dir,size}) => {
                     const receptor=document.querySelector('#verticalTargets [data-dir="'+dir+'"]');
-                    const other=document.querySelector('#verticalTargets [data-dir]:not([data-dir="'+dir+'"])');
-                    const sparks=receptor.querySelectorAll('.perfect-key-fx[data-grade=perfect] b').length;
-                    const button=document.querySelector('.touchkeys [data-key="'+dir+'"]');
                     const after=[receptor.offsetLeft,receptor.offsetTop,receptor.offsetWidth,receptor.offsetHeight];
-                    return {sparks,buttonSparks:button?.querySelectorAll('.perfect-key-fx b').length??0,
-                      otherLit:!!other.querySelector('.perfect-key-fx'),
-                      stable:size.every((value,index)=>value===after[index]),
-                      camera:!!document.querySelector('.perfect-camera-light')};
+                    return {stable:size.every((value,index)=>value===after[index]),
+                      grade:document.querySelector('#game').dataset.judgement,
+                      extra:document.querySelectorAll('.perfect-key-fx,.perfect-camera-light,#boardFx .board-burst').length};
                 }""",perfect_key)
+                assert perfect_fx=={"stable":True,"grade":"perfect","extra":0},perfect_fx
+                expect(page.locator('#boardFx canvas.lane-sparks')).to_have_count(1)
+                page.wait_for_function("""()=>{
+                    const c=document.querySelector('#boardFx canvas.lane-sparks');
+                    return !c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v);
+                }""",timeout=2000)
             finally:
                 page.evaluate("delete music.currentTime")
-            assert perfect_fx["sparks"]==(6 if device=="mobile" else 9),perfect_fx
-            if device=="mobile": assert perfect_fx["buttonSparks"]==6,perfect_fx
-            assert perfect_fx["stable"] and perfect_fx["camera"] and not perfect_fx["otherLit"],perfect_fx
-            expect(page.locator('#boardFx [data-grade=tap] b')).to_have_count(3 if device=="mobile" else 5,timeout=1500)
-            expect(page.locator('#boardFx [data-grade=perfect] [data-shape=star]').first).to_be_attached(timeout=1500)
-            expect(page.locator('#boardFx [data-grade=perfect]')).to_have_count(0,timeout=2000)
-            expect(page.locator('.perfect-key-fx[data-grade=perfect],.perfect-camera-light')).to_have_count(0,timeout=2000)
-            print("PASS receptor accent and graded burst lifecycle",device,flush=True)
+            print("PASS graded canvas burst and cleanup",device,flush=True)
             if device=="mobile":
                 # A long timing message used to create a third row over the touch controls.
                 layout=page.evaluate("""() => {
