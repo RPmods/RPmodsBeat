@@ -368,7 +368,16 @@ window.CherryMotion=(()=>{
     const source=ims[0]||await image(assets(c,l,!hd)[0]);
     // The full costume already includes its own neck, hair and collar.
     // Only splice in the base portrait if the player actually changed a dye.
-    if(source&&(!l.hair||l.hair==='original')&&(!l.eyes||l.eyes==='original'))return source;
+    if(source&&(!l.hair||l.hair==='original')&&(!l.eyes||l.eyes==='original')){
+     // Winter masters are 1280px. Normalize once at load time to the shared
+     // pose surface so the same sampling grid is used across costume changes.
+     const side=hd?1536:768;
+     if(source.width===side&&source.height===side)return source;
+     const surface=canvas(side),ctx=surface.getContext('2d');
+     ctx.imageSmoothingQuality='high';
+     ctx.drawImage(source,0,0,side,side);
+     return surface;
+    }
     const head=await texture(c,{hair:l.hair,eyes:l.eyes,cloth:'original'},hd);
     return head&&source?tailorWinter(c,source,head,hd):head;
    }
