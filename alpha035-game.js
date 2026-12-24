@@ -6,7 +6,10 @@ let songId='aiscream';const songs=Object.create(null);for(const l of (Array.isAr
  songs[l.id]=l;
  continue;
 }
-let playable;try{playable=CBChart.withAlphaChords(l);}catch(e){console.warn('Ruta de acordes inválida',l.id,e);continue;}if(CBChart.validate(playable,true).errors.length)continue;let path=l.id==='aiscream'?'assets/aiscream/':l.id==='nakano'?'assets/nakano/':'assets/levels/'+l.id+'/';const candidate=RPBExpertRoutes.expand(l.id,playable);const expert=candidate&&!CBChart.validate(candidate,true).errors.length?candidate:null;songs[l.id]={chart:playable,expert,expertHash:expert?RPBExpertRoutes.hash(chartHash(playable),expert):null,path,videoLite:l.chart.videoLite===true||l.id==='aiscream'||l.id==='nakano'}}if(!songs[songId])songId=Object.keys(songs)[0];if(!songId){alert('No hay niveles válidos. Revisa levels.js con Level Studio.');return;}let chart=songs[songId].chart;
+let playable;try{playable=CBChart.withAlphaChords(l);}catch(e){console.warn('Ruta de acordes inválida',l.id,e);continue;}if(CBChart.validate(playable,true).errors.length)continue;let path=l.id==='aiscream'?'assets/aiscream/':l.id==='nakano'?'assets/nakano/':'assets/levels/'+l.id+'/';const candidate=RPBExpertRoutes.expand(l.id,playable);const expert=candidate&&!CBChart.validate(candidate,true).errors.length?candidate:null;const studio=window.RPBStudioRoutes?.build(l.id,playable);
+const local=studio&&!CBChart.validate(studio,true,{soloExpert:true}).errors.length?studio:null;
+if(studio&&!local)console.warn('Ruta local inválida',l.id);
+songs[l.id]={chart:playable,local,localHash:local?chartHash(local):null,expert,expertHash:expert?RPBExpertRoutes.hash(chartHash(playable),expert):null,path,videoLite:l.chart.videoLite===true||l.id==='aiscream'||l.id==='nakano'}}if(!songs[songId])songId=Object.keys(songs)[0];if(!songId){alert('No hay niveles válidos. Revisa levels.js con Level Studio.');return;}let chart=songs[songId].chart;
 const versusIds=Object.keys(songs).filter(id=>!songs[id].soloOnly);
 const soloOnly=()=>!!songs[songId].soloOnly;
 const coverFor=track=>track.cover||track.path+'cover.jpg';
@@ -40,7 +43,7 @@ function applyDevice(){
  document.documentElement.dataset.device=settings.deviceProfile;
  RPBRenderPreferences.migrate(settings);RPBRenderPreferences.apply(settings,settings.deviceProfile);
  delete settings.pcLane;delete settings.mobileLane;
- settings.mobileParticles=settings.mobileParticles===true;settings.mobileFilters=settings.mobileFilters===true;settings.mobileMotion=settings.mobileMotion===true;settings.mobileMainMotion=settings.mobileMainMotion!==false;settings.mobileHudEffects=settings.mobileHudEffects===true;settings.mobileReplayMotion=settings.mobileReplayMotion===true;settings.mobileHudLite=settings.mobileHudLite!==false;settings.pcParticles=settings.pcParticles!==false;settings.pcFilters=settings.pcFilters!==false;settings.pcMotion=settings.pcMotion!==false;settings.pcMainMotion=settings.pcMainMotion!==false;settings.pcHudEffects=settings.pcHudEffects!==false;settings.pcReplayMotion=settings.pcReplayMotion!==false;settings.pcHudLite=settings.pcHudLite===true;settings.gradeFade=settings.gradeFade!==false;settings.mobileGradeGlow=settings.mobileGradeGlow===true;settings.pcGradeGlow=settings.pcGradeGlow!==false;settings.mobileTeamGrades=settings.mobileTeamGrades===true;settings.pcTeamGrades=settings.pcTeamGrades!==false;
+ settings.mobileParticles=settings.mobileParticles!==false;settings.mobileFilters=settings.mobileFilters===true;settings.mobileMotion=settings.mobileMotion===true;settings.mobileMainMotion=settings.mobileMainMotion!==false;settings.mobileHudEffects=settings.mobileHudEffects===true;settings.mobileReplayMotion=settings.mobileReplayMotion===true;settings.mobileHudLite=settings.mobileHudLite!==false;settings.pcParticles=settings.pcParticles!==false;settings.pcFilters=settings.pcFilters!==false;settings.pcMotion=settings.pcMotion!==false;settings.pcMainMotion=settings.pcMainMotion!==false;settings.pcHudEffects=settings.pcHudEffects!==false;settings.pcReplayMotion=settings.pcReplayMotion!==false;settings.pcHudLite=settings.pcHudLite===true;settings.gradeFade=settings.gradeFade!==false;settings.mobileGradeGlow=settings.mobileGradeGlow===true;settings.pcGradeGlow=settings.pcGradeGlow!==false;settings.mobileTeamGrades=settings.mobileTeamGrades===true;settings.pcTeamGrades=settings.pcTeamGrades!==false;
  game.dataset.lane='vertical';game.dataset.mobileLayout=mobile?'yes':'no';game.dataset.mobileFilters=(mobile?!settings.mobileFilters:!settings.pcFilters)?'off':'on';game.dataset.mobileMotion=(mobile?!settings.mobileMotion:!settings.pcMotion)?'reduced':'full';game.dataset.mobileHudEffects=(mobile?!settings.mobileHudEffects:!settings.pcHudEffects)?'off':'on';game.dataset.gradeGlow=(mobile?settings.mobileGradeGlow:settings.pcGradeGlow)?'on':'off';
  $('deviceProfile').value=settings.deviceProfile;$('videoQuality').value=settings.videoQuality;$('videoQuality').disabled=!$('videoEnabled').checked;
  $('mobileOptions').hidden=!mobile;$('mobileParticles').checked=settings.mobileParticles;$('mobileFilters').checked=settings.mobileFilters;$('mobileMotion').checked=settings.mobileMotion;$('mobileMainMotion').checked=settings.mobileMainMotion;$('mobileHudEffects').checked=settings.mobileHudEffects;$('mobileReplayMotion').checked=settings.mobileReplayMotion;$('mobileHudLite').checked=settings.mobileHudLite;$('pcOptions').hidden=mobile;for(const key of ['pcParticles','pcFilters','pcMotion','pcMainMotion','pcHudEffects','pcReplayMotion','pcHudLite','gradeFade','mobileGradeGlow','pcGradeGlow','mobileTeamGrades','pcTeamGrades'])$(key).checked=!!settings[key];
@@ -69,7 +72,7 @@ function skillDown(source){
 function skillUp(source){if(!skill.sources.has(source))return;const raw=music.currentTime;
  if(state==='playing'&&skill.sources.size===1)advance(raw-settings.offset/1000,raw);
  skill.sources.delete(source);
- if(!skill.sources.size){endSkill(raw);if(soloOnly())return advance(raw-settings.offset/1000,raw);if(activeHold?.assisted){activeHold.usedAssist=true;activeHold.assisted=false;if(!held.has(activeHold.n.d))resolveHold(false,raw)}}skillHUD(raw)
+ if(!skill.sources.size){endSkill(raw);if(independentLanes())return advance(raw-settings.offset/1000,raw);if(activeHold?.assisted){activeHold.usedAssist=true;activeHold.assisted=false;if(!held.has(activeHold.n.d))resolveHold(false,raw)}}skillHUD(raw)
 }
 function skillHUD(raw){const panel=$('skillPanel');if(!panel)return;if(skill.charge>=100)skill.unlocked=true;
  const active=skillActive(raw),ready=!soloOnly()&&skill.unlocked&&skill.charge>0,amount=soloOnly()?0:Math.max(0,skill.charge),value=ready?(amount/drain).toFixed(1)+' s':Math.floor(amount)+'%';
@@ -95,10 +98,18 @@ function expandedExpert(){
  const {expert,expertHash}=songs[songId];
  return diff==='hard'&&expert&&!onlineMatch&&!onlinePreparing&&(!demoMatch||demoMatch.room.config.hash===expertHash);
 }
-function selectedNotes(){return (expandedExpert()?songs[songId].expert:chart).charts[diff]}
+function localExpert(){
+ return diff==='hard'&&!onlinePreparing&&!onlineMatch&&!demoMatch&&songs[songId].local;
+}
+function independentLanes(){return soloOnly()||!!localExpert()}
+function selectChart(){
+ const entry=songs[songId];
+ chart=localExpert()||entry.variants?.[routeName]||entry.chart;
+}
+function selectedNotes(){return (localExpert()||(expandedExpert()?songs[songId].expert:chart)).charts[diff]}
 function rankHash(id,difficulty){
  const entry=songs[id];
- return (difficulty==='hard'&&entry.expertHash)||chartHash(entry.chart);
+ return (difficulty==='hard'&&(entry.localHash||entry.expertHash))||chartHash(entry.chart);
 }
 function arenaNotes(){return demoMatch&&diff==='hard'?RPBSparkCore.roomLanes(selectedNotes(),demoMatch.room.id):mode==='versus'&&diff==='hard'&&!demoMatch&&!onlineMatch&&botSeed?RPBSparkCore.roomLanes(selectedNotes(),botSeed):selectedNotes();}
 let demoMatch=null;
@@ -118,6 +129,7 @@ function renderSongDensity(notes,duration){
 function updateDiff(){
  const solo=soloOnly();
  if(solo)diff='hard';
+ selectChart();
  $('rankOpen').disabled=solo;
  $('difficultyLabel').textContent=solo?'Ruta · Experto':'Dificultad';
  for(const button of document.querySelectorAll('[data-solo-route]')){
@@ -168,7 +180,7 @@ video.addEventListener('error',()=>{if(state==='playing'&&settings.video)video.s
 let rpbEventPlayer=null;
 function clearRPBEvents(){rpbEventPlayer?.clear();rpbEventPlayer=null;const box=$('rpbEventCaption');box.hidden=true;box.replaceChildren();delete $('game').dataset.rpbLight;}
 function prepareRPBEvents(){clearRPBEvents();if(!window.RPBEvents||!chart.events)return;try{rpbEventPlayer=RPBEvents.controller(chart,diff,frame=>{const box=$('rpbEventCaption');box.hidden=!frame.text;box.replaceChildren();if(frame.text){if(frame.text.speaker){const speaker=document.createElement('strong');speaker.textContent=frame.text.speaker;box.append(speaker)}const text=document.createElement('span');text.textContent=frame.text.text;box.append(text)}if(frame.light)$('game').dataset.rpbLight=frame.light.tone;else delete $('game').dataset.rpbLight})}catch(e){console.warn('Invalid cosmetic event timeline',e)}}
-function reset(){window.RPBEncore?.reset();delete $('game').dataset.judgement;practiceCurve=practiceRun?RPBRhythmTools.scrollCurve(practiceRun.scrollMode,practiceRun.end-practiceRun.start):null;scrollOrigin=practiceRun?.start||0;if(diff==='hard'&&!onlineMatch&&!onlinePreparing){const flow=RPBRhythmTools.expertFlow(practiceRun?.route||selectedNotes(),practiceRun?practiceRun.scrollMode:'wave');practiceCurve=flow.curve;scrollOrigin=flow.origin;}window.RPBAdaptiveMotion?.reset();RPBRouteIndex.clear();window.RPBPixiNotes?.reset();prepareRPBEvents();forfeitWin=false;endReview();resetSkill();noteGeometry=null;botSeed=demoMatch?.room.id||onlineMatch?.code||pendingBotSeed||String(Math.random())+'|'+Date.now();pendingBotSeed=null;const botRoster=CB31.roster(botSeed);allyNames.splice(0,5,...botRoster.slice(0,5));rivalNames.splice(0,5,...botRoster.slice(5));for(let id of ['pStars','bStars']){let e=$(id);e.dataset.liveCount='0';e.replaceChildren();}$('game').classList.remove('is-paused');$('game').classList.toggle('chart-intro',hudStart()>0);$('hud').classList.remove('outro','exit-stage','cinematic-rest','cinematic-return');$('game').classList.remove('cinematic-rest');$('hud').querySelector('.rhythm').inert=false;$('game').dataset.mode=mode==='normal'?'solo':teamSize>1?'team':'duel';$('game').dataset.teamSize=String(teamSize);$('game').dataset.online=onlineMatch?'yes':'no';$('game').dataset.demo=demoMatch?'yes':'no';$('game').dataset.ffa=isFFA()?'yes':'no';$('game').dataset.quickDuel=onlineMatch?.meta?.quickDuel?'yes':'no';$('game').style.setProperty('--ffa-count',teamSize);$('ffaRanks').classList.toggle('hidden',!isFFA());$('ffaRanks').replaceChildren();$('squadStrip').style.setProperty('--slots',teamSize);$('allyStrip').style.setProperty('--slots',teamSize);$('enemyStrip').style.setProperty('--slots',teamSize);$('teamReview').classList.add('hidden');$('teamWinner').classList.add('hidden');$('reviewStage').classList.remove('hidden');$('winnerStage').classList.remove('team-result');$('resultOverlay').classList.remove('team-mode');document.querySelector('.livebadge').textContent=mode==='normal'?'● PRÁCTICA':teamSize>1?'● '+teamSize+'V'+teamSize+(onlineMatch?' · CO-OP / SIMULADO':' · Simulado'):'● DUELO · SIMULADO';$('intro').classList.remove('leaving');$('winnerStage').classList.add('hidden');$('reviewStage').classList.remove('hidden');sharedPlan=!demoMatch&&mode==='versus'&&teamSize>=3&&!isFFA()?CBTeam33.plan(arenaNotes(),teamSize,CBChart.teamSectionsFor(chart,diff),botSeed):null;sharedCache=null;$('teamBonus').classList.toggle('hidden',!sharedPlan);$('game').dataset.teamSync=sharedPlan?'yes':'no';$('teamBonus').textContent='SINCRONÍA · +0 / +0';notes=(practiceRun?(practiceRun.randomLanes?RPBRhythmTools.randomRoute(practiceRun.route):practiceRun.route):matchNotes()).map((n,i)=>({...n,id:i,done:!!demoMatch?.confirmed.has(i),el:null}));if(!onlineMatch&&!onlinePreparing||mode==='versus'&&diff==='hard'){RPBRhythmTools.markRush(notes,diff,arenaNotes(),mode==='versus');if(practiceCurve)for(const n of notes)if(n.rush)n.rush=Math.min(n.rush,Math.max(1.12,2.35/practiceCurve.rate(n.t-scrollOrigin)));}chartMinGap=notes.slice(1).reduce((g,n,i)=>Math.min(g,Math.max(.045,n.t-notes[i].t)),Infinity);cursor=spawn=botCursor=0;held.clear();laneHolds.clear();activeHold=null;resumeGrace=0;$('holdStatus').textContent='';$('outroBanner').classList.remove('visible');p=fresh();b=fresh();setupTeams();prevPhase='';lastSync=lastHud=lastTime=0;$('notesLayer').replaceChildren();$('pParticles').replaceChildren();$('bParticles').replaceChildren();for(let id of ['pFeedback','bFeedback','starToast']){const e=$(id);e._gradeAnim?.cancel();e._gradeMove?.cancel();clearTimeout(e._gradeTimer);e.classList.remove('show','grade-fallback')}$('boardTurnCount').dataset.value='';$('boardTurnCount').replaceChildren();$('boardFx').replaceChildren();$('boardTurnCount').classList.remove('count-pop','go');document.querySelectorAll('.player-dancer>.turn-count,.local-player>.turn-count').forEach(e=>e.remove());$('verticalTargets').dataset.dir='none';$('verticalTargets').classList.remove('holding');$('verticalTargets').querySelectorAll('span').forEach(el=>el.classList.remove('hit','bad'));$('timingLabel').textContent='TIMING · —';$('hud').classList.remove('visible');$('tint').classList.remove('visible');$('intro').classList.add('visible');$('pauseOverlay').classList.add('hidden');$('resultOverlay').classList.add('hidden');$('playerName').textContent=mode==='versus'&&teamSize>1?'TEAM CHERRY':profile.name.toUpperCase();document.querySelector('.enemy .scorelabel b').textContent=mode==='versus'&&teamSize>1?'TEAM NOVA':rivalName(0).toUpperCase();$('pTag').textContent=profile.name.toUpperCase();document.querySelector('.bot-dancer b').textContent=rivalName(0);setSprite($('pSprite'),profile.char);const rival=demoRival(),rivalChar=characters.includes(rival?.char)?rival.char:other(),rivalArt=$('bSprite');
+function reset(){selectChart();window.RPBEncore?.reset();delete $('game').dataset.judgement;practiceCurve=practiceRun?RPBRhythmTools.scrollCurve(practiceRun.scrollMode,practiceRun.end-practiceRun.start):null;scrollOrigin=practiceRun?.start||0;if(diff==='hard'&&!onlineMatch&&!onlinePreparing){const flow=RPBRhythmTools.expertFlow(practiceRun?.route||selectedNotes(),practiceRun?practiceRun.scrollMode:'wave');practiceCurve=flow.curve;scrollOrigin=flow.origin;}window.RPBAdaptiveMotion?.reset();RPBRouteIndex.clear();window.RPBPixiNotes?.reset();prepareRPBEvents();forfeitWin=false;endReview();resetSkill();noteGeometry=null;botSeed=demoMatch?.room.id||onlineMatch?.code||pendingBotSeed||String(Math.random())+'|'+Date.now();pendingBotSeed=null;const botRoster=CB31.roster(botSeed);allyNames.splice(0,5,...botRoster.slice(0,5));rivalNames.splice(0,5,...botRoster.slice(5));for(let id of ['pStars','bStars']){let e=$(id);e.dataset.liveCount='0';e.replaceChildren();}$('game').classList.remove('is-paused');$('game').classList.toggle('chart-intro',hudStart()>0);$('hud').classList.remove('outro','exit-stage','cinematic-rest','cinematic-return');$('game').classList.remove('cinematic-rest');$('hud').querySelector('.rhythm').inert=false;$('game').dataset.mode=mode==='normal'?'solo':teamSize>1?'team':'duel';$('game').dataset.teamSize=String(teamSize);$('game').dataset.online=onlineMatch?'yes':'no';$('game').dataset.demo=demoMatch?'yes':'no';$('game').dataset.ffa=isFFA()?'yes':'no';$('game').dataset.quickDuel=onlineMatch?.meta?.quickDuel?'yes':'no';$('game').style.setProperty('--ffa-count',teamSize);$('ffaRanks').classList.toggle('hidden',!isFFA());$('ffaRanks').replaceChildren();$('squadStrip').style.setProperty('--slots',teamSize);$('allyStrip').style.setProperty('--slots',teamSize);$('enemyStrip').style.setProperty('--slots',teamSize);$('teamReview').classList.add('hidden');$('teamWinner').classList.add('hidden');$('reviewStage').classList.remove('hidden');$('winnerStage').classList.remove('team-result');$('resultOverlay').classList.remove('team-mode');document.querySelector('.livebadge').textContent=mode==='normal'?'● PRÁCTICA':teamSize>1?'● '+teamSize+'V'+teamSize+(onlineMatch?' · CO-OP / SIMULADO':' · Simulado'):'● DUELO · SIMULADO';$('intro').classList.remove('leaving');$('winnerStage').classList.add('hidden');$('reviewStage').classList.remove('hidden');sharedPlan=!demoMatch&&mode==='versus'&&teamSize>=3&&!isFFA()?CBTeam33.plan(arenaNotes(),teamSize,CBChart.teamSectionsFor(chart,diff),botSeed):null;sharedCache=null;$('teamBonus').classList.toggle('hidden',!sharedPlan);$('game').dataset.teamSync=sharedPlan?'yes':'no';$('teamBonus').textContent='SINCRONÍA · +0 / +0';notes=(practiceRun?(practiceRun.randomLanes?RPBRhythmTools.randomRoute(practiceRun.route):practiceRun.route):matchNotes()).map((n,i)=>({...n,id:i,done:!!demoMatch?.confirmed.has(i),el:null}));if(!onlineMatch&&!onlinePreparing||mode==='versus'&&diff==='hard'){RPBRhythmTools.markRush(notes,diff,arenaNotes(),mode==='versus');if(practiceCurve)for(const n of notes)if(n.rush)n.rush=Math.min(n.rush,Math.max(1.12,2.35/practiceCurve.rate(n.t-scrollOrigin)));}chartMinGap=notes.slice(1).reduce((g,n,i)=>Math.min(g,Math.max(.045,n.t-notes[i].t)),Infinity);cursor=spawn=botCursor=0;held.clear();laneHolds.clear();activeHold=null;resumeGrace=0;$('holdStatus').textContent='';$('outroBanner').classList.remove('visible');p=fresh();b=fresh();setupTeams();prevPhase='';lastSync=lastHud=lastTime=0;$('notesLayer').replaceChildren();$('pParticles').replaceChildren();$('bParticles').replaceChildren();for(let id of ['pFeedback','bFeedback','starToast']){const e=$(id);e._gradeAnim?.cancel();e._gradeMove?.cancel();clearTimeout(e._gradeTimer);e.classList.remove('show','grade-fallback')}$('boardTurnCount').dataset.value='';$('boardTurnCount').replaceChildren();hitFX.reset();buttonTargets.clear();$('boardTurnCount').classList.remove('count-pop','go');document.querySelectorAll('.player-dancer>.turn-count,.local-player>.turn-count').forEach(e=>e.remove());$('verticalTargets').dataset.dir='none';$('verticalTargets').classList.remove('holding');$('verticalTargets').querySelectorAll('span').forEach(el=>el.classList.remove('hit','bad'));$('timingLabel').textContent='TIMING · —';$('hud').classList.remove('visible');$('tint').classList.remove('visible');$('intro').classList.add('visible');$('pauseOverlay').classList.add('hidden');$('resultOverlay').classList.add('hidden');$('playerName').textContent=mode==='versus'&&teamSize>1?'TEAM CHERRY':profile.name.toUpperCase();document.querySelector('.enemy .scorelabel b').textContent=mode==='versus'&&teamSize>1?'TEAM NOVA':rivalName(0).toUpperCase();$('pTag').textContent=profile.name.toUpperCase();document.querySelector('.bot-dancer b').textContent=rivalName(0);setSprite($('pSprite'),profile.char);const rival=demoRival(),rivalChar=characters.includes(rival?.char)?rival.char:other(),rivalArt=$('bSprite');
  peerAppearance.delete(rivalArt);if(rival)peerAppearance.set(rivalArt,RPBArtists.equippedLook(rivalChar,rival.look));
  setSprite(rivalArt,rivalChar,false);setFrame($('pSprite'),0,0);setFrame($('bSprite'),0,0);$('restLabel').classList.remove('visible');updateHud(0);applySettings();
  // Deterministic bot timing errors, never based on player input or score. Same judgement function as player.
@@ -316,83 +328,101 @@ function particleCount(base){
  if(tier&&density!=='off')return Math.ceil(base*(tier===2?.25:.4));
  return density==='off'?0:density==='soft'?Math.ceil(base*.4):base;
 }
-// Reuse immutable shard geometry. Each hit owns its animation and cleanup.
-const burstTemplates=new Map();
-function boardBurst(dir,grade='tap',accent=''){
- if(!effectsAllowed()||!particleCount(1)||!CB31.directions.includes(dir))return;
- const layer=$('boardFx'),mobile=settings.deviceProfile==='mobile';
- while(layer.childElementCount>=(mobile?9:14))layer.firstElementChild.remove();
- const count=particleCount(mobile?(grade==='perfect'?7:grade==='tap'?3:grade==='miss'?2:4):grade==='perfect'?12:grade==='tap'?5:grade==='miss'?4:8);
- const key=[mobile,grade,count,accent==='combo'].join('|');
- let template=burstTemplates.get(key);
- if(!template){
-  template=document.createElement('i');
-  template.className='board-burst';
-  for(let i=0;i<count;i++){
-   const dot=document.createElement('b'),angle=Math.PI*((grade==='miss'?0:1)+i/Math.max(1,count-1));
-   dot.dataset.shape=grade==='tap'?'trail':['prism','star','trail'][i%3];
-   const radius=(mobile?19:28)+(i%3)*8+(accent==='combo'?10:0);
-   dot.style.setProperty('--fx-x',Math.cos(angle)*radius+'px');
-   dot.style.setProperty('--fx-y',(Math.sin(angle)*radius-12)+'px');
-   dot.style.setProperty('--fx-angle',angle+'rad');
-   dot.style.setProperty('--fx-delay',(i%3)*14+'ms');
-   template.append(dot);
+// One shallow canvas for all lanes. Hits reuse slots, geometry and the same frame loop.
+const hitFX=(()=>{
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ canvas.className='lane-sparks';
+ canvas.style.cssText='position:absolute;left:0;width:100%;height:160px;bottom:calc(var(--vertical-note-size,48px) / 2 - 40px);pointer-events:none';
+ const slots=Array.from({length:12},()=>({alive:false}));
+ const colors={left:'#ff99d4',up:'#97c6ff',down:'#7affdb',right:'#ffad77'};
+ const angles=Array.from({length:13},(_,n)=>Array.from({length:n},(_,i)=>{
+  const a=(i+.5)*Math.PI/n;
+  return {x:Math.cos(a),y:Math.sin(a),length:32+9*(i%3)};
+ }));
+ let frame=0,index=0,width=480,scale=1;
+ function size(w){
+  if(!w)return;
+  width=w;scale=Math.min(devicePixelRatio||1,settings.deviceProfile==='mobile'?1:1.5,960/w);
+  canvas.width=Math.ceil(w*scale);canvas.height=Math.ceil(160*scale);
+  ctx.setTransform(scale,0,0,scale,0,0);
+ }
+ function reset(){
+  cancelAnimationFrame(frame);frame=0;
+  for(const s of slots)s.alive=false;
+  if(!ctx)return;
+  if(!canvas.parentNode){
+   $('boardFx').append(canvas);
+   if(window.ResizeObserver)new ResizeObserver(([e])=>size(e.contentRect.width)).observe(canvas);
   }
-  burstTemplates.set(key,template);
+  size(canvas.clientWidth||width);
  }
- const burst=template.cloneNode(true);
- burst.dataset.dir=dir;burst.dataset.grade=grade;burst.dataset.accent=accent;
- burst.style.left=(CB31.directions.indexOf(dir)*25+12.5)+'%';
- if(!mobile&&grade==='perfect'&&count===12){
-  const flare=document.createElement('em');
-  flare.className='lane-flare';burst.append(flare);
+ function draw(now){
+  frame=0;
+  ctx.clearRect(0,0,width,160);
+  let pending=false;
+  for(const s of slots){
+   if(!s.alive)continue;
+   const f=Math.max(0,(now-s.start)/s.life);
+   if(f>=1||!effectsAllowed()){s.alive=false;continue}
+   pending=true;
+   const q=f*(2-f),x=width*s.lane,y=112,alpha=1-f;
+   ctx.globalAlpha=alpha*alpha;
+   ctx.strokeStyle=ctx.fillStyle=s.color;
+   ctx.lineWidth=1+alpha*2;
+   ctx.beginPath();ctx.arc(x,y,7+q*s.radius,0,2*Math.PI);ctx.stroke();
+   ctx.globalAlpha=alpha;
+   ctx.beginPath();
+   for(const ray of angles[s.count]){
+    const r=9+q*ray.length*s.power,dx=ray.x*r,dy=ray.y*r*(s.miss?.45:-1);
+    ctx.moveTo(x+dx,y+dy);ctx.lineTo(x+dx*(.64+f*.32),y+dy*(.64+f*.32));
+   }
+   ctx.stroke();
+   if(s.bright){
+    ctx.fillStyle='#fffbe4';
+    const k=alpha*5;
+    for(let j=0;j<s.count;j+=3){
+     const ray=angles[s.count][j],r=15+q*ray.length*s.power;
+     const px=x+ray.x*r,py=y-ray.y*r;
+     ctx.beginPath();ctx.moveTo(px,py-k*2);ctx.lineTo(px+k*.65,py);
+     ctx.lineTo(px,py+k*2);ctx.lineTo(px-k*.65,py);ctx.fill();
+    }
+   }
+  }
+  if(pending)frame=requestAnimationFrame(draw);
  }
- layer.append(burst);
- if(grade==='tap'){
-  const touch=$('game').querySelector('.touchkeys [data-key="'+dir+'"]');
-  if(touch)retrigger(touch,'key-spark');
+ function emit(dir,grade,accent){
+  if(!ctx||!effectsAllowed())return;
+  const lane=CB31.directions.indexOf(dir);
+  if(lane<0)return;
+  const bright=grade==='perfect',tap=grade==='tap',mobile=settings.deviceProfile==='mobile';
+  const count=particleCount(bright?(mobile?7:12):tap?3:5);
+  if(!count)return;
+  const now=performance.now();
+  // A tap followed by its judgement in the same frame is one effect.
+  const prev=slots[(index+slots.length-1)%slots.length];
+  const s=!tap&&prev.tap&&prev.alive&&prev.dir===dir&&now-prev.start<20?prev:slots[index++%slots.length];
+  s.alive=true;s.start=now;s.lane=(lane+.5)/4;s.dir=dir;s.tap=tap;s.bright=bright;
+  s.miss=grade==='miss';s.color=s.miss?'#ff6075':accent==='combo'?'#ffdc87':colors[dir];
+  s.life=tap?160:bright?410:295;s.power=(mobile?.8:1)*(tap?.6:accent?1.35:1);
+  s.radius=bright?36:24;s.count=count;
+  if(!frame)frame=requestAnimationFrame(draw);
  }
- setTimeout(()=>burst.remove(),720);
-}
-function buttonBurst(dir,grade='tap',camera=false){
- const game=$('game'),mobile=settings.deviceProfile==='mobile';
- const targets=game.querySelectorAll('#verticalTargets [data-dir="'+dir+'"], .touchkeys [data-key="'+dir+'"]');
- for(const target of targets){
+ return {reset,emit};
+})();
+const buttonTargets=new Map();
+function boardBurst(dir,grade='tap',accent=''){
+ hitFX.emit(dir,grade,accent);
+ if(!buttonTargets.has(dir))buttonTargets.set(dir,$('game').querySelectorAll('#verticalTargets [data-dir="'+dir+'"], .touchkeys [data-key="'+dir+'"]'));
+ for(const target of buttonTargets.get(dir)){
   if(grade!=='tap'){
    clearTimeout(target.missTimeout);
-   target.removeAttribute('data-missed');
    if(grade==='miss'){
     target.dataset.missed='yes';
     target.missTimeout=setTimeout(()=>target.removeAttribute('data-missed'),370);
-   }
+   }else target.removeAttribute('data-missed');
   }
-  if(!effectsAllowed()||(!mobile&&target.hasAttribute('data-key')))continue;
-  target.querySelector('.perfect-key-fx')?.remove();
-  const burst=document.createElement('i'),count=particleCount(grade==='perfect'?(mobile?6:9):(mobile?2:4));
-  if(!count)continue;
-  burst.className='perfect-key-fx';burst.dataset.grade=grade;burst.setAttribute('aria-hidden','true');
-  for(let i=0;i<count;i++){
-   const spark=document.createElement('b'),angle=i/count*Math.PI*2;
-   const radius=(mobile?19:25)+(i%3)*5;
-   spark.dataset.shape=['star','prism','trail'][i%3];
-   spark.style.setProperty('--fx-x',Math.cos(angle)*radius+'px');
-   spark.style.setProperty('--fx-y',Math.sin(angle)*radius+'px');
-   spark.style.setProperty('--fx-angle',angle+'rad');
-   burst.append(spark);
-  }
-  target.append(burst);
-  setTimeout(()=>burst.remove(),560);
+  if(grade==='tap'&&target.hasAttribute('data-key')&&effectsAllowed()&&particleCount(1))retrigger(target,'key-spark');
  }
- // This pulse affects the backdrop. The avatars and rhythm targets hold their positions.
- if(!camera||!effectsAllowed()||!particleCount(1)||window.RPBAdaptiveMotion?.tier()===2||game.querySelector('.perfect-camera-light'))return;
- const light=document.createElement('i');
- light.className='perfect-camera-light';light.setAttribute('aria-hidden','true');
- game.append(light);setTimeout(()=>light.remove(),640);
- if(!video.paused)video.animate?.([
-  {scale:1,translate:'0 0'},
-  {scale:mobile?1.016:1.024,translate:'0 -2px',offset:.24},
-  {scale:1,translate:'0 0'}
- ],{duration:550,easing:'cubic-bezier(.2,.7,.25,1)'});
 }
 function lobbyBurst(){
  if(!settings.effects||menuReducedMotion.matches||document.documentElement.dataset.rpbMenuFx!=='on')return;
@@ -413,7 +443,11 @@ function lobbyBurst(){
  stage.append(camera,burst);
  setTimeout(()=>{burst.remove();camera.remove()},1150);
 }
+let lastCast=-Infinity;
 function castSpark(el,grade){
+ const now=performance.now();
+ if(now-lastCast<(window.RPBAdaptiveMotion?.tier()?320:145))return;
+ lastCast=now;
  if(!effectsAllowed()||!particleCount(1))return;
  let fx=el.querySelector('.cast-spark');
  if(!fx){fx=document.createElement('span');fx.className='cast-spark';fx.setAttribute('aria-hidden','true');
@@ -426,7 +460,7 @@ function castSpark(el,grade){
 function judge(s,side,n,g,t,delta=null,assisted=false){s.events.push({t:n.t,g,delta,hold:n.hold||0,...(Number.isInteger(n.teamIndex)?{teamIndex:n.teamIndex}:{}),...(assisted?{assisted:true}:{})});if(side==='p'){if(assisted){if(g==='perfect')skill.autoCount++;}else if(!skillActive(t))skill.charge=Math.min(100,skill.charge+SKILL.charge[g]);}s.judged++;s.counts[g]++;if(side==='p')window.RPBEncore?.grade(g,assisted,skill,mode==='versus'&&!onlineMatch&&!demoMatch);s.value+=weights[g];s.combo=g==='miss'?0:s.combo+1;s.maxCombo=Math.max(s.maxCombo,s.combo);s.pose={action:g==='miss'?'miss':n.d,start:t,duration:.95,reaction:g==='miss'?'recover':g==='perfect'&&s.combo%5===0?'combo-celebrate':n.hold&&g!=='miss'?'hold-release':g==='perfect'?'perfect':null};feedback(side,g,assisted);particles(side,g);
  if(g==='miss')s.comboAccent=undefined;
  else if(g==='perfect'&&s.combo>0&&s.combo%5===0)s.comboAccent=t;
- if(side==='p'){$('game').dataset.judgement=g;boardBurst(n.d,g,s.comboAccent===t?'combo':n.hold?'hold':'');buttonBurst(n.d,g,g==='perfect'&&!assisted);castSpark(teamCards.find(m=>m.stats===p)?.el||$('pSprite').parentElement,g);}const sc=starCount(s);if(sc>s.stars){s.stars=sc;if(side==='p'){if(settings.effects)particles(side,'perfect');/* star award must not override the input gesture */}}
+ if(side==='p'){$('game').dataset.judgement=g;boardBurst(n.d,g,s.comboAccent===t?'combo':n.hold?'hold':'');castSpark(teamCards.find(m=>m.stats===p)?.el||$('pSprite').parentElement,g);}const sc=starCount(s);if(sc>s.stars){s.stars=sc;if(side==='p'){if(settings.effects)particles(side,'perfect');/* star award must not override the input gesture */}}
  if(side==='p'){if(delta!==null)$('timingLabel').textContent=`${assisted?'ASISTIDO':delta<-.015?'TEMPRANO':delta>.015?'TARDE':'A TIEMPO'} · ${delta>0?'+':''}${Math.round(delta*1000)} ms`;else $('timingLabel').textContent='TIEMPO · FALLO';if(settings.effects&&(settings.deviceProfile==='pc'?settings.pcHudEffects:settings.mobileHudEffects)){const receptor=$('verticalTargets').children[CB31.directions.indexOf(n.d)];receptor.dataset.judgement=g;receptor.classList.toggle('bad',g==='miss');retrigger(receptor,'hit');}if(g!=='miss')retrigger($('combo'),'pulse')}if(settings.deviceProfile!=='mobile')updateHud(t)}
 function mark(n,g,t,delta,assisted=false){if(n.done)return;n.done=true;n.el?.remove();n.tail?.remove();n.el=null;n.tail=null;judge(p,'p',n,g,t,delta,assisted);globalThis.SynthDuel?.hit(g,assisted,n.t,delta);if(demoMatch?.hooks.localFirst){demoMatch.hooks.record(n.id,g);$('rpbDemoReceipt').textContent=g.toUpperCase();}if(onlineMatch)CBOnline.publish(n.id,g,assisted)}
 // Lane holds keep their note alive for both renderers while the input cursor advances.
@@ -466,7 +500,7 @@ function advanceLanes(t,raw,offset){
 }
 function resolveHold(ok,raw){if(!activeHold)return;let {n,g,delta,assisted,usedAssist}=activeHold;if(demoMatch)demoInput(n,'release');activeHold=null;$('holdStatus').textContent='';window.RPBEncore?.clearHold();$('verticalTargets').classList.remove('holding');mark(n,ok?g:'miss',raw,ok?delta:null,!!(assisted||usedAssist)&&ok)}
 function advance(t,raw){skillTick(raw);let offset=settings.offset/1000;
- if(soloOnly())return advanceLanes(t,raw,offset);
+ if(independentLanes())return advanceLanes(t,raw,offset);
  // The chart clock, not the frame rate, decides whether a note is covered.
  if(activeHold){let {n,assisted}=activeHold;const coveredEnd=assisted&&n.t+n.hold<=skill.end-offset;
  if(t>=n.t+n.hold)resolveHold(coveredEnd||held.has(n.d),raw);
@@ -484,7 +518,7 @@ function advance(t,raw){skillTick(raw);let offset=settings.offset/1000;
  skillHUD(raw);
 }
 function botAdvance(t){if(demoMatch){updateDemoPeers(t);return;}advanceTeam(t);while(botCursor<botEvents.length&&botEvents[botCursor].at<=t){let ev=botEvents[botCursor++];judge(b,'b',ev.n,grade(ev.delta),t,ev.delta)}}
-function press(d){if(state!=='playing'||music.paused||music.currentTime<hudStart()||$('hud').classList.contains('cinematic-rest'))return;const fresh=!held.has(d);if(fresh){boardBurst(d);buttonBurst(d);}held.add(d);let raw=music.currentTime,t=raw-settings.offset/1000;advance(t,raw);if(fresh&&!activeHold)p.inputPose={action:d,start:raw};if(skillActive(raw)||activeHold?.assisted)return;if(p.pose?.action==='miss')p.pose={action:d,start:raw,duration:.85};if(soloOnly()){
+function press(d){if(state!=='playing'||music.paused||music.currentTime<hudStart()||$('hud').classList.contains('cinematic-rest'))return;const fresh=!held.has(d);if(fresh){boardBurst(d);}held.add(d);let raw=music.currentTime,t=raw-settings.offset/1000;advance(t,raw);if(fresh&&!activeHold)p.inputPose={action:d,start:raw};if(skillActive(raw)||activeHold?.assisted)return;if(p.pose?.action==='miss')p.pose={action:d,start:raw,duration:.85};if(independentLanes()){
  if(!fresh||laneHolds.has(d))return;
  const limit=windows[diff][3];
  let target=null;
@@ -506,7 +540,7 @@ function press(d){if(state!=='playing'||music.paused||music.currentTime<hudStart
 }
 if(activeHold){if(fresh&&window.RPBEncore?.tap(activeHold,d,t,skill,!!(onlineMatch||demoMatch)))boardBurst(d,'perfect','hold');return;}const chord=CBChart.chordTarget(notes,cursor,d,t,windows[diff][3]);if(chord){if(chord.note){const delta=t-chord.note.t,g=grade(delta);if(demoMatch&&g!=='miss')demoInput(chord.note,'press');mark(chord.note,g,raw,delta);advance(t,raw);}return;}let n=notes[cursor],next=notes[cursor+1];if(next&&!next.done&&notes[cursor+2]?.t!==next.t&&next.d===d&&Math.abs(next.t-t)<Math.abs((n?.t??-10)-t)&&Math.abs(next.t-t)<=windows[diff][2]){if(n&&!n.done)mark(n,'miss',raw,null);cursor++;n=next;}if(!n||Math.abs(n.t-t)>windows[diff][3])return;let delta=t-n.t,g=n.d===d?grade(delta):'miss';if(demoMatch&&g!=='miss')demoInput(n,'press');if(n.hold&&g!=='miss'){activeHold={n,g,delta};p.pose={action:d,start:raw,duration:n.hold};$('verticalTargets').classList.add('holding');$('holdStatus').textContent='MANTÉN '+glyph[d];return}mark(n,g,raw,delta);advance(t,raw)}
 function release(d){held.delete(d);
- if(soloOnly()){
+ if(independentLanes()){
   const h=laneHolds.get(d),raw=music.currentTime;
   if(state==='playing'&&h&&!h.assisted)finishLaneHold(h,raw-settings.offset/1000>=h.n.t+h.n.hold-.075,raw);
   return;
@@ -530,7 +564,7 @@ function animate(s,el,t,member=null){
  const route=member?member.notes:notes, {next,prev}=RPBRouteIndex.around(route,routeTime), globalRest=CBChart.excludedFor(chart,diff).some(([a,z])=>t>=a&&t<z)||!CBChart.phrasesFor(chart,diff).some(([a,z])=>t>=a&&t<=z), outro=t>=CBChart.endFor(chart,diff);
  const intro=hudStart(), ownActive=!!(next&&next.t-t<=1.0||prev&&t-(prev.t+(prev.hold||0))<.75)||(s===p&&!!activeHold);
  let action='idle-breathe',stamp='',facing=side%2?-1:1;
- const cue={stage:true,secondary:!!member&&s!==p,subtle:menuReducedMotion.matches,quiet:!effectsAllowed()};
+ const cue={stage:true,secondary:!!member&&s!==p,subtle:menuReducedMotion.matches,quiet:!effectsAllowed()||!particleCount(1)};
  const wait=next?.t-routeTime,previousEnd=prev?prev.t+(prev.hold||0):-Infinity;
  if(s.comboAccent!==undefined&&t>=s.comboAccent&&t-s.comboAccent<.74)cue.combo=s.comboAccent;
  if(outro){action=t>=chart.duration-1.6?'exit':'idle-breathe';stamp=action;}
@@ -628,7 +662,7 @@ function draw(raw){if(songId==='synth-wars')synthArt(raw);window.RPBAdaptiveMoti
  const keyFor=d=>settings.controlMode==='classic'?'':keyLabel(settings.bindings[d]);
  let drawFrom=cursor;
  for(const h of laneHolds.values())drawFrom=Math.min(drawFrom,h.n.id);
- window.RPBEncore?.drawHold(!soloOnly()&&diff!=='easy'?activeHold:null,t,hit,speed,noteSize,CB31.directions,keyFor,distance);const gpuNotes=window.RPBPixiNotes?.draw(notes,drawFrom,spawn,t,hit,speed,noteSize,activeHold,CB31.directions,keyFor,distance);
+ window.RPBEncore?.drawHold(!independentLanes()&&diff!=='easy'?activeHold:null,t,hit,speed,noteSize,CB31.directions,keyFor,distance);const gpuNotes=window.RPBPixiNotes?.draw(notes,drawFrom,spawn,t,hit,speed,noteSize,activeHold,CB31.directions,keyFor,distance);
  if(!gpuNotes){
   const layer=$('notesLayer');
   for(let i=drawFrom;i<spawn;i++){
@@ -661,7 +695,7 @@ function finish(){if(state!=='playing')return;
  if($('synthDuelScore'))$('synthDuelScore').hidden=true;
  if(practiceRun){finishPractice();return;}if(demoMatch){if(typeof demoMatch.hooks.results==='function'){finishSpark();return;}const current=demoMatch;abortDemo();current.hooks.exit('finish');return;}window.RPBPixiNotes?.reset();clearRPBEvents();window.RPBPerf?.reset();if(onlineMatch&&!finishWaiting&&!forfeitWin){finishWaiting=true;clearSkillInput();advance(chart.duration+2,chart.duration);botAdvance(chart.duration+2);CBOnline.flush?.();state='waiting-results';cancelAnimationFrame(raf);music.pause();video.pause();$('outroBanner').classList.add('visible');$('phaseLabel').textContent='SINCRONIZANDO RESULTADOS';onlineTimer=setTimeout(()=>{if(state!=='waiting-results')return;state='playing';finish()},Math.max(0,onlineMatch.startAt+chart.duration*1000+5000-CBOnline.now()));return;}clearSkillInput();if(!forfeitWin){advance(chart.duration+2,chart.duration);botAdvance(chart.duration+2);if(onlineMatch)applyRemote(true);}else applyRemote(false);state='results';if(onlineMatch){onlineMatch.finalDepartures={...CBOnline.departures()};CBOnline.complete?.(forfeitWin&&!onlineMatch.meta.quickDuel);}cancelAnimationFrame(raf);music.pause();video.pause();const duel=soloOnly()?window.SynthDuel?.current:null;
 if(duel)SynthDuel.complete();
-let personal=duel?duel.mine.points:score(p),ps=personal,bs=duel?(duel.score??0):score(b),isTeam=mode==='versus'&&teamSize>1,isSolo=mode==='normal'&&!duel;if(isTeam)[ps,bs]=teamTotals();let win=!isSolo&&!duel?.failed&&ps>bs,tie=!isSolo&&!duel?.failed&&ps===bs;if(isFFA()){win=ffaRanking()[0]?.idx===localSlot();tie=false;}let reward=p.value>0?Math.floor(personal/250)+(win&&!forfeitWin?20:0)+starCount(p)*3:0;const eventPrize=soloOnly()?synthReward(profile,p,notes.length,skill.uses>0||skill.autoCount>0||!!forfeitWin):null;if(eventPrize){reward=eventPrize.coins;}profile.coins+=reward;profile.matches++;if(win&&(!duel||eventPrize?.tier===100))profile.wins++;let bestKey=onlineMatch?.meta?.quickDuel?'duel-'+diff:isFFA()?`ffa${teamSize}-${diff}`:isTeam?`team${teamSize}-${diff}`:isSolo?diff:`duel-${diff}`;if(songId!=='aiscream')bestKey=songId+'-'+bestKey;if(soloOnly())bestKey+='-'+routeName;if(expandedExpert())bestKey+='-expert-036';if(!forfeitWin&&(!duel||eventPrize?.tier||eventPrize?.tie))profile.best[bestKey]=Math.max(personal,profile.best[bestKey]??0);profile.history.unshift({result:forfeitWin?'Victoria por abandono':eventPrize?(eventPrize.tier===100?'Victoria Synth Wars':eventPrize.tier===50?'Derrota Synth Wars':eventPrize.tie?'Empate Synth Wars':duel?.kind==='host'||duel?.kind==='join'?'Duelo privado':window.SynthDuel?.current?'Duelo sin premio':'Práctica Synth Wars'):isSolo?'Práctica':win?'Victoria':tie?'Empate':'Derrota',diff,score:ps,bot:isSolo?0:bs,acc:accuracy(p),reward,assisted:skill.autoCount,skillUses:skill.uses,song:songId,...(soloOnly()?{route:routeName}:{}),mode:onlineMatch?.meta?.quickDuel?'1v1':isFFA()?'FFA '+teamSize:isTeam?teamSize+'v'+teamSize:isSolo?'Solo':'1v1'});profile.history=profile.history.slice(0,30);if(window.RPB_DEV_MODE&&!CBOnline.active&&!onlineMatch&&window.RPBProgress){try{RPBProgress.record(profile,{id:rpbRunId,completed:!forfeitWin,forfeit:!!forfeitWin,noteCount:notes.length,judged:p.judged,perfect:Math.max(0,p.counts.perfect-skill.autoCount),combo:p.maxCombo,accuracy:Number(accuracy(p)),versus:!isSolo,win:!!win&&(!duel||eventPrize?.tier===100),expert:diff==='hard'},Date.now())}catch(e){console.warn('RPB local progression',e)}}store.set('profile',profile);if(isSolo&&!soloOnly()&&!forfeitWin&&p.judged===notes.length&&notes.length===selectedNotes().length&&notes.length>0&&skill.autoCount===0&&(CBOnline.active||window.RPBAccountProfile?.loaded)){const precision=clamp(Math.round(p.value/notes.length*10000),0,10000);(window.RPBAccountProfile?.loaded?window.RPBAccountProfile:CBOnline).rankSubmit(songId,diff,rankHash(songId,diff),precision,notes.length).catch(e=>console.warn('Top 10:',e.message))}$('encoreSong').textContent=chart.title;$('againBtn').textContent=window.SynthDuel?.current||onlineMatch?'Volver a Versus':'▶ Revancha';$('resultMode').textContent=onlineMatch?.meta?.quickDuel?'1V1 · DUELO ONLINE':isFFA()?`${teamSize} JUGADORES · TODOS CONTRA TODOS`:eventPrize?(window.SynthDuel?.current?'SYNTH WARS · VERSUS 1v1':'SYNTH WARS · PRÁCTICA'):isSolo?'SOLO TRAINING':isTeam?`${teamSize}V${teamSize} · ${onlineMatch?'CO-OP ONLINE / SIMULADO':'TEAM BATTLE'}`:'1V1 · DUELO SIMULADO';$('resultTitle').textContent=forfeitWin?'¡Victoria por abandono!':isFFA()&&!onlineMatch?.meta?.quickDuel?`${ffaRanking().findIndex(m=>m.idx===localSlot())+1}.º PUESTO`:eventPrize?(duel?.kind==='host'||duel?.kind==='join'?'Duelo privado':eventPrize.tier===100?'¡Victoria Synth Wars!':eventPrize.tier===50?'Derrota Synth Wars':eventPrize.tie?'Empate':window.SynthDuel?.current?'Duelo sin premio':'Práctica Synth Wars'):isSolo?'¡Ruta completa!':win?'¡Victoria!':tie?'¡Empate!':'Derrota';setAnimatedStars($('resultStars'),thresholds.filter(x=>ps>=x).length);$('resultScore').textContent=num(ps);$('resultBot').textContent=num(bs);$('resultDetail').textContent=`${eventPrize?((p.counts.perfect*10+p.counts.great*8+p.counts.good*5)/(notes.length*10)*100).toFixed(2):accuracy(p)}% precisión personal · ${p.maxCombo} combo máximo\n${diff.toUpperCase()} · ${notes.length} notas personales · ${skill.uses} habilidades · ${skill.autoCount} Perfect asistidos`; if(sharedPlan){const [x,y]=syncTotals();$('resultDetail').textContent+='\nSincronía: Cherry +'+num(x.bonus)+' · Nova +'+num(y.bonus)}if(forfeitWin)$('resultDetail').textContent+='\nRival retirado · solo cuentan las notas jugadas';renderResultMetrics();
+let personal=duel?duel.mine.points:score(p),ps=personal,bs=duel?(duel.score??0):score(b),isTeam=mode==='versus'&&teamSize>1,isSolo=mode==='normal'&&!duel;if(isTeam)[ps,bs]=teamTotals();let win=!isSolo&&!duel?.failed&&ps>bs,tie=!isSolo&&!duel?.failed&&ps===bs;if(isFFA()){win=ffaRanking()[0]?.idx===localSlot();tie=false;}let reward=p.value>0?Math.floor(personal/250)+(win&&!forfeitWin?20:0)+starCount(p)*3:0;const eventPrize=soloOnly()?synthReward(profile,p,notes.length,skill.uses>0||skill.autoCount>0||!!forfeitWin):null;if(eventPrize){reward=eventPrize.coins;}profile.coins+=reward;profile.matches++;if(win&&(!duel||eventPrize?.tier===100))profile.wins++;let bestKey=onlineMatch?.meta?.quickDuel?'duel-'+diff:isFFA()?`ffa${teamSize}-${diff}`:isTeam?`team${teamSize}-${diff}`:isSolo?diff:`duel-${diff}`;if(songId!=='aiscream')bestKey=songId+'-'+bestKey;if(soloOnly())bestKey+='-'+routeName;if(localExpert())bestKey+='-studio-'+songs[songId].localHash;else if(expandedExpert())bestKey+='-expert-036';if(!forfeitWin&&(!duel||eventPrize?.tier||eventPrize?.tie))profile.best[bestKey]=Math.max(personal,profile.best[bestKey]??0);profile.history.unshift({result:forfeitWin?'Victoria por abandono':eventPrize?(eventPrize.tier===100?'Victoria Synth Wars':eventPrize.tier===50?'Derrota Synth Wars':eventPrize.tie?'Empate Synth Wars':duel?.kind==='host'||duel?.kind==='join'?'Duelo privado':window.SynthDuel?.current?'Duelo sin premio':'Práctica Synth Wars'):isSolo?'Práctica':win?'Victoria':tie?'Empate':'Derrota',diff,score:ps,bot:isSolo?0:bs,acc:accuracy(p),reward,assisted:skill.autoCount,skillUses:skill.uses,song:songId,...(soloOnly()?{route:routeName}:{}),mode:onlineMatch?.meta?.quickDuel?'1v1':isFFA()?'FFA '+teamSize:isTeam?teamSize+'v'+teamSize:isSolo?'Solo':'1v1'});profile.history=profile.history.slice(0,30);if(window.RPB_DEV_MODE&&!CBOnline.active&&!onlineMatch&&window.RPBProgress){try{RPBProgress.record(profile,{id:rpbRunId,completed:!forfeitWin,forfeit:!!forfeitWin,noteCount:notes.length,judged:p.judged,perfect:Math.max(0,p.counts.perfect-skill.autoCount),combo:p.maxCombo,accuracy:Number(accuracy(p)),versus:!isSolo,win:!!win&&(!duel||eventPrize?.tier===100),expert:diff==='hard'},Date.now())}catch(e){console.warn('RPB local progression',e)}}store.set('profile',profile);if(isSolo&&!soloOnly()&&!forfeitWin&&p.judged===notes.length&&notes.length===selectedNotes().length&&notes.length>0&&skill.autoCount===0&&(CBOnline.active||window.RPBAccountProfile?.loaded)){const precision=clamp(Math.round(p.value/notes.length*10000),0,10000);(window.RPBAccountProfile?.loaded?window.RPBAccountProfile:CBOnline).rankSubmit(songId,diff,rankHash(songId,diff),precision,notes.length).catch(e=>console.warn('Top 10:',e.message))}$('encoreSong').textContent=chart.title;$('againBtn').textContent=window.SynthDuel?.current||onlineMatch?'Volver a Versus':'▶ Revancha';$('resultMode').textContent=onlineMatch?.meta?.quickDuel?'1V1 · DUELO ONLINE':isFFA()?`${teamSize} JUGADORES · TODOS CONTRA TODOS`:eventPrize?(window.SynthDuel?.current?'SYNTH WARS · VERSUS 1v1':'SYNTH WARS · PRÁCTICA'):isSolo?'SOLO TRAINING':isTeam?`${teamSize}V${teamSize} · ${onlineMatch?'CO-OP ONLINE / SIMULADO':'TEAM BATTLE'}`:'1V1 · DUELO SIMULADO';$('resultTitle').textContent=forfeitWin?'¡Victoria por abandono!':isFFA()&&!onlineMatch?.meta?.quickDuel?`${ffaRanking().findIndex(m=>m.idx===localSlot())+1}.º PUESTO`:eventPrize?(duel?.kind==='host'||duel?.kind==='join'?'Duelo privado':eventPrize.tier===100?'¡Victoria Synth Wars!':eventPrize.tier===50?'Derrota Synth Wars':eventPrize.tie?'Empate':window.SynthDuel?.current?'Duelo sin premio':'Práctica Synth Wars'):isSolo?'¡Ruta completa!':win?'¡Victoria!':tie?'¡Empate!':'Derrota';setAnimatedStars($('resultStars'),thresholds.filter(x=>ps>=x).length);$('resultScore').textContent=num(ps);$('resultBot').textContent=num(bs);$('resultDetail').textContent=`${eventPrize?((p.counts.perfect*10+p.counts.great*8+p.counts.good*5)/(notes.length*10)*100).toFixed(2):accuracy(p)}% precisión personal · ${p.maxCombo} combo máximo\n${diff.toUpperCase()} · ${notes.length} notas personales · ${skill.uses} habilidades · ${skill.autoCount} Perfect asistidos`; if(sharedPlan){const [x,y]=syncTotals();$('resultDetail').textContent+='\nSincronía: Cherry +'+num(x.bonus)+' · Nova +'+num(y.bonus)}if(forfeitWin)$('resultDetail').textContent+='\nRival retirado · solo cuentan las notas jugadas';renderResultMetrics();
  $('rewardText').textContent=eventPrize?(eventPrize.reason|| (eventPrize.coins?'✦ +'+reward+' BC · +'+eventPrize.tickets+' BCR · Saldo '+profile.coins+' BC':eventPrize.tier?'Saldo máximo alcanzado.':eventPrize.tie?'Empate sin premio':window.SynthDuel?.current?'Sin resultado válido o sin aciertos.':'Práctica sin premios · Compite desde Eventos')):'✦ +'+reward+' Beat Coins · Saldo '+profile.coins+' BC';if(eventPrize&&window.SynthDuel?.current){const rival=SynthDuel.current;$('resultDetail').textContent+=' · '+rival.rival+' '+(rival.failed?'sin conexión':rival.score+' pts · Tu bono +'+rival.mine.bonus+' pts');}paint($('resultPlayerArt'),profile.char,eventPrize?(eventPrize.tier===100?'victory':'ready'):isSolo?(personal>=7800?'victory':'ready'):win?'victory':tie?'perfect':'miss',true);paint($('resultBotArt'),duel?.avatar||other(),win?'miss':tie?'perfect':'victory',false);$('resultPlayerArt').className=win||isSolo||tie?'champion':'defeated';$('resultBotArt').className=win?'defeated':'champion';$('hud').classList.remove('visible');$('resultOverlay').classList.remove('hidden');$('resultOverlay').classList.toggle('team-mode',isTeam);retrigger($('resultOverlay'),'result-enter');
  if(duel){
   $('game').dataset.mode='duel';
@@ -1129,18 +1163,77 @@ function featuredReward(item,rarity){
  card.append(button);return card;
 }
 
-function renderGacha(){if(spinBusy)return;let track=$('gachaTrack');track.style.transition='none';track.style.transform='none';track.replaceChildren();if(!localBannerMode())for(let id of [...eligiblePool('exotic'),...eligiblePool('legendary'),...eligiblePool('epic'),...eligiblePool('rare')]){let r=Object.keys(pools).find(r=>pools[r].includes(id))||Object.keys(winterPools).find(r=>winterPools[r].includes(id))||(id==='exotic-shark'?'exotic':undefined);track.append(gachaCard(lookup(id),r))}let features=$('featuredRewards');features.replaceChildren();for(let id of [...eligiblePool('exotic'),...eligiblePool('legendary'),...eligiblePool('epic')])features.append(featuredReward(lookup(id),Object.keys(pools).find(r=>pools[r].includes(id))||Object.keys(winterPools).find(r=>winterPools[r].includes(id))||(id==='exotic-shark'?'exotic':undefined)));paginateFeatures(true);let banner=document.querySelector('.gacha-banner');let spot=banner.querySelector('.legend-spotlight');if(!spot){spot=document.createElement('div');spot.className='legend-spotlight';banner.append(spot)}let spotlight=lookup(eligiblePool('exotic')[0]);spot.replaceChildren();let art=document.createElement('div');art.className='legend-preview';paint(art,spotlight.character||profile.char,'idle',true,previewLook(spotlight));let info=document.createElement('div');info.innerHTML=`<span class="mini">EXÓTICO · ${summonPool==='winter'?'WINTER RESONANCE':spotlight.character?'PINK TIDE':'ASTRAL GALAXY'}</span><b>${spotlight.name}</b><small>${spotlight.desc}</small>`;spot.append(art,info);let variants=banner.querySelector('.galaxy-cast');if(!variants){variants=document.createElement('div');variants.className='galaxy-cast';banner.append(variants)}variants.replaceChildren();for(let c of (spotlight.character?[spotlight.character]:characters)){let v=document.createElement('div'),a=document.createElement('div'),n=document.createElement('small');a.className='galaxy-variant';paint(a,c,'idle',true,previewLook(spotlight));n.textContent=charNames[c];v.append(a,n);variants.append(v)}$('ticketBalance').textContent=profile.tickets+' BCR';$('buyTicket').disabled=profile.coins<40;$('spinGacha').disabled=profile.tickets<1;$('spinTen').disabled=profile.tickets<10;renderGachaHistory();refreshBannerStatus()}
+function renderGacha(){if(spinBusy)return;let track=$('gachaTrack');track.style.transition='none';track.style.transform='none';track.replaceChildren();if(!localBannerMode())for(let id of [...eligiblePool('exotic'),...eligiblePool('legendary'),...eligiblePool('epic'),...eligiblePool('rare')]){let r=Object.keys(pools).find(r=>pools[r].includes(id))||Object.keys(winterPools).find(r=>winterPools[r].includes(id))||(id==='exotic-shark'?'exotic':undefined);track.append(gachaCard(lookup(id),r))}let features=$('featuredRewards');features.replaceChildren();for(let id of [...eligiblePool('exotic'),...eligiblePool('legendary'),...eligiblePool('epic')])features.append(featuredReward(lookup(id),Object.keys(pools).find(r=>pools[r].includes(id))||Object.keys(winterPools).find(r=>winterPools[r].includes(id))||(id==='exotic-shark'?'exotic':undefined)));paginateFeatures(true);let banner=document.querySelector('.gacha-banner');let spot=banner.querySelector('.legend-spotlight');if(!spot){spot=document.createElement('div');spot.className='legend-spotlight';banner.append(spot)}let spotlight=lookup(eligiblePool('exotic')[0]);spot.replaceChildren();let art=document.createElement('div');art.className='legend-preview';paint(art,spotlight.character||profile.char,'idle',true,previewLook(spotlight));let info=document.createElement('div');info.innerHTML=`<span class="mini">EXÓTICO · ${summonPool==='winter'?'WINTER RESONANCE':spotlight.character?'PINK TIDE':'ASTRAL GALAXY'}</span><b>${spotlight.name}</b><small>${spotlight.desc}</small>`;spot.append(art,info);let variants=banner.querySelector('.galaxy-cast');if(!variants){variants=document.createElement('div');variants.className='galaxy-cast';banner.append(variants)}variants.replaceChildren();for(let c of (spotlight.character?[spotlight.character]:characters)){let v=document.createElement('div'),a=document.createElement('div'),n=document.createElement('small');a.className='galaxy-variant';paint(a,c,'idle',true,previewLook(spotlight));n.textContent=charNames[c];v.append(a,n);variants.append(v)}$('ticketBalance').textContent=profile.tickets+' BCR';$('buyTicket').disabled=!availableCrystals();$('spinGacha').disabled=profile.tickets<1;$('spinTen').disabled=profile.tickets<10;renderGachaHistory();refreshBannerStatus()}
 function exchangeShards(){
  if(spinBusy||CBOnline.busy||window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return;
  const balance=Number(profile.rpbGacha?.shards)||0;
  if(profile.tickets>=100000000){$('gachaStatus').textContent='Saldo de BCR al límite.';return;}
  if(balance<10){$('gachaStatus').textContent='Necesitas 10 Echo Shards para canjear 1 Beat Crystal.';return;}
  profile.rpbGacha={...profile.rpbGacha,shards:balance-10};profile.tickets++;
- store.set('profile',profile);syncProfile();renderGacha();
+ store.set('profile',profile);syncWallet();refreshBannerStatus();
  $('gachaStatus').textContent='Canje completado · −10 ES · +1 BCR';
 }
 window.RPBCollection={exchangeShards};
-$('buyTicket').onclick=()=>{if(spinBusy||profile.coins<40||window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return;profile.coins-=40;profile.tickets++;store.set('profile',profile);syncProfile();renderGacha();$('gachaStatus').textContent='Beat Crystal adquirido. ¡Listo para invocar!'};
+const crystalPrice=40;
+function availableCrystals(){
+ return Math.max(0,Math.min(Math.floor(profile.coins/crystalPrice),100000000-profile.tickets));
+}
+function syncWallet(){
+ $('walletCount').textContent=num(profile.coins);
+ $('rpbCrystalBalance').textContent=num(profile.tickets);
+ $('rpbShardBalance').textContent=num(Math.max(0,Number(profile.rpbGacha?.shards)||0));
+ $('shopBalance').textContent=num(profile.coins)+' BC';
+ if($('shopBalanceLarge'))$('shopBalanceLarge').textContent=num(profile.coins)+' Beat Coins';
+ $('ticketBalance').textContent=profile.tickets+' BCR';
+ $('buyTicket').disabled=spinBusy||!availableCrystals();
+ $('spinGacha').disabled=spinBusy||profile.tickets<1;
+ $('spinTen').disabled=spinBusy||profile.tickets<10;
+ if(window.RPB_DEV_MODE)window.dispatchEvent(new Event('rpb-profile-updated'));
+}
+function setupCrystalStore(){
+ const dialog=$('crystalStore'),qty=$('crystalQty'),confirm=$('crystalConfirm');
+ let buyer=null;
+ function update(n){
+  const max=availableCrystals();
+  if(n!==undefined)qty.value=Math.max(1,Math.min(max,n));
+  qty.max=max;
+  const value=qty.valueAsNumber;
+  const valid=Number.isSafeInteger(value)&&value>=1&&value<=max;
+  $('crystalMinus').disabled=!valid||value<=1;
+  $('crystalPlus').disabled=!valid||value>=max;
+  $('crystalMax').textContent='Máx. '+num(max);
+  $('crystalBalance').textContent=num(profile.coins)+' BC disponibles';
+  $('crystalTotal').textContent=valid?num(value*crystalPrice)+' BC':'Cantidad inválida';
+  $('crystalLeft').textContent=valid?num(profile.coins-value*crystalPrice)+' BC':'—';
+  confirm.disabled=!valid;
+  confirm.textContent=valid?'Comprar '+num(value)+' BCR':'Comprar';
+ }
+ $('buyTicket').onclick=()=>{
+  if(dialog.open||spinBusy||CBOnline.busy||!availableCrystals()||window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return;
+  buyer=profile;update(1);dialog.showModal();
+ };
+ qty.oninput=()=>update();
+ $('crystalOne').onclick=()=>update(1);
+ $('crystalMinus').onclick=()=>update(qty.valueAsNumber-1);
+ $('crystalPlus').onclick=()=>update(qty.valueAsNumber+1);
+ $('crystalMax').onclick=()=>update(availableCrystals());
+ $('crystalCancel').onclick=()=>dialog.close();
+ dialog.onclose=()=>{buyer=null};
+ dialog.querySelector('form').onsubmit=event=>{
+  event.preventDefault();
+  if(!dialog.open||spinBusy||CBOnline.busy)return;
+  if(profile!==buyer||window.RPBAccountProfile&&!window.RPBAccountProfile.guard()){dialog.close();return}
+  const count=qty.valueAsNumber;
+  if(!Number.isSafeInteger(count)||count<1||count>availableCrystals()){update();return}
+  confirm.disabled=true;buyer=null;dialog.close();
+  profile.coins-=count*crystalPrice;
+  profile.tickets+=count;
+  store.set('profile',profile);
+  syncWallet();refreshBannerStatus();
+  $('gachaStatus').textContent='Compra completada · −'+num(count*crystalPrice)+' BC · +'+num(count)+' BCR';
+ };
+}
+setupCrystalStore();
 let summonPool='all';const localBannerMode=()=>!!window.RPB_DEV_MODE;function refreshBannerStatus(){const local=localBannerMode(),ready=local&&window.RPBGacha;const status=$('rpbGachaPity'),example=$('gachaRateExample');status.hidden=!local;example.hidden=!local;$('rpbPityPanel').hidden=!ready;$('gachaMachine').classList.toggle('rpb-banner-mode',local);if(local){if(!ready){status.textContent='Preparando banners…';$('spinGacha').disabled=$('spinTen').disabled=true;return}const b=currentBanner(),p=RPBGacha.bannerStatus(profile.rpbGacha,b);window.RPBSummon?.pity(p,b);status.textContent='Pity '+p.exotic+'/80 · Exótico siguiente '+(p.rate*100).toLocaleString('es')+'% · '+(b.group==='standard'?'Permanente independiente':p.guaranteed?'Destacado garantizado':'50/50 destacado')+' · '+p.shards+' ES';$('rpbGachaRates').hidden=false;
  example.textContent=b.group==='standard'
   ?'Ejemplo: si llevas 79 invocaciones de este grupo sin un exótico, el siguiente es exótico garantizado.'
@@ -1168,7 +1261,7 @@ profile.tickets-=count;let shards=RPBGacha.bannerStatus(profile.rpbGacha,banner)
   profile.gachaHistory.unshift({id:r.id,name:r.item.name,rarity:r.rarity,time:new Date().toISOString(),duplicate:false});
   return {...r,duplicate:false};
  }
- const duplicate=own(r.item.id)||(!r.item.exclusive&&r.item.parts?.every(own));if(duplicate)shards+=r.duplicateShards;else grantItem(r.item);const entry={id:r.item.id,name:r.item.name,rarity:r.rarity,time:new Date().toISOString(),duplicate,...(duplicate?{shards:r.duplicateShards}:{})};profile.gachaHistory.unshift(entry);return {item:r.item,rarity:r.rarity,duplicate,shards:duplicate?r.duplicateShards:0}});profile.rpbGacha={pity:planned.pity,shards}}catch(e){$('gachaStatus').textContent=e.message;return}}spinBusy=true;let rank={rare:0,epic:1,legendary:2,exotic:3},best=pulls.reduce((a,b)=>rank[b.rarity]>rank[a.rarity]?b:a),{item,rarity}=best;profile.gachaHistory=profile.gachaHistory.slice(0,20);store.set('profile',profile);syncProfile();for(let id of ['buyTicket','spinGacha','spinTen','redeemBtn'])$(id).disabled=true;let track=$('gachaTrack'),machine=$('gachaMachine'),reveal=$('gachaReveal');$('gachaFx').replaceChildren();reveal.classList.add('hidden');machine.classList.remove('legendary-hit','epic-hit','exotic-hit');machine.classList.add('spinning');$('gachaResult').textContent='SINTONIZANDO '+count+' RECOMPENSA'+(count>1?'S':'')+'…';track.style.transition='none';track.style.transform='none';track.replaceChildren();machine.classList.add('rpb-summoning');let revealTimer=0,revealed=false;const revealNow=()=>{if(revealed)return;revealed=true;clearTimeout(revealTimer);window.RPBSummon?.end();$('rpbGachaSkip').hidden=true;machine.classList.remove('rpb-summoning');spinBusy=false;machine.classList.remove('spinning');machine.classList.add(rarity+'-hit');$('gachaResult').textContent=rarityLabel[rarity]+' · '+item.name+(best.duplicate?' · DUPLICADO':'');reveal.replaceChildren();reveal.className='gacha-reveal '+rarity;let grid=document.createElement('div');grid.className='pull-grid '+(count===1?'single':'');for(let [i,r] of pulls.entries()){if(r.item.currency){
+ const duplicate=own(r.item.id)||(!r.item.exclusive&&r.item.parts?.every(own));if(duplicate)shards+=r.duplicateShards;else grantItem(r.item);const entry={id:r.item.id,name:r.item.name,rarity:r.rarity,time:new Date().toISOString(),duplicate,...(duplicate?{shards:r.duplicateShards}:{})};profile.gachaHistory.unshift(entry);return {item:r.item,rarity:r.rarity,duplicate,shards:duplicate?r.duplicateShards:0}});profile.rpbGacha={pity:planned.pity,shards}}catch(e){$('gachaStatus').textContent=e.message;return}}spinBusy=true;let rank={rare:0,epic:1,legendary:2,exotic:3},best=pulls.reduce((a,b)=>rank[b.rarity]>rank[a.rarity]?b:a),{item,rarity}=best;profile.gachaHistory=profile.gachaHistory.slice(0,20);store.set('profile',profile);syncWallet();for(let id of ['buyTicket','spinGacha','spinTen','redeemBtn'])$(id).disabled=true;let track=$('gachaTrack'),machine=$('gachaMachine'),reveal=$('gachaReveal');$('gachaFx').replaceChildren();reveal.classList.add('hidden');machine.classList.remove('legendary-hit','epic-hit','exotic-hit');machine.classList.add('spinning');$('gachaResult').textContent='SINTONIZANDO '+count+' RECOMPENSA'+(count>1?'S':'')+'…';track.style.transition='none';track.style.transform='none';track.replaceChildren();machine.classList.add('rpb-summoning');let revealTimer=0,revealed=false;const revealNow=()=>{if(revealed)return;revealed=true;clearTimeout(revealTimer);window.RPBSummon?.end();$('rpbGachaSkip').hidden=true;machine.classList.remove('rpb-summoning');spinBusy=false;machine.classList.remove('spinning');machine.classList.add(rarity+'-hit');$('gachaResult').textContent=rarityLabel[rarity]+' · '+item.name+(best.duplicate?' · DUPLICADO':'');reveal.replaceChildren();reveal.className='gacha-reveal '+rarity;let grid=document.createElement('div');grid.className='pull-grid '+(count===1?'single':'');for(let [i,r] of pulls.entries()){if(r.item.currency){
  const box=document.createElement('div'),art=document.createElement('div'),label=document.createElement('b');
  box.className='gacha-item rare wallet-card';art.className='currency-prize';
  const badge=document.createElement('span'),status=document.createElement('small');
@@ -1176,7 +1269,7 @@ profile.tickets-=count;let shards=RPBGacha.bannerStatus(profile.rpbGacha,banner)
  currencyArt(art,r.item);label.textContent=r.item.name;
  status.className='pull-status';status.textContent='Abonado al saldo';
  box.append(badge,art,label,status);grid.append(box);continue;
-}let box=gachaCard(r.item,r.rarity,count===1);box.dataset.duplicate=String(r.duplicate);box.style.setProperty('--reveal-delay',i*.065+'s');let note=document.createElement('small');note.className='pull-status';note.textContent=r.duplicate?(r.shards?'DUPLICADO +'+r.shards+' ES':'DUPLICADO +15 BC'):'NUEVO';box.append(note);let btn=document.createElement('button');btn.className='secondary';btn.textContent='Equipar';btn.onclick=()=>{dressChar=r.item.character||profile.char;equip(r.item);let target=dressChar;page('inventory');dressChar=target;renderInventory()};box.append(btn);grid.append(box)}reveal.append(grid);if(rarity!=='rare'&&!window.RPBSummon){for(let i=0;i<(rarity==='exotic'?36:24);i++){let e=document.createElement('i');e.textContent=i%2?'✦':'★';let a=i*2.399;e.style.setProperty('--x',Math.cos(a)*(120+i%5*48)+'px');e.style.setProperty('--y',Math.sin(a)*(90+i%4*35)+'px');e.style.setProperty('--d',i%6*.04+'s');$('gachaFx').append(e)}}$('gachaStatus').textContent=count+' recompensa(s) registradas en tu colección.';$('buyTicket').disabled=profile.coins<40;$('spinGacha').disabled=profile.tickets<1;$('spinTen').disabled=profile.tickets<10;$('redeemBtn').disabled=false;renderGachaHistory();renderInventory();renderShop();refreshBannerStatus()};$('rpbGachaSkip').hidden=false;$('rpbGachaSkip').onclick=revealNow;const duration=window.RPBSummon?.begin({rarity,count,pulls,renderArt:(el,item)=>{if(item.currency){currencyArt(el,item);return null}const character=item.character||profile.char,look=previewLook(item);paint(el,character,'idle',true,look);return {character,look}},skip:$('rpbGachaSkip'),onSkip:revealNow,volume:typeof settings==='undefined'?0:settings.volume/100,sound:typeof settings!=='undefined'&&settings.effects})||1800;if(duration>0)revealTimer=setTimeout(revealNow,duration)}
+}let box=gachaCard(r.item,r.rarity,count===1);box.dataset.duplicate=String(r.duplicate);box.style.setProperty('--reveal-delay',i*.026+'s');let note=document.createElement('small');note.className='pull-status';note.textContent=r.duplicate?(r.shards?'DUPLICADO +'+r.shards+' ES':'DUPLICADO +15 BC'):'NUEVO';box.append(note);let btn=document.createElement('button');btn.className='secondary';btn.textContent='Equipar';btn.onclick=()=>{dressChar=r.item.character||profile.char;equip(r.item);let target=dressChar;page('inventory');dressChar=target;renderInventory()};box.append(btn);grid.append(box)}reveal.append(grid);if(rarity!=='rare'&&!window.RPBSummon){for(let i=0;i<(rarity==='exotic'?36:24);i++){let e=document.createElement('i');e.textContent=i%2?'✦':'★';let a=i*2.399;e.style.setProperty('--x',Math.cos(a)*(120+i%5*48)+'px');e.style.setProperty('--y',Math.sin(a)*(90+i%4*35)+'px');e.style.setProperty('--d',i%6*.04+'s');$('gachaFx').append(e)}}$('gachaStatus').textContent=count===1?'Recompensa acreditada.':count+' recompensas acreditadas.';$('buyTicket').disabled=!availableCrystals();$('spinGacha').disabled=profile.tickets<1;$('spinTen').disabled=profile.tickets<10;$('redeemBtn').disabled=false;renderGachaHistory();refreshBannerStatus()};$('rpbGachaSkip').hidden=false;$('rpbGachaSkip').onclick=revealNow;const duration=window.RPBSummon?.begin({rarity,count,pulls,renderArt:(el,item)=>{if(item.currency){currencyArt(el,item);return null}const character=item.character||profile.char,look=previewLook(item);paint(el,character,'idle',true,look);return {character,look}},skip:$('rpbGachaSkip'),onSkip:revealNow,volume:typeof settings==='undefined'?0:settings.volume/100,sound:typeof settings!=='undefined'&&settings.effects})||1800;if(duration>0)revealTimer=setTimeout(revealNow,duration)}
 $('spinGacha').onclick=()=>spin(1);$('spinTen').onclick=()=>spin(10);$('redeemBtn').onclick=async()=>{if(spinBusy||CBOnline.busy)return;let code=$('redeemInput').value.trim().toLowerCase();if(CBOnline.active){$('redeemBtn').disabled=true;try{let r=await CBOnline.redeem(code);$('redeemStatus').textContent=[r.coins?'+'+r.coins+' Beat Coins':'',r.tickets?'+'+r.tickets+' BCR':''].filter(Boolean).join(' · ')+' · canje sincronizado'}catch(e){$('redeemStatus').textContent=e.message}finally{$('redeemBtn').disabled=false}return;}if(window.RPBAccountProfile?.signed){$('redeemStatus').textContent='El canje de cuenta todavía no está disponible en esta versión.';return;}if(code==='rpmodswelcome'){$('redeemStatus').textContent='Inicia sesión con Cherry ID para canjear una vez por cuenta.';return;}$('redeemStatus').textContent='Código incorrecto';};
 
 // Deterministic team maps. Split consecutive notes into small vocal groups, rotate 1–3 active lanes.
@@ -1387,7 +1480,7 @@ $('bootStart').onclick=async()=>{
 };
 if(previousDevice!==settings.deviceProfile)store.set('settings',settings);
 function verifyMedia(el,signal){return new Promise((resolve,reject)=>{if(signal.aborted)return reject(Error('Cancelado'));if(el.readyState>=2)return resolve();let timer=setTimeout(()=>finish(Error('No se pudo verificar el medio')),12000);function finish(err){clearTimeout(timer);el.removeEventListener('loadeddata',ok);el.removeEventListener('error',bad);signal.removeEventListener('abort',abort);err?reject(err):resolve()}const ok=()=>finish(),bad=()=>finish(Error('Archivo multimedia inválido')),abort=()=>finish(Error('Cancelado'));el.addEventListener('loadeddata',ok);el.addEventListener('error',bad);signal.addEventListener('abort',abort,{once:true});if(el.error)bad();else if(el.readyState>=2)ok()})}
-async function prepareSong(practiceConfig=null,withoutVideo=false){if(window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return false;const renderers=Promise.all([window.RPBPixiNotes?.warm($('notesLayer')),CherryMotion.warmRenderer()]);
+async function prepareSong(practiceConfig=null,withoutVideo=false){selectChart();if(window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return false;const renderers=Promise.all([window.RPBPixiNotes?.warm($('notesLayer')),CherryMotion.warmRenderer()]);
  let path=songs[songId].path, requested=songId;
  const useVideo=settings.video&&!withoutVideo&&!soloOnly()&&requested!=='unity',audioOnly=$('songAudioOnly');
  let audioDownloaded=false,videoFailed=false;
@@ -1812,6 +1905,6 @@ async function demoStart(room){
  if(demoMatch===m){$('game').focus({preventScroll:true});$('skillPanel').hidden=true;$('restartBtn').hidden=true;document.querySelector('.bot-dancer b').textContent=room.config.free?'Mejor rival':room.roster?.[room.team==='cherry'?room.size:0]?.name||'Rival P1';}
  return demoMatch===m;
 }
-window.CBGame={menuHandoff:()=>menuHandoff(),tutorialHandoff,resumeLobby:()=>{if(state!=='menu')return false;settings.deviceProfile=['pc','mobile'].includes(settings.deviceProfile)?settings.deviceProfile:detectedDevice();store.set('settings',settings);applySettings();for(const id of ['alphaNotice','rpbStudioIntro','deviceChooser']){$(id).hidden=true;$(id).inert=false;}$('boot').classList.add('hidden');$('shell').inert=false;page('home');CBLobby.play();return true;},startCpuMatch:config=>{if(!config||!versusIds.includes(config.song)||!['easy','normal','hard'].includes(config.difficulty)||!Number.isInteger(config.size)||config.size<1||config.size>5||state!=='menu'||CBOnline.room||CBOnline.busy)return false;page('versus');prepareLocalQueue(false,config);return true;},demoPrepare,demoStart,demoAbort:abortDemo,refreshDevGacha:()=>{if(pageId==='gacha'&&!spinBusy){renderGacha();showcase()}},devProgressClaim:action=>{if(!window.RPB_DEV_MODE||CBOnline.active||!CBGame.canSwitch()||!window.RPBProgress)return false;try{if(!RPBProgress.claim(profile,action,Date.now()))return false;store.set('profile',profile);syncProfile();return true}catch(e){console.warn('RPB local reward',e);return false}},onlineRoomChanged:data=>{if(!onlineMatch||state==='results')return;if(!data){returnToMenu('versus');$('onlineStatus').textContent='La sala se cerró.';return;}checkOnlineDeparture();},newProfile,useProfile,restoreGuest:()=>useProfile(guestProfile()),importGuest:data=>{if(window.RPBAccountProfile?.signed)throw Error('Cierra sesión antes de importar progreso de invitado.');if(window.CBOnline?.active||!window.CBGame.canSwitch())throw Error('Solo se permite importar como invitado, fuera de una partida.');useProfile(data);store.set('profile',profile);},profile:()=>JSON.parse(JSON.stringify(profile)),roomClosed:()=>{onlinePreparing=false;loadAbort?.abort();if(!$('songLoad').classList.contains('return-loading'))dismissSongLoad();$('songCancel').classList.add('hidden')},canSwitch:()=>state==='menu'&&!spinBusy&&!onlinePreparing,songs:(includeSolo=false)=>Object.entries(songs).filter(([,x])=>includeSolo||!x.soloOnly).map(([id,x])=>({id,title:x.title||x.chart.title})),makeConfig:(song,diff,size,botLevel)=>({song,diff,size,botLevel,hash:chartHash(songs[song].chart),duration:songs[song].chart.duration,version:'0310'}),quickConfig:()=>{const pref=$('quickDiff').value||'any',song=CB31.pick(versusIds),d=CB31.chooseDifficulty(pref);return {...CBGame.makeConfig(song,d,teamSize===1?2:teamSize,'standard'),quickPreference:pref,quickDuel:teamSize===1}},quickCatalogKey:()=>CB31.hash([...versusIds].sort().map(id=>id+':'+chartHash(songs[id].chart)).join('|')).toString(16),botName:(i,side,seed)=>CB31.roster(seed)[(side?5:0)+i],quickLocal:()=>prepareLocalQueue(true),roomConfig:()=>({song:songId,diff:$('vsDiff').value,size:teamSize,botLevel:$('botVersus').value,hash:chartHash(chart),duration:chart.duration,version:'0310'}),checkRoom:m=>versusIds.includes(m.song)&&m.version==='0310'&&chartHash(songs[m.song].chart)===m.hash&&['easy','normal','hard'].includes(m.diff)&&['rookie','standard','expert'].includes(m.botLevel)&&Number.isInteger(m.size)&&m.size>=1&&m.size<=5,onlinePrepare:m=>{if(!CBGame.checkRoom(m))return;mode='versus';teamSize=m.size;botLevel=m.botLevel;diff=m.diff;pickSong(m.song);onlinePreparing=true;prepareSong()},onlineStart:m=>{onlineMatch=m;onlinePreparing=false;finishWaiting=false;mode='versus';teamSize=m.meta.size;diff=m.meta.diff;botLevel=m.meta.botLevel;pickSong(m.meta.song);showSongLoad();$('songReady').classList.add('hidden');const bar=$('songProgressLoad');bar.value=Math.max(bar.value,85);bar.classList.remove('finalizing');$('songCancel').classList.add('hidden');$('songLoadStatus').textContent='Sincronizando partida…';bar.value=100;start()}};
+window.CBGame={menuHandoff:()=>menuHandoff(),tutorialHandoff,resumeLobby:()=>{if(state!=='menu')return false;settings.deviceProfile=['pc','mobile'].includes(settings.deviceProfile)?settings.deviceProfile:detectedDevice();store.set('settings',settings);applySettings();for(const id of ['alphaNotice','rpbStudioIntro','deviceChooser']){$(id).hidden=true;$(id).inert=false;}$('boot').classList.add('hidden');$('shell').inert=false;page('home');CBLobby.play();return true;},startCpuMatch:config=>{if(!config||!versusIds.includes(config.song)||!['easy','normal','hard'].includes(config.difficulty)||!Number.isInteger(config.size)||config.size<1||config.size>5||state!=='menu'||CBOnline.room||CBOnline.busy)return false;page('versus');prepareLocalQueue(false,config);return true;},demoPrepare,demoStart,demoAbort:abortDemo,refreshDevGacha:()=>{if(pageId==='gacha'&&!spinBusy){renderGacha();showcase()}},devProgressClaim:action=>{if(!window.RPB_DEV_MODE||CBOnline.active||!CBGame.canSwitch()||!window.RPBProgress)return false;try{if(!RPBProgress.claim(profile,action,Date.now()))return false;store.set('profile',profile);syncProfile();return true}catch(e){console.warn('RPB local reward',e);return false}},onlineRoomChanged:data=>{if(!onlineMatch||state==='results')return;if(!data){returnToMenu('versus');$('onlineStatus').textContent='La sala se cerró.';return;}checkOnlineDeparture();},newProfile,useProfile,restoreGuest:()=>useProfile(guestProfile()),importGuest:data=>{if(window.RPBAccountProfile?.signed)throw Error('Cierra sesión antes de importar progreso de invitado.');if(window.CBOnline?.active||!window.CBGame.canSwitch())throw Error('Solo se permite importar como invitado, fuera de una partida.');useProfile(data);store.set('profile',profile);},profile:()=>JSON.parse(JSON.stringify(profile)),roomClosed:()=>{onlinePreparing=false;loadAbort?.abort();if(!$('songLoad').classList.contains('return-loading'))dismissSongLoad();$('songCancel').classList.add('hidden')},canSwitch:()=>state==='menu'&&!spinBusy&&!onlinePreparing,songs:(includeSolo=false)=>Object.entries(songs).filter(([,x])=>includeSolo||!x.soloOnly).map(([id,x])=>({id,title:x.title||x.chart.title})),makeConfig:(song,diff,size,botLevel)=>({song,diff,size,botLevel,hash:chartHash(songs[song].chart),duration:songs[song].chart.duration,version:'0310'}),quickConfig:()=>{const pref=$('quickDiff').value||'any',song=CB31.pick(versusIds),d=CB31.chooseDifficulty(pref);return {...CBGame.makeConfig(song,d,teamSize===1?2:teamSize,'standard'),quickPreference:pref,quickDuel:teamSize===1}},quickCatalogKey:()=>CB31.hash([...versusIds].sort().map(id=>id+':'+chartHash(songs[id].chart)).join('|')).toString(16),botName:(i,side,seed)=>CB31.roster(seed)[(side?5:0)+i],quickLocal:()=>prepareLocalQueue(true),roomConfig:()=>({song:songId,diff:$('vsDiff').value,size:teamSize,botLevel:$('botVersus').value,hash:chartHash(songs[songId].chart),duration:chart.duration,version:'0310'}),checkRoom:m=>versusIds.includes(m.song)&&m.version==='0310'&&chartHash(songs[m.song].chart)===m.hash&&['easy','normal','hard'].includes(m.diff)&&['rookie','standard','expert'].includes(m.botLevel)&&Number.isInteger(m.size)&&m.size>=1&&m.size<=5,onlinePrepare:m=>{if(!CBGame.checkRoom(m))return;mode='versus';teamSize=m.size;botLevel=m.botLevel;diff=m.diff;pickSong(m.song);onlinePreparing=true;prepareSong()},onlineStart:m=>{onlineMatch=m;onlinePreparing=false;finishWaiting=false;mode='versus';teamSize=m.meta.size;diff=m.meta.diff;botLevel=m.meta.botLevel;pickSong(m.meta.song);showSongLoad();$('songReady').classList.add('hidden');const bar=$('songProgressLoad');bar.value=Math.max(bar.value,85);bar.classList.remove('finalizing');$('songCancel').classList.add('hidden');$('songLoadStatus').textContent='Sincronizando partida…';bar.value=100;start()}};
 window.CBGame.tutorialPreferences=function(next){if(next===undefined)return {volume:Number(settings.volume),lobbyVolume:Number(settings.lobbyVolume),offset:Number(settings.offset),effects:settings.effects,deviceProfile:settings.deviceProfile,video:settings.video,controlMode:settings.controlMode,bindings:{...settings.bindings}};if(state!=='menu'||!next||!window.RPBTutorial?.active)return false;for(const k of ['volume','lobbyVolume'])if(Number.isFinite(next[k]))settings[k]=clamp(next[k],0,100);const b=next.bindings,d=['left','up','down','right'];if(['classic','advanced','custom'].includes(next.controlMode)&&b&&d.every(k=>typeof b[k]==='string'&&/^(Arrow(Left|Right|Up|Down)|[a-z0-9])$/.test(b[k]))&&new Set(d.map(k=>b[k])).size===4){settings.controlMode=next.controlMode;settings.bindings=Object.fromEntries(d.map(k=>[k,b[k]]));}store.set('settings',settings);applySettings();return true;};
 })();

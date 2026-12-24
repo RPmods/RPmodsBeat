@@ -1,0 +1,58 @@
+/* Crystal store */
+#crystalStore{
+ color:#fcf9ff;background:radial-gradient(110% 70% at 100% 0,#453270,transparent),#15152e;
+ border:1px solid #b8aeff80;border-radius:24px;padding:0;margin:auto;
+ width:min(388px,94vw);max-height:94dvh;overflow:auto;box-shadow:0 15px 64px #07062080
+}
+#crystalStore::backdrop{background:#050722b8}
+#crystalStore form{padding:clamp(16px,5vw,28px);display:grid;gap:12px}
+#crystalStore header{text-align:left;display:block;margin:0 0 6px}
+#crystalStore header span{color:#8ef5e9;font-size:12px;font-weight:800;letter-spacing:.12em}
+#crystalStore h2{font-size:23px;color:white;margin:8px 0 4px}
+#crystalStore p,#crystalStore label{color:#d8d5fb;font-size:14px;margin:0}
+#crystalStore :is(.quantity,.presets,footer){display:flex;align-items:center;gap:8px}
+#crystalStore :is(button,input){
+ background:#ffffff0e;border:1px solid #afaaf75c;color:white;font:inherit;font-weight:700;
+ border-radius:13px;padding:9px 12px;min-width:45px;min-height:45px;flex:1
+}
+#crystalStore .quantity button{flex:none;font-size:20px}
+#crystalStore input{background:#0f0e23;text-align:center;width:0;font-size:20px;appearance:textfield}
+#crystalStore input::-webkit-inner-spin-button{appearance:none}
+#crystalStore button:disabled{opacity:.42}
+#crystalStore button:enabled:hover{border-color:#9aeaff}
+#crystalStore dl{margin:2px 0;padding:14px 0;border-block:1px solid #b8aeff30;display:grid;grid-template-columns:1fr auto;gap:8px;font-size:14px}
+#crystalStore dd{margin:0;text-align:right;font-weight:bold;color:#9ff3eb}
+#crystalStore #crystalConfirm{flex:1.6;background:linear-gradient(115deg,#8cf4df,#9fbcff);color:#15142d}
+@media(prefers-reduced-motion:no-preference){
+ dialog.rpb-resonance:not([data-presentation=still]) .rpb-pull-signals li[data-wave=yes]{
+  animation:crystalWave .18s var(--wave-delay) ease-out backwards!important
+ }
+ dialog.rpb-resonance:not([data-presentation=still]) li[data-dealing=yes]{animation-duration:.18s!important}
+ @keyframes crystalWave{from{opacity:.2;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
+}
+/* Reuse the costume's existing orbit. Keep the glow behind the face. */
+.motion-mounted .motion-fx[hidden]{display:none!important}
+[data-costume-artist=ruby] .artist-aura{--aura:#ff657d}
+[data-costume-artist=neko] .artist-aura{--aura:#ffb76c}
+[data-costume-artist=guizz] .artist-aura{--aura:#a590ff}
+[data-costume-artist=zomby] .artist-aura{--aura:#65ffeb}
+[data-costume-artist=meli] .artist-aura{--aura:#ff9ddd}
+.artist-aura::before{
+ content:"";position:absolute;inset:5% 7%;border-radius:50%;pointer-events:none;
+ background:radial-gradient(ellipse,transparent 35%,var(--aura) 55%,transparent 71%);
+ opacity:.24
+}
+.artist-aura .costume-constellation{--mote:var(--aura)}
+.artist-aura .costume-constellation i:nth-child(odd){
+ --motif:polygon(50% 0,62% 37%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 37%)
+}
+#game .cast-spark i{filter:none}
+html[data-pulse-density=soft] .artist-aura i:nth-child(even),
+.artist-aura[data-tier="1"] i:nth-child(even),
+.artist-aura[data-tier="2"] i:nth-child(n+3){display:none}
+#game .artist-aura[data-tier="2"]{animation:none!important}
+#game.is-paused .artist-aura i{animation-play-state:paused}
+@media(prefers-reduced-motion:no-preference){
+ .artist-aura[data-tier="0"]::before{animation:auraBreathe 3.2s ease-in-out infinite alternate}
+ @keyframes auraBreathe{from{opacity:.14;transform:scale(.94)}to{opacity:.31;transform:scale(1.04)}}
+}

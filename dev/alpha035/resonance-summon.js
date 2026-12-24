@@ -7,8 +7,8 @@
 })(typeof globalThis!=="undefined"?globalThis:this,root=>{
  "use strict";
  const labels={rare:"RARO",epic:"ÉPICO",legendary:"LEGENDARIO",exotic:"EXÓTICO"};
- const durations={rare:4400,epic:5000,legendary:5600,exotic:6200};
- const liteDurations={rare:3600,epic:3900,legendary:4200,exotic:4600};
+ const durations={rare:840,epic:1530,legendary:1880,exotic:2250};
+ const liteDurations={rare:620,epic:980,legendary:1210,exotic:1460};
  const timing={release:.51,reveal:.74};
  const art="assets/ui/performance/";
  const sprites=[art+"resonance-seal.webp",art+"resonance-core.webp","assets/ui/encore/coffer-latched.webp","assets/ui/encore/coffer-unsealed.webp"];
@@ -25,8 +25,8 @@
 
  function plan(rarity,reduced=false,lite=false,count=1){
   if(!Object.hasOwn(labels,rarity))throw Error("Rareza inválida");
-  const sequence=reduced?2100:(lite?liteDurations:durations)[rarity];
-  const duration=sequence+(count===10?(reduced?1700:2150):0);
+  const sequence=reduced?180:(lite?liteDurations:durations)[rarity];
+  const duration=sequence+(count===10?(reduced?0:220):0);
   return {rarity,label:labels[rarity],duration,reduced:!!reduced,release:Math.round(sequence*timing.release),reveal:Math.round(sequence*timing.reveal)};
  }
 
@@ -110,6 +110,10 @@
   if(!root.document||!button)return 1800;
   end();
   const d=root.document,{reduced,lite}=preferences(),p=plan(rarity,reduced,lite,count);
+  // Currency is already credited. Keep its animation short even on single pulls.
+  if(pulls.length&&pulls.every(r=>r.item?.currency)){
+   p.duration=reduced?100:430;p.release=Math.round(p.duration*.4);p.reveal=Math.round(p.duration*.75);
+  }
   const scene=d.createElement("dialog");
   active={scene,skip:button,origin:button.parentNode,focus:d.activeElement,timers:[],audio:null};
   try{
@@ -211,21 +215,27 @@
    function deal(){
     if(active!==session)return;
     if(cursor===pulls.length){onSkip();return;}
+    // Reveal consecutive common prizes in one wave, never a chain of timers.
+    if(pulls[cursor].rarity==='rare'){
+     const start=cursor,step=reduced?0:28;
+     while(cursor<pulls.length&&pulls[cursor].rarity==='rare'){
+      const slot=cursor++,signal=signals.children[slot];
+      signal.style.setProperty('--wave-delay',(slot-start)*step+'ms');
+      signal.dataset.wave='yes';
+      revealSignals[slot]();
+     }
+     const wait=reduced?0:(cursor-start-1)*step+(count===1?105:180);
+     session.timers.push(setTimeout(deal,wait));
+     return;
+    }
     const slot=cursor++,signal=signals.children[slot];
     signal.dataset.dealing='yes';
-    const rare=pulls[slot].rarity==='rare';
-    const delay=reduced?0:rare?180:lite?450:850;
     session.timers.push(setTimeout(()=>{
      if(active!==session)return;
      signal.dataset.rarity=pulls[slot].rarity;
-     signal.dataset.dealing='turn';
-     session.timers.push(setTimeout(()=>{
-      if(active!==session)return;
-      delete signal.dataset.dealing;
-      if(rare){revealSignals[slot]();deal();}
-      else advance();
-     },reduced?0:rare?140:350));
-    },delay));
+     delete signal.dataset.dealing;
+     advance();
+    },reduced?0:lite?80:180));
    }
    let position=-1,index=-1,metadata=null,startAt=0,token=0,rewardClip='reward-rare';
    const session=active;
@@ -278,6 +288,13 @@
     const cx=inPrize&&!portrait?w*.32:w*.5,cy=inPrize?h*.44:h*.49;
     ctx.fillStyle=colors[burstRarity]||colors.rare;
     const charging=scene.dataset.phase==='charge'||scene.dataset.phase==='anticipation';
+    if(!charging&&age>=0&&age<.46){
+     const f=age/.46,r=Math.min(w,h)*(.05+.32*f*(2-f));
+     ctx.strokeStyle=ctx.fillStyle;
+     ctx.globalAlpha=.85*(1-f);ctx.lineWidth=1+3*(1-f);
+     ctx.beginPath();ctx.ellipse(cx,cy,r,r*.68,-.18,0,2*Math.PI);ctx.stroke();
+     ctx.globalAlpha=1;
+    }
     for(let k=0;k<total;k++){
      const angle=k*2.399963+(charging?age*1.35:age*.24),life=2.1+(k%7)*.25;
      if(charging){
@@ -309,7 +326,7 @@
     scene.dataset.rarity=pull.rarity;
     scene.dataset.phase=premium&&!reduced?"spotlight":"prize";
     stage.hidden=false;
-    const arrival=reduced?0:premium?(lite?1150:pull.rarity==='exotic'?2800:pull.rarity==='legendary'?2200:1450):650;
+    const arrival=reduced?0:premium?(lite?390:pull.rarity==='exotic'?1080:pull.rarity==='legendary'?810:590):650;
     stage.style.setProperty('--prize-arrival',arrival+'ms');
     stage.dataset.arriving='yes';
     for(const [i,signal] of [...signals.children].entries()){
