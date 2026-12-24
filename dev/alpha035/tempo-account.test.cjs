@@ -26,7 +26,7 @@ const ctx={location:new URL('https://rpmods.github.io/RPmodsBeat/'),URLSearchPar
 ctx.window=ctx;
 vm.runInNewContext(fs.readFileSync(__dirname+'/profile-account.js','utf8'),ctx);
 const src=fs.readFileSync(__dirname+'/../../alpha035-game.js','utf8');
-const exchange=new Function('profile','CBOnline','window','store','$','syncProfile','renderGacha','spinBusy',
+const exchange=new Function('profile','CBOnline','window','store','$','syncWallet','refreshBannerStatus','spinBusy',
  src.slice(src.indexOf('function exchangeShards()'),src.indexOf('window.RPBCollection='))+';exchangeShards();');
 (async()=>{
  await new Promise(setImmediate);
