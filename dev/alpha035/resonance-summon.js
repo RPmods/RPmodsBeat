@@ -331,7 +331,8 @@
     acquisition.dataset.duplicate=String(pull.duplicate);
     acquisition.textContent=currency?'AÑADIDO A TU SALDO':pull.duplicate?(pull.shards?'DUPLICADO · +'+pull.shards+' Echo Shards':'DUPLICADO · +15 Beat Coins'):'NUEVO EN TU COLECCIÓN';
     preview.replaceChildren();preview.removeAttribute("style");
-    metadata=renderArt&&pull.item?renderArt(preview,pull.item):null;
+    const portrait=renderArt&&pull.item?renderArt(preview,pull.item):null;
+    metadata=portrait?{character:portrait.character,look:portrait.look,index}:null;
     startAt=performance.now()/1000;
     burstAt=startAt;burstRarity=pull.rarity;
     rewardSound(pull.rarity,arrival*.52);
@@ -366,7 +367,7 @@
     particles(now);
     if(metadata&&root.CherryMotion&&!reduced&&!d.hidden){
      const t=now/1000;
-     root.CherryMotion.update(preview,metadata.character,metadata.look,t-startAt<2?rewardClip:"idle-breathe",t,index,1,{start:startAt,quiet:lite});
+     root.CherryMotion.update(preview,metadata.character,metadata.look,t-startAt<2?rewardClip:"idle-breathe",t,metadata.index,1,{start:startAt,quiet:lite});
     }
     session.frame=requestAnimationFrame(animate);
    };
