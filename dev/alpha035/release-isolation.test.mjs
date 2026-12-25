@@ -220,7 +220,55 @@ for(const [from,to] of [["$('deviceChooser').hidden=true;$('bootStart').hidden=f
 // Reverse exact Spark-only presentation changes before the historical engine comparison.
 await import("./synth-wars.test.cjs");
 await import("./synth-room.test.cjs");
-let isolatedGame=read("alpha035-game.js").replaceAll("\r\n","\n")
+// Verify only the reviewed Studio deltas before the existing historical comparisons.
+// Large blocks must match exactly. Their predecessors come from the pre-Studio commit.
+await import('./studio-check.cjs');
+const {createHash}=await import('node:crypto');
+const preStudio=at('4870939bdf1b41fbeda58862a27eb352c764d253','alpha035-game.js').replaceAll('\r\n','\n');
+function reviewedStudio(source){
+ const block=(text,start,end)=>{
+  const a=text.indexOf(start),b=text.indexOf(end,a+start.length);
+  assert.ok(a>=0&&b>a,start);
+  return text.slice(a,b);
+ };
+ for(const [start,oldStart,end,sha] of [
+  ["const studio=window.RPBStudioRoutes", "songs[l.id]={chart:playable,expert,", "expertHash:", "c609a16156c7ee34c3ba96246a8da2f4d30958eddafdb0b4e5e01cfdd9b3a15a"],
+  ["function localExpert()", "function selectedNotes()", "function rankHash(", "a521ce5484f3484c23d95290d248644a93858c0a180f7cf46e3f948efd20ea37"],
+  ["// One shallow canvas", "// Reuse immutable shard geometry", "function lobbyBurst(", "539022a21640c186325b1cf0950a65a9fe8ffc6e9f5ee44ece99467dbe6689f5"],
+  ["const crystalPrice=", "$('buyTicket').onclick=", "let summonPool=", "d6ca4af95a23714f472217038f57f1e4f88fd8ec61290bb3aeb61cb003130668"],
+ ]){
+  const current=block(source,start,end);
+  assert.equal(createHash('sha256').update(current).digest('hex'),sha,start);
+  source=source.replace(current,()=>block(preStudio,oldStart,end));
+ }
+ for(const [after,before,count] of [
+  ["settings.mobileParticles=settings.mobileParticles!==false", "settings.mobileParticles=settings.mobileParticles===true", 1],
+  ["independentLanes()", "soloOnly()", 5],
+  ["(entry.localHash||entry.expertHash)", "entry.expertHash", 1],
+  ["\n selectChart();", "", 1],
+  ["function reset(){selectChart();", "function reset(){", 1],
+  ["hitFX.reset();buttonTargets.clear();", "$('boardFx').replaceChildren();", 1],
+  ["let lastCast=-Infinity;\n", "", 1],
+  [" const now=performance.now();\n if(now-lastCast<(window.RPBAdaptiveMotion?.tier()?320:145))return;\n lastCast=now;\n", "", 1],
+  ["'hold':'');castSpark", "'hold':'');buttonBurst(n.d,g,g==='perfect'&&!assisted);castSpark", 1],
+  ["if(fresh){boardBurst(d);}", "if(fresh){boardBurst(d);buttonBurst(d);}", 1],
+  ["quiet:!effectsAllowed()||!particleCount(1)", "quiet:!effectsAllowed()", 1],
+  ["if(localExpert())bestKey+='-studio-'+songs[songId].localHash;else if(expandedExpert())", "if(expandedExpert())", 1],
+  ["$('buyTicket').disabled=!availableCrystals();", "$('buyTicket').disabled=profile.coins<40;", 2],
+  ["syncWallet();refreshBannerStatus();", "syncProfile();renderGacha();", 1],
+  ["syncWallet();for(let id of ['buyTicket'", "syncProfile();for(let id of ['buyTicket'", 1],
+  ["i*.026+'s'", "i*.065+'s'", 1],
+  ["count===1?'Recompensa acreditada.':count+' recompensas acreditadas.'", "count+' recompensa(s) registradas en tu colección.'", 1],
+  ["renderGachaHistory();refreshBannerStatus()};$('rpbGachaSkip')", "renderGachaHistory();renderInventory();renderShop();refreshBannerStatus()};$('rpbGachaSkip')", 1],
+  ["withoutVideo=false){selectChart();", "withoutVideo=false){", 1],
+  ["hash:chartHash(songs[songId].chart),duration:chart.duration", "hash:chartHash(chart),duration:chart.duration", 1],
+ ]){
+  assert.equal(source.split(after).length,count+1,after);
+  source=source.replaceAll(after,()=>before);
+ }
+ return source;
+}
+let isolatedGame=reviewedStudio(read("alpha035-game.js").replaceAll("\r\n","\n"))
  .replace("}[id];if(id==='profile')renderHistory();if(id==='shop')","}[id];syncProfile();renderHistory();if(id==='shop')")
  .replace("&&!soloOnly()&&requested!=='unity',audioOnly","&&!soloOnly(),audioOnly")
  .replace("if(spinBusy||profile.coins<40||window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return;","if(spinBusy||profile.coins<40)return;");

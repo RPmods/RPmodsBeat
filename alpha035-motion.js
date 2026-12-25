@@ -171,7 +171,7 @@ window.CherryMotion=(()=>{
   if(c==='ruby'){
    // Preserve the tapered side locks while excluding the old shoulder straps.
    ctx.clip(new Path2D('M0 0H300V159H176L166 148H134L124 159H0Z'));
-  }else{ctx.beginPath();ctx.rect(0,0,300,neck+3);ctx.clip();}
+  }else{ctx.beginPath();ctx.rect(0,0,300,neck+6);ctx.clip();}
   ctx.drawImage(portrait,0,0,300,300);ctx.restore();
   ctx.translate(150,neck);ctx.scale(k,k);ctx.translate(-150,-collar);
   ctx.clip(new Path2D(seam));ctx.drawImage(source,0,0,300,300);
@@ -366,6 +366,8 @@ window.CherryMotion=(()=>{
    }
    if(fixedWinter(c,l)){
     const source=ims[0]||await image(assets(c,l,!hd)[0]);
+    // Winter artwork has its own scale and neckline. Use the same collar
+    // and sole anchors for the base look and every hair or eye tint.
     const head=await texture(c,{hair:l.hair,eyes:l.eyes,cloth:'original'},hd);
     return head&&source?tailorWinter(c,source,head,hd):head;
    }
@@ -681,7 +683,8 @@ window.CherryMotion=(()=>{
  const spriteMode=()=>!legacyDiagnostics;
  const spriteCut=c=>(window.RPBCharacterRegions?.[c]||[[0,0],[480,0],[480,data[c].neck[1]],[0,data[c].neck[1]]]).slice(2);
  function spriteBoundary(c,x){const cut=spriteCut(c);for(let k=1;k<cut.length;k++){const a=cut[k-1],b=cut[k];if(x<=a[0]&&x>=b[0])return a[1]+(b[1]-a[1])*(a[0]-x)/(a[0]-b[0]||1);}return data[c].neck[1];}
- function spriteAngle(a){return clamp((a.head||0)*.30+(a.look||0)*.42,-2,2);}
+ // Keep the rigid cut within the collar overlap even at the edge of long hair.
+ function spriteAngle(a){return clamp((a.head||0)*.23+(a.look||0)*.32,-1.45,1.45);}
  function spriteRoot(ctx,c,a){ctx.translate(240+a.x,data[c].floor+a.y);ctx.rotate(rad(clamp(a.body,-5,5)*.72));ctx.translate(-240,-data[c].floor);}
  function spriteRootPoint(c,a,x,y){const p=rot(x,y,[240,data[c].floor],clamp(a.body,-5,5)*.72);return [p[0]+a.x,p[1]+a.y];}
  // Authored eye aperture contours, in original 480-unit coordinates. No legacy blink file.
@@ -980,14 +983,17 @@ window.CherryMotion=(()=>{
   fx.className='motion-fx';
   el.dataset.costumeArtist=c;
   if(look.fx)fx.style.backgroundImage=`url(${look.fx})`;
-  else fx.hidden=!i.fixedSkin;
-  if(i.fixedSkin||l.cloth==='shark'||/^(exotic-|legend-|zomby-)/.test(look.outfit)){
+  const hasAura=!!look.fx||i.fixedSkin||l.cloth==='shark'||/^(exotic-|legend-|zomby-)/.test(look.outfit);
+  fx.hidden=!hasAura;
+  if(hasAura){
+   fx.classList.add('artist-aura');
    const constellation=document.createElement('span');
    constellation.className='costume-constellation';
    constellation.setAttribute('aria-hidden','true');
-   for(let j=0;j<6;j++){
+   const count=mobile?4:6;
+   for(let j=0;j<count;j++){
     const mote=document.createElement('i');
-    mote.style.setProperty('--angle',j*60+'deg');
+    mote.style.setProperty('--angle',j*360/count+'deg');
     mote.style.setProperty('--delay',-j*.47+'s');
     constellation.append(mote);
    }
@@ -996,7 +1002,8 @@ window.CherryMotion=(()=>{
   i.icon=look.icon;
   i.outfit=look.outfit;
   const faces=(c==='meli'||i.authored||i.fixedSkin?[]:spriteMode()?['happy','sad']:['happy','sad','blink']).map(face=>faceImage(c,face).then(img=>i[face]=img));
-  if(!mobile||preview)image('assets/ui/motion/beat-glint.webp').then(img=>i.glint=img);
+  // Animated CSS motes leave the authored canvas reusable on idle frames.
+  if(!(i.authored&&hasAura)&&(!mobile||preview))image('assets/ui/motion/beat-glint.webp').then(img=>i.glint=img);
   Promise.all([texture(c,l,hd),look.icon?image(accessoryImage(look.icon)):null,...((spriteMode()||i.fixedSkin)?faces:[])]).then(([tex,icon])=>{
    if(instances.get(el)!==i||!el.classList.contains('motion-mounted')||!tex)return;
    i.iconImage=icon;
@@ -1063,7 +1070,12 @@ window.CherryMotion=(()=>{
   }
   i.subtle=!!cue.subtle;
   const costumeEffects=i.costumeEffects;
-  if(costumeEffects){const quiet=!!(cue.quiet||cue.subtle);if(costumeEffects.hidden!==quiet)costumeEffects.hidden=quiet;}
+  if(costumeEffects){
+   const tier=cue.stage?window.RPBAdaptiveMotion?.tier()||0:0;
+   const quiet=!!(cue.quiet||cue.subtle||document.documentElement.dataset.pulseDensity==='off');
+   if(costumeEffects.hidden!==quiet)costumeEffects.hidden=quiet;
+   if(i.auraTier!==tier){i.auraTier=tier;costumeEffects.dataset.tier=tier;}
+  }
   if(i.authored){
    if(cue.stage){
     const strike=cue.subtle?null:(sustained?strikePose('strike-'+action.slice(8),elapsed):directionalStrike);

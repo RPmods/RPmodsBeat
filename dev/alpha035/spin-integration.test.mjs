@@ -7,13 +7,14 @@ const start=src.indexOf("const pools=");
 const end=src.indexOf("function gachaCard(",start);
 assert.ok(start>=0 && end>start);
 const catalog=src.slice(start,end);
-const spin=src.slice(src.indexOf("function spin(count)"),src.indexOf("$('spinGacha').onclick"));
+const capacity=src.slice(src.indexOf("const crystalPrice="),src.indexOf("function syncWallet()"));
+const spin=capacity+src.slice(src.indexOf("function spin(count)"),src.indexOf("$('spinGacha').onclick"));
 function mockRun(balance,known=[],startPity={},mode=true,banner="classic",rng=()=>.999){
  const profile={tickets:balance,coins:150,owned:[...known],gachaHistory:[],rpbGacha:{pity:startPity,shards:0}},nodes=new Map();let timer,cleared=0,saved=0;
  function el(){return {dataset:{},style:{setProperty(){}},classList:{add(){},remove(){}},children:[],hidden:false,append(...c){this.children.push(...c)},replaceChildren(){this.children=[]}}}
  const $=id=>{if(!nodes.has(id))nodes.set(id,el());return nodes.get(id)};
  const module={...G,rollBatch:(d,b,n,v)=>G.rollBatch(d,b,n,v,rng)};
- const f=new Function("profile","summonPool","RPBGacha","window","$","document","store","syncProfile","localBannerMode","lookup","own","grantItem","gachaCard","rarityLabel","renderGachaHistory","renderInventory","renderShop","refreshBannerStatus","setTimeout","clearTimeout","pullOne","let spinBusy=false;"+catalog+spin+";return spin;");
+ const f=new Function("profile","summonPool","RPBGacha","window","$","document","store","syncWallet","localBannerMode","lookup","own","grantItem","gachaCard","rarityLabel","renderGachaHistory","renderInventory","renderShop","refreshBannerStatus","setTimeout","clearTimeout","pullOne","let spinBusy=false;"+catalog+spin+";return spin;");
  const call=f(profile,banner,module,{RPBGacha:module},$,{createElement:el},{set(){saved++}},()=>{},()=>mode,id=>({id,name:id,exclusive:true}),id=>profile.owned.includes(id),item=>profile.owned.push(item.id),el,{rare:"Raro",epic:"Épico",legendary:"Legendario",exotic:"Exótico"},()=>{},()=>{},()=>{},()=>{},fn=>{timer=fn;return 1},()=>{cleared++},()=>{throw Error("Legacy draw must not run")});
  return {profile,$,call,finish:()=>timer?.(),saved:()=>saved,cleared:()=>cleared}
 }
@@ -33,7 +34,7 @@ r=mockRun(0);r.call(1);assert.equal(r.saved(),0);assert.equal(r.profile.gachaHis
  const code=src.slice(src.indexOf('function exchangeShards()'),src.indexOf('window.RPBCollection='));
  let saves=0,profile={tickets:0,coins:150,rpbGacha:{shards:36,pity:{standard:{exotic:12}}}};
  const node={textContent:''},online={busy:false},window={};
- const build=new Function('profile','CBOnline','window','store','$','syncProfile','renderGacha','spinBusy',code+';return exchangeShards;');
+ const build=new Function('profile','CBOnline','window','store','$','syncWallet','refreshBannerStatus','spinBusy',code+';return exchangeShards;');
  const handler=busy=>build(profile,online,window,{set(){saves++;}},()=>node,()=>{},()=>{},busy);
  const exchange=handler(false);
  for(let i=0;i<4;i++)exchange();

@@ -58,7 +58,7 @@ for(const [name,chart] of Object.entries(ctx.level.variants)){
 // Feed the actual engine's input handlers a deterministic audio clock.
 const source=fs.readFileSync('alpha035-game.js','utf8');
 const block=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.indexOf(a)));
-const engine=block('function beginLaneHold','function botAdvance')+block('function press(d)','function setFrame');
+const engine=block('function independentLanes','function selectChart')+block('function beginLaneHold','function botAdvance')+block('function press(d)','function setFrame');
 for(const chart of Object.values(ctx.level.variants)){
  const notes=chart.charts.hard.map(n=>({...n})),grades=[];
  const game={window:{},songId:'synth-wars',notes,held:new Set(),laneHolds:new Map(),p:{},cursor:0,activeHold:null,state:'playing',
