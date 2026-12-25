@@ -332,6 +332,35 @@ function reviewedFinale(source){
  }
  return source;
 }
+// Pin the presentation changes relative to #149. Leave the original
+// comparison of draws, balances, matches and the rest of the game intact.
+function reviewedCatalogPaging(source){
+ const previous=at("b8c4601a841d31a56df78edceb31236d856686bb","alpha035-game.js").replaceAll("\r\n","\n");
+ const block=(s,start,end)=>{
+  assert.equal(s.split(start).length,2,start);
+  const a=s.indexOf(start),b=s.indexOf(end,a+start.length);
+  assert.ok(b>a,end);
+  return s.slice(a,b);
+ };
+ for(const [start,end,digest] of [
+  ["function paint(el,c,", "function previewLook(item)", "98057a3eaf72f320367ff1f8789c5e0f5f8be14458d8104de08b20f7a1a851a4"],
+  ["const cardPortraits=new WeakMap();", "function trialLook(item,character)", "3e5b8372435c45d0306853dcdf3cf0ea3ef37b2a2ddf78535163f4c91402a962"],
+  [" cardPortraits.set(el,", " if(id!=='shopGrid')return;", "b26a1f2c3517d688d0f12cb4a625bd25da5cf1f380b67248a8cdf4643e686113"],
+  ["function renderShop(){", "$('equipCharacter').onclick=", "2ef91b72c7a15d5db69d96519c5807e679838e587b4c5e0f2f8a9bdb68dbb3ec"],
+  ["function renderInventory(){", "$('shopFilters').onclick=", "3746208d3c0389c53c60cc2cd402dd4b3a215de4c9d40b53e66c5d11e8b5f554"],
+  ["function gachaCard(", "let featurePage=", "efdfd39388e8bf188b9fa4346205d34e2463e94fc56f8374b1b098087b4b01ba"],
+  ["function previewReward(card){", "function exchangeShards()", "52fda44ba500e39f2eddba567338b81b7f54fd0c0618ace841d68b6f700b38ba"],
+  ["// Paginated catalogs:", "// Make reward reveal", "1b87b39c4e7f35010689c44ff0df1a50c95666e89d2737304f301ac606c8ab6c"],
+  ["function showcase(){", "const originalPage=page;", "a6dae9b6568cdb0739fa1a151b5ea462e70cf542b0a2e4e9d052dd720fe221af"],
+ ]){
+  const current=block(source,start,end);
+  assert.equal(createHash("sha256").update(current).digest("hex"),digest,start);
+  source=source.replace(current,()=>block(previous,start,end));
+ }
+ const cleanup="clearPrizeList(track);machine.classList.add('rpb-summoning');";
+ assert.equal(source.split(cleanup).length,2);
+ return source.replace(cleanup,"track.replaceChildren();machine.classList.add('rpb-summoning');");
+}
 // Verify only the reviewed shop, fitting and wallet blocks against the merge of #148.
 // Restore those ranges before applying the existing gameplay and release comparisons.
 function reviewedAtelier(source){
@@ -369,7 +398,7 @@ const rehearsal=`if($('rpbRehearse'))$('rpbRehearse').onclick=()=>{
 };
 `;
 assert.equal(read("alpha035-game.js").replaceAll("\r\n","\n").split(rehearsal).length,2);
-let isolatedGame=reviewedStudio(reviewedVersus(reviewedFinale(reviewedAtelier(read("alpha035-game.js").replaceAll("\r\n","\n")).replace(rehearsal,""))))
+let isolatedGame=reviewedStudio(reviewedVersus(reviewedFinale(reviewedAtelier(reviewedCatalogPaging(read("alpha035-game.js").replaceAll("\r\n","\n"))).replace(rehearsal,""))))
  .replace("}[id];if(id==='profile')renderHistory();if(id==='shop')","}[id];syncProfile();renderHistory();if(id==='shop')")
  .replace("&&!soloOnly()&&requested!=='unity',audioOnly","&&!soloOnly(),audioOnly")
  .replace("if(spinBusy||profile.coins<40||window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return;","if(spinBusy||profile.coins<40)return;");

@@ -1032,10 +1032,11 @@ function keyLabel(k){return ({ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',Arr
 function normalizeKey(k){return k.length===1?k.toLowerCase():k}
 function directionFor(k){k=normalizeKey(k);return Object.keys(settings.bindings).find(d=>settings.bindings[d]===k)}
 const artPose=(c,p)=>p==='defeat'&&c!=='zomby'?'miss':p;
-function paint(el,c,pose='idle',custom=true,override=null){pose=artPose(c,pose);el.dataset.paintChar=c;el.dataset.paintPose=pose;const look=override||(custom?lookFor(c):emptyLook());el.classList.add('painted');el.classList.remove('motion-ready','motion-mounted');for(const child of [...el.children])if(!child.matches('.costume-canvas'))child.remove();CherryMotion.applyStatic(el,c,look,pose,true);}
+function paint(el,c,pose='idle',custom=true,override=null,hd=undefined){pose=artPose(c,pose);el.dataset.paintChar=c;el.dataset.paintPose=pose;const look=override||(custom?lookFor(c):emptyLook());el.classList.add('painted');el.classList.remove('motion-ready','motion-mounted');for(const child of [...el.children])if(!child.matches('.costume-canvas'))child.remove();CherryMotion.applyStatic(el,c,look,pose,true,hd);}
 function previewLook(item){let l=emptyLook();for(let a of item.parts?item.parts.map(lookup):[item])if(a?.value)l[a.slot]=a.value;l.outfit=CherryMotion.appearance(item.character||profile.char,l).outfit;return l}
 function equipped(item,c){let l=lookFor(c);if(item.slot==='set'){let target=previewLook(item);return ['cloth','eyes','hair','accessory'].every(k=>l[k]===target[k])}return !RPBAtelier.replacesSuit(l,item)&&l[item.slot]===item.value}
 const cardPortraits=new WeakMap();
+const queuePortraits=RPBAtelier.portraitQueue(cb=>requestAnimationFrame(cb));
 const hasStyle=item=>item.value==='original'||own(item.id)||(!item.exclusive&&!!item.parts?.every(own));
 function trialLook(item,character){
  const next=RPBAtelier.compose(lookFor(character),item,previewLook);
@@ -1104,14 +1105,16 @@ function shopCard(item,inventory){
  }
  el.append(art,title,desc,btn);
  // Do not decode the entire catalogue for a page of thumbnails.
- cardPortraits.set(el,()=>paint(character,artist,'idle',true,trialLook(item,artist)));
+ cardPortraits.set(el,()=>paint(character,artist,'idle',true,trialLook(item,artist),false));
  return el;
 }
 function syncCatalog(id,visible){
+ const tasks=[];
  for(const card of visible){
   const draw=cardPortraits.get(card);
-  if(draw){draw();cardPortraits.delete(card)}
+  if(draw)tasks.push(()=>{draw();cardPortraits.delete(card)});
  }
+ queuePortraits($(id),tasks);
  if(id!=='shopGrid')return;
  const active=visible.find(el=>el.dataset.item===shopFocusId)||visible[0];
  const focus=active&&lookup(active.dataset.item);
@@ -1156,15 +1159,46 @@ function renderShopSpotlight(item){
  // the selected look. Resetting it here would flash the base costume.
  if(!$('shopPreview').classList.contains('motion-mounted'))paint($('shopPreview'),item.character||profile.char,'idle',true,trialLook(item,item.character||profile.char));
 }
-function renderShop(){let g=$('shopGrid');g.replaceChildren();let list=catalog.filter(i=>!i.exclusive&&(shopFilter==='all'||i.slot===shopFilter));for(let i of list)g.append(shopCard(i,false));$('shopBalance').textContent=num(profile.coins)+' BC';if($('shopBalanceLarge'))$('shopBalanceLarge').textContent=num(profile.coins)+' Beat Coins';}
-function renderClosetCast(){const root=$('closetCast');if(!root)return;root.replaceChildren();for(const c of characters){const button=document.createElement('button');button.className='closet-character'+(c===dressChar?' selected':'');const a=document.createElement('div');a.className='closet-art';paint(a,c,'idle');const b=document.createElement('b');b.textContent=charNames[c];const k=document.createElement('small');k.textContent=c===profile.char?'JUGABLE':'VER';button.append(a,b,k);button.onclick=()=>{dressChar=c;renderInventory()};root.append(button)}$('equipCharacter').textContent=dressChar===profile.char?'✓ Personaje activo':'Usar '+charNames[dressChar];$('equipCharacter').disabled=dressChar===profile.char;}
+function renderShop(){
+ if(pageId!=='shop')return;
+ const list=catalog.filter(i=>!i.exclusive&&(shopFilter==='all'||i.slot===shopFilter));
+ setCatalog('shopGrid',list,shopFilter);
+ $('shopBalance').textContent=num(profile.coins)+' BC';
+ if($('shopBalanceLarge'))$('shopBalanceLarge').textContent=num(profile.coins)+' Beat Coins';
+}
+function renderClosetCast(){
+ const root=$('closetCast');
+ if(!root)return;
+ const tasks=[];
+ for(const [index,c] of characters.entries()){
+  let button=root.children[index];
+  if(!button){
+   button=document.createElement('button');
+   button.type='button';
+   const art=document.createElement('div'),name=document.createElement('b');
+   art.className='closet-art';name.textContent=charNames[c];
+   button.append(art,name,document.createElement('small'));
+   button.onclick=()=>{dressChar=c;renderInventory()};
+   root.append(button);
+  }
+  button.className='closet-character'+(c===dressChar?' selected':'');
+  button.lastElementChild.textContent=c===profile.char?'JUGABLE':'VER';
+  const art=button.firstElementChild,look=lookFor(c),key=JSON.stringify(look);
+  if(art.dataset.look!==key)tasks.push(()=>{
+   paint(art,c,'idle',true,look,false);
+   art.dataset.look=key;
+  });
+ }
+ queuePortraits(root,tasks);
+ $('equipCharacter').textContent=dressChar===profile.char?'✓ Personaje activo':'Usar '+charNames[dressChar];
+ $('equipCharacter').disabled=dressChar===profile.char;
+}
 $('equipCharacter').onclick=()=>{profile.char=dressChar;store.set('profile',profile);syncProfile();renderInventory()};
 function renderEquippedSummary(){const root=$('equippedSummary');if(!root)return;root.replaceChildren();const look=lookFor(dressChar), labels={set:'Set',cloth:'Ropa',hair:'Cabello',eyes:'Ojos',accessory:'Accesorio'};const currentName=(slotKey)=>{if(slotKey==='set'){let setItem=catalog.find(i=>i.slot==='set'&&(!i.character||i.character===dressChar)&&(own(i.id)||(!i.exclusive&&i.parts.every(own)))&&equipped(i,dressChar));return setItem?.name||(['cloth','hair','eyes','accessory'].every(k=>look[k]==='original')?'Sin set':'Personalizado')}const value=look[slotKey];if(look.cloth==='shark'&&['hair','eyes'].includes(slotKey))return 'Pink Tide';if(value==='original')return 'Original';let item=catalog.find(i=>i.slot===slotKey&&i.value===value&&(!i.character||i.character===dressChar));return item?.name||value};for(const key of ['set','cloth','hair','eyes','accessory']){let row=document.createElement('div');row.className='equipped-row';row.innerHTML=`<span>${labels[key]}</span><strong>${currentName(key)}</strong>`;root.append(row)}}
 function renderInventory(){
+ if(pageId!=='inventory')return;
  renderClosetCast();
  renderEquippedSummary();
- const grid=$('inventoryGrid');
- grid.replaceChildren();
  $('wardrobeName').textContent=charNames[dressChar];
  if(!$('wardrobeSprite').classList.contains('motion-mounted'))paint($('wardrobeSprite'),dressChar,'idle');
  const slotTitle={all:'Todos los objetos',set:'Sets completos',cloth:'Ropa',hair:'Cabello',eyes:'Ojos',accessory:'Accesorios'};
@@ -1173,11 +1207,9 @@ function renderInventory(){
  $('inventoryCount').textContent=list.length+(list.length===1?' objeto':' objetos');
  if(slot!=='set'&&slot!=='all'){
   const original={id:'original-'+slot,slot,value:'original',name:'Original',desc:'Restaurar solo esta pieza',price:0};
-  const card=shopCard(original,true);
-  card.classList.add('original-item');
-  grid.append(card);
+  list.unshift(original);
  }
- for(const item of list)grid.append(shopCard(item,true));
+ setCatalog('inventoryGrid',list,dressChar+'|'+slot);
 }
 $('shopFilters').onclick=e=>{let b=e.target.closest('[data-filter]');if(!b)return;shopFilter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('selected',x===b));renderShop()};$('inventoryFilters').onclick=e=>{let b=e.target.closest('[data-slot]');if(!b)return;slot=b.dataset.slot;document.querySelectorAll('#inventoryFilters [data-slot]').forEach(x=>x.classList.toggle('selected',x===b));renderInventory()};$('wardrobePrev').onclick=()=>{dressChar=characters[(characters.indexOf(dressChar)+characters.length-1)%characters.length];renderInventory()};$('wardrobeNext').onclick=()=>{dressChar=characters[(characters.indexOf(dressChar)+1)%characters.length];renderInventory()};$('resetLook').onclick=()=>{profile.looks[dressChar]=emptyLook();store.set('profile',profile);renderInventory();syncProfile()};
 let rpbBindingEditor=null;
@@ -1264,15 +1296,86 @@ function currentBanner(){
  return {group:'limited',featured:'exotic-shark',offBanner:[...pools.exotic],pools:tidePools};
 }
 pools.legendary.push('legend-rose-celestial','legend-royal-encore');pools.exotic.push('exotic-polar-eclipse','exotic-lunar-opera');
-function gachaCard(item,rarity,hero=false){const card=document.createElement('div');card.className='gacha-item '+rarity+(hero?' hero':'');card.dataset.outfit=item.outfit||previewLook(item).outfit||'original';let badge=document.createElement('span');badge.className='gacha-rarity';badge.textContent=rarityLabel[rarity];let art=document.createElement('div');art.className='gacha-art';art.dataset.item=item.id;paint(art,item.character||profile.char,'idle',true,previewLook(item));art.dataset.outfit=previewLook(item).outfit||item.outfit||'original';let name=document.createElement('b');name.textContent=item.name;let desc=document.createElement('small');desc.className='gacha-desc';desc.textContent=item.slot==='set'?'SET COMPLETO':item.desc||'';card.append(badge,art,name,desc);return card}
-function renderGachaHistory(){const box=$('gachaHistory');box.replaceChildren();let title=document.createElement('h3');title.textContent='Últimas recompensas';box.append(title);for(let entry of profile.gachaHistory){let row=document.createElement('div');row.className='gacha-pull '+entry.rarity;let art=document.createElement('div');art.className='gacha-history-art';let item=catalog.find(i=>i.id===entry.id)||catalog.find(i=>i.name===entry.name)||lookup(pools.legendary[0]);const cash=currencyItem(entry.id);if(cash)currencyArt(art,cash);else paint(art,item.character||profile.char,'idle',true,previewLook(item));let info=document.createElement('div');info.className='gacha-history-info';let b=document.createElement('b');b.textContent=entry.name;let small=document.createElement('small');small.textContent=(rarityLabel[entry.rarity]||entry.rarity)+(entry.duplicate?(entry.shards?' · DUPLICADO +'+entry.shards+' ES':' · DUPLICADO +15 BC'):'');let time=document.createElement('span');time.textContent=entry.time?new Date(entry.time).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';info.append(b,small,time);row.append(art,info);box.append(row)}if(!profile.gachaHistory.length){let empty=document.createElement('p');empty.className='subtle';empty.textContent='Aún no hay tiradas.';box.append(empty)}}
+function gachaCard(item,rarity,hero=false,lazy=false){
+ const card=document.createElement('div'),art=document.createElement('div');
+ const look=previewLook(item),char=item.character||profile.char;
+ card.className='gacha-item '+rarity+(hero?' hero':'');
+ card.dataset.outfit=item.outfit||look.outfit||'original';
+ const badge=document.createElement('span');
+ badge.className='gacha-rarity';badge.textContent=rarityLabel[rarity];
+ art.className='gacha-art';art.dataset.item=item.id;
+ if(lazy)observePrize(art,char,look);
+ else paint(art,char,'idle',true,look);
+ art.dataset.outfit=look.outfit||item.outfit||'original';
+ const name=document.createElement('b'),desc=document.createElement('small');
+ name.textContent=item.name;desc.className='gacha-desc';
+ desc.textContent=item.slot==='set'?'SET COMPLETO':item.desc||'';
+ card.append(badge,art,name,desc);
+ return card;
+}
+// Only observe thumbnails in the hidden details and the legacy wheel.
+// A pull reveal, its full-size portrait and the live banner stay immediate.
+const pendingPrizes=new WeakMap();
+const prizeObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+ for(const {target,isIntersecting} of entries){
+  if(!isIntersecting)continue;
+  prizeObserver.unobserve(target);
+  const draw=pendingPrizes.get(target);
+  pendingPrizes.delete(target);
+  if(target.isConnected&&!target.classList.contains('motion-mounted'))draw?.();
+ }
+}):null;
+function observePrize(art,char,look){
+ const draw=()=>paint(art,char,'idle',true,look,false);
+ if(!prizeObserver){draw();return}
+ pendingPrizes.set(art,draw);
+ prizeObserver.observe(art);
+}
+function clearPrizeList(host){
+ if(prizeObserver)for(const node of host.querySelectorAll('.gacha-art,.gacha-history-art,.galaxy-variant,.legend-preview')){
+  prizeObserver.unobserve(node);
+  pendingPrizes.delete(node);
+ }
+ host.replaceChildren();
+}
+let historyKey='';
+function renderGachaHistory(){
+ const details=$('rpbGachaDetails');
+ if(!details.open||details.dataset.panel!=='history')return;
+ const box=$('gachaHistory'),key=JSON.stringify([profile.char,profile.gachaHistory,!!window.RPBGacha]);
+ if(key===historyKey)return;
+ historyKey=key;
+ clearPrizeList(box);
+ const title=document.createElement('h3');
+ title.textContent='Últimas recompensas';box.append(title);
+ const date=new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ for(const entry of profile.gachaHistory){
+  const row=document.createElement('div'),art=document.createElement('div'),info=document.createElement('div');
+  row.className='gacha-pull '+entry.rarity;art.className='gacha-history-art';info.className='gacha-history-info';
+  const cash=currencyItem(entry.id);
+  if(cash)currencyArt(art,cash);
+  else{
+   const item=lookup(entry.id)||catalog.find(i=>i.name===entry.name)||lookup(pools.legendary[0]);
+   observePrize(art,item.character||profile.char,previewLook(item));
+  }
+  const name=document.createElement('b'),small=document.createElement('small'),time=document.createElement('span');
+  name.textContent=entry.name;
+  small.textContent=(rarityLabel[entry.rarity]||entry.rarity)+(entry.duplicate?(entry.shards?' · DUPLICADO +'+entry.shards+' ES':' · DUPLICADO +15 BC'):'');
+  const stamp=Date.parse(entry.time);
+  time.textContent=Number.isFinite(stamp)?date.format(stamp):'';
+  info.append(name,small,time);row.append(art,info);box.append(row);
+ }
+ if(!profile.gachaHistory.length){
+  const empty=document.createElement('p');empty.className='subtle';empty.textContent='Aún no hay tiradas.';box.append(empty);
+ }
+}
 let featurePage=0,featuredSelection=null;
 const featureLooks=new WeakMap();
 function previewReward(card){
  if(featuredSelection&&featuredSelection!==card){
   const prev=featureLooks.get(featuredSelection);
   featuredSelection.querySelector('button').setAttribute('aria-pressed','false');
-  paint(prev.art,prev.char,'idle',true,prev.look);
+  if(prev.art.classList.contains('motion-mounted'))paint(prev.art,prev.char,'idle',true,prev.look,false);
  }
  featuredSelection=card;
  card.querySelector('button').setAttribute('aria-pressed','true');
@@ -1300,9 +1403,9 @@ function paginateFeatures(reset=false){
  };
  a.onclick=()=>move(-1);b.onclick=()=>move(1);bar.replaceChildren(a,label,b);bar.hidden=pages<=1;
 }
-window.addEventListener('resize',()=>paginateFeatures());
+window.addEventListener('resize',()=>{if(gachaDetails.open&&gachaDetails.dataset.panel==='rewards')paginateFeatures()});
 function featuredReward(item,rarity){
- const card=gachaCard(item,rarity,true),button=document.createElement('button');
+ const card=gachaCard(item,rarity,true,true),button=document.createElement('button');
  button.className='reward-preview-button';button.type='button';button.textContent='Previsualizar';
  button.setAttribute('aria-label','Previsualizar '+item.name);button.setAttribute('aria-pressed','false');
  button.onclick=()=>{
@@ -1327,7 +1430,61 @@ function featuredReward(item,rarity){
  card.append(button);return card;
 }
 
-function renderGacha(){if(spinBusy)return;let track=$('gachaTrack');track.style.transition='none';track.style.transform='none';track.replaceChildren();if(!localBannerMode())for(let id of [...eligiblePool('exotic'),...eligiblePool('legendary'),...eligiblePool('epic'),...eligiblePool('rare')]){let r=Object.keys(pools).find(r=>pools[r].includes(id))||Object.keys(winterPools).find(r=>winterPools[r].includes(id))||(id==='exotic-shark'?'exotic':undefined);track.append(gachaCard(lookup(id),r))}let features=$('featuredRewards');features.replaceChildren();for(let id of [...eligiblePool('exotic'),...eligiblePool('legendary'),...eligiblePool('epic')])features.append(featuredReward(lookup(id),Object.keys(pools).find(r=>pools[r].includes(id))||Object.keys(winterPools).find(r=>winterPools[r].includes(id))||(id==='exotic-shark'?'exotic':undefined)));paginateFeatures(true);let banner=document.querySelector('.gacha-banner');let spot=banner.querySelector('.legend-spotlight');if(!spot){spot=document.createElement('div');spot.className='legend-spotlight';banner.append(spot)}let spotlight=lookup(eligiblePool('exotic')[0]);spot.replaceChildren();let art=document.createElement('div');art.className='legend-preview';paint(art,spotlight.character||profile.char,'idle',true,previewLook(spotlight));let info=document.createElement('div');info.innerHTML=`<span class="mini">EXÓTICO · ${summonPool==='winter'?'WINTER RESONANCE':spotlight.character?'PINK TIDE':'ASTRAL GALAXY'}</span><b>${spotlight.name}</b><small>${spotlight.desc}</small>`;spot.append(art,info);let variants=banner.querySelector('.galaxy-cast');if(!variants){variants=document.createElement('div');variants.className='galaxy-cast';banner.append(variants)}variants.replaceChildren();for(let c of (spotlight.character?[spotlight.character]:characters)){let v=document.createElement('div'),a=document.createElement('div'),n=document.createElement('small');a.className='galaxy-variant';paint(a,c,'idle',true,previewLook(spotlight));n.textContent=charNames[c];v.append(a,n);variants.append(v)}$('ticketBalance').textContent=profile.tickets+' BCR';$('buyTicket').disabled=!availableCrystals();$('spinGacha').disabled=profile.tickets<1;$('spinTen').disabled=profile.tickets<10;renderGachaHistory();refreshBannerStatus()}
+let featuredKey='';
+function renderFeatured(){
+ const features=$('featuredRewards'),key=summonPool+'|'+profile.char;
+ if(featuredKey===key){paginateFeatures();return}
+ clearPrizeList(features);
+ for(const rarity of ['exotic','legendary','epic']){
+  for(const id of eligiblePool(rarity))features.append(featuredReward(lookup(id),rarity));
+ }
+ paginateFeatures(true);
+ const banner=document.querySelector('.gacha-banner'),spotlight=lookup(eligiblePool('exotic')[0]);
+ let spot=banner.querySelector('.legend-spotlight');
+ if(!spot){
+  spot=document.createElement('div');spot.className='legend-spotlight';banner.append(spot);
+ }
+ clearPrizeList(spot);
+ const art=document.createElement('div'),info=document.createElement('div');
+ art.className='legend-preview';
+ observePrize(art,spotlight.character||profile.char,previewLook(spotlight));
+ info.innerHTML=`<span class="mini">EXÓTICO · ${summonPool==='winter'?'WINTER RESONANCE':spotlight.character?'PINK TIDE':'ASTRAL GALAXY'}</span><b>${spotlight.name}</b><small>${spotlight.desc}</small>`;spot.append(art,info);
+ let variants=banner.querySelector('.galaxy-cast');
+ if(!variants){
+  variants=document.createElement('div');variants.className='galaxy-cast';banner.append(variants);
+ }
+ clearPrizeList(variants);
+ for(const c of spotlight.character?[spotlight.character]:characters){
+  const v=document.createElement('div'),a=document.createElement('div'),n=document.createElement('small');
+  a.className='galaxy-variant';observePrize(a,c,previewLook(spotlight));
+  n.textContent=charNames[c];v.append(a,n);variants.append(v);
+ }
+ featuredKey=key;
+}
+function renderGacha(){
+ if(spinBusy||pageId!=='gacha')return;
+ $('ticketBalance').textContent=profile.tickets+' BCR';
+ $('buyTicket').disabled=!availableCrystals();
+ $('spinGacha').disabled=profile.tickets<1;
+ $('spinTen').disabled=profile.tickets<10;
+ refreshBannerStatus();
+ if(gachaDetails.open){
+  if(gachaDetails.dataset.panel==='rewards')renderFeatured();
+  else renderGachaHistory();
+ }
+ const track=$('gachaTrack'),key=summonPool+'|'+profile.char;
+ if(localBannerMode()||(track.dataset.list===key&&track.childElementCount))return;
+ // The alternate reel may be hidden on small displays. No work in the click handler.
+ queuePortraits(track,[()=>{
+  if(spinBusy||pageId!=='gacha'||key!==summonPool+'|'+profile.char||!$('gachaWheel').getClientRects().length)return;
+  clearPrizeList(track);
+  const fragment=document.createDocumentFragment();
+  for(const rarity of ['exotic','legendary','epic','rare']){
+   for(const id of eligiblePool(rarity))fragment.append(gachaCard(lookup(id),rarity,false,true));
+  }
+  track.append(fragment);track.dataset.list=key;
+ }]);
+}
 function exchangeShards(){
  if(spinBusy||CBOnline.busy||window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return;
  const balance=Number(profile.rpbGacha?.shards)||0;
@@ -1429,7 +1586,7 @@ profile.tickets-=count;let shards=currentShards;pulls=entries.map(r=>{
   profile.gachaHistory.unshift({id:r.id,name:r.item.name,rarity:r.rarity,time:new Date().toISOString(),duplicate:false});
   return {...r,duplicate:false};
  }
- const duplicate=own(r.item.id)||(!r.item.exclusive&&r.item.parts?.every(own));if(duplicate)shards+=r.duplicateShards;else grantItem(r.item);const entry={id:r.item.id,name:r.item.name,rarity:r.rarity,time:new Date().toISOString(),duplicate,...(duplicate?{shards:r.duplicateShards}:{})};profile.gachaHistory.unshift(entry);return {item:r.item,rarity:r.rarity,duplicate,shards:duplicate?r.duplicateShards:0}});profile.rpbGacha={pity:planned.pity,shards}}catch(e){$('gachaStatus').textContent=e.message;return}}spinBusy=true;let rank={rare:0,epic:1,legendary:2,exotic:3},best=pulls.reduce((a,b)=>rank[b.rarity]>rank[a.rarity]?b:a),{item,rarity}=best;profile.gachaHistory=profile.gachaHistory.slice(0,20);store.set('profile',profile);syncWallet();for(let id of ['buyTicket','spinGacha','spinTen','redeemBtn'])$(id).disabled=true;let track=$('gachaTrack'),machine=$('gachaMachine'),reveal=$('gachaReveal');$('gachaFx').replaceChildren();reveal.classList.add('hidden');machine.classList.remove('legendary-hit','epic-hit','exotic-hit');machine.classList.add('spinning');$('gachaResult').textContent='SINTONIZANDO '+count+' RECOMPENSA'+(count>1?'S':'')+'…';track.style.transition='none';track.style.transform='none';track.replaceChildren();machine.classList.add('rpb-summoning');let revealTimer=0,revealed=false;const revealNow=()=>{if(revealed)return;revealed=true;clearTimeout(revealTimer);window.RPBSummon?.end();$('rpbGachaSkip').hidden=true;machine.classList.remove('rpb-summoning');spinBusy=false;machine.classList.remove('spinning');machine.classList.add(rarity+'-hit');$('gachaResult').textContent=rarityLabel[rarity]+' · '+item.name+(best.duplicate?' · DUPLICADO':'');reveal.replaceChildren();reveal.className='gacha-reveal '+rarity;let grid=document.createElement('div');grid.className='pull-grid '+(count===1?'single':'');for(let [i,r] of pulls.entries()){if(r.item.currency){
+ const duplicate=own(r.item.id)||(!r.item.exclusive&&r.item.parts?.every(own));if(duplicate)shards+=r.duplicateShards;else grantItem(r.item);const entry={id:r.item.id,name:r.item.name,rarity:r.rarity,time:new Date().toISOString(),duplicate,...(duplicate?{shards:r.duplicateShards}:{})};profile.gachaHistory.unshift(entry);return {item:r.item,rarity:r.rarity,duplicate,shards:duplicate?r.duplicateShards:0}});profile.rpbGacha={pity:planned.pity,shards}}catch(e){$('gachaStatus').textContent=e.message;return}}spinBusy=true;let rank={rare:0,epic:1,legendary:2,exotic:3},best=pulls.reduce((a,b)=>rank[b.rarity]>rank[a.rarity]?b:a),{item,rarity}=best;profile.gachaHistory=profile.gachaHistory.slice(0,20);store.set('profile',profile);syncWallet();for(let id of ['buyTicket','spinGacha','spinTen','redeemBtn'])$(id).disabled=true;let track=$('gachaTrack'),machine=$('gachaMachine'),reveal=$('gachaReveal');$('gachaFx').replaceChildren();reveal.classList.add('hidden');machine.classList.remove('legendary-hit','epic-hit','exotic-hit');machine.classList.add('spinning');$('gachaResult').textContent='SINTONIZANDO '+count+' RECOMPENSA'+(count>1?'S':'')+'…';track.style.transition='none';track.style.transform='none';clearPrizeList(track);machine.classList.add('rpb-summoning');let revealTimer=0,revealed=false;const revealNow=()=>{if(revealed)return;revealed=true;clearTimeout(revealTimer);window.RPBSummon?.end();$('rpbGachaSkip').hidden=true;machine.classList.remove('rpb-summoning');spinBusy=false;machine.classList.remove('spinning');machine.classList.add(rarity+'-hit');$('gachaResult').textContent=rarityLabel[rarity]+' · '+item.name+(best.duplicate?' · DUPLICADO':'');reveal.replaceChildren();reveal.className='gacha-reveal '+rarity;let grid=document.createElement('div');grid.className='pull-grid '+(count===1?'single':'');for(let [i,r] of pulls.entries()){if(r.item.currency){
  const box=document.createElement('div'),art=document.createElement('div'),label=document.createElement('b');
  box.className='gacha-item rare wallet-card';art.className='currency-prize';
  const badge=document.createElement('span'),status=document.createElement('small');
@@ -1708,43 +1865,64 @@ async function prepareSong(practiceConfig=null,withoutVideo=false){selectChart()
  }
  $('songCancel').focus({preventScroll:true})}finally{clearTimeout(timeout)}}
 $('songCancel').onclick=()=>{window.SynthDuel?.reset();if(demoMatch){stop();return;}pendingBotSeed=null;loadAbort?.abort();if(onlinePreparing){onlinePreparing=false;CBOnline.cancelPrepare()}dismissSongLoad();};
-// Paginated catalogs: fixed scene, no document-height jump on desktop.
-const pages=new Map();
+// Paginated catalogs: retain one mounted page per section, never the entire collection.
+const catalogViews=new Map();
+function setCatalog(id,list,filter){
+ const view=catalogViews.get(id)||{page:0};
+ if(view.filter!==filter)view.page=0;
+ view.list=list;view.filter=filter;
+ catalogViews.set(id,view);
+ paginate(id);
+}
 function paginate(id,reset=false){
- const grid=$(id),all=[...grid.children].filter(el=>el.matches('.shop-item'));
- const query=RPBAtelier.normalize($(id+'Search')?.value||'');
- const items=all.filter(el=>!query||RPBAtelier.normalize(el.textContent).includes(query));
- const empty=$(id+'Empty');
- if(empty)empty.hidden=items.length>0;
- if(reset||!items.length)pages.set(id,0);
- const layout=getComputedStyle(grid);
+ const view=catalogViews.get(id),inventory=id==='inventoryGrid';
+ if(!view||pageId!==(inventory?'inventory':'shop'))return;
+ const grid=$(id),layout=getComputedStyle(grid);
  const cols=Number(layout.getPropertyValue('--catalog-columns'))||2;
  const rows=Number(layout.getPropertyValue('--catalog-rows'))||2;
- const cap=cols*rows,n=Math.ceil(items.length/cap),pg=Math.max(0,Math.min(pages.get(id)||0,n-1));
- pages.set(id,pg);
- const visible=items.slice(pg*cap,(pg+1)*cap);
- for(const card of all){
-  card.hidden=!visible.includes(card);
-  card.style.display=card.hidden?'none':'grid';
+ const result=RPBAtelier.pageOf(view.list,$(id+'Search')?.value||'',reset?0:view.page,cols*rows);
+ const {index:pg,pages:n,total,visible}=result;
+ view.page=pg;
+ $(id+'Empty').hidden=total>0;
+ // The button states, trial looks and artist-specific outfits must never go stale.
+ const artist=inventory?dressChar:profile.char;
+ const key=JSON.stringify([artist,inventory?null:profile.coins,visible.map(item=>[
+  item.id,hasStyle(item),lookFor(item.character||artist)
+ ])]);
+ if(view.key!==key||view.owner!==profile){
+  const cards=visible.map(item=>{
+   const card=shopCard(item,inventory);
+   if(item.value==='original')card.classList.add('original-item');
+   return card;
+  });
+  grid.replaceChildren(...cards);
+  view.key=key;view.owner=profile;
  }
- syncCatalog(id,visible);
+ syncCatalog(id,[...grid.children]);
  let bar=$(id+'Pager');
  if(!n){bar?.remove();return}
- if(!bar){bar=document.createElement('div');bar.id=id+'Pager';bar.className='catalog-pager';grid.after(bar)}
- const prev=document.createElement('button'),next=document.createElement('button'),text=document.createElement('span');
- prev.className=next.className='secondary';
- prev.textContent='‹';next.textContent='›';
- text.textContent=(pg+1)+' / '+n+' · '+items.length+(items.length===1?' objeto':' objetos');
- prev.setAttribute('aria-label','Página anterior');next.setAttribute('aria-label','Página siguiente');
+ if(!bar){
+  bar=document.createElement('div');bar.id=id+'Pager';bar.className='catalog-pager';
+  const prev=document.createElement('button'),next=document.createElement('button'),text=document.createElement('span');
+  prev.className=next.className='secondary';prev.type=next.type='button';
+  prev.textContent='‹';next.textContent='›';
+  prev.setAttribute('aria-label','Página anterior');next.setAttribute('aria-label','Página siguiente');
+  prev.onclick=()=>{view.page--;paginate(id)};
+  next.onclick=()=>{view.page++;paginate(id)};
+  bar.append(prev,text,next);grid.after(bar);
+ }
+ const [prev,text,next]=bar.children;
+ text.textContent=(pg+1)+' / '+n+' · '+total+(total===1?' objeto':' objetos');
  prev.disabled=pg===0;next.disabled=pg>=n-1;
- prev.onclick=()=>{pages.set(id,pg-1);paginate(id)};
- next.onclick=()=>{pages.set(id,pg+1);paginate(id)};
- bar.replaceChildren(prev,text,next);
 }
-let oldShop=renderShop,oldInventory=renderInventory,lastInventoryKey='',lastShopKey='';
-renderShop=function(){oldShop();paginate('shopGrid',shopFilter!==lastShopKey);lastShopKey=shopFilter};
-renderInventory=function(){oldInventory();const key=dressChar+'|'+slot;paginate('inventoryGrid',key!==lastInventoryKey);lastInventoryKey=key};
-window.addEventListener('resize',()=>{if(pageId==='shop'||pageId==='inventory')paginate(pageId+'Grid')});
+let catalogResize=0;
+window.addEventListener('resize',()=>{
+ if(catalogResize)return;
+ catalogResize=requestAnimationFrame(()=>{
+  catalogResize=0;
+  if(pageId==='shop'||pageId==='inventory')paginate(pageId+'Grid');
+ });
+});
 for(const id of ['shopGrid','inventoryGrid'])$(id+'Search')?.addEventListener('input',()=>paginate(id,true));
 // Make reward reveal its own scene, not an expansion of the store layout.
 const revealNode=$('gachaReveal');
@@ -1927,6 +2105,7 @@ if($('rpbRehearse'))$('rpbRehearse').onclick=()=>{
  RPBSummon.rehearse(item,el=>{paint(el,character,'idle',true,look);return {character,look}},settings.effects?settings.volume/100:0);
 };
 function showcase(){
+ if(pageId!=='gacha')return;
  const winter=summonPool==='winter',item=bannerItem(),titles={all:'Starlight Collection',classic:'Astral Galaxy',shark:'Pink Tide',winter:'Winter Resonance'};
  const descriptions={all:'Colección permanente · estilos para todo el elenco.',classic:'Órbitas astrales y atuendos de edición limitada.',shark:'WizzSv · Pijama tiburona rosa bajo las estrellas.',winter:'Noche de estrellas · cinco atuendos festivos y accesorios de escarcha.'};
  const stage=$('summonName').closest('.summon-showcase'),changed=stage.dataset.banner!==summonPool;
@@ -1957,7 +2136,9 @@ for(const button of document.querySelectorAll('[data-gacha-panel]')){
   for(const section of gachaDetails.querySelectorAll('[data-gacha-detail]')){
    section.hidden=section.dataset.gachaDetail!==button.dataset.gachaPanel;
   }
+  if(gachaDetails.dataset.panel==='rewards')renderFeatured();
   gachaDetails.showModal();
+  if(gachaDetails.dataset.panel==='history')renderGachaHistory();
   gachaDetails.querySelector('[data-gacha-detail]:not([hidden])').scrollTop=0;
  });
 }

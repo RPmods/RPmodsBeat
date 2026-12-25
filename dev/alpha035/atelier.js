@@ -106,7 +106,46 @@
   view(faceSlot(item)?'face':item.slot==='cloth'?'cloth':'all');
   refresh();
  }
- const api={labels,normalize,compose,replacesSuit,open};
+ // Filter the data before creating DOM nodes or asking for any textures.
+ function pageOf(list,search,page,capacity){
+  const needle=normalize(search);
+  const items=needle?list.filter(item=>normalize([labels[item.slot],item.name,item.desc,item.price].join(' ')).includes(needle)):list;
+  const pages=Math.ceil(items.length/capacity);
+  const index=Math.max(0,Math.min(page,pages-1));
+  return {index,pages,total:items.length,visible:items.slice(index*capacity,(index+1)*capacity)};
+ }
+ // Limit new texture requests per frame. Replacing a batch drops stale work
+ // when the user types quickly or changes artist, page or filter.
+ function portraitQueue(frame){
+  const pending=new Map();
+  let scheduled=false;
+  function run(){
+   scheduled=false;
+   let budget=2;
+   for(const [host,batch] of pending){
+    if(!host.isConnected||host.closest('.page:not(.active),dialog:not([open]),[hidden]')){
+     pending.delete(host);continue;
+    }
+    while(budget>0&&batch.length){
+     const task=batch.shift();
+     task();budget--;
+    }
+    if(!batch.length)pending.delete(host);
+    if(!budget)break;
+   }
+   if(pending.size)request();
+  }
+  function request(){
+   if(scheduled)return;
+   scheduled=true;frame(run);
+  }
+  return (host,tasks)=>{
+   pending.delete(host);
+   if(!tasks.length)return;
+   pending.set(host,tasks.slice());request();
+  };
+ }
+ const api={labels,normalize,compose,replacesSuit,open,pageOf,portraitQueue};
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.RPBAtelier=api;
 })(globalThis);
