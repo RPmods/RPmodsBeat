@@ -44,7 +44,62 @@
  const wallet=[['walletCount','BC','beat-coin'],['rpbCrystalBalance','BCR','beat-crystal'],['rpbShardBalance','ES','echo-shards']];
  let previous=null,epoch=0;
  const balance=()=>{const p=CBGame.profile();return [p.coins,p.tickets,Number(p.rpbGacha?.shards)||0]};
- window.RPBWallet={reset(){previous=null;epoch++}};
+ let receipt=null,frame=0;
+ function clearReceipt(){
+  cancelAnimationFrame(frame);receipt=null;
+  $('rpbPayout')?.remove();
+  $('rewardText').classList.remove('paid');
+  delete $('winnerStage').dataset.outcome;
+ }
+ function award(before,outcome){
+  clearReceipt();
+  $('winnerStage').dataset.outcome=outcome;
+  // Consume the same mutation the lobby observer would otherwise announce during the replay.
+  const now=previous=balance(),gains=now.map((v,i)=>v-before[i]);
+  if(!gains.some(n=>n>0))return;
+  const entry=receipt={now,gains,shown:false,status:'Saldo local'};
+  if(window.RPBAccountProfile?.signed){
+   entry.status='Sincronizando…';
+   const settle=ok=>{
+    if(receipt!==entry)return;
+    entry.status=ok?'Saldo guardado':'Sincronización pendiente';
+    if(entry.caption)entry.caption.textContent=entry.status;
+   };
+   Promise.resolve(window.RPBAccountProfile.settled()).then(settle,()=>settle(false));
+  }
+ }
+ function reveal(){
+  const entry=receipt;
+  if(!entry||entry.shown)return;
+  entry.shown=true;
+  const panel=document.createElement('div'),caption=document.createElement('small');
+  panel.id='rpbPayout';caption.textContent=entry.status;entry.caption=caption;
+  panel.append(caption);
+  const counters=[];
+  wallet.forEach(([,unit,file],i)=>{
+   const gain=entry.gains[i],to=entry.now[i],from=to-gain;
+   if(!(gain>0))return;
+   const row=document.createElement('span'),icon=new Image(),delta=document.createElement('b'),amount=document.createElement('strong');
+   icon.src='dev/alpha035/assets/'+file+'.png';icon.alt='';
+   delta.textContent='+'+gain+' '+unit;
+   row.setAttribute('aria-label',delta.textContent+' · Saldo '+from+' → '+to);
+   amount.setAttribute('aria-hidden','true');
+   row.append(icon,delta,amount);panel.append(row);
+   counters.push(q=>{amount.textContent=(from+Math.round(q*gain)).toLocaleString('es-PE')});
+  });
+  $('rewardText').after(panel);$('rewardText').classList.add('paid');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches||$('game').dataset.rpbMotion==='false';
+  const start=performance.now();
+  function tick(t){
+   if(receipt!==entry)return;
+   const q=reduce?1:Math.max(0,Math.min(1,(t-start-120)/700));
+   for(const update of counters)update(1-(1-q)**3);
+   if(q<1)frame=requestAnimationFrame(tick);
+   else if(!reduce)panel.classList.add('settled');
+  }
+  tick(start);
+ }
+ window.RPBWallet={award,reveal,clearReceipt,reset(){previous=null;epoch++;clearReceipt()}};
  function celebrate(gains,now){
   const host=document.querySelector('dialog[open]:modal')||document.body;
   const panel=document.createElement('aside');panel.className='tempoPrize';panel.setAttribute('role','status');

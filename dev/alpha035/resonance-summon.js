@@ -91,10 +91,42 @@
   }
  }
 
+ // Keep the clock in the game. A cold decoder, rejected autoplay or skip cannot hold up a pull.
+ function flight(session,p){
+  if(p.reveal<900||root.navigator?.connection?.saveData)return;
+  const video=root.document.createElement('video');
+  if(!video.canPlayType?.('video/mp4'))return;
+  const start=performance.now(),span=p.release+85;
+  const stop=()=>{
+   if(!session.stopFlight)return;
+   session.stopFlight=null;
+   video.pause();video.removeAttribute('src');video.load();video.remove();
+  };
+  session.stopFlight=stop;
+  try{
+   video.className='rpb-flight';
+   video.setAttribute('aria-hidden','true');
+   video.muted=true;video.playsInline=true;video.disablePictureInPicture=true;
+   video.addEventListener('error',stop,{once:true});
+   video.addEventListener('playing',()=>{
+    if(active!==session||!session.stopFlight)return;
+    const elapsed=performance.now()-start;
+    if(elapsed>span*.28){stop();return;}
+    video.playbackRate=Math.min(2.5,1500/(span-elapsed));
+    video.dataset.ready='yes';
+   },{once:true});
+   video.src='dev/alpha035/assets/encore-flight.mp4';
+   session.scene.append(video);
+   video.play().catch(stop);
+   session.timers.push(setTimeout(()=>{video.dataset.ready='no'},span-55));
+  }catch{stop()}
+ }
+
  function end(){
   const current=active;
   if(!current)return;
   active=null;
+  current.stopFlight?.();
   current.timers.forEach(timer=>clearTimeout(timer));
   if(current.frame)cancelAnimationFrame(current.frame);
   current.resize?.disconnect();
@@ -372,6 +404,7 @@
     session.frame=requestAnimationFrame(animate);
    };
    const reveal=()=>{
+    session.stopFlight?.();
     status.hidden=true;rarityLabel.hidden=true;
     scene.dataset.dealing='yes';
     deal();
@@ -380,6 +413,7 @@
    scene.addEventListener("cancel",event=>{event.preventDefault();onSkip();});
    d.body.append(scene);
    scene.showModal();
+   if(!reduced&&!lite)flight(session,p);
    burstAt=performance.now()/1000;
    if(!reduced)session.frame=requestAnimationFrame(animate);
    button.focus({preventScroll:true});
