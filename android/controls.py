@@ -28,6 +28,11 @@ def screenshot(name):
 
 time.sleep(1)
 screenshot("library")
+shell("input", "keyevent", "4")
+select("Artistas y escenario")
+select("Movimiento y auras",False)
+screenshot("artists")
+select("Elegir canción")
 select("scream")
 select("Empezar")
 time.sleep(17)

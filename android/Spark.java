@@ -47,7 +47,7 @@ final class Spark {
     volatile String uid="",name="",character="ruby",party="",room="";
     private String token="",refresh="";
     private long expires,offset,pulse;
-    boolean expanded,calibrated;
+    boolean expanded,trio,calibrated;
     int slot=-1,partySeat=-1,seq;
     long startAt;
     String sent="";
@@ -56,11 +56,14 @@ final class Spark {
     }
     long now(){return System.currentTimeMillis()+offset;}
     private Reply call(String url,String method,String body,String tag,boolean form)throws Exception{
+        return call(url,method,body,tag,form,false);
+    }
+    private Reply call(String url,String method,String body,String tag,boolean form,boolean versioned)throws Exception{
         HttpsURLConnection c=(HttpsURLConnection)new URL(url).openConnection();
         c.setConnectTimeout(6500);c.setReadTimeout(8500);c.setInstanceFollowRedirects(false);
         c.setUseCaches(false);c.setRequestMethod(method);
         if(tag!=null)c.setRequestProperty("If-Match",tag);
-        if(method.equals("GET")&&!url.contains("&orderBy="))c.setRequestProperty("X-Firebase-ETag","true");
+        if(versioned&&method.equals("GET"))c.setRequestProperty("X-Firebase-ETag","true");
         try{
             if(body!=null){
                 byte[] bytes=body.getBytes("UTF-8");
@@ -83,6 +86,9 @@ final class Spark {
         }finally{c.disconnect();}
     }
     private Reply request(String path,String method,Object data,String tag,String query)throws Exception{
+        return request(path,method,data,tag,query,false);
+    }
+    private Reply request(String path,String method,Object data,String tag,String query,boolean versioned)throws Exception{
         require(!uid.isEmpty(),"Entra con tu cuenta de RPmods.");
         if(System.currentTimeMillis()>expires){
             JSONObject r=call("https://securetoken.googleapis.com/v1/token?key="+enc(api),"POST",
@@ -92,7 +98,7 @@ final class Spark {
         }
         long before=System.currentTimeMillis();
         Reply reply=call(db+"/"+path+".json?auth="+enc(token)+query,method,
-            data==null?null:data instanceof String?JSONObject.quote((String)data):data.toString(),tag,false);
+            data==null?null:data instanceof String?JSONObject.quote((String)data):data.toString(),tag,false,versioned);
         long after=System.currentTimeMillis();
         if(method.equals("PUT")&&reply.value instanceof JSONObject){
             JSONObject o=reply.object();long stamp=o.optLong("at",o.optLong("createdAt"));
@@ -103,8 +109,8 @@ final class Spark {
         }
         return reply;
     }
-    Reply read(String path)throws Exception{return request(path,"GET",null,null,"");}
-    JSONObject get(String path)throws Exception{return read(path).object();}
+    Reply read(String path)throws Exception{return request(path,"GET",null,null,"",true);}
+    JSONObject get(String path)throws Exception{return request(path,"GET",null,null,"").object();}
     void put(String path,Object value)throws Exception{request(path,"PUT",value,null,"");}
     void delete(String path)throws Exception{request(path,"DELETE",null,null,"");}
     private void claim(String path,Object value,Reply old)throws Exception{
@@ -130,11 +136,13 @@ final class Spark {
             }
             require(profile!=null,"Completa el perfil desde PC.");
             name=profile.getString("name");character=profile.optString("char","ruby");
-            try{read(QUEUE+catalog.getString("probe"));expanded=true;}catch(Problem legacy){expanded=false;}
+            try{get(QUEUE+catalog.getString("probe"));expanded=true;}catch(Problem legacy){expanded=false;}
+            trio=false;
+            if(expanded)try{get(QUEUE+"1_unity_hard_expert036");trio=true;}catch(IOException unavailable){trio=false;}
             try{presence();}catch(Problem ignored){}
         }catch(Exception e){clearLogin();throw e;}
     }
-    void clearLogin(){uid=name=token=refresh="";expanded=calibrated=false;pulse=offset=0;}
+    void clearLogin(){uid=name=token=refresh="";expanded=trio=calibrated=false;pulse=offset=0;}
     void presence()throws Exception{
         if(uid.isEmpty()||System.currentTimeMillis()-pulse<20000)return;
         JSONObject p=obj("at",ts());
@@ -164,7 +172,12 @@ final class Spark {
         if(old.object().optInt("accuracy",-1)<score.accuracy())claim(path,obj("accuracy",score.accuracy(),"notes",score.judged,"updatedAt",ts()),old);
     }
     // Conditional writes preserve purchases and progress made on a different device.
-    int[] awardSynth(String expectedUid,int tier)throws Exception{
+    // One receipt per duel, reused by the retry action. A lost response may follow a successful PUT.
+    static final class SynthClaim {
+        final String id=UUID.randomUUID().toString();
+        String uncertainTag;
+    }
+    int[] awardSynth(String expectedUid,int tier,SynthClaim receipt)throws Exception{
         require(!uid.isEmpty()&&uid.equals(expectedUid),"La cuenta cambió.");
         require(tier==50||tier==100,"Resultado inválido.");
         String path="users/"+uid;
@@ -173,13 +186,19 @@ final class Spark {
             JSONObject record=old.object(),profile=record.optJSONObject("profile");
             require(profile!=null,"No hay perfil guardado.");
             int[] award=BeatEngine.synthAward(tier);
-            if(award[0]==0)return award;
+            if(receipt.id.equals(record.optString("nativeSynthReceipt")))return new int[]{0,0};
+            require(receipt.uncertainTag==null||receipt.uncertainTag.equals(old.tag),
+                "La cuenta cambió. Revisa el saldo antes de jugar otro duelo.");
             long coins=profile.getLong("coins")+award[0],tickets=profile.getLong("tickets")+award[1];
             require(coins<=100000000&&tickets<=100000000,"El saldo supera el límite.");
             profile.put("coins",coins).put("tickets",tickets);
-            record.put("updatedAt",ts());
+            record.put("nativeSynthReceipt",receipt.id).put("updatedAt",ts());
+            receipt.uncertainTag=old.tag;
             try{claim(path,record,old);return award;}
-            catch(Problem e){if(e.status!=412)throw e;}
+            catch(Problem e){
+                if(e.status!=412)throw e;
+                receipt.uncertainTag=null;
+            }
         }
         throw new Problem(0,"La cuenta cambió durante el guardado.");
     }
@@ -248,11 +267,14 @@ final class Spark {
         }
         throw new Problem(0,"No quedan plazas.");
     }
+    boolean supported(JSONObject song){
+        return (expanded||song.optBoolean("legacy"))&&(trio||!song.optJSONObject("maps").has("studio"));
+    }
     void create(JSONObject song,String diff,int size,boolean quick,String opponent)throws Exception{
         require(!song.optBoolean("soloOnly"),"Este evento es solo para un jugador.");
         require(room.isEmpty()&&size>=1&&size<=5,"Ya estás en una sala.");
         boolean expert=expanded&&(quick||diff.equals("expert"));
-        require(expanded||song.optBoolean("legacy"),"El servidor aún no ofrece esta canción.");
+        require(supported(song),"El servidor aún no ofrece esta canción.");
         String bucket=QUEUE+size+"_public_hard"+(expert?"_expert036":"");
         Reply version=null;
         if(quick){

@@ -7,6 +7,8 @@ import static io.github.rpmods.beat.player.Charts.Note;
 final class BeatEngine {
     final Note[] notes;
     final char[] trace;
+    private int upper,previousTime,nextRelease;
+    private String sentView;
     final int[] window;
     final int[] held={-1,-1,-1,-1},last={-9999,-9999,-9999,-9999};
     final char[] flash=new char[4];
@@ -36,6 +38,7 @@ final class BeatEngine {
     void mark(int i,char g,int t,boolean assisted){
         if(trace[i]!='-')return;
         int lane=notes[i].lane;
+        upper=Math.max(upper,i+1);sentView=null;
         trace[i]=g;units+=weight(g);judged++;last[lane]=feedback=t;flash[lane]=g;
         if(held[lane]==i)held[lane]=-1;
         if(echoSource==i)echoCount=0;
@@ -91,11 +94,20 @@ final class BeatEngine {
         int i=held[lane];if(i>=0)mark(i,t>=notes[i].end()-75?flash[lane]:'m',t,false);
     }
     String snapshot(int t){
-        int end=trace.length;
-        while(end>0&&(trace[end-1]=='-'||notes[end-1].end()>t+250))end--;
-        char[] copy=Arrays.copyOf(trace,end);
-        for(int i=0;i<end;i++)if(notes[i].end()>t+250)copy[i]='-';
-        return new String(copy);
+        // Early misses on long holds cannot be submitted until their release window.
+        if(sentView!=null&&t>=previousTime&&t<nextRelease)return sentView;
+        previousTime=t;nextRelease=Integer.MAX_VALUE;
+        int end=0;
+        char[] masked=null;
+        for(int i=0;i<upper;i++)if(trace[i]!='-'){
+            int at=notes[i].end()-250;
+            if(at<=t)end=i+1;
+            else{
+                if(masked==null)masked=Arrays.copyOf(trace,upper);
+                masked[i]='-';nextRelease=Math.min(nextRelease,at);
+            }
+        }
+        return sentView=new String(masked==null?trace:masked,0,end);
     }
     // Event tiers are shared with the web client; compare integer weights, not rounded display precision.
     int synthTier(int rival){
