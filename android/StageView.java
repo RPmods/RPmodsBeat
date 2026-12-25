@@ -199,11 +199,11 @@ final class StageView extends View {
             if(engine.trace[i]!='-')continue;
             float x=left+(n.lane+.5f)*column,y=engine.held[n.lane]==i?hit:hit-(n.time-t)*speed;
             if(n.hold>0){
-                float start=hit-(n.end()-t)*speed;
-                card(c,x-size*.145f,start,size*.29f,y-start,0xb0000000|(color[n.lane]&0xffffff),8);
-                card(c,x-2*dp,start,4*dp,y-start,0x85ffffff,2);
+                float releaseY=hit-(n.end()-t)*speed;
+                card(c,x-size*.145f,releaseY,size*.29f,y-releaseY,0xb0000000|(color[n.lane]&0xffffff),8);
+                card(c,x-2*dp,releaseY,4*dp,y-releaseY,0x85ffffff,2);
                 // Give simultaneous releases a crisp common edge.
-                card(c,x-size*.19f,start-2*dp,size*.38f,4*dp,0xffecffff,2);
+                card(c,x-size*.19f,releaseY-2*dp,size*.38f,4*dp,0xffecffff,2);
             }
             card(c,x-size*.44f,y-size*.44f,size*.88f,size*.88f,color[n.lane],10);
             glyph(c,n.lane,x,y,size*.95f,0xff13152e);
