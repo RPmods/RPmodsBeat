@@ -18,6 +18,16 @@ La compilación sin credenciales genera RPmodsBeat-preview.apk con clave tempora
 
 La versión nativa incluye Solitario, ocho canciones online con el catálogo ampliado, Synth Wars en solitario (David y Gary) y cinco avatares, calibración, Beat Surge, récords, identificación, clasificación y acceso a Versus. El cliente móvil usa su propia presentación de resultados y consulta la sala a intervalos. La recuperación tras matar el proceso, los vídeos, el tutorial guiado, las compras, el gacha y el vestidor completo siguen siendo funciones de la web. Los cambios en el catálogo requieren publicar otra APK.
 
+## Android 2.9.0-native
+
+La vista de inicio muestra al artista activo junto a la última partida. Al girar el teléfono, el panel y los accesos se colocan en dos columnas si hay al menos 660 dp disponibles. La biblioteca permite elegir dificultad y ver el número de notas y sostenidas del mapa. En Versus hay selección directa de 1v1 a 5v5. La sala muestra los puestos y el tablero separa la puntuación individual del marcador de equipo.
+
+**Trayectoria** conserva en el dispositivo los últimos doce resultados por perfil. El gráfico de 32 tramos usa el tiempo de las notas y señala el intervalo de menor precisión. Toca el gráfico de resultados para completar la animación. El ajuste de movimiento también se aplica al resumen y a los premios.
+
+**Mis premios** permite consultar el saldo y recorrer hasta 20 premios de la cuenta. Se puede actualizar desde RPmods ID. Las tiradas y los canjes siguen disponibles en la web. El historial del cofre y la cartera solo se mantienen en memoria. En un duelo válido de Synth Wars, el contador se anima cuando el guardado condicional de la recompensa queda confirmado. Una repetición del mismo recibo muestra el saldo sin volver a entregar el premio.
+
+Los resultados de sala sin todos los registros finales aparecen como provisionales. Si el jugador sigue en esa pantalla, se vuelve a leer la sala una vez sin reenviar la partida.
+
 ## Android 2.8.0-native
 
 El APK de prueba se genera como artefacto **RPmodsBeat-Android** en [Android preview](../.github/workflows/android-preview.yml). Usa una clave temporal. No sustituye una instalación firmada con la clave estable. Usa un emulador o dispositivo de prueba separado para conservar el progreso del teléfono principal. Las actualizaciones sobre una instalación existente requieren otra compilación con la misma clave y un versionCode superior. No publiques el artefacto de prueba como actualización.

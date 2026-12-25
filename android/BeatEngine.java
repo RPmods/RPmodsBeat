@@ -33,6 +33,22 @@ final class BeatEngine {
     static int score(int units,int count){return Math.round(1300f*units/Math.max(1,count));}
     int points(){return score(units,notes.length);}
     int accuracy(){return Math.round(1000f*units/Math.max(1,judged));}
+    /** One read-only pass after the song ends. Buckets use chart time, not input order. */
+    static final class Recap {
+        final int[] grades=new int[4],notes=new int[32],units=new int[32];
+        final int stars;
+        Recap(BeatEngine game,int duration){
+            int count=0;
+            for(int minimum:new int[]{2600,5200,7800,10400,11700})if(game.points()>=minimum)count++;
+            stars=count;
+            for(int i=0;i<game.trace.length;i++){
+                char grade=game.trace[i];if(grade=='-')continue;
+                int k=(int)Math.min(31,Math.max(0,(long)game.notes[i].time*32/Math.max(1,duration)));
+                notes[k]++;units[k]+=weight(grade);
+                grades[grade=='p'?0:grade=='g'?1:grade=='o'?2:3]++;
+            }
+        }
+    }
     void setBoost(boolean on){boost=on&&!versus&&!event&&unlocked&&energy>0;}
     void charge(float v){if(!versus&&!event&&!boost){energy=Math.min(100f,energy+v);if(energy>=100)unlocked=true;}}
     void mark(int i,char g,int t,boolean assisted){

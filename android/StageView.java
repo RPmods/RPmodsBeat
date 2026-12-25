@@ -42,6 +42,10 @@ final class StageView extends View {
     private int lastPosition,shownScore=-1,shownCombo=-1;
     private String points="0",combo="0";
     String rival="";
+    int localSlot=-1;
+    int[] teamPoints=new int[0];
+    private static final String[] SEATS={"P1","P2","P3","P4","P5","P6","P7","P8","P9","P10"};
+    private static final int[] STARS={2600,5200,7800,10400,11700};
     private Note[] opponent;
     private int[] opponentScore;
     private int nextOpponent;
@@ -103,6 +107,7 @@ final class StageView extends View {
         padBottom=h-10*dp;padTop=padBottom-Math.max(48*dp,Math.min(column,82*dp));
         sideStage=left>=105*dp&&w>h;
         top=h<450*dp?57*dp:Math.min(122*dp,h*.149f);
+        if(engine.versus&&h>=340*dp)top+=22*dp;
         float sw=Math.max(w,sky.getWidth()*h/(float)sky.getHeight()),sh=sw*sky.getHeight()/sky.getWidth();
         skyBounds.set((w-sw)/2,(h-sh)/2,(w+sw)/2,(h+sh)/2);
         float bottom=padTop-8*dp;
@@ -150,6 +155,22 @@ final class StageView extends View {
         c.save();c.rotate(tilt,cx,cy+r);c.translate(0,-span*(idle*.014f+impact*.053f));
         box.set(cx-r,cy-r,cx+r,cy+r);ink.setColor(Color.WHITE);c.drawBitmap(sprite,null,box,ink);c.restore();
     }
+    // Fit both squads above the board. Only network snapshots replace the score array.
+    private void ensemble(Canvas c,float y){
+        int size=teamPoints.length/2;
+        if(size<1||size>5||localSlot<0)return;
+        float gap=6*dp,slot=(right-left-gap)/(2*size);
+        for(int side=0;side<2;side++)for(int j=0;j<size;j++){
+            int seat=((localSlot/size+side)%2)*size+j;
+            boolean mine=seat==localSlot;
+            int value=mine?engine.points():teamPoints[seat];
+            float x=left+slot*(side*size+j)+side*gap;
+            int tint=mine?0xff82ffec:side==0?0xffffa5c7:0xff9bd9ff;
+            card(c,x+dp,y,slot-2*dp,18*dp,mine?0xff235467:0xe01a1b3b,4);
+            text(c,mine?"TÚ":SEATS[seat],x+slot*.5f,y+12*dp,10,tint,slot-4*dp);
+            card(c,x+dp,y+15*dp,(slot-2*dp)*Math.min(1f,value/13000f),3*dp,tint,2);
+        }
+    }
     private void drawStage(Canvas c,int t){
         float w=getWidth(),h=getHeight(),center=w*.5f;
         ink.setColor(Color.WHITE);c.drawBitmap(sky,null,skyBounds,ink);
@@ -157,8 +178,11 @@ final class StageView extends View {
         if(shownScore!=engine.units){shownScore=engine.units;points=Integer.toString(engine.points());}
         if(shownCombo!=engine.combo){shownCombo=engine.combo;combo=Integer.toString(engine.combo);}
         for(int i=0;i<4;i++)if(engine.last[i]>engine.last[lastHitLane])lastHitLane=i;
-        float art=sideStage?Math.min(left-12*dp,h*.44f):Math.min(top-6*dp,w*.25f);
-        float cy=sideStage?(h-54*dp)*.5f:top*.5f;
+        boolean teams=teamPoints.length>0&&h>=340*dp;
+        float header=top-(teams?22*dp:0);
+        card(c,left,0,right-left,top-5*dp,0x99141130,8);
+        float art=sideStage?Math.min(left-12*dp,h*.44f):Math.min(header-6*dp,w*.25f);
+        float cy=sideStage?(h-54*dp)*.5f:header*.5f;
         performer(c,artist,sideStage?left*.5f:art*.5f+3*dp,cy,art,t,0xff85f6e6,false);
         if(sideStage&&rivalArt!=null)performer(c,rivalArt,w-left*.5f,cy,art,t,0xffff91bb,true);
         float start=sideStage?left:art+8*dp,end=sideStage?right:pause.left-5*dp;
@@ -166,13 +190,20 @@ final class StageView extends View {
         int previous=nextOpponent;
         while(hasOpponent()&&nextOpponent<opponent.length&&opponent[nextOpponent].end()<=t)nextOpponent++;
         if(previous!=nextOpponent)rival=opponentName+" · "+opponentScore[nextOpponent-1]+" pts";
-        boolean compact=top<76*dp;
+        boolean compact=header<76*dp;
         text(c,compact&&(hasOpponent()||engine.versus)?rival:title,info,17*dp,13,0xffc6c9ee,space);
-        float baseline=compact?43*dp:top*.57f;
+        float baseline=compact?43*dp:header*.57f;
         text(c,points,start+space*.25f,baseline,24,Color.WHITE,space*.46f);
         text(c,combo,start+space*.65f,baseline,22,0xff86faef,space*.24f);
         text(c,"COMBO",start+space*.885f,baseline-2*dp,9,0xff86faef,space*.21f);
-        if(!compact)text(c,(engine.versus||hasOpponent())?rival:engine.event?"SYNTH WARS":"SOLITARIO",info,top-12*dp,11,0xffffb4d3,space);
+        if(!compact)text(c,(engine.versus||hasOpponent())?rival:engine.event?"SYNTH WARS":"SOLITARIO",info,header-12*dp,11,0xffffb4d3,space);
+        if(teams)ensemble(c,header-2*dp);
+        else if(!engine.versus){
+            int score=engine.points();
+            float step=Math.min(space/7,25*dp);
+            for(int i=0;i<5;i++)card(c,info+(i-2.42f)*step,top-9*dp,step*.84f,2*dp,
+                score>=STARS[i]?0xffffd690:0xff534666,1);
+        }
         card(c,pause.left,pause.top,pause.width(),pause.height(),0xff28274c,15);
         if(hasOpponent())text(c,"×",pause.centerX(),36*dp,22,Color.WHITE,44*dp);
         else for(int i=0;i<2;i++)card(c,pause.centerX()+(i*9-7)*dp,20*dp,5*dp,18*dp,Color.WHITE,2);

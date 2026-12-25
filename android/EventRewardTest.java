@@ -30,6 +30,9 @@ public final class EventRewardTest {
             }
             player.advance(song.getInt("durationMs"));
             expect(player.perfect==local.length&&player.points()==13000,"Studio replay "+song.optString("id"));
+            BeatEngine.Recap summary=new BeatEngine.Recap(player,song.getInt("durationMs"));
+            expect(Arrays.stream(summary.units).sum()==local.length*10&&summary.stars==5,"Perfect recap");
+            expect(Arrays.stream(summary.notes).sum()==local.length&&summary.grades[0]==local.length,"Note counts");
             total+=local.length;
         }
         expect(total==2219,"All Studio notes");
