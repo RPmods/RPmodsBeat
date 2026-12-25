@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import * as G from "./gacha-local.mjs";
+import Atelier from "./atelier.js";
 const src=readFileSync(new URL("../../alpha035-game.js",import.meta.url),"utf8");
 // Exercise the real banner selector and every addition to the live reward pools.
 const start=src.indexOf("const pools=");
@@ -45,11 +46,47 @@ r=mockRun(0);r.call(1);assert.equal(r.saved(),0);assert.equal(r.profile.gachaHis
  console.log('PASS shard exchange: exact cost, insufficient funds, busy state and account guard');
 }
 
-for(const [roll,coins,tickets] of [[.05,155,0],[.12,150,1]]){
+for(const [roll,coins,tickets,shards] of [[.05,155,0,0],[.12,150,1,0],[.18,160,0,0],[.30,150,0,2],[.36,150,0,5]]){
  const seq=[.8,roll],r=mockRun(1,[],{},true,"classic",()=>seq.shift());
  r.call(1);r.finish();r.finish();
  assert.equal(r.profile.tickets,tickets);assert.equal(r.profile.coins,coins);
  assert.equal(r.profile.gachaHistory.length,1);assert.equal(r.profile.owned.length,0);
- assert.equal(r.profile.rpbGacha.shards,0);assert.equal(r.saved(),1);
+ assert.equal(r.profile.rpbGacha.shards,shards);assert.equal(r.saved(),1);
+ assert.equal(r.profile.shards,undefined);assert.equal(r.profile.gachaHistory[0].duplicate,false);
 }
 console.log("PASS wallet-only rewards and repeated reveal");
+
+// Run the same lookup, bundle and trial functions used by both fitting-room views.
+{
+ const slice=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
+ const costumes=slice("const catalog=","function migrateCosmetics");
+ const styles=slice("const lookup=id=>","function paint(");
+ const trial=slice("function previewLook(","function tryStyle(");
+ const profile={char:'ruby',owned:[],looks:{ruby:{cloth:'blue',hair:'rose',eyes:'amber',accessory:'moon'}}};
+ const motion={appearance:()=>({outfit:'original'})};
+ const {catalog,trialLook,lookFor}=new Function('RPBAtelier','profile','CherryMotion','charNames',
+   costumes+styles.split('\n')[0]+'\n'+trial+';return {catalog,trialLook,lookFor};'
+ )(Atelier,profile,motion,{});
+ const snapshot=JSON.stringify(profile);
+ for(const item of catalog){
+  const who=item.character||'ruby',original=lookFor(who),look=trialLook(item,who);
+  assert.ok(Atelier.labels[item.slot],item.id);
+  if(item.slot==='set'){
+   for(const part of item.parts){
+    const piece=catalog.find(i=>i.id===part);
+    assert.ok(piece,part);assert.equal(look[piece.slot],piece.value,item.id);
+   }
+  }else{
+   for(const key of ['cloth','hair','eyes','accessory']){
+    assert.equal(look[key],item.slot===key?item.value:original[key],item.id);
+   }
+  }
+ }
+ assert.equal(JSON.stringify(profile),snapshot);
+ assert.equal(Atelier.normalize('  ÍNDIGO  '),'indigo');
+ profile.looks.ruby.cloth='shark';
+ assert.equal(trialLook({slot:'eyes',value:'rose'},'ruby').cloth,'original');
+ assert.equal(trialLook({slot:'accessory',value:'bow'},'ruby').cloth,'shark');
+ assert.equal(profile.looks.ruby.cloth,'shark');
+ console.log("PASS fitting without mutation across",catalog.length,"catalog items, search and fixed outfits");
+}

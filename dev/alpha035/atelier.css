@@ -1,0 +1,203 @@
+/* Share the mirror between the store, wardrobe and the close-up comparison.
+   Keep the game's existing console grid and mobile navigation dimensions. */
+#shell :is(#shop,#inventory), #rpbFitting {
+  --mirror: linear-gradient(180deg,#110f264d,transparent 48%,#140e288c),url("assets/atelier.webp") center 58% / cover;
+  --gold: #ffe1a8;
+  --aqua: #95efe4;
+}
+html[data-device] body[data-rpb-layout=stage] #shell #shop .shop-preview-wrap,
+html[data-device] body[data-rpb-layout=stage] #shell #inventory .wardrobe-room > .wardrobe-stage.center-stage {
+  background: var(--mirror) !important;
+  box-shadow: inset 0 0 0 1px #ffdbb452,inset 0 -52px 60px -24px #100d26c7 !important;
+  border-radius: 18px 18px 9px 9px !important;
+  isolation: isolate;
+}
+#shell #inventory .wardrobe-stage.center-stage::before,
+#shell #inventory .wardrobe-stage.center-stage .wardrobe-glow,
+#shell #shop #shopPreview[hidden], #shell :is(#shopGrid,#inventoryGrid) .shop-item[hidden] { display:none !important; }
+#shell #shop #shopTry {
+  position: absolute; z-index: 10; inset: 8px 8px auto auto;
+  border-radius: 100px; color: var(--gold); font-size:13px; font-weight:750;
+  min-height: 38px; padding: 6px 16px; cursor: pointer;
+  background:#18132cf5; border:1px solid #ffd7a9; box-shadow:0 3px 12px #13072e45;
+}
+#shell #shop #shopTry:disabled { visibility: hidden; }
+#shell #shop #shopTry::before { content:"✧ "; }
+html body[data-rpb-layout=stage] #shell :is(#shop,#inventory) :is(.shop-main,.closet-right,.shop-hero) {
+  background:linear-gradient(135deg,#282039f5,#141731 55%,#121428f5) !important;
+  border:1px solid #b3a4ea42 !important; border-radius:18px !important;
+}
+html body[data-rpb-layout=stage] #shell :is(#shop,#inventory) .filter-tabs button.selected,
+html body[data-rpb-layout=stage] #shell #inventory #closetCast .closet-character.selected {
+  color:var(--gold) !important; background:#443048 !important;
+  box-shadow:inset 0 0 0 1px #ffde9f91 !important;
+}
+#shell :is(#shopGridSearch,#inventoryGridSearch) {
+  border:1px solid #aea0d566 !important; border-radius:10px !important;
+  background:#100f23 !important; color:#fff6f2 !important;
+}
+html body[data-rpb-layout=stage] #shell :is(#shop,#inventory) :is(#shopGrid,#inventoryGrid) .shop-item {
+  border:1px solid #a396d643 !important; border-radius:13px !important;
+  background:linear-gradient(165deg,#302b4d,#1b1c36 64%) !important;
+  box-shadow:0 4px 12px #0b081e42 !important;
+}
+html body[data-rpb-layout=stage] #shell :is(#shop,#inventory) :is(#shopGrid,#inventoryGrid) .shop-item:is([data-preview],[data-state=equipped],:focus-within) {
+  border-color:var(--gold) !important;
+  background:linear-gradient(145deg,#553950,#292342) !important;
+}
+html body[data-rpb-layout=stage] #shell :is(#shop,#inventory) :is(#shopGrid,#inventoryGrid) .shop-item .item-art[role=button] {
+  position:relative; overflow:hidden; cursor:zoom-in; container-type:size;
+  border-radius:9px !important;
+  background:radial-gradient(ellipse at 50% 56%,color-mix(in srgb,var(--item-color) 50%,transparent),transparent 78%),linear-gradient(130deg,#423458,#202137 72%) !important;
+}
+#shell :is(#inventoryGrid,#shopGrid) .shop-item .item-art .item-character {
+  --zoom:98cqmin; --anchor:50%;
+  pointer-events:none; position:absolute !important;
+  inset:50% auto auto 50% !important; margin:0 !important;
+  width:var(--zoom) !important; height:var(--zoom) !important;
+  max-width:none !important; max-height:none !important;
+  transform:translate(-50%,calc(-1 * var(--anchor))) !important;
+}
+#shell :is(#inventoryGrid,#shopGrid) .shop-item[data-slot=hair] .item-art .item-character { --zoom:151cqmin; --anchor:30%; }
+#shell :is(#inventoryGrid,#shopGrid) .shop-item[data-slot=eyes] .item-art .item-character { --zoom:205cqmin; --anchor:36%; }
+#shell :is(#inventoryGrid,#shopGrid) .shop-item[data-slot=cloth] .item-art .item-character { --zoom:157cqmin; --anchor:68%; }
+#shell :is(#inventoryGrid,#shopGrid) .item-art .item-kind {
+  position:absolute; inset:auto auto 4px 4px; z-index:2; background:#11112de6;
+  padding:4px 7px; border-radius:5px; color:#ffecd3; font-size:10px; pointer-events:none;
+}
+#shell #inventoryGrid .item-art[role=button]::after {
+  content:"＋"; position:absolute; inset:5px 5px auto auto; z-index:2;
+  color:white; font-size:15px; background:#201434df; border-radius:50%; padding:2px 4px;
+}
+html body[data-rpb-layout=stage] #shell :is(#inventoryGrid,#shopGrid) .shop-item button:not(:disabled) {
+  color:#ffedcd !important; border:1px solid #ffd9b068 !important;
+  background:linear-gradient(110deg,#382f4c,#45364c) !important; border-radius:9px !important;
+}
+#shell :is(#inventoryGrid,#shopGrid) .shop-item:is([data-state=owned],[data-state=equipped]) button:disabled {
+  opacity:1 !important; color:var(--aqua) !important; background:#17303d !important;
+}
+#shell :is(#inventory,#shop) :is(button,input,[role=button]):focus-visible,
+#rpbFitting :focus-visible { outline:3px solid var(--aqua) !important; outline-offset:-3px; }
+
+/* Both layers are clipped so translucent hair never shows a second silhouette. */
+dialog#rpbFitting {
+  position:fixed; inset:0; margin:auto; padding:0; color-scheme:dark;
+  width:min(1040px,95vw); height:min(720px,91dvh);
+  max-height:96dvh; max-width:97vw;
+  background:linear-gradient(130deg,#201b37,#12122a); color:#fff8ef;
+  border:1px solid #e5bc8c9e; border-radius:21px; overflow:hidden;
+  box-shadow:0 32px 90px #060414a8; text-align:left;
+}
+#rpbFitting::backdrop { background:#09081add; }
+#rpbFitting [hidden] { display:none !important; }
+#rpbFitting .fit-room { display:grid; grid-template-columns:minmax(0,1fr) clamp(295px,35%,396px); height:100%; }
+#rpbFitting .fit-mirror { position:relative; container-type:size; overflow:hidden; background:var(--mirror); background-position:center 84%; }
+#rpbFitting .fit-half { position:absolute; inset:0; }
+#rpbFitting #fitBefore { clip-path:inset(0 calc(100% - var(--cut,50%)) 0 0); }
+#rpbFitting[data-comparing=true] #fitAfter { clip-path:inset(0 0 0 var(--cut,50%)); }
+#rpbFitting .fit-portrait {
+  position:absolute; width:var(--zoom,91cqmin); height:var(--zoom,91cqmin);
+  inset:48% auto auto 50%; transform:translate(-50%,var(--anchor,-50%));
+  pointer-events:none; image-rendering:auto; background-repeat:no-repeat;
+}
+#rpbFitting[data-view=all] .fit-portrait {
+  --zoom:min(108cqw,100cqh); top:calc(84% - min(35cqw,32cqh));
+}
+#rpbFitting[data-view=face] { --zoom:162cqmin; --anchor:-34%; }
+#rpbFitting[data-view=cloth] { --zoom:172cqmin; --anchor:-60%; }
+#rpbFitting .fit-portrait .costume-canvas, #shell :is(#shopGrid,#inventoryGrid) .item-character .costume-canvas {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:contain; image-rendering:auto !important;
+}
+#rpbFitting .fit-line {
+  position:absolute; inset:0 auto 0 var(--cut,50%); width:2px;
+  background:#ffe9bb; box-shadow:0 0 14px #ffdfa2; pointer-events:none;
+}
+#rpbFitting :is(.fit-old,.fit-new) {
+  position:absolute; top:12px; font-size:12px; padding:6px 12px;
+  border-radius:20px; background:#110d28da; color:var(--gold);
+}
+#rpbFitting .fit-old { left:12px; }
+#rpbFitting .fit-new { right:12px; color:var(--aqua); }
+#rpbFitting #fitWipe {
+  position:absolute; bottom:6px; left:7%; width:86%; height:42px;
+  padding:0; margin:0; accent-color:#ffe0a2; cursor:ew-resize; touch-action:pan-y;
+}
+#rpbFitting .fit-panel {
+  display:flex; flex-direction:column; justify-content:safe center; gap:14px;
+  padding:clamp(16px,2.2vw,34px); min-height:0; overflow:auto; background:linear-gradient(153deg,#38254177,transparent 55%);
+}
+#rpbFitting header { display:flex; align-items:center; justify-content:space-between; }
+#rpbFitting .fit-kind { color:var(--gold); font-size:11px; font-weight:750; letter-spacing:.15em; text-transform:uppercase; }
+#rpbFitting h2 { margin:0; line-height:1.05; font-size:clamp(23px,3vw,38px); letter-spacing:-.035em; overflow-wrap:anywhere; }
+#rpbFitting p { margin:0; font-size:14px; color:#e0d7ee; line-height:1.4; }
+#rpbFitting p:empty { display:none; }
+#rpbFitting :is(button,select) {
+  box-sizing:border-box; font:inherit; font-weight:650; font-size:14px;
+  background:#272342; color:#fffbff; border:1px solid #e6d3ff47; border-radius:11px;
+  min-height:44px; padding:6px 10px; cursor:pointer; flex-shrink:0;
+}
+#rpbFitting #fitClose { border-radius:50%; width:42px; min-height:42px; font-size:23px; line-height:1; }
+#rpbFitting .fit-artist { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px; color:#d8cdea; }
+#rpbFitting select { flex:1; min-width:0; max-width:68%; }
+#rpbFitting .fit-views { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+#rpbFitting .fit-views button { padding-inline:3px; }
+#rpbFitting button[aria-pressed=true] { color:var(--aqua); border-color:var(--aqua); background:#183343; }
+#rpbFitting #fitStatus { color:var(--gold); font-size:13px; }
+#rpbFitting #fitAction, html body[data-rpb-layout=stage] #shell :is(#equipCharacter,#shopFocusBuy):enabled {
+  background:linear-gradient(110deg,#ffdfa4,#ffaabb) !important; color:#251931 !important; border:0 !important;
+}
+#rpbFitting :disabled { opacity:.66; cursor:default; }
+@media (max-width:700px) and (orientation:portrait) {
+  dialog#rpbFitting { height:95dvh; }
+  #rpbFitting .fit-room { grid-template-columns:1fr; grid-template-rows:minmax(39%,1fr) auto; }
+  #rpbFitting .fit-panel { max-height:54dvh; box-sizing:border-box; }
+  #rpbFitting #fitClose { position:absolute; top:7px; right:7px; }
+  #rpbFitting .fit-new { right:56px; }
+}
+@media (max-height:600px), (max-width:700px) {
+  #rpbFitting .fit-panel { padding:12px; gap:7px; }
+  #rpbFitting h2 { font-size:21px; }
+  #rpbFitting p { font-size:12px; }
+  #rpbFitting :is(button,select) { min-height:39px; font-size:13px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #rpbFitting[open] .fit-room { animation:mirrorOpen .3s ease-out; }
+  #rpbFitting button:enabled:hover, #shell #shop #shopTry:hover { filter:brightness(1.18); }
+  @keyframes mirrorOpen { from { opacity:.35; transform:scale(.98); } }
+}
+
+/* Two signatures, one continuous musical backdrop. */
+#rpbStudioIntro .rpb-intro-score {
+  position:absolute; inset:0; width:100%; height:100%;
+  z-index:-1; pointer-events:none; opacity:.92; transition:opacity .8s ease;
+}
+#rpbStudioIntro[data-scene=portal] .rpb-intro-score { opacity:.52; }
+#rpbStudioIntro[data-scene=games] .rpb-intro-score { opacity:.19; }
+#rpbStudioIntro .rpb-intro-studio em { color:#ffd399; }
+#rpbStudioIntro .rpb-intro-projects small { color:#9eeff3; letter-spacing:.48em; text-indent:.48em; }
+@media (prefers-reduced-motion:no-preference) {
+  #rpbStudioIntro[data-scene=projects] .rpb-intro-projects .rpb-intro-title strong,
+  #rpbStudioIntro[data-scene=studio] .rpb-intro-studio .rpb-intro-title strong {
+    animation:signatureRise 1.1s cubic-bezier(.2,.74,.2,1) both, signatureLight 1.9s .15s ease-out both;
+    padding:.1em; margin:-.1em;
+    color:transparent; text-shadow:none; background:linear-gradient(105deg,#faf5ff 32%,#a5f0ff 43%,#fff7d9 48%,#ffd2ae 53%,#faf5ff 63%) 100% 50% / 320% 100%;
+    background-clip:text; -webkit-background-clip:text; filter:drop-shadow(0 4px 12px #100e2b);
+  }
+  #rpbStudioIntro[data-scene=projects] .rpb-intro-projects small { animation:signatureRise .95s .34s both; }
+  @keyframes signatureRise {
+    from { transform:translateY(.39em) scale(.92); opacity:0; }
+    to { transform:none; opacity:1; }
+  }
+  @keyframes signatureLight { from { background-position:100% 50%; } to { background-position:0% 50%; } }
+}
+@media (forced-colors:active) {
+  #rpbStudioIntro .rpb-intro-title strong { color:CanvasText !important; }
+}
+
+#resonanceHarbor .rpb-prize-stage[data-prize=shards] { --foil:#9ee8ff; }
+#resonanceHarbor .rpb-prize-stage[data-prize=coins] { --foil:#ffce74; }
+#resonanceHarbor .rpb-prize-stage:is([data-prize=coins],[data-prize=shards]) .rpb-prize-art {
+  display:grid; place-items:center;
+  background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--foil) 24%,transparent),transparent);
+}
+#resonanceHarbor .rpb-prize-art > img { image-rendering:auto !important; }

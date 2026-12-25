@@ -261,11 +261,11 @@
     counter.textContent=demo?"VISTA PREVIA":"RECOMPENSA "+(index+1)+" / "+pulls.length;
     const currency=pull.item?.currency;
     stage.dataset.prize=currency||'item';
-    tier.textContent=currency==='coins'?'BEAT COINS':currency==='tickets'?'TICKET BCR':labels[pull.rarity];title.textContent=pull.item?.name||"Recompensa";
+    tier.textContent=currency==='coins'?'BEAT COINS':currency==='tickets'?'TICKET BCR':currency==='shards'?'ECHO SHARDS':labels[pull.rarity];title.textContent=pull.item?.name||"Recompensa";
     description.textContent=pull.item?.desc||"";
     stage.dataset.duplicate=String(pull.duplicate);
     acquisition.dataset.duplicate=String(pull.duplicate);
-    acquisition.textContent=demo?'MUESTRA · NO SE ENTREGA':currency?'AÑADIDO A TU SALDO':pull.duplicate?(pull.shards?'DUPLICADO · +'+pull.shards+' Echo Shards':'DUPLICADO · +15 Beat Coins'):'NUEVO EN TU COLECCIÓN';
+    acquisition.textContent=demo?'MUESTRA · NO SE ENTREGA':currency==='shards'?'ABONADOS · 10 ES = 1 GIRO':currency?'AÑADIDO A TU SALDO':pull.duplicate?(pull.shards?'DUPLICADO · +'+pull.shards+' Echo Shards':'DUPLICADO · +15 Beat Coins'):'NUEVO EN TU COLECCIÓN';
     preview.replaceChildren();preview.removeAttribute("style");
     const portrait=renderArt&&pull.item?renderArt(preview,pull.item):null;
     metadata=portrait?{character:portrait.character,look:portrait.look,index}:null;

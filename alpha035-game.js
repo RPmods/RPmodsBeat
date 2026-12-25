@@ -1034,10 +1034,104 @@ function directionFor(k){k=normalizeKey(k);return Object.keys(settings.bindings)
 const artPose=(c,p)=>p==='defeat'&&c!=='zomby'?'miss':p;
 function paint(el,c,pose='idle',custom=true,override=null){pose=artPose(c,pose);el.dataset.paintChar=c;el.dataset.paintPose=pose;const look=override||(custom?lookFor(c):emptyLook());el.classList.add('painted');el.classList.remove('motion-ready','motion-mounted');for(const child of [...el.children])if(!child.matches('.costume-canvas'))child.remove();CherryMotion.applyStatic(el,c,look,pose,true);}
 function previewLook(item){let l=emptyLook();for(let a of item.parts?item.parts.map(lookup):[item])if(a?.value)l[a.slot]=a.value;l.outfit=CherryMotion.appearance(item.character||profile.char,l).outfit;return l}
-function equipped(item,c){let l=lookFor(c);if(item.slot==='set'){let target=previewLook(item);return ['cloth','eyes','hair','accessory'].every(k=>l[k]===target[k])}return l[item.slot]===item.value}
-function shopCard(item,inventory){let el=document.createElement('article');el.className='shop-item';if(item.outfit)el.dataset.outfit=item.outfit;el.dataset.slot=item.slot;el.dataset.rarity=item.rarity|| (item.id.startsWith('exotic-')?'exotic':item.id.startsWith('legend-')||item.id==='zomby-night'||item.id==='zomby-astral'?'legendary':item.exclusive?'epic':'rare');if(item.exclusive)el.classList.add('exclusive');const art=document.createElement('div');art.className='item-art';art.style.setProperty('--item-color',item.color);let character=document.createElement('div');character.className='item-character';paint(character,item.character||(inventory?dressChar:profile.char),'idle',true,previewLook(item));art.append(character);const kind=document.createElement('span');kind.className='item-kind';kind.textContent={cloth:'ROPA',eyes:'OJOS',hair:'CABELLO',accessory:'ACCESORIO',set:'SET'}[item.slot];art.append(kind);if(item.slot==='eyes'){art.classList.add('eye-preview')}el.append(art);const title=document.createElement('h3');title.textContent=item.name;el.append(title);const desc=document.createElement('p');desc.textContent=item.desc;el.append(desc);const btn=document.createElement('button');btn.className='secondary';let has=own(item.id)||(!item.exclusive&&item.parts&&item.parts.every(own));btn.textContent=inventory?(equipped(item,dressChar)?'✓ Equipado':'Equipar'):has?'✓ Adquirido':'✦ '+item.price+' BC';btn.disabled=inventory?equipped(item,dressChar):has||profile.coins<item.price;btn.onclick=()=>inventory?equip(item):buy(item);if(!inventory){el.dataset.item=item.id;const preview=()=>renderShopSpotlight(item);el.onpointermove=e=>{if(e.pointerType==='mouse'&&shopFocusId!==item.id)preview()};el.onfocusin=preview;art.tabIndex=0;art.setAttribute('role','button');art.setAttribute('aria-pressed','false');art.setAttribute('aria-label','Vista previa de '+item.name);art.onclick=()=>{preview();if(settings.deviceProfile==='mobile'&&innerHeight>innerWidth)$('shopPreview').scrollIntoView({block:'center',behavior:'instant'})};art.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();art.click()}}}el.append(btn);return el}
+function equipped(item,c){let l=lookFor(c);if(item.slot==='set'){let target=previewLook(item);return ['cloth','eyes','hair','accessory'].every(k=>l[k]===target[k])}return !RPBAtelier.replacesSuit(l,item)&&l[item.slot]===item.value}
+const cardPortraits=new WeakMap();
+const hasStyle=item=>item.value==='original'||own(item.id)||(!item.exclusive&&!!item.parts?.every(own));
+function trialLook(item,character){
+ const next=RPBAtelier.compose(lookFor(character),item,previewLook);
+ next.outfit=CherryMotion.appearance(character,next).outfit;
+ next.cosmeticVersion=2;
+ return next;
+}
+function tryStyle(item,inventory){
+ const artist=item.character||(inventory?dressChar:profile.char);
+ const owned=hasStyle(item),wearing=equipped(item,artist),buyer=profile;
+ const short=Math.max(0,item.price-profile.coins);
+ RPBAtelier.open({
+  item,artist,artists:characters,names:charNames,current:lookFor,trial:trialLook,paint,inventory,
+  label:inventory?(wearing?'Equipado':'Equipar'):owned?'Adquirido':'Comprar · '+num(item.price)+' BC',
+  blocked:inventory?wearing:owned||short>0,
+  reason:inventory?'':owned?'En tu vestidor':short?'Te faltan '+num(short)+' BC':'Saldo después de la compra · '+num(profile.coins-item.price)+' BC',
+  action:()=>{
+   if(profile!==buyer)return;
+   if(!inventory)buy(item);
+   else if(dressChar===artist)equip(item);
+  }
+ });
+}
+function shopCard(item,inventory){
+ const el=document.createElement('article'),art=document.createElement('div'),character=document.createElement('div');
+ const artist=item.character||(inventory?dressChar:profile.char);
+ const current=lookFor(artist),owned=hasStyle(item),wearing=inventory&&equipped(item,artist);
+ const conflict=RPBAtelier.replacesSuit(current,item);
+ el.className='shop-item';
+ el.dataset.item=item.id;
+ el.dataset.slot=item.slot;
+ el.dataset.state=wearing?'equipped':inventory?'available':owned?'owned':'sale';
+ el.dataset.rarity=item.rarity||(item.id.startsWith('exotic-')?'exotic':item.id.startsWith('legend-')||['zomby-night','zomby-astral'].includes(item.id)?'legendary':item.exclusive?'epic':'rare');
+ if(item.outfit)el.dataset.outfit=item.outfit;
+ if(item.exclusive)el.classList.add('exclusive');
+ art.className='item-art';
+ art.style.setProperty('--item-color',item.color||'#a4bddd');
+ character.className='item-character';
+ const kind=document.createElement('span');
+ kind.className='item-kind';
+ kind.textContent=RPBAtelier.labels[item.slot];
+ art.append(character,kind);
+ const title=document.createElement('h3'),desc=document.createElement('p'),btn=document.createElement('button');
+ title.textContent=item.name;
+ desc.textContent=item.desc||'';
+ btn.type='button';btn.className='secondary';
+ btn.textContent=inventory?(wearing?'✓ Equipado':conflict?'Probar':'Equipar'):owned?'✓ Adquirido':num(item.price)+' BC';
+ btn.disabled=inventory?wearing:owned||profile.coins<item.price;
+ btn.onclick=()=>inventory?(conflict?tryStyle(item,true):equip(item)):buy(item);
+ art.tabIndex=0;
+ art.setAttribute('role','button');
+ art.setAttribute('aria-label','Vista previa de '+item.name);
+ art.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();art.click()}};
+ if(inventory){
+  art.setAttribute('aria-haspopup','dialog');
+  art.onclick=()=>tryStyle(item,true);
+ }else{
+  const preview=()=>renderShopSpotlight(item);
+  el.onpointerenter=e=>{if(e.pointerType==='mouse'&&shopFocusId!==item.id)preview()};
+  el.onfocusin=preview;
+  art.setAttribute('aria-pressed','false');
+  art.onclick=()=>{
+   preview();
+   if(settings.deviceProfile==='mobile'&&innerHeight>innerWidth)$('shopPreview').scrollIntoView({block:'center',behavior:'instant'});
+  };
+ }
+ el.append(art,title,desc,btn);
+ // Do not decode the entire catalogue for a page of thumbnails.
+ cardPortraits.set(el,()=>paint(character,artist,'idle',true,trialLook(item,artist)));
+ return el;
+}
+function syncCatalog(id,visible){
+ for(const card of visible){
+  const draw=cardPortraits.get(card);
+  if(draw){draw();cardPortraits.delete(card)}
+ }
+ if(id!=='shopGrid')return;
+ const active=visible.find(el=>el.dataset.item===shopFocusId)||visible[0];
+ const focus=active&&lookup(active.dataset.item);
+ $('shopTry').disabled=!focus;
+ $('shopPreview').hidden=!focus;
+ if(focus)renderShopSpotlight(focus);
+ else{
+  shopFocusId=null;
+  $('shopFocusName').textContent='Sin resultados';
+  $('shopFocusMeta').textContent='Tienda';
+  $('shopFocusDesc').textContent='Prueba otra categoría o búsqueda.';
+  $('shopFocusBuy').textContent='Comprar';
+  $('shopFocusBuy').disabled=true;
+  $('shopFocusBuy').onclick=null;
+ }
+}
+$('shopTry').onclick=()=>{const item=lookup(shopFocusId);if(item)tryStyle(item,false)};
+
 function buy(i){if(window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return;if(own(i.id)||i.parts?.every(own)||profile.coins<i.price)return;profile.coins-=i.price;grantItem(i);store.set('profile',profile);syncProfile();renderShop();$('shopStatus').textContent=i.name+' añadido al vestidor.'}
-function equip(i){if(i.character&&i.character!==dressChar)dressChar=i.character;if(!own(i.id)&&(i.exclusive||!i.parts?.every(own)))return;let l=i.slot==='set'?previewLook(i):{...lookFor(dressChar),[i.slot]:i.value};l.outfit=CherryMotion.appearance(dressChar,l).outfit;l.cosmeticVersion=2;profile.looks[dressChar]=l;store.set('profile',profile);renderInventory();syncProfile();$('inventoryStatus').textContent=i.name+' equipado.'}
+function equip(i){if(!hasStyle(i))return;if(i.character&&i.character!==dressChar)dressChar=i.character;const l=trialLook(i,dressChar);profile.looks[dressChar]=l;store.set('profile',profile);renderInventory();syncProfile();$('inventoryStatus').textContent=i.name+' equipado.'}
 function renderShopSpotlight(item){
  if(!item)return;
  const selected=$('shopGrid').querySelector('.shop-item[data-preview]');
@@ -1060,13 +1154,31 @@ function renderShopSpotlight(item){
  button.onclick=()=>buy(item);
  // An animated preview keeps its previous complete frame until mount decodes
  // the selected look. Resetting it here would flash the base costume.
- if(!$('shopPreview').classList.contains('motion-mounted'))paint($('shopPreview'),item.character||profile.char,'idle',true,previewLook(item));
+ if(!$('shopPreview').classList.contains('motion-mounted'))paint($('shopPreview'),item.character||profile.char,'idle',true,trialLook(item,item.character||profile.char));
 }
-function renderShop(){let g=$('shopGrid');g.replaceChildren();let list=catalog.filter(i=>!i.exclusive&&(shopFilter==='all'||i.slot===shopFilter));for(let i of list)g.append(shopCard(i,false));$('shopBalance').textContent=num(profile.coins)+' BC';if($('shopBalanceLarge'))$('shopBalanceLarge').textContent=num(profile.coins)+' Beat Coins';renderShopSpotlight(list.find(i=>i.id===shopFocusId)||list.find(i=>i.slot==='set')||list[0]||lookup('set-moon'))}
+function renderShop(){let g=$('shopGrid');g.replaceChildren();let list=catalog.filter(i=>!i.exclusive&&(shopFilter==='all'||i.slot===shopFilter));for(let i of list)g.append(shopCard(i,false));$('shopBalance').textContent=num(profile.coins)+' BC';if($('shopBalanceLarge'))$('shopBalanceLarge').textContent=num(profile.coins)+' Beat Coins';}
 function renderClosetCast(){const root=$('closetCast');if(!root)return;root.replaceChildren();for(const c of characters){const button=document.createElement('button');button.className='closet-character'+(c===dressChar?' selected':'');const a=document.createElement('div');a.className='closet-art';paint(a,c,'idle');const b=document.createElement('b');b.textContent=charNames[c];const k=document.createElement('small');k.textContent=c===profile.char?'JUGABLE':'VER';button.append(a,b,k);button.onclick=()=>{dressChar=c;renderInventory()};root.append(button)}$('equipCharacter').textContent=dressChar===profile.char?'✓ Personaje activo':'Usar '+charNames[dressChar];$('equipCharacter').disabled=dressChar===profile.char;}
 $('equipCharacter').onclick=()=>{profile.char=dressChar;store.set('profile',profile);syncProfile();renderInventory()};
-function renderEquippedSummary(){const root=$('equippedSummary');if(!root)return;root.replaceChildren();const look=lookFor(dressChar), labels={set:'Set',cloth:'Ropa',hair:'Cabello',eyes:'Ojos',accessory:'Accesorio'};const currentName=(slotKey)=>{if(slotKey==='set'){let setItem=catalog.find(i=>i.slot==='set'&&(!i.character||i.character===dressChar)&&(own(i.id)||(!i.exclusive&&i.parts.every(own)))&&equipped(i,dressChar));return setItem?.name||(['cloth','hair','eyes','accessory'].every(k=>look[k]==='original')?'Sin set':'Personalizado')}const value=look[slotKey];if(value==='original')return 'Original';let item=catalog.find(i=>i.slot===slotKey&&i.value===value);return item?.name||value};for(const key of ['set','cloth','hair','eyes','accessory']){let row=document.createElement('div');row.className='equipped-row';row.innerHTML=`<span>${labels[key]}</span><strong>${currentName(key)}</strong>`;root.append(row)}}
-function renderInventory(){renderClosetCast();renderEquippedSummary();let g=$('inventoryGrid');g.replaceChildren();$('wardrobeName').textContent=charNames[dressChar];if(!$('wardrobeSprite').classList.contains('motion-mounted'))paint($('wardrobeSprite'),dressChar,'idle');const slotTitle={all:'Todos los objetos',set:'Sets completos',cloth:'Ropa',hair:'Cabello',eyes:'Ojos',accessory:'Accesorios'};$('inventoryTitle').textContent=slotTitle[slot]||'Inventario';let list=catalog.filter(i=>(!i.character||i.character===dressChar)&&(slot==='all'||i.slot===slot)&&(own(i.id)||(!i.exclusive&&i.parts?.every(own))));$('inventoryCount').textContent=list.length+(list.length===1?' objeto':' objetos');if(slot!=='set'&&slot!=='all'){let original=document.createElement('article');original.className='shop-item original-item';let a=document.createElement('div');a.className='item-art';let v=document.createElement('div');v.className='item-character';paint(v,dressChar,'idle',true,{...lookFor(dressChar),[slot]:'original'});a.append(v);original.append(a);let h=document.createElement('h3');h.textContent='Original';original.append(h);let btn=document.createElement('button');btn.className='secondary';btn.textContent=lookFor(dressChar)[slot]==='original'?'✓ Equipado':'Equipar';btn.disabled=lookFor(dressChar)[slot]==='original';btn.onclick=()=>{profile.looks[dressChar]={...lookFor(dressChar),[slot]:'original',cosmeticVersion:2};store.set('profile',profile);renderInventory();syncProfile()};original.append(btn);g.append(original)}for(let i of list)g.append(shopCard(i,true));}
+function renderEquippedSummary(){const root=$('equippedSummary');if(!root)return;root.replaceChildren();const look=lookFor(dressChar), labels={set:'Set',cloth:'Ropa',hair:'Cabello',eyes:'Ojos',accessory:'Accesorio'};const currentName=(slotKey)=>{if(slotKey==='set'){let setItem=catalog.find(i=>i.slot==='set'&&(!i.character||i.character===dressChar)&&(own(i.id)||(!i.exclusive&&i.parts.every(own)))&&equipped(i,dressChar));return setItem?.name||(['cloth','hair','eyes','accessory'].every(k=>look[k]==='original')?'Sin set':'Personalizado')}const value=look[slotKey];if(look.cloth==='shark'&&['hair','eyes'].includes(slotKey))return 'Pink Tide';if(value==='original')return 'Original';let item=catalog.find(i=>i.slot===slotKey&&i.value===value&&(!i.character||i.character===dressChar));return item?.name||value};for(const key of ['set','cloth','hair','eyes','accessory']){let row=document.createElement('div');row.className='equipped-row';row.innerHTML=`<span>${labels[key]}</span><strong>${currentName(key)}</strong>`;root.append(row)}}
+function renderInventory(){
+ renderClosetCast();
+ renderEquippedSummary();
+ const grid=$('inventoryGrid');
+ grid.replaceChildren();
+ $('wardrobeName').textContent=charNames[dressChar];
+ if(!$('wardrobeSprite').classList.contains('motion-mounted'))paint($('wardrobeSprite'),dressChar,'idle');
+ const slotTitle={all:'Todos los objetos',set:'Sets completos',cloth:'Ropa',hair:'Cabello',eyes:'Ojos',accessory:'Accesorios'};
+ $('inventoryTitle').textContent=slotTitle[slot]||'Inventario';
+ const list=catalog.filter(i=>(!i.character||i.character===dressChar)&&(slot==='all'||i.slot===slot)&&hasStyle(i));
+ $('inventoryCount').textContent=list.length+(list.length===1?' objeto':' objetos');
+ if(slot!=='set'&&slot!=='all'){
+  const original={id:'original-'+slot,slot,value:'original',name:'Original',desc:'Restaurar solo esta pieza',price:0};
+  const card=shopCard(original,true);
+  card.classList.add('original-item');
+  grid.append(card);
+ }
+ for(const item of list)grid.append(shopCard(item,true));
+}
 $('shopFilters').onclick=e=>{let b=e.target.closest('[data-filter]');if(!b)return;shopFilter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('selected',x===b));renderShop()};$('inventoryFilters').onclick=e=>{let b=e.target.closest('[data-slot]');if(!b)return;slot=b.dataset.slot;document.querySelectorAll('#inventoryFilters [data-slot]').forEach(x=>x.classList.toggle('selected',x===b));renderInventory()};$('wardrobePrev').onclick=()=>{dressChar=characters[(characters.indexOf(dressChar)+characters.length-1)%characters.length];renderInventory()};$('wardrobeNext').onclick=()=>{dressChar=characters[(characters.indexOf(dressChar)+1)%characters.length];renderInventory()};$('resetLook').onclick=()=>{profile.looks[dressChar]=emptyLook();store.set('profile',profile);renderInventory();syncProfile()};
 let rpbBindingEditor=null;
 function renderBindings(){
@@ -1137,14 +1249,14 @@ const rarityLabel={exotic:'EXÓTICO',legendary:'LEGENDARIO',epic:'ÉPICO',rare:'
 const pools={exotic:['exotic-galaxy','exotic-aurora-pulse'],legendary:['legend-nebula','legend-rose','zomby-astral','zomby-night','legend-solar-arc','legend-prism-bloom'],epic:['set-ocean','set-plum','zomby-starmap','zomby-void','set-aurora','set-cherry','set-nightwave','set-jade'],rare:['accessory-moon','accessory-notes','accessory-bow','eyes-aqua','eyes-violet','cloth-gold','hair-peach','hair-silver','hair-rose','cloth-blue','cloth-crimson','eyes-emerald','eyes-rose']};
 pools.epic.push('zomby-nexus');
 const tidePools={...pools,exotic:['exotic-shark']};
-function currencyItem(id){
- if(id==='bc-five')return {id,name:'5 Beat Coins',currency:'coins',amount:5};
- if(id==='bcr-one')return {id,name:'1 ticket BCR',currency:'tickets',amount:1};
-}
+function currencyItem(id){return window.RPBGacha?.walletReward(id)}
 function currencyArt(el,item){
  const img=document.createElement('img');
- img.src='dev/alpha035/assets/beat-'+(item.currency==='coins'?'coin':'crystal')+'.png';
- img.alt=item.name;img.style.cssText='width:68%;height:68%;object-fit:contain;margin:auto';
+ const files={coins:'beat-coin',tickets:'beat-crystal',shards:'echo-shards'};
+ const file=files[item.currency];
+ const hd=el.classList.contains?.('rpb-prize-art')&&item.currency!=='tickets';
+ img.src='dev/alpha035/assets/'+file+(hd?'-hd.webp':'.png?v=atelier1');
+ img.alt=item.name;img.style.cssText='width:68%;height:68%;object-fit:contain;margin:auto;image-rendering:auto';
  el.replaceChildren(img);
 }
 function currentBanner(){
@@ -1298,7 +1410,7 @@ let summonPool='all';const localBannerMode=()=>!!window.RPB_DEV_MODE;function re
   const text=new Intl.NumberFormat('es',{maximumFractionDigits:1}).format(chance);
   tier.querySelector('small').textContent='Siguiente invocación · '+text+'%';
   tier.querySelector('meter').value=chance;
- }$('gachaStatus').textContent='Solo moneda del juego. Duplicados de banner: Echo Shards.'}else{
+ }$('gachaStatus').textContent='10 Echo Shards = 1 giro. Canjéalos en Monedas y canje.'}else{
  $('rpbGachaRates').hidden=false;
  for(const tier of document.querySelectorAll('.gacha-rate-tier')){
   tier.querySelector('small').textContent='Probabilidad base';
@@ -1306,10 +1418,14 @@ let summonPool='all';const localBannerMode=()=>!!window.RPB_DEV_MODE;function re
  }
  }}function eligiblePool(r){if(summonPool==='shark')return tidePools[r];if(summonPool==='winter')return winterPools[r];let pool=pools[r];if(r==='rare'||summonPool==='all')return pool;return pool.filter(id=>!id.startsWith('zomby-'))}// All active banners use the same draw and debit path.
 function spin(count){if(window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return;if(spinBusy||![1,10].includes(count)||profile.tickets<count)return;let pulls;{if(!window.RPBGacha){$('gachaStatus').textContent='Preparando banners. Intenta de nuevo.';return}try{const banner=currentBanner(),planned=RPBGacha.rollBatch(profile.rpbGacha,banner,count,profile.tickets),entries=planned.result.map(r=>({...r,item:currencyItem(r.id)||lookup(r.id)}));if(entries.some(r=>!r.item||r.item.id!==r.id))throw Error('Cosmético inválido');const credit=entries.reduce((n,r)=>n+(r.item.currency==='coins'?r.item.amount:0),0);
+const currentShards=RPBGacha.bannerStatus(profile.rpbGacha,banner).shards;
+const directShards=entries.reduce((n,r)=>n+(r.item.currency==='shards'?r.item.amount:0),0);
+if(!Number.isSafeInteger(currentShards+directShards+20*count))throw Error('Saldo de ES al límite.');
 if(profile.coins+credit>100000000)throw Error('Saldo de monedas al límite.');
-profile.tickets-=count;let shards=RPBGacha.bannerStatus(profile.rpbGacha,banner).shards;pulls=entries.map(r=>{
+profile.tickets-=count;let shards=currentShards;pulls=entries.map(r=>{
  if(r.item.currency){
-  profile[r.item.currency]+=r.item.amount;
+  if(r.item.currency==='shards')shards+=r.item.amount;
+  else profile[r.item.currency]+=r.item.amount;
   profile.gachaHistory.unshift({id:r.id,name:r.item.name,rarity:r.rarity,time:new Date().toISOString(),duplicate:false});
   return {...r,duplicate:false};
  }
@@ -1317,7 +1433,7 @@ profile.tickets-=count;let shards=RPBGacha.bannerStatus(profile.rpbGacha,banner)
  const box=document.createElement('div'),art=document.createElement('div'),label=document.createElement('b');
  box.className='gacha-item rare wallet-card';art.className='currency-prize';
  const badge=document.createElement('span'),status=document.createElement('small');
- badge.className='gacha-rarity';badge.textContent=r.item.currency==='coins'?'MONEDAS':'TICKET';
+ badge.className='gacha-rarity';badge.textContent=r.item.currency==='coins'?'MONEDAS':r.item.currency==='shards'?'FRAGMENTOS':'TICKET';
  currencyArt(art,r.item);label.textContent=r.item.name;
  status.className='pull-status';status.textContent='Abonado al saldo';
  box.append(badge,art,label,status);grid.append(box);continue;
@@ -1593,8 +1709,43 @@ async function prepareSong(practiceConfig=null,withoutVideo=false){selectChart()
  $('songCancel').focus({preventScroll:true})}finally{clearTimeout(timeout)}}
 $('songCancel').onclick=()=>{window.SynthDuel?.reset();if(demoMatch){stop();return;}pendingBotSeed=null;loadAbort?.abort();if(onlinePreparing){onlinePreparing=false;CBOnline.cancelPrepare()}dismissSongLoad();};
 // Paginated catalogs: fixed scene, no document-height jump on desktop.
-const pages=new Map();function paginate(id,reset=false){let grid=$(id),all=[...grid.children].filter(x=>x.matches('.shop-item')),query=($(id+'Search')?.value||'').trim().toLocaleLowerCase(),items=all.filter(el=>!query||el.textContent.toLocaleLowerCase().includes(query));const empty=$(id+'Empty');if(empty)empty.hidden=items.length>0;all.forEach(el=>{el.hidden=true;el.style.display='none'});if(!items.length){document.getElementById(id+'Pager')?.remove();return}const layout=getComputedStyle(grid),cols=Number(layout.getPropertyValue('--catalog-columns'))||2,rows=Number(layout.getPropertyValue('--catalog-rows'))||2,cap=cols*rows;if(reset)pages.set(id,0);let n=Math.ceil(items.length/cap),pg=Math.min(pages.get(id)||0,n-1);pages.set(id,pg);items.forEach((el,i)=>{el.hidden=i<pg*cap||i>=(pg+1)*cap;el.style.display=el.hidden?'none':'grid';});let bar=document.getElementById(id+'Pager');if(!bar){bar=document.createElement('div');bar.id=id+'Pager';bar.className='catalog-pager';grid.after(bar)}bar.replaceChildren();let prev=document.createElement('button'),next=document.createElement('button'),text=document.createElement('span');prev.className=next.className='secondary';prev.textContent='‹';next.textContent='›';text.textContent=`${pg+1} / ${n} · ${items.length} objetos`;prev.setAttribute('aria-label','Página anterior');next.setAttribute('aria-label','Página siguiente');prev.disabled=pg===0;next.disabled=pg>=n-1;prev.onclick=()=>{pages.set(id,pg-1);paginate(id)};next.onclick=()=>{pages.set(id,pg+1);paginate(id)};bar.append(prev,text,next)}
-let oldShop=renderShop,oldInventory=renderInventory,lastInventoryKey='';renderShop=function(){oldShop();paginate('shopGrid')};renderInventory=function(){oldInventory();let key=dressChar+'|'+slot;paginate('inventoryGrid',key!==lastInventoryKey);lastInventoryKey=key;};for(let [id,key] of [['shopFilters','shopGrid'],['inventoryFilters','inventoryGrid']])$(id).addEventListener('click',()=>paginate(key,true));window.addEventListener('resize',()=>{paginate('shopGrid');paginate('inventoryGrid')});for(const id of ['shopGrid','inventoryGrid'])$(id+'Search')?.addEventListener('input',()=>paginate(id,true));
+const pages=new Map();
+function paginate(id,reset=false){
+ const grid=$(id),all=[...grid.children].filter(el=>el.matches('.shop-item'));
+ const query=RPBAtelier.normalize($(id+'Search')?.value||'');
+ const items=all.filter(el=>!query||RPBAtelier.normalize(el.textContent).includes(query));
+ const empty=$(id+'Empty');
+ if(empty)empty.hidden=items.length>0;
+ if(reset||!items.length)pages.set(id,0);
+ const layout=getComputedStyle(grid);
+ const cols=Number(layout.getPropertyValue('--catalog-columns'))||2;
+ const rows=Number(layout.getPropertyValue('--catalog-rows'))||2;
+ const cap=cols*rows,n=Math.ceil(items.length/cap),pg=Math.max(0,Math.min(pages.get(id)||0,n-1));
+ pages.set(id,pg);
+ const visible=items.slice(pg*cap,(pg+1)*cap);
+ for(const card of all){
+  card.hidden=!visible.includes(card);
+  card.style.display=card.hidden?'none':'grid';
+ }
+ syncCatalog(id,visible);
+ let bar=$(id+'Pager');
+ if(!n){bar?.remove();return}
+ if(!bar){bar=document.createElement('div');bar.id=id+'Pager';bar.className='catalog-pager';grid.after(bar)}
+ const prev=document.createElement('button'),next=document.createElement('button'),text=document.createElement('span');
+ prev.className=next.className='secondary';
+ prev.textContent='‹';next.textContent='›';
+ text.textContent=(pg+1)+' / '+n+' · '+items.length+(items.length===1?' objeto':' objetos');
+ prev.setAttribute('aria-label','Página anterior');next.setAttribute('aria-label','Página siguiente');
+ prev.disabled=pg===0;next.disabled=pg>=n-1;
+ prev.onclick=()=>{pages.set(id,pg-1);paginate(id)};
+ next.onclick=()=>{pages.set(id,pg+1);paginate(id)};
+ bar.replaceChildren(prev,text,next);
+}
+let oldShop=renderShop,oldInventory=renderInventory,lastInventoryKey='',lastShopKey='';
+renderShop=function(){oldShop();paginate('shopGrid',shopFilter!==lastShopKey);lastShopKey=shopFilter};
+renderInventory=function(){oldInventory();const key=dressChar+'|'+slot;paginate('inventoryGrid',key!==lastInventoryKey);lastInventoryKey=key};
+window.addEventListener('resize',()=>{if(pageId==='shop'||pageId==='inventory')paginate(pageId+'Grid')});
+for(const id of ['shopGrid','inventoryGrid'])$(id+'Search')?.addEventListener('input',()=>paginate(id,true));
 // Make reward reveal its own scene, not an expansion of the store layout.
 const revealNode=$('gachaReveal');
 document.body.append(revealNode);
@@ -1838,7 +1989,7 @@ syncAvatarMotionControls();
 $('settings').addEventListener('close',syncAvatarMotionControls);
 function menuMotion(now){
  requestAnimationFrame(menuMotion);
- if(state!=='menu'||document.hidden||now-lastMenuFrame<15||!$('boot').classList.contains('hidden')||document.querySelector('dialog.rpb-resonance[open]'))return;
+ if(state!=='menu'||document.hidden||now-lastMenuFrame<15||!$('boot').classList.contains('hidden')||document.querySelector('dialog.rpb-resonance[open],#rpbFitting[open]'))return;
  lastMenuFrame=now;
  const controlState=[settings.deviceProfile,menuActorMotion(),now<wardrobeManualUntil,now-lobbyGreetingAt<2000].join('|');
  if(controlState!==lastAvatarControlState){lastAvatarControlState=controlState;syncAvatarMotionControls();}
@@ -1862,8 +2013,8 @@ function menuMotion(now){
   else if($('wardrobeSprite').classList.contains('motion-mounted'))paint($('wardrobeSprite'),dressChar,'idle',true);
  }else if(pageId==='shop'){
   const item=lookup(shopFocusId),art=$('shopPreview');
-  if(item&&menuActorMotion())CherryMotion.update(art,item.character||profile.char,previewLook(item),'idle-lobby',now/1000,item.id,1,{quiet:!full});
-  else if(item&&art.classList.contains('motion-mounted'))paint(art,item.character||profile.char,'idle',true,previewLook(item));
+  if(item&&menuActorMotion())CherryMotion.update(art,item.character||profile.char,trialLook(item,item.character||profile.char),'idle-lobby',now/1000,item.id,1,{quiet:!full});
+  else if(item&&art.classList.contains('motion-mounted'))paint(art,item.character||profile.char,'idle',true,trialLook(item,item.character||profile.char));
  }else if(pageId==='gacha'){
   if(!revealNode.classList.contains('hidden')){
    const card=revealNode.querySelector('.gacha-item[data-spotlight=true]:not([hidden])')||revealNode.querySelector('.gacha-item:not([hidden])');
