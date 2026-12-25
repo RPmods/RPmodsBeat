@@ -10,7 +10,7 @@ let local,record={profile,redemptions:{keep:1}},version=1,fault='',writes=0,read
 const transport={uid,restore:async()=>{},syncSession:async()=>{},
  readProfile:async()=>{reads++;return {value:structuredClone(record),etag:version};},
  async writeProfile(next,tag){
-  if(tag!==version)throw Object.assign(Error('etag mismatch'),{status:412});
+  if(tag!==version)throw Object.assign(Error('etag mismatch'),{status:412,current:{value:structuredClone(record),etag:version}});
   if(fault==='before'){fault='';throw Error('offline')}
   record=structuredClone(next);version++;writes++;
   if(fault==='after'){fault='';throw Error('lost acknowledgment')}
@@ -47,9 +47,11 @@ const exchange=new Function('profile','CBOnline','window','store','$','syncWalle
  record.profile.coins+=20;version++;
  await handlers.focus();
  assert.equal(local.coins,161);
+ const beforeConflict=reads;
  record.profile.coins+=10;version++;local.coins++;
  account.save(local);
  assert.equal(await account.settled(),false);assert.equal(account.guard(),false);
+ assert.equal(reads,beforeConflict,'versioned conflict already includes the latest record');
  assert.equal(record.profile.coins,171);assert.equal($('accountDialog').open,false);
  console.log('PASS ETag-cached writes, 42-save coalescing, lost acknowledgments, automatic refresh, conflicting second device');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -50,6 +50,11 @@ function replay(route,early=-1){
 const hash=vm.runInNewContext('('+section('function chartHash(c)','\n')+')',{CBTeam33:team});
 for(const {id,chart} of require('./trio.js')){
  const before=JSON.stringify(chart),local=studio.build(id,chart),route=local.charts.hard;
+ const releases=new Map();
+ for(const n of route)if(n.hold){
+  if(releases.has(n.t))assert.equal(n.hold,releases.get(n.t),id+' split release at '+n.t);
+  releases.set(n.t,n.hold);
+ }
  assert.equal(route.length,counts[id]);assert.equal(local.charts.normal,chart.charts.normal);
  assert.equal(local.charts.easy,chart.charts.easy);
  assert.deepEqual(schema.validate(local,true,{soloExpert:true}).errors,[]);
@@ -142,4 +147,4 @@ assert.equal(reveal(['coins']),428);
 assert(reveal(['rare'])<800);
 assert(reveal(['rare','coins','exotic','rare','rare','coins','epic','coins','rare','coins'])<5000);
 assert.equal(reveal(['exotic'],true),0);
-console.log('Currency, common wave, mixed ten-pull and skip OK');
+console.log('Currency, individual cards, mixed ten-pull and skip OK');

@@ -17,20 +17,26 @@ El [README general](../../README.md) describe el perfil local y Firebase. El [RE
 2. El transporte toma el UID, el ID token, la caducidad y el token de renovación. Conserva el ID token en memoria. En producción guarda UID, correo y token de renovación en localStorage bajo rpb.resonance.auth.session.v1, con sessionStorage como alternativa. Los invitados de Arena usan sessionStorage separado. La contraseña queda fuera del perfil y de ese registro.
 3. Al restaurar la sesión y antes de una solicitud si quedan menos de dos minutos de vigencia, refreshAuth solicita un token a securetoken.googleapis.com. Comparte la solicitud entre llamadas simultáneas y comprueba la identidad y los cambios de sesión al recibir la respuesta.
 4. El transporte comprueba el acceso a colas y lee el perfil de users/{uid} en Firebase Realtime Database. Añade el ID token en el parámetro auth de la URL REST. Evitar el registro de direcciones completas y del almacenamiento del navegador. Las [reglas](../../database.rules.json) controlan el acceso por UID y validan los datos.
-5. La compra o tirada modifica el perfil una vez y lo entrega al guardado antes de la presentación. La cuenta agrupa escrituras y usa un PUT condicionado por ETag. Si el perfil remoto cambió, vuelve a leerlo y señala el conflicto. El saldo mostrado es optimista mientras se confirma la escritura. La tirada se calcula en el cliente.
+5. La compra o tirada modifica el perfil una vez y lo entrega al guardado antes de la presentación. La primera solicitud abre una ventana fija de 24 ms. El guardado agrupa los cambios y usa un PUT condicionado por ETag. Si Firebase devuelve el perfil y la versión en una respuesta 412, se comprueban directamente. Si faltan, se vuelve a leer el perfil. Una divergencia detiene el guardado. El saldo mostrado es optimista mientras se confirma la escritura. La tirada se calcula en el cliente.
 6. Al salir se espera la cola de guardado, se detiene la escucha y se borran la sesión persistida y los tokens de la instancia. Esto cierra la sesión local. Las otras sesiones tienen su propio ciclo.
 
 ## Rutas de Experto
 
-[studio-routes.js](studio-routes.js) conserva las 2.219 notas entregadas. Se analizó el flujo espectral de los MP3 con ventanas de 40 ms y pasos de 5 ms. Se agruparon cuatro ataques casi simultáneos de carriles distintos y se conservaron los finales de las sostenidas. Los tiempos están expresados en milisegundos.
+[studio-routes.js](studio-routes.js) conserva las 2.219 notas entregadas. Se analizó el flujo espectral de los MP3 con ventanas de 40 ms y pasos de 5 ms. Se agruparon cuatro ataques casi simultáneos de carriles distintos. Se igualó la duración de las sostenidas que arrancan juntas en 37 acordes de Unity, 24 de Hana ni Natte y 39 de Dreamers. Se usó la media redondeada y, si quedaban menos de 65 ms para la siguiente nota del carril, el final más corto. Los tiempos están expresados en milisegundos.
 
 | Canción | Notas | Ajuste | Hash local | Hash de sala Experto |
 | --- | ---: | --- | --- | --- |
-| Unity | 929 | Sin cambios de ataque | 83a202f | 7c4f55e3 |
-| Hana ni Natte | 793 | 64540 y 64582 → 64575, 164199 → 164242 | 9084d16a | 5cbc64ab |
-| Dreamers | 497 | 219932 → 219975, 236955 y 236973 → 236960 | d3fceb6f | 81c40b67 |
+| Unity | 929 | Sin cambios de ataque | 53c22f66 | 7c4f55e3 |
+| Hana ni Natte | 793 | 64540 y 64582 → 64575, 164199 → 164242 | 1d46f326 | 5cbc64ab |
+| Dreamers | 497 | 219932 → 219975, 236955 y 236973 → 236960 | db26f754 | 81c40b67 |
 
 Las rutas se aplican al juego local, práctica y rivales simulados. Los descansos y relevos se ajustan a las nuevas frases. Las mejores marcas y la consulta del Top 10 de Experto se distinguen de la edición anterior. Las salas conservan el catálogo [expert036](expert-routes.js) y las rutas de [trio.js](trio.js). Migrar las salas requiere coordinar el catálogo, los clientes y las reglas desplegadas.
+
+## Comprobación en partida
+
+Entra desde el perfil y prueba una tirada de diez. Comprueba los diez premios en orden, la salida anticipada, los duplicados y el saldo tras volver a entrar. Ajustes conserva el apartado de canje.
+
+Para medir en el teléfono, usa la misma canción, calidad y densidad de partículas en práctica, 1v1 y 5v5. Compara los tiempos de cuadro y las tareas largas en el mismo tramo. Comprueba el cambio a bot tras una salida, la reconexión y el resultado final. La caché de Versus solo se usa en la vista en vivo. El resultado final se vuelve a calcular desde los registros.
 
 ## Verificación
 

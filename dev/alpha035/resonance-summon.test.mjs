@@ -49,14 +49,42 @@ assert.equal(start(),-1);
 const dialog=doc.body.children.at(-1),cards=dialog.querySelector('.rpb-pull-signals').children;
 assert.equal(dialog.dataset.theme,'winter');
 assert.equal(cards[3].dataset.rarity,'mystery');
-for(const i of [1,3,4,7]){
+pulls[0].item.currency='coins';pulls[2].item.currency='tickets';
+for(const i of pulls.keys()){
  drain();
  assert.equal(cards.filter(x=>x.dataset.revealed==='yes').length,i+1);
  assert.equal(dialog.dataset.rarity,pulls[i].rarity);
- dialog.children.find(n=>n.className==='rpb-prize-stage').children.at(-1).onclick();
+ const stage=dialog.children.find(n=>n.className==='rpb-prize-stage');
+ assert.equal(stage.children.find(c=>c.className==='rpb-prize-counter').textContent,'RECOMPENSA '+(i+1)+' / 10');
+ if(i===0||i===2)assert.equal(stage.children.find(c=>c.className==='rpb-prize-acquisition').textContent,'AÑADIDO A TU SALDO');
+ stage.children.at(-1).onclick();
 }
 drain();
 assert.equal(ended,1);
 assert.deepEqual(cards.map(c=>c.dataset.rarity),pulls.map(p=>p.rarity));
 start();api.end();assert.equal(timers.size,0);drain();assert.equal(ended,1);
 console.log('PASS Winter mixed batch, concealed tiers, sequential arrivals and cancellation');
+
+// Exercise the animation frame outside advance(), including currency between portraits.
+doc.documentElement.dataset.pulseReveal='full';
+let frame=null;
+const poses=[];
+env.requestAnimationFrame=fn=>{frame=fn;return 1;};
+env.cancelAnimationFrame=()=>{frame=null;};
+env.CherryMotion={update(_preview,character,_look,clip,_time,stamp){poses.push([character,clip,stamp]);}};
+assert.equal(api.begin({rarity:'exotic',count:10,pulls,skip:new NodeStub(),
+ renderArt:(_preview,item)=>item.currency?null:{character:'ruby',look:{}},
+ onSkip(){ended++;api.end();}
+}),-1);
+const animatedStage=doc.body.children.at(-1).children.find(n=>n.className==='rpb-prize-stage');
+for(const [i,pull] of pulls.entries()){
+ drain();
+ const before=poses.length;
+ frame(100+i*30);
+ if(pull.item.currency)assert.equal(poses.length,before);
+ else assert.deepEqual(poses.at(-1),['ruby',pull.rarity==='rare'?'reward-rare':'reward-elite',i]);
+ animatedStage.children.at(-1).onclick();
+}
+assert.equal(ended,2);
+assert.equal(frame,null);
+console.log('PASS animated ten-pull tracks the visible prize and stops at the summary');

@@ -210,34 +210,27 @@
     dial.append(spark);
    }
    rays.append(dial);
-   const spotlight=spotlightIndices(pulls);
    let cursor=0;
    function deal(){
     if(active!==session)return;
     if(cursor===pulls.length){onSkip();return;}
-    // Reveal consecutive common prizes in one wave, never a chain of timers.
-    if(pulls[cursor].rarity==='rare'){
-     const start=cursor,step=reduced?0:28;
-     while(cursor<pulls.length&&pulls[cursor].rarity==='rare'){
-      const slot=cursor++,signal=signals.children[slot];
-      signal.style.setProperty('--wave-delay',(slot-start)*step+'ms');
-      signal.dataset.wave='yes';
-      revealSignals[slot]();
-     }
-     const wait=reduced?0:(cursor-start-1)*step+(count===1?105:180);
-     session.timers.push(setTimeout(deal,wait));
+    const slot=cursor++,signal=signals.children[slot];
+    const common=pulls[slot].rarity==='rare';
+    if(common&&count===1){
+     signal.dataset.wave='yes';
+     revealSignals[slot]();
+     session.timers.push(setTimeout(deal,reduced?0:105));
      return;
     }
-    const slot=cursor++,signal=signals.children[slot];
     signal.dataset.dealing='yes';
     session.timers.push(setTimeout(()=>{
      if(active!==session)return;
      signal.dataset.rarity=pulls[slot].rarity;
      delete signal.dataset.dealing;
-     advance();
-    },reduced?0:lite?80:180));
+     advance(slot);
+    },reduced?0:common?30:lite?80:180));
    }
-   let position=-1,index=-1,metadata=null,startAt=0,token=0,rewardClip='reward-rare';
+   let metadata=null,startAt=0,token=0,rewardClip='reward-rare';
    const session=active;
    const canvas=scene.querySelector('.rpb-vfx-canvas'),ctx=canvas?.getContext('2d');
    let width=0,height=0,burstAt=0,burstRarity=rarity;
@@ -315,37 +308,37 @@
     }
     ctx.globalAlpha=1;
    }
-   function advance(){
+   function advance(index){
     if(active!==session)return;
-    position++;
-    if(position>=spotlight.length){onSkip();return;}
-    index=spotlight[position];
     const pull=pulls[index],premium=pull.rarity!=='rare';
     rewardClip=premium?'reward-elite':'reward-rare';
     const stamp=++token;
     scene.dataset.rarity=pull.rarity;
     scene.dataset.phase=premium&&!reduced?"spotlight":"prize";
     stage.hidden=false;
-    const arrival=reduced?0:premium?(lite?390:pull.rarity==='exotic'?1080:pull.rarity==='legendary'?810:590):650;
+    const arrival=reduced?0:premium?(lite?390:pull.rarity==='exotic'?1080:pull.rarity==='legendary'?810:590):lite?100:125;
     stage.style.setProperty('--prize-arrival',arrival+'ms');
     stage.dataset.arriving='yes';
     for(const [i,signal] of [...signals.children].entries()){
      if(i===index)signal.setAttribute('aria-current','step');else signal.removeAttribute('aria-current');
     }
     counter.textContent="RECOMPENSA "+(index+1)+" / "+pulls.length;
-    tier.textContent=labels[pull.rarity];title.textContent=pull.item?.name||"Recompensa";
+    const currency=pull.item?.currency;
+    stage.dataset.prize=currency||'item';
+    tier.textContent=currency==='coins'?'BEAT COINS':currency==='tickets'?'TICKET BCR':labels[pull.rarity];title.textContent=pull.item?.name||"Recompensa";
     description.textContent=pull.item?.desc||"";
     stage.dataset.duplicate=String(pull.duplicate);
     acquisition.dataset.duplicate=String(pull.duplicate);
-    acquisition.textContent=pull.duplicate?(pull.shards?'DUPLICADO · +'+pull.shards+' Echo Shards':'DUPLICADO · +15 Beat Coins'):'NUEVO EN TU COLECCIÓN';
+    acquisition.textContent=currency?'AÑADIDO A TU SALDO':pull.duplicate?(pull.shards?'DUPLICADO · +'+pull.shards+' Echo Shards':'DUPLICADO · +15 Beat Coins'):'NUEVO EN TU COLECCIÓN';
     preview.replaceChildren();preview.removeAttribute("style");
-    metadata=renderArt&&pull.item?renderArt(preview,pull.item):null;
+    const portrait=renderArt&&pull.item?renderArt(preview,pull.item):null;
+    metadata=portrait?{character:portrait.character,look:portrait.look,index}:null;
     startAt=performance.now()/1000;
     burstAt=startAt;burstRarity=pull.rarity;
     rewardSound(pull.rarity,arrival*.52);
-    next.textContent=cursor===pulls.length?"Ver colección completa":"Continuar";
+    next.textContent=cursor===pulls.length?"Ver resumen":"Continuar";
     next.disabled=!reduced;
-    next.setAttribute('aria-label',cursor===pulls.length?'Ver la colección completa':'Revelar la recompensa '+(cursor+1)+' de '+pulls.length);
+    next.setAttribute('aria-label',cursor===pulls.length?'Ver el resumen de las recompensas':'Revelar la recompensa '+(cursor+1)+' de '+pulls.length);
     // The stage is hidden between prizes, so its CSS animations restart on display.
     stage.style.setProperty('--prize-tone',colors[pull.rarity]||colors.rare);
     const unveil=()=>{
@@ -374,7 +367,7 @@
     particles(now);
     if(metadata&&root.CherryMotion&&!reduced&&!d.hidden){
      const t=now/1000;
-     root.CherryMotion.update(preview,metadata.character,metadata.look,t-startAt<2?rewardClip:"idle-breathe",t,index,1,{start:startAt,quiet:lite});
+     root.CherryMotion.update(preview,metadata.character,metadata.look,t-startAt<2?rewardClip:"idle-breathe",t,metadata.index,1,{start:startAt,quiet:lite});
     }
     session.frame=requestAnimationFrame(animate);
    };

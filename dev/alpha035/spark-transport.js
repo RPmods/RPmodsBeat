@@ -58,7 +58,14 @@ function create({allowGuest=false,duelGuest=false}={}){
   await refreshAuth();
   const endpoint=new URL(url(path,root));for(const [key,value] of Object.entries(options.query||{}))endpoint.searchParams.set(key,String(value));
   const t0=performance.now(),res=await fetch(endpoint.toString(),{method,headers:{...(method==="GET"?{}:{"Content-Type":"application/json"}),...(options.versioned?{"X-Firebase-ETag":"true"}:{}),...(options.etag?{"If-Match":options.etag}:{})},...(method==="GET"?{}:{body:JSON.stringify(value)}),signal:AbortSignal.timeout(10000)});
-  const payload=await res.json();if(!res.ok){const e=Error("Firebase rechazó la operación ("+res.status+")");e.status=res.status;throw e;}
+  const payload=await res.json();if(!res.ok){const e=Error("Firebase rechazó la operación ("+res.status+")");e.status=res.status;
+   // A rejected conditional profile write can already include its current state.
+   if(res.status===412&&root==="users"&&path===uid&&method==="PUT"&&options.etag&&options.versioned){
+    const etag=res.headers.get("etag");
+    if(etag&&payload?.profile)e.current={value:payload,etag};
+   }
+   throw e;
+  }
   if(method!=="GET"){writes++;if(payload&&typeof payload==="object")calibrate(payload.at??payload.createdAt,t0,performance.now());}
   if(options.versioned){const etag=res.headers.get("etag");if(!etag)throw Error("No se pudo confirmar la versión de la sala.");return {value:payload,etag};}
   return payload;

@@ -3,7 +3,8 @@
  if(location.origin!=="https://rpmods.github.io"||!/^\/RPmodsBeat\/(?:index\.html|alpha035\.html)?$/.test(location.pathname)||new URLSearchParams(location.search).has("rpb-gameplay-frame"))return;
  const $=id=>document.getElementById(id),key="rpb.resonance.auth.session.v1",game=()=>window.CBGame;
  let transport=null,busy=false,view="menu",syncPending=false,loadedUid=null,baseline=null,cloudRecord=null,baselineEtag=null,saveChain=Promise.resolve(),pending=0,conflict=false,phase="starting",syncTimer=0,saveTimer=0,queuedSaves=[],flushingSaves=false,resolveSaveCycle=null;
- const SAVE_COALESCE_MS=80;
+ // Batch synchronous rewards without moving the deadline on each new save.
+ const SAVE_COALESCE_MS=24;
  const dialog=$("accountDialog"),status=$("accountStatus"),copy=v=>JSON.parse(JSON.stringify(v));
  // Firebase omits empty arrays/objects and can return sparse arrays as maps.
  function canonical(v){if(v===null||v===undefined)return null;if(typeof v!=="object")return v;const out={};for(const k of Object.keys(v).sort()){const c=canonical(v[k]);if(c!==null)out[k]=c;}return Object.keys(out).length?out:null;}
@@ -86,7 +87,8 @@
     if(!active()||[400,401,403].includes(e.status))throw e;
     // A timeout can happen after Firebase committed the PUT. Read once to distinguish
     // that case from an ETag conflict or a write that never reached the database.
-    const latest=await transport.readProfile();
+    const latest=e.status===412&&e.current?.etag&&e.current.value?.profile
+     ?e.current:await transport.readProfile();
     if(!active())throw Error("La sesión cambió.");
     if(!latest.value?.profile)throw e;
     if(same(latest.value.profile,draft)){
@@ -133,8 +135,8 @@
   if(!loadedUid||loadedUid!==transport.uid||phase!=="ready"||conflict){msg("Esperando la sincronización de tu cuenta.");return true;}
   const uid=loadedUid,draft=copy(value),last=queuedSaves[queuedSaves.length-1];
   if(last?.uid===uid){last.draft=draft;last.count++;}else queuedSaves.push({uid,draft,count:1});
-  pending++;render();ensureSaveCycle();
-  if(!flushingSaves){clearTimeout(saveTimer);saveTimer=setTimeout(flushSaves,SAVE_COALESCE_MS);}
+  pending++;ensureSaveCycle();if(pending===1)render();
+  if(!flushingSaves&&!saveTimer){saveTimer=setTimeout(flushSaves,SAVE_COALESCE_MS);}
   return true;
  }
  async function recover(){
@@ -209,7 +211,7 @@
  async function init(){
   const previous=window.CB_FIREBASE;
   try{await load("firebase-config.js");window.RPB_ACCOUNT_FIREBASE=Object.freeze({...window.CB_FIREBASE});}finally{window.CB_FIREBASE=previous;}
-  await load("dev/alpha035/spark-environment.js?v=3");await load("dev/alpha035/spark-transport.js?v=economy1");
+  await load("dev/alpha035/spark-environment.js?v=3");await load("dev/alpha035/spark-transport.js?v=encore38");
   transport=window.RPBSparkTransport.create();await transport.restore();await hydrate();
  }
  async function act(fn){if(busy||!transport)return;busy=true;render();try{await fn();}catch(e){msg(e.message);}finally{busy=false;render();if(syncPending){syncPending=false;queueMicrotask(sync);}}}

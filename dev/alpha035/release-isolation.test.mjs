@@ -268,7 +268,30 @@ function reviewedStudio(source){
  }
  return source;
 }
-let isolatedGame=reviewedStudio(read("alpha035-game.js").replaceAll("\r\n","\n"))
+// Reverse only pinned performance edits before the Studio and historical checks.
+const beforeVersus=at('1c88202170245872a3552e4846cc26eef222019b','alpha035-game.js').replaceAll('\r\n','\n');
+function reviewedVersus(source){
+ const section=(text,from,to)=>{
+  const a=text.indexOf(from),b=text.indexOf(to,a+from.length);
+  assert.ok(a>=0&&b>a,from);
+  return text.slice(a,b);
+ };
+ for(const [from,oldFrom,to,digest] of [
+  ["let castFrame;", "function animate(s,", "function hudText(", "c62ab1be4776f62c563dc66d7cc16278ef85ec764535dc2a2893e818d1071e35"],
+  ["function versusHud(", "function updateHud(", "function clearDomNote(", "241182704ce9943da3c4b65ee1452749e1b6216373641154a5b65444d2afe355"],
+  ["function renderTeamLive(t)", "function renderTeamLive(t)", "function gradeGrid(", "02c886dad07a5da2c92bdc1c998dca129ef74b473510dbbab4a99f8c2a9727bf"],
+  ["function demoPeer(", "function demoPeer(", "function demoInput(", "54a5e422082ffa51545153a152f832bcf14e61a7acd59468ae50e01932ce9801"]
+ ]){
+  const current=section(source,from,to);
+  assert.equal(createHash('sha256').update(current).digest('hex'),digest,from);
+  source=source.replace(current,()=>section(beforeVersus,oldFrom,to));
+ }
+ const more="$('rpbMobileMore').onclick=";
+ assert.equal(source.split(more).length,2);
+ assert.ok(!source.includes("rpbSettingsAccount"));
+ return source.replace(more,()=>"$('rpbSettingsAccount').onclick=()=>{$('settings').close();$('accountOpen').click()};"+more);
+}
+let isolatedGame=reviewedStudio(reviewedVersus(read("alpha035-game.js").replaceAll("\r\n","\n")))
  .replace("}[id];if(id==='profile')renderHistory();if(id==='shop')","}[id];syncProfile();renderHistory();if(id==='shop')")
  .replace("&&!soloOnly()&&requested!=='unity',audioOnly","&&!soloOnly(),audioOnly")
  .replace("if(spinBusy||profile.coins<40||window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return;","if(spinBusy||profile.coins<40)return;");

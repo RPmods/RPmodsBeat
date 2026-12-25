@@ -32,7 +32,6 @@
   label.append(name,select);
   (id==='pulseDensity'?pages.board:pages.video).append(label);
  }
- redeem.prepend(by('rpbSettingsAccount'));
  pages.performance.append(dialog.querySelector('.rpb-motion-help'));
  const info=document.createElement('p');
  info.textContent='Juego limpio activo · Se descartan entradas sintéticas. La precisión y las rachas no generan sanciones.';

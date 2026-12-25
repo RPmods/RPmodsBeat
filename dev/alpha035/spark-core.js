@@ -5,9 +5,9 @@ const GRADES={perfect:"p",great:"g",good:"o",miss:"m"},DECODE={p:"perfect",g:"gr
 const MAX_NOTES=2048;
 function createLedger(route,initial=""){
  if(!Array.isArray(route)||route.length>MAX_NOTES||!validTrace(initial,route))throw Error("Ruta o registro inválido");
- const trace=Array.from(initial.padEnd(route.length,"-"));let dirty=false;
- return {record(index,grade){if(!Number.isInteger(index)||index<0||index>=route.length||!Object.hasOwn(GRADES,grade)||trace[index]!=="-")return false;trace[index]=GRADES[grade];dirty=true;return true;},
-  snapshot(){return trace.join("").replace(/-+$/,"");},get dirty(){return dirty;},ack(snapshot){if(snapshot===this.snapshot())dirty=false;},route};
+ const trace=Array.from(initial.padEnd(route.length,"-"));let dirty=false,cached=null;
+ return {record(index,grade){if(!Number.isInteger(index)||index<0||index>=route.length||!Object.hasOwn(GRADES,grade)||trace[index]!=="-")return false;trace[index]=GRADES[grade];cached=null;dirty=true;return true;},
+  snapshot(){return cached??=trace.join("").replace(/-+$/,"");},get dirty(){return dirty;},ack(snapshot){if(snapshot===this.snapshot())dirty=false;},route};
 }
 function validTrace(trace,route){return typeof trace==="string"&&trace.length<=route.length&&trace.length<=MAX_NOTES&&/^[-pgom]*$/.test(trace);}
 function extendsTrace(previous,next){if(typeof previous!=="string"||typeof next!=="string"||next.length<previous.length)return false;return [...previous].every((c,i)=>c==="-"||c===next[i]);}
@@ -68,5 +68,30 @@ function botTrace(route,seed,slot,elapsedMs){
 function takeoverTrace(route,seed,slot,elapsedMs,departureMs,human=''){
  const bot=botTrace(route,seed,slot,elapsedMs),out=Array.from(bot);for(let i=0;i<out.length;i++){const end=(route[i].t+(route[i].hold||0))*1000;if(end<=departureMs)out[i]=human[i]&&human[i]!=='-'?human[i]:'m';}return out.join('');
 }
-return {takeoverTrace,roomLanes,createLedger,validTrace,extendsTrace,recoverTrace,summarize,buildRoom,calculate,checkPlausible,filledSlots,botTrace,MAX_NOTES};
+// Preserve botTrace's stop-at-first-unfinished semantics even for nested holds.
+function botTimeline(route,seed,slot,departureMs=null,human=""){
+ const full=departureMs===null?botTrace(route,seed,slot,Infinity):takeoverTrace(route,seed,slot,Infinity,departureMs,human);
+ let last=0;
+ const gates=route.map(n=>last=Math.max(last,(n.t+(n.hold||0))*1000));
+ return elapsed=>{
+  let lo=0,hi=gates.length;
+  while(lo<hi){
+   const mid=(lo+hi)>>>1;
+   if(gates[mid]<=elapsed)lo=mid+1;else hi=mid;
+  }
+  return full.slice(0,lo);
+ };
+}
+// Per-room, one-entry cache. A corrected receipt of equal length must invalidate it.
+function scoreReader(room){
+ let last=null,result,start;
+ return (traces,startAt)=>{
+  if(last&&start===startAt&&last.every((value,slot)=>value===(traces[slot]||"")))return result;
+  result=calculate(room,traces,startAt);
+  last=Array.from({length:2*room.size},(_,i)=>traces[i]||"");
+  start=startAt;
+  return result;
+ };
+}
+return {botTimeline,scoreReader,takeoverTrace,roomLanes,createLedger,validTrace,extendsTrace,recoverTrace,summarize,buildRoom,calculate,checkPlausible,filledSlots,botTrace,MAX_NOTES};
 });
