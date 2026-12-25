@@ -106,9 +106,3 @@
 #game[data-mobile-layout=no][data-lane=vertical][data-mode=team][data-team-size="4"]:not([data-ffa=yes]) .stage #enemyStrip .squad-member:first-child{
  grid-area:2/1
 }
-.rpb-resonance[open] .rpb-flight{
- position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;
- z-index:3;opacity:0;transition:opacity .18s ease-out;mask-image:linear-gradient(transparent,#000 19%,#000 77%,transparent);
-}
-.rpb-resonance[open] .rpb-flight[data-ready=yes]{opacity:1;transition-duration:.1s}
-@media(prefers-reduced-motion:reduce){.rpb-resonance .rpb-flight{display:none!important}}

@@ -1,0 +1,305 @@
+/* Concierto estelar — banner, stage and sleeve share the same horizon. */
+html[data-device] body[data-rpb-layout=stage] #shell #gacha .summon-showcase[data-banner] {
+  position:relative;isolation:isolate;--sky:#584fff;--shine:#8bf5ff;
+  background:linear-gradient(95deg,#080e2aed,transparent 82%),linear-gradient(0deg,#091234eb,transparent 55%),
+    radial-gradient(circle at 70% 35%,color-mix(in srgb,var(--sky) 40%,transparent),transparent 60%),
+    url("assets/resonance-harbor.webp") center 61%/cover!important;
+  border-color:color-mix(in srgb,var(--shine) 45%,#35265c)!important;
+}
+html[data-device] body[data-rpb-layout=stage] #shell #gacha .summon-showcase[data-banner=shark]{--sky:#ff3c77;--shine:#ffa4ce}
+html[data-device] body[data-rpb-layout=stage] #shell #gacha .summon-showcase[data-banner=classic]{--sky:#8d35f2;--shine:#ffe0ac}
+html[data-device] body[data-rpb-layout=stage] #shell #gacha .summon-showcase[data-banner=winter]{--sky:#089eae;--shine:#befff9}
+html[data-device] body[data-rpb-layout=stage] #shell #gacha .summon-showcase[data-banner] #summonArt::before{
+  content:""!important;display:block!important;position:absolute;z-index:-1;inset:0;margin:auto;
+  height:auto;width:86%;max-height:98%;aspect-ratio:1;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,transparent 58%,#fff3c4 58.3%,transparent 59%,var(--shine) 59.4%,transparent 60%),
+    radial-gradient(circle,#0a153680 35%,transparent 67%),
+    repeating-conic-gradient(var(--shine) 0 1deg,transparent 1deg 6deg)!important;
+  mask-image:radial-gradient(circle,#000 62%,transparent 63%);opacity:.51;
+}
+html[data-device] body[data-rpb-layout=stage] #shell #gacha .summon-showcase #summonName{
+  color:#fff!important;font-style:italic!important;text-shadow:0 3px 10px #07102a;
+}
+html[data-device] body[data-rpb-layout=stage] #shell #gacha #summonTabs button.selected{
+  background:linear-gradient(118deg,#202045,#272559ee 66%,var(--sky))!important;
+  border-color:var(--shine)!important;box-shadow:inset 4px 0 var(--shine),0 3px 10px #040a2a80!important;
+}
+html[data-device] body[data-rpb-layout=stage] #shell #gacha .gacha-actions #spinTen:not(:disabled),
+html[data-device] body[data-rpb-layout=stage] #shell #gacha .gacha-actions #spinGacha:not(:disabled){
+  background:linear-gradient(115deg,#94eeff,#e5fdff 46%,#a0bfff)!important;color:#130f37!important;
+  border:1px solid #ffffffa1!important;border-radius:12px!important;padding-inline:5px!important;
+}
+html[data-device] body[data-rpb-layout=stage] #shell #gacha .gacha-actions #spinTen:not(:disabled){
+  background:linear-gradient(115deg,#ffc56f,#fff2bb 42%,#ffb9cd 81%,#ed9dda)!important;
+  box-shadow:0 5px 20px #ef94752d!important
+}
+html[data-device] body[data-rpb-layout=stage] #shell #gacha #rpbRehearse{
+  position:absolute;z-index:6;top:14px;right:14px;display:flex;align-items:center;justify-content:center;
+  min-height:42px;width:auto;padding:6px 15px 6px 8px!important;gap:8px;cursor:pointer;line-height:1;
+  background:#080e32e6!important;border:1px solid var(--shine)!important;border-radius:40px!important;
+  font-size:13px;font-weight:700;color:#fff;box-shadow:0 4px 18px #02042366;pointer-events:auto;
+}
+#shell #gacha #rpbRehearse span{
+  display:grid;place-content:center;width:26px;height:26px;border-radius:50%;color:#101434;background:var(--shine);font-size:12px;
+}
+#shell #gacha #rpbRehearse:is(:hover,:focus-visible){outline:2px solid white;outline-offset:2px}
+@media(max-width:999px),(max-height:540px){
+  html[data-device] body[data-rpb-layout=stage] #shell #gacha #rpbRehearse{
+    top:auto;right:6px;bottom:6px;gap:4px;font-size:10px;padding:4px 9px 4px 5px!important;min-height:40px;
+  }
+  #shell #gacha #rpbRehearse span{width:21px;height:21px;font-size:10px}
+}
+
+@media(max-width:355px),(max-height:435px){
+  html[data-device] body[data-rpb-layout=stage] #shell #gacha #rpbRehearse{
+    width:42px;min-height:42px;font-size:0;gap:0;padding:0!important;
+  }
+  #shell #gacha #rpbRehearse span{width:27px;height:27px;font-size:13px}
+}
+
+/* Always cover the dialog, even with WebAudio, canvas or animation disabled. */
+html body dialog.rpb-resonance[data-show=harbor][open]{
+  --record-tone:#94efff;--head:clamp(58px,11dvh,98px);--foot:clamp(64px,13dvh,104px);
+  --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);
+  display:block!important;position:fixed;inset:0;isolation:isolate;width:100vw;height:100vh;height:100dvh;
+  overflow:hidden;padding:0!important;color:#fff;background:#080f31!important;animation:none!important;
+  user-select:none;
+}
+dialog[data-show=harbor] .harbor-sky{
+  position:absolute;inset:0;z-index:0;pointer-events:none;transform-origin:50% 61%;
+  background:linear-gradient(180deg,#050821da,transparent 26%,#06143716 62%,#040921d9),
+    url("assets/resonance-harbor.webp") center 61% / cover no-repeat;
+}
+dialog[data-show=harbor][data-theme=winter] .harbor-sky{background-color:#66d5fd;background-blend-mode:normal,luminosity}
+dialog[data-show=harbor][data-presentation=full] .harbor-sky{animation:harborDolly var(--intro) cubic-bezier(.32,.02,.4,1) both}
+@keyframes harborDolly{0%{transform:scale(1.015)}75%{transform:scale(1.17)}100%{transform:scale(1.06)}}
+html dialog.rpb-resonance[data-show=harbor] .rpb-vfx-canvas{
+  position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:1;mix-blend-mode:normal
+}
+html dialog.rpb-resonance[data-show=harbor] .rpb-resonance-title{
+  display:flex;position:absolute;inset:var(--safe-top) 0 auto;align-items:center;justify-content:space-between;
+  height:var(--head);padding:0 max(3vw,env(safe-area-inset-right)) 0 max(3vw,env(safe-area-inset-left));
+  text-align:left;z-index:8;pointer-events:auto;background:linear-gradient(#050a26af,transparent)
+}
+dialog.rpb-resonance[data-show=harbor] .rpb-resonance-title h2{
+  font-size:clamp(16px,2.2vw,32px);font-style:italic;font-weight:900;color:white;letter-spacing:-.04em;line-height:1.1;
+}
+dialog.rpb-resonance[data-show=harbor] .rpb-resonance-title p{
+  text-transform:uppercase;color:#ffe2aa;letter-spacing:.15em;font-weight:700;font-size:clamp(8px,1vw,11px)
+}
+html body dialog.rpb-resonance[open][data-show=harbor] .rpb-resonance-title button{
+  display:block!important;flex:none;min-height:40px;min-width:0;margin:0;padding:6px clamp(10px,2vw,22px);
+  font-size:clamp(11px,1.2vw,14px);color:white;cursor:pointer;
+  border:1px solid #cce2ff9c!important;background:#121537d9!important;border-radius:60px!important;
+}
+dialog.rpb-resonance[data-show=harbor] button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+html body dialog.rpb-resonance[data-show=harbor] .rpb-resonance-field{
+  position:absolute;inset:0;display:grid;place-items:center;z-index:2;opacity:1;pointer-events:none;transition:none;filter:none;
+}
+html body dialog.rpb-resonance[data-show=harbor] .rpb-resonance-field::after,
+html body dialog.rpb-resonance[data-show=harbor] .rpb-resonance-field::before{content:none!important;animation:none!important}
+html dialog.rpb-resonance[data-show=harbor][data-dealing=yes] :is(.rpb-resonance-field,.harbor-meter){display:none!important}
+html dialog.rpb-resonance[data-show=harbor] .rpb-gate-prop{
+  z-index:0;width:74vmin;height:74vmin;opacity:.85;animation:none!important;translate:0 -4dvh;
+}
+html dialog.rpb-resonance[data-show=harbor][data-rendered=yes] .rpb-gate-prop{
+  opacity:0;animation:harborEcho var(--intro) both!important;
+}
+@keyframes harborEcho{
+  0%,49%{opacity:0;transform:scale(.62) rotate(-27deg)}
+  65%{opacity:.49}74%{opacity:.9;transform:scale(1) rotate(0)}
+  93%,100%{opacity:0;transform:scale(1.75) rotate(24deg)}
+}
+html dialog.rpb-resonance[data-show=harbor] .rpb-resonance-case{
+  display:block;position:relative;z-index:2;inset:auto;width:43vmin;height:auto;aspect-ratio:10/9;
+  opacity:1;translate:0 -4dvh;filter:none;transform:none;animation:none!important;
+}
+html dialog.rpb-resonance[data-show=harbor]:not([data-presentation=still]) .rpb-resonance-case{
+  animation:harborLand var(--intro) both!important
+}
+@keyframes harborLand{
+  0%,48%{opacity:0;transform:translateY(-85%) scale(.25) rotate(-15deg)}
+  55%{opacity:1}62%{transform:translateY(3%) scale(1.06) rotate(3deg)}
+  68%{transform:translateY(-5%) scale(1)}73%{transform:translateY(1%) scale(.94)}
+  79%{opacity:1;transform:translateY(-4%) scale(1.13)}87%{opacity:1;transform:scale(1.04)}
+  100%{opacity:0;transform:scale(1.32)}
+}
+html dialog.rpb-resonance[data-show=harbor] .rpb-resonance-case img{
+  position:absolute;display:block;inset:0;width:100%;height:100%;object-fit:contain;
+  transition:opacity .105s ease;animation:none!important;transform:none!important;clip-path:none;
+}
+dialog.rpb-resonance[data-show=harbor] .case-closed{opacity:1}
+dialog.rpb-resonance[data-show=harbor] .case-open{opacity:0}
+html dialog.rpb-resonance[data-show=harbor][data-phase=release] .case-closed{opacity:0}
+html dialog.rpb-resonance[data-show=harbor][data-phase=release] .case-open{opacity:1}
+dialog[data-show=harbor] .harbor-flare{position:absolute;inset:0;opacity:0;pointer-events:none}
+dialog[data-show=harbor][data-phase=release]:not([data-presentation=still]) .harbor-flare{
+  background:radial-gradient(ellipse,#fff 4%,var(--record-tone) 16%,transparent 66%);mix-blend-mode:screen;
+  animation:harborFlare var(--drop) both;
+}
+@keyframes harborFlare{
+  0%{opacity:0;transform:scale(.55,.04)}20%{opacity:1;transform:scale(3,.19)}
+  64%{opacity:.88;transform:scale(.7,2.6)}100%{opacity:0;transform:scale(4)}
+}
+dialog[data-show=harbor] .harbor-meter{
+  position:absolute;z-index:4;inset:auto 0 calc(7dvh + var(--safe-bottom));width:min(66vw,440px);
+  text-align:center;margin:auto;pointer-events:none;text-shadow:0 1px 6px #0a0d2b,0 0 12px #060c2e;
+}
+dialog[data-show=harbor] .harbor-meter .rpb-phase-name{color:white;font-size:clamp(11px,1.3vw,16px);font-weight:800}
+.harbor-meter i{display:block;margin-top:12px;height:3px;background:#ffffff38}
+.harbor-meter i::after{
+  content:"";display:block;height:100%;transform-origin:left;background:linear-gradient(90deg,#7defff,#ffb7ee,#fff5be);
+  animation:harborSignal var(--intro) linear both;
+}
+@keyframes harborSignal{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* The art sits on the same axis as the vinyl. Keep the text clear of the character. */
+#resonanceHarbor .rpb-prize-stage:not([hidden]){
+  position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+  padding:calc(var(--head) + var(--safe-top)) 6% calc(var(--foot) + var(--safe-bottom)) 55%;
+  border:0;border-radius:0;overflow:hidden;text-align:left;gap:clamp(8px,1.9dvh,22px);
+  background:linear-gradient(103deg,transparent 39%,#080e2a9e 48%,#080e2af5 58%,#171335ec);
+  animation:none;box-shadow:none;
+}
+#resonanceHarbor .rpb-prize-stage::before{
+  content:"";position:absolute;pointer-events:none;inset:0;z-index:-1;opacity:1;border:0;transform:none;
+  background:linear-gradient(103deg,transparent 46%,color-mix(in srgb,var(--foil) 32%,transparent) 46.1%,transparent 46.3% 47%,color-mix(in srgb,var(--foil) 12%,transparent) 47.1%,transparent 55%);
+  animation:none;box-shadow:none;
+}
+#resonanceHarbor .rpb-prize-stage::after,#resonanceHarbor[data-rendered=yes] .rpb-prize-art::before,
+#resonanceHarbor .rpb-prize-art::after,#resonanceHarbor .rpb-prize-counter::before{
+  content:none!important;display:none!important;animation:none!important;
+}
+#resonanceHarbor .rpb-prize-art{
+  position:absolute;inset:13% auto auto 4%;width:50%;height:68%;min-height:0!important;
+  max-height:none;max-width:none;opacity:1;pointer-events:none;align-self:auto;translate:none;
+}
+#resonanceHarbor .rpb-prize-art>:is(.costume-canvas,.motion-canvas){
+  inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important;
+}
+#resonanceHarbor .rpb-prize-stage>:is(p,h2,button){
+  margin:0;align-self:auto;line-height:1.15;letter-spacing:.04em;text-align:left;
+  max-width:100%;min-height:0;flex:none;animation:none;
+}
+#resonanceHarbor .rpb-prize-stage .rpb-prize-counter{
+  font-size:clamp(10px,1.2vw,14px);color:#e4edff;letter-spacing:.19em;justify-content:flex-start;
+}
+#resonanceHarbor .rpb-prize-stage .rpb-prize-tier{
+  color:#111735;background:var(--foil);padding:.5em 1.25em .5em .8em;border:none;
+  clip-path:polygon(0 0,100% 0,calc(100% - .65em) 100%,0 100%);
+  font-size:clamp(11px,1.4vw,18px);font-weight:900;letter-spacing:.16em;
+}
+#resonanceHarbor .rpb-prize-tier::before{content:"✦";margin-right:.55em;letter-spacing:0}
+#resonanceHarbor[data-rarity=epic] .rpb-prize-tier::before{content:"✦✦"}
+#resonanceHarbor[data-rarity=legendary] .rpb-prize-tier::before{content:"✦✦✦"}
+#resonanceHarbor[data-rarity=exotic] .rpb-prize-tier::before{content:"✦✦✦✦"}
+#resonanceHarbor .rpb-prize-stage h2{
+  color:#fff;font-size:clamp(27px,min(4.6vw,7.1dvh),80px);font-weight:900;font-style:italic;
+  line-height:1.03;letter-spacing:-.055em;text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 3px 12px #050826;
+}
+#resonanceHarbor .rpb-prize-stage .rpb-prize-description{
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:#d4dbfa;
+  font-size:clamp(13px,1.3vw,19px);line-height:1.45;letter-spacing:.01em;
+}
+#resonanceHarbor .rpb-prize-stage .rpb-prize-description:empty{display:none}
+#resonanceHarbor .rpb-prize-stage .rpb-prize-acquisition{
+  color:var(--foil);font-weight:800;font-size:clamp(11px,1.1vw,16px);letter-spacing:.1em;
+}
+#resonanceHarbor .rpb-prize-stage button.rpb-prize-next{
+  display:flex;align-items:center;justify-content:space-between;min-height:46px!important;
+  gap:12px;width:min(96%,300px);padding:12px 22px!important;cursor:pointer;
+  font-size:clamp(14px,1.5vw,19px);font-weight:850;letter-spacing:0;
+  border:1px solid #fff9!important;border-radius:30px!important;color:#0c1030!important;
+  background:linear-gradient(115deg,#fff 3%,var(--foil) 78%,#fff6ca)!important;
+  box-shadow:0 8px 24px #04052166!important;transition:opacity .15s;
+}
+#resonanceHarbor button.rpb-prize-next::after{content:"❯";line-height:1}
+#resonanceHarbor button.rpb-prize-next:disabled{opacity:.38;cursor:default}
+#resonanceHarbor:not([data-presentation=still]) .rpb-prize-art{
+  animation:harborArtist var(--prize-arrival) cubic-bezier(.27,.56,.18,1) both,harborFloat 3.4s var(--prize-arrival) ease-in-out infinite!important;
+}
+#resonanceHarbor:not([data-presentation=still]) .rpb-prize-stage>:is(h2,p){
+  animation:harborTitle var(--prize-arrival) ease-out both!important;
+}
+@keyframes harborArtist{
+  0%{opacity:0;translate:0 16px;clip-path:polygon(0 75%,100% 45%,100% 45%,0 75%)}
+  55%{opacity:1;translate:0 -3px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+  100%{opacity:1;translate:0 0;clip-path:none}
+}
+@keyframes harborFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes harborTitle{0%,24%{opacity:0;translate:3vw 0}90%,100%{opacity:1;translate:0 0}}
+
+/* Sleeves stay closed until their turn. */
+#resonanceHarbor .rpb-pull-signals{
+  display:none!important;position:absolute!important;z-index:5;inset:auto 3% calc(2dvh + var(--safe-bottom));
+  height:clamp(38px,8dvh,72px);max-height:none;gap:clamp(2px,.6vw,10px);align-items:center;
+  justify-content:center;pointer-events:none;list-style:none;
+}
+#resonanceHarbor[data-dealing=yes][data-demo=false] .rpb-pull-signals{display:flex!important}
+#resonanceHarbor[data-count="1"] .rpb-pull-signals li{width:clamp(40px,8dvh,72px)!important}
+#resonanceHarbor .rpb-pull-signals li{
+  display:grid;grid-template:100%/100%;align-items:center;justify-items:center;position:relative;box-sizing:border-box;
+  height:100%!important;width:min(8.35vw,70px)!important;min-width:0;opacity:1;border:1px solid #98adf08a!important;
+  border-radius:6px;overflow:hidden;padding:2px!important;background:linear-gradient(135deg,#192447,#0c1232)!important;
+}
+#resonanceHarbor .rpb-pull-signals li:not([data-revealed=yes])::after{
+  content:attr(data-number);position:absolute;inset:0;display:grid;place-content:center;opacity:1;
+  color:#e3e9ff;background:repeating-linear-gradient(125deg,#7487ff10 0 2px,transparent 2px 6px);
+  font-size:clamp(10px,1.1vw,15px);font-weight:800;
+}
+#resonanceHarbor .rpb-pull-signals li :is(strong,small),
+#resonanceHarbor .rpb-pull-signals li:not([data-revealed=yes]) .rpb-signal-gem{display:none!important}
+#resonanceHarbor .rpb-pull-signals li[data-revealed=yes]{
+  border-color:var(--signal-color,#aeeaff)!important;box-shadow:inset 0 -3px var(--signal-color,#aeeaff);
+  background:radial-gradient(circle at 50% 100%,color-mix(in srgb,var(--signal-color,#7acaea) 47%,#12132b),#101532)!important;
+}
+#resonanceHarbor .rpb-pull-signals li[aria-current=step]{
+  border:2px solid #fff!important;box-shadow:0 0 15px var(--record-tone);translate:0 -4px;
+}
+#resonanceHarbor .rpb-pull-signals li .rpb-signal-gem[data-art=yes]{
+  display:grid;place-items:center;height:100%!important;width:100%!important;min-width:0;min-height:0;
+}
+#resonanceHarbor .rpb-pull-signals .rpb-signal-gem>img{max-width:100%;max-height:100%}
+
+/* Keep existing collection paging and equip controls. */
+html body[data-rpb-layout=stage]>#gachaReveal.gacha-reveal:not(.hidden){
+  background:linear-gradient(170deg,#0c1231f7,#151632c7 51%,#090e2af2),url("assets/resonance-harbor.webp") center/cover!important
+}
+html body[data-rpb-layout=stage]>#gachaReveal.gacha-reveal .pull-heading::before{color:#95eeff;content:"RESONANCE  /  CONCIERTO ESTELAR"}
+html body[data-rpb-layout=stage]>#gachaReveal.gacha-reveal .pull-grid .gacha-item{
+  --foil:#9ddcff;border-radius:12px!important;border-color:var(--foil)!important;
+  background:radial-gradient(circle at 50% 34%,color-mix(in srgb,var(--foil) 40%,#121739),transparent 66%),linear-gradient(148deg,#202a4b,#10152f)!important;
+  box-shadow:inset 0 3px var(--foil),0 5px 23px #05092587;
+}
+html body[data-rpb-layout=stage]>#gachaReveal.gacha-reveal .pull-grid .gacha-item.epic{--foil:#cf9bff}
+html body[data-rpb-layout=stage]>#gachaReveal.gacha-reveal .pull-grid .gacha-item.legendary{--foil:#ffdc88}
+html body[data-rpb-layout=stage]>#gachaReveal.gacha-reveal .pull-grid .gacha-item.exotic{--foil:#ffa1dd}
+html body[data-rpb-layout=stage]>#gachaReveal.gacha-reveal .close-rewards{
+  color:#0c1633!important;background:linear-gradient(110deg,#fff2c9,#ffbbd3)!important;border-color:#fff2d0!important;
+}
+@media(orientation:portrait){
+  #resonanceHarbor .rpb-prize-stage:not([hidden]){
+    align-items:center;text-align:center;justify-content:center;
+    padding:50dvh 5vw calc(var(--foot) + var(--safe-bottom));gap:clamp(6px,1.25dvh,16px);
+    background:linear-gradient(0deg,#080e2afa 8%,#0d1135ef 39%,#0b1031ad 48%,transparent 60%);
+  }
+  #resonanceHarbor .rpb-prize-stage::before{display:none}
+  #resonanceHarbor .rpb-prize-art{inset:calc(var(--safe-top) + 12%) 9% auto;width:82%;height:37%}
+  #resonanceHarbor .rpb-prize-stage>:is(h2,p){text-align:center}
+  #resonanceHarbor .rpb-prize-stage h2{font-size:clamp(23px,min(7.7vw,4.5dvh),56px)}
+  #resonanceHarbor .rpb-prize-stage .rpb-prize-description{-webkit-line-clamp:2}
+}
+@media(max-height:710px),(max-width:350px){
+  #resonanceHarbor .rpb-prize-stage:not([hidden]){gap:6px}
+  #resonanceHarbor .rpb-prize-stage .rpb-prize-description{display:none}
+  #resonanceHarbor .rpb-prize-stage .rpb-prize-acquisition{font-size:10px;letter-spacing:.04em}
+  #resonanceHarbor .rpb-prize-stage button.rpb-prize-next{min-height:40px!important;padding-block:9px!important}
+}
+@media(max-height:540px) and (orientation:landscape){
+  #resonanceHarbor[open]{--head:48px;--foot:54px}
+  #resonanceHarbor .rpb-prize-stage h2{font-size:clamp(18px,min(3.6vw,6dvh),30px)}
+  #resonanceHarbor .rpb-prize-art{inset:16% auto auto 4%;height:62%}
+  #resonanceHarbor .rpb-prize-stage .rpb-prize-counter{font-size:9px}
+}
+#resonanceHarbor[data-presentation=still] *,#resonanceHarbor[data-presentation=still] *::before,
+#resonanceHarbor[data-presentation=still] *::after{animation:none!important;transition:none!important}

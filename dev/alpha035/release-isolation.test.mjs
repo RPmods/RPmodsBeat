@@ -332,7 +332,15 @@ function reviewedFinale(source){
  }
  return source;
 }
-let isolatedGame=reviewedStudio(reviewedVersus(reviewedFinale(read("alpha035-game.js").replaceAll("\r\n","\n"))))
+// The free preview can only request an existing banner portrait and the presentation.
+const rehearsal=`if($('rpbRehearse'))$('rpbRehearse').onclick=()=>{
+ if(spinBusy||!window.RPBSummon?.rehearse)return;
+ const item=bannerItem(),character=item.character||profile.char,look=previewLook(item);
+ RPBSummon.rehearse(item,el=>{paint(el,character,'idle',true,look);return {character,look}},settings.effects?settings.volume/100:0);
+};
+`;
+assert.equal(read("alpha035-game.js").replaceAll("\r\n","\n").split(rehearsal).length,2);
+let isolatedGame=reviewedStudio(reviewedVersus(reviewedFinale(read("alpha035-game.js").replaceAll("\r\n","\n").replace(rehearsal,""))))
  .replace("}[id];if(id==='profile')renderHistory();if(id==='shop')","}[id];syncProfile();renderHistory();if(id==='shop')")
  .replace("&&!soloOnly()&&requested!=='unity',audioOnly","&&!soloOnly(),audioOnly")
  .replace("if(spinBusy||profile.coins<40||window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return;","if(spinBusy||profile.coins<40)return;");

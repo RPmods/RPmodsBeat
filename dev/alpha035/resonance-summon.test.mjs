@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 const S=createRequire(import.meta.url)("./resonance-summon.js");
 const kinds=["rare","epic","legendary","exotic"];
-assert.deepEqual(kinds.map(r=>S.plan(r).duration),[840,1530,1880,2250]);
-assert.deepEqual(kinds.map(r=>S.plan(r,false,true).duration),[620,980,1210,1460]);
+assert.deepEqual(kinds.map(r=>S.plan(r).duration),[2320,3100,3760,4480]);
+assert.deepEqual(kinds.map(r=>S.plan(r,false,true).duration),[1680,2320,2700,3340]);
 assert.equal(S.plan("exotic",true,true).duration,180);
 assert.ok(S.plan("exotic",false,false,10).duration > S.plan("exotic").duration);
 for(const r of kinds)for(const lite of [false,true]){
@@ -88,3 +88,58 @@ for(const [i,pull] of pulls.entries()){
 assert.equal(ended,2);
 assert.equal(frame,null);
 console.log('PASS animated ten-pull tracks the visible prize and stops at the summary');
+
+// The preview uses the selected look without a debit, a summary, or another spin.
+{
+ const sample=Object.freeze({name:'Pink Tide',character:'ruby'});
+ const seen=[];
+ assert.equal(api.rehearse(sample,(_,item)=>{seen.push(item);return {character:item.character,look:{}}}),-1);
+ const dialog=doc.body.children.at(-1);
+ assert.equal(dialog.dataset.show,'harbor');
+ assert.equal(dialog.dataset.demo,'true');
+ assert.equal(api.rehearse(sample),undefined);
+ assert.equal(doc.body.children.at(-1),dialog);
+ drain();
+ const stage=dialog.children.find(n=>n.className==='rpb-prize-stage');
+ assert.equal(stage.children.find(n=>n.className==='rpb-prize-acquisition').textContent,'MUESTRA · NO SE ENTREGA');
+ assert.deepEqual(seen,[sample]);
+ stage.children.at(-1).onclick();
+ assert.equal(dialog.open,false);assert.equal(timers.size,0);assert.equal(frame,null);
+ api.rehearse(sample);doc.body.children.at(-1).querySelector('.rpb-resonance-title').children.at(-1).onclick();
+ assert.equal(timers.size,0);assert.equal(frame,null);assert.equal(ended,2);
+}
+console.log('PASS isolated rehearsal and early close');
+
+// Check vector geometry at different timestamps. No DOM, video, network or native graphics required.
+{
+ const graphics={};
+ runInNewContext(readFileSync(new URL('resonance-harbor.js',import.meta.url),'utf8'),graphics);
+ function sample(w,h,kind,lite,reveal,ms){
+  let depth=0,lines=0,coordinateSum=0;
+  const methods={
+   save(){depth++},restore(){assert.ok(--depth>=0)},
+   createLinearGradient(){return {addColorStop(){}}},createRadialGradient(){return {addColorStop(){}}}
+  };
+  const ctx=new Proxy(methods,{get(target,prop){
+   if(prop in target)return target[prop];
+   return (...args)=>{
+    if(prop==='lineTo')lines++;
+    for(const a of args){assert.ok(Number.isFinite(a));coordinateSum+=a}
+   };
+  }});
+  const plan=S.plan(kind,false,lite);
+  graphics.RPBHarbor.draw(ctx,w,h,ms,plan,reveal,.22,kind,lite,true);
+  assert.equal(depth,0);assert.equal(ctx.globalAlpha,1);assert.ok(lines>100);
+  return coordinateSum;
+ }
+ for(const kind of kinds)for(const [w,h] of [[320,568],[844,390],[1440,900]]){
+  for(const lite of [true,false]){
+   const shot=t=>sample(w,h,kind,lite,false,t);
+   assert.notEqual(shot(700),shot(860));
+   const release=S.plan(kind,false,lite).release;
+   assert.notEqual(shot(.83*release),shot(release+115));
+   assert.notEqual(shot(860),sample(w,h,kind,lite,true,S.plan(kind,false,lite).reveal+220));
+  }
+ }
+}
+console.log('PASS moving runway, vinyl, bursts and portrait/landscape geometry at both densities');

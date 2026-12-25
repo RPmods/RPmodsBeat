@@ -7,12 +7,10 @@
 })(typeof globalThis!=="undefined"?globalThis:this,root=>{
  "use strict";
  const labels={rare:"RARO",epic:"ÉPICO",legendary:"LEGENDARIO",exotic:"EXÓTICO"};
- const durations={rare:840,epic:1530,legendary:1880,exotic:2250};
- const liteDurations={rare:620,epic:980,legendary:1210,exotic:1460};
- const timing={release:.51,reveal:.74};
- const art="assets/ui/performance/";
- const sprites=[art+"resonance-seal.webp",art+"resonance-core.webp","assets/ui/encore/coffer-latched.webp","assets/ui/encore/coffer-unsealed.webp"];
- const compactSeal=art+"resonance-seal-compact.webp";
+ const durations={rare:2320,epic:3100,legendary:3760,exotic:4480};
+ const liteDurations={rare:1680,epic:2320,legendary:2700,exotic:3340};
+ const harbor="dev/alpha035/assets/resonance-harbor.webp";
+ const closed="assets/ui/encore/coffer-latched.webp",open="assets/ui/encore/coffer-unsealed.webp";
  const gate="assets/ui/resonance/resonance-gate-v2.png";
  const warmed=new Map();
  let active=null;
@@ -27,20 +25,16 @@
   if(!Object.hasOwn(labels,rarity))throw Error("Rareza inválida");
   const sequence=reduced?180:(lite?liteDurations:durations)[rarity];
   const duration=sequence+(count===10?(reduced?0:220):0);
-  return {rarity,label:labels[rarity],duration,reduced:!!reduced,release:Math.round(sequence*timing.release),reveal:Math.round(sequence*timing.reveal)};
+  const reveal=duration-(reduced?30:100);
+  return {rarity,label:labels[rarity],duration,reduced:!!reduced,release:Math.round(reveal*.74),reveal};
  }
 
  // All pull counts reserve individual cinematics for premium rewards.
  function spotlightIndices(pulls){return pulls.flatMap((pull,i)=>['epic','legendary','exotic'].includes(pull.rarity)?[i]:[]);}
 
- function compactArt(){return root.matchMedia?.("(max-width: 820px)").matches||false;}
-
  function warm(){
   if(!root.Image)return;
-  const {reduced,lite}=preferences();
-  const small=compactArt();
-  const vault="assets/ui/encore/resonance-tunnel"+(small?"-compact":"")+".webp";
-  for(const url of [gate,...(reduced?sprites.slice(2):[lite||small?compactSeal:sprites[0],...sprites.slice(1),vault])]){
+  for(const url of [harbor,closed,open,gate]){
    if(warmed.has(url))continue;
    const image=new root.Image();
    image.decoding="async";
@@ -79,10 +73,17 @@
     tone.start(at);
     tone.stop(at+length+.01);
    };
-   notes.forEach((frequency,index)=>ping(frequency,start+.07+index*p.release/(1000*notes.length*1.55),.24));
-   const release=start+p.release/1000;
-   ping(notes[0]/2,release,.29,"triangle");
-   ping(notes.at(-1),start+p.reveal/1000,.31);
+   const beat=p.release/4000;
+   for(let i=0;i<4;i++){
+    const at=start+i*beat;
+    ping(notes[0]/2,at,beat*.93,"triangle");
+    ping(notes[i%notes.length],at,.46);
+    ping(notes[(i+1)%notes.length]*2,at+beat*.5,.25);
+   }
+   const release=start+4*beat;
+   ping(notes[0]/4,release,.65,"triangle");
+   notes.forEach((hz,i)=>ping(hz,release+i*.038,.58));
+   ping(notes.at(-1)*2,start+p.reveal/1000,.41);
    audio.resume().catch(()=>{});
    return audio;
   }catch{
@@ -91,42 +92,19 @@
   }
  }
 
- // Keep the clock in the game. A cold decoder, rejected autoplay or skip cannot hold up a pull.
- function flight(session,p){
-  if(p.reveal<900||root.navigator?.connection?.saveData)return;
-  const video=root.document.createElement('video');
-  if(!video.canPlayType?.('video/mp4'))return;
-  const start=performance.now(),span=p.release+85;
-  const stop=()=>{
-   if(!session.stopFlight)return;
-   session.stopFlight=null;
-   video.pause();video.removeAttribute('src');video.load();video.remove();
-  };
-  session.stopFlight=stop;
-  try{
-   video.className='rpb-flight';
-   video.setAttribute('aria-hidden','true');
-   video.muted=true;video.playsInline=true;video.disablePictureInPicture=true;
-   video.addEventListener('error',stop,{once:true});
-   video.addEventListener('playing',()=>{
-    if(active!==session||!session.stopFlight)return;
-    const elapsed=performance.now()-start;
-    if(elapsed>span*.28){stop();return;}
-    video.playbackRate=Math.min(2.5,1500/(span-elapsed));
-    video.dataset.ready='yes';
-   },{once:true});
-   video.src='dev/alpha035/assets/encore-flight.mp4';
-   session.scene.append(video);
-   video.play().catch(stop);
-   session.timers.push(setTimeout(()=>{video.dataset.ready='no'},span-55));
-  }catch{stop()}
+ // Isolated preview: no roll, profile write, payment or result dialog.
+ function rehearse(item,renderArt,volume=0){
+  if(!item||active||!root.document)return;
+  const skip=root.document.createElement('button');
+  skip.type='button';skip.onclick=end;
+  return begin({rarity:'exotic',count:1,pulls:[{item,rarity:'exotic'}],
+   renderArt,skip,onSkip:end,volume,sound:volume>0,demo:true});
  }
 
  function end(){
   const current=active;
   if(!current)return;
   active=null;
-  current.stopFlight?.();
   current.timers.forEach(timer=>clearTimeout(timer));
   if(current.frame)cancelAnimationFrame(current.frame);
   current.resize?.disconnect();
@@ -138,19 +116,18 @@
   current.focus?.focus({preventScroll:true});
  }
 
- function begin({rarity,count,pulls=[],renderArt,skip:button,onSkip,volume=0,sound=false}){
+ function begin({rarity,count,pulls=[],renderArt,skip:button,onSkip,volume=0,sound=false,demo=false}){
   if(!root.document||!button)return 1800;
   end();
   const d=root.document,{reduced,lite}=preferences(),p=plan(rarity,reduced,lite,count);
-  // Currency is already credited. Keep its animation short even on single pulls.
-  if(pulls.length&&pulls.every(r=>r.item?.currency)){
-   p.duration=reduced?100:430;p.release=Math.round(p.duration*.4);p.reveal=Math.round(p.duration*.75);
-  }
   const scene=d.createElement("dialog");
   active={scene,skip:button,origin:button.parentNode,focus:d.activeElement,timers:[],audio:null};
   try{
-   const seal=lite||compactArt()?compactSeal:sprites[0];
    scene.className="rpb-resonance";
+   scene.dataset.show="harbor";
+   scene.id="resonanceHarbor";
+   scene.dataset.demo=String(demo);
+   button.textContent=demo?"Cerrar prueba":"Ver resumen";
    const winter=d.getElementById('gacha')?.dataset.banner==='winter';
    scene.dataset.theme=winter?'winter':'concert';
    const premium=p.rarity!=='rare';
@@ -161,46 +138,29 @@
    scene.setAttribute("aria-labelledby","rpbSummonTitle");
    scene.style.setProperty("--summon-duration",p.duration+"ms");
    scene.style.setProperty("--summon-release",p.release+"ms");
+   scene.style.setProperty("--intro",p.reveal+"ms");
+   scene.style.setProperty("--drop",p.reveal-p.release+"ms");
    scene.innerHTML=`
+    <div class="harbor-sky" aria-hidden="true"></div>
     <header class="rpb-resonance-title">
-     <div><h2 id="rpbSummonTitle">${winter?'Winter Resonance':'Cofre Resonance'}</h2><p>${count===10?"10 recompensas":"1 recompensa"}</p></div>
+     <div><h2 id="rpbSummonTitle">${winter?'Concierto de invierno':'Concierto estelar'}</h2>
+      <p>${demo?'Vista previa · Sin coste':count===10?'10 recompensas':'1 recompensa'}</p></div>
     </header>
+    ${reduced?'':'<canvas class="rpb-vfx-canvas" aria-hidden="true"></canvas>'}
     <div class="rpb-resonance-field" aria-hidden="true">
-     ${reduced||lite?"":'<i class="liveOrbit"></i>'}<div class="rpb-vault-light"></div><div class="rpb-resonance-transit"></div>
      <img class="rpb-gate-prop" src="${gate}" alt="" width="1254" height="1254">
-     ${reduced?"":`<img class="rpb-seal" src="${seal}" alt="" width="600" height="600">`}
-     <i class="rpb-resonance-wave"></i>
-     ${reduced?"":`<div class="coffer-audio-ring"></div><div class="coffer-beam"></div>
-      <div class="coffer-trails">${Array.from({length:count===10?10:3},(_,i)=>`<i style="--track:${i};--drift:${i%2?-1:1}"></i>`).join("")}</div>`}
      <div class="rpb-resonance-case">
-      <img class="case-closed" src="${sprites[2]}" alt="" width="600" height="540">
-      <img class="case-open" src="${sprites[3]}" alt="" width="600" height="540">
-      ${reduced?"":'<i class="case-flare"></i><i class="coffer-seam"></i>'}
-      ${reduced?"":`<img class="case-core" src="${sprites[1]}" alt="" width="420" height="420">`}
+      <img class="case-closed" src="${closed}" alt="" width="600" height="540">
+      <img class="case-open" src="${open}" alt="" width="600" height="540">
+      <i class="coffer-seam"></i><i class="harbor-flare"></i>
      </div>
-     <div class="rpb-signal-sparks"></div>
     </div>
-    ${reduced?"":'<canvas class="rpb-vfx-canvas" aria-hidden="true"></canvas>'}
-    <ol class="rpb-pull-signals" aria-label="Rareza y objeto de cada invocación"></ol>
-    <footer class="rpb-resonance-bottom">
-     <div class="rpb-signal-readout" role="status"><span class="rpb-phase-name">Sintonizando</span><strong class="rpb-reveal-rarity" hidden></strong></div>
-     <div class="rpb-resonance-timeline" aria-hidden="true"><i></i></div>
+    <ol class="rpb-pull-signals" aria-label="Progreso de la invocación"></ol>
+    <footer class="harbor-meter">
+     <span class="rpb-phase-name" role="status">Sintonizando</span><i aria-hidden="true"></i>
     </footer>`;
    const status=scene.querySelector(".rpb-phase-name");
-   const rarityLabel=scene.querySelector(".rpb-reveal-rarity");
    const signals=scene.querySelector(".rpb-pull-signals");
-   const sparks=scene.querySelector(".rpb-signal-sparks");
-   if(!reduced){
-    const total=lite?count===10?17:11:count===10?34:23;
-    for(let index=0;index<total;index++){
-     const particle=d.createElement("i"),angle=index*2.399963,reach=30+(index*17%47);
-     particle.style.setProperty("--spark-x",Math.cos(angle)*reach+"vw");
-     particle.style.setProperty("--spark-y",Math.sin(angle)*Math.min(reach,45)+"dvh");
-     particle.style.setProperty("--spark-delay",(index%7)*28+"ms");
-     particle.style.setProperty("--spark-size",(index%4+2)+"px");
-     sparks.append(particle);
-    }
-   }
    const revealSignals=pulls.map((pull,index)=>{
     const item=d.createElement("li"),mark=d.createElement("span"),name=d.createElement("strong"),tier=d.createElement("small");
     const itemRarity=Object.hasOwn(labels,pull.rarity)?pull.rarity:"rare";
@@ -216,7 +176,8 @@
     return ()=>{
      item.dataset.revealed="yes";
      item.removeAttribute("aria-hidden");
-     if(renderArt&&pull.item){
+     item.setAttribute("aria-label",item.dataset.number+" · "+name.textContent+" · "+tier.textContent);
+     if(!demo&&renderArt&&pull.item){
       renderArt(mark,pull.item);
       mark.dataset.art="yes";
      }
@@ -229,43 +190,26 @@
    acquisition.className="rpb-prize-acquisition";
    next.type="button";next.className="primary rpb-prize-next";
    stage.append(counter,preview,tier,title,description,acquisition,next);scene.append(stage);
-   const rays=d.createElement('div');rays.className='rpb-prize-rays';rays.setAttribute('aria-hidden','true');
-   if(!reduced)for(let j=0;j<(lite||compactArt()?8:16);j++){
-    const ray=d.createElement('i');ray.style.setProperty('--ray-angle',j*137.508+'deg');ray.style.setProperty('--ray-delay',j%5*90+'ms');rays.append(ray);
-   }
-   stage.prepend(rays);
-   const dial=d.createElement('div');
-   dial.className='resonanceDial';dial.setAttribute('aria-hidden','true');
-   for(let j=0;j<12;j++){
-    const spark=d.createElement('span');
-    spark.style.setProperty('--bearing',j*30+'deg');
-    dial.append(spark);
-   }
-   rays.append(dial);
    let cursor=0;
    function deal(){
     if(active!==session)return;
     if(cursor===pulls.length){onSkip();return;}
     const slot=cursor++,signal=signals.children[slot];
     const common=pulls[slot].rarity==='rare';
-    if(common&&count===1){
-     signal.dataset.wave='yes';
-     revealSignals[slot]();
-     session.timers.push(setTimeout(deal,reduced?0:105));
-     return;
-    }
     signal.dataset.dealing='yes';
     session.timers.push(setTimeout(()=>{
      if(active!==session)return;
      signal.dataset.rarity=pulls[slot].rarity;
      delete signal.dataset.dealing;
      advance(slot);
-    },reduced?0:common?30:lite?80:180));
+    },reduced||slot===0?0:common?55:lite?95:165));
    }
    let metadata=null,startAt=0,token=0,rewardClip='reward-rare';
    const session=active;
    const canvas=scene.querySelector('.rpb-vfx-canvas'),ctx=canvas?.getContext('2d');
-   let width=0,height=0,burstAt=0,burstRarity=rarity;
+   let width=0,height=0,burstRarity=rarity,firstArrival=null;
+   const opening=performance.now();
+   if(ctx&&root.RPBHarbor&&!reduced)scene.dataset.rendered='yes';
    let dirty=true,ratio=1,density=0;
    if(ctx&&root.ResizeObserver){
     session.resize=new root.ResizeObserver(()=>{dirty=true});
@@ -284,9 +228,9 @@
     }catch{/* Audio is decorative; a closed/suspended context never blocks the reward. */}
    }
    const colors={rare:'#94c5ff',epic:'#c5a0ff',legendary:'#ffe1a0',exotic:'#a9fff1'};
-   // Analytic particles need no allocations per frame and keep the same timing at 30/60/120 Hz.
+   // Cap the backing surface even on high-density and 4K displays.
    function particles(now){
-    if(!ctx||d.hidden)return;
+    if(!ctx||d.hidden||!root.RPBHarbor||!scene.dataset.rendered)return;
     if(dirty||!session.resize||density!==(root.devicePixelRatio||1)){
      width=scene.clientWidth;height=scene.clientHeight;
      if(!width||!height)return;
@@ -297,48 +241,8 @@
      if(canvas.height!==py)canvas.height=py;
      ctx.setTransform(ratio,0,0,ratio,0,0);
     }
-    const w=width,h=height;
-    ctx.clearRect(0,0,w,h);
-    if(winter){
-     ctx.fillStyle='#efffff';ctx.font='16px serif';
-     for(let j=0;j<(lite?12:44);j++){
-      const y=(now*(.03+j%5*.01)+j*97)%(h+32)-16;
-      ctx.globalAlpha=.35+(j%4)*.14;
-      ctx.fillText(j%4?'·':'❄',j*137%Math.max(1,w)+14*Math.sin(y/60+j),y);
-     }
-     ctx.globalAlpha=1;
-    }
-    const age=now/1000-burstAt,premium=['legendary','exotic'].includes(burstRarity),total=lite?16:premium?64:32;
-    const inPrize=['prize','spotlight'].includes(scene.dataset.phase),portrait=w<761&&h>w;
-    const cx=inPrize&&!portrait?w*.32:w*.5,cy=inPrize?h*.44:h*.49;
-    ctx.fillStyle=colors[burstRarity]||colors.rare;
-    const charging=scene.dataset.phase==='charge'||scene.dataset.phase==='anticipation';
-    if(!charging&&age>=0&&age<.46){
-     const f=age/.46,r=Math.min(w,h)*(.05+.32*f*(2-f));
-     ctx.strokeStyle=ctx.fillStyle;
-     ctx.globalAlpha=.85*(1-f);ctx.lineWidth=1+3*(1-f);
-     ctx.beginPath();ctx.ellipse(cx,cy,r,r*.68,-.18,0,2*Math.PI);ctx.stroke();
-     ctx.globalAlpha=1;
-    }
-    for(let k=0;k<total;k++){
-     const angle=k*2.399963+(charging?age*1.35:age*.24),life=2.1+(k%7)*.25;
-     if(charging){
-      const f=(age/(1.2+k%4*.19)+k*.139)%1;
-      const radius=Math.min(w,h)*(.08+.46*(1-f));
-      ctx.globalAlpha=Math.sin(f*Math.PI)*.84;
-      ctx.save();ctx.translate(cx+Math.cos(angle)*radius,cy+Math.sin(angle)*radius*.8);
-      ctx.rotate(angle);ctx.beginPath();ctx.moveTo(-5,0);ctx.lineTo(0,-2);ctx.lineTo(4+11*f,0);ctx.lineTo(0,2);ctx.closePath();ctx.fill();ctx.restore();
-      continue;
-     }
-     const t=age<.85?Math.max(0,age-(k%5)*.018):((age+k*.033)%life+life)%life;
-     const speed=(22+k%9*7)*(premium?1.35:1),reach=t*speed+Math.min(1,t*2.5)*Math.min(w,h)*.16;
-     const x=cx+Math.cos(angle)*reach,y=cy+Math.sin(angle)*reach*.7-t*t*9;
-     ctx.globalAlpha=Math.max(0,Math.sin(t/life*Math.PI))*(lite?.4:.7);
-     const size=1+k%3;
-     if(k%4===0){ctx.save();ctx.translate(x,y);ctx.rotate(angle+age*.3);ctx.fillRect(-size/2,-size*2,size,size*4);ctx.fillRect(-size*2,-size/2,size*4,size);ctx.restore();}
-     else {ctx.beginPath();ctx.arc(x,y,size,0,Math.PI*2);ctx.fill();}
-    }
-    ctx.globalAlpha=1;
+    root.RPBHarbor.draw(ctx,width,height,Math.max(0,now-opening),p,firstArrival!==null,
+     Math.max(0,now/1000-startAt),burstRarity,lite,winter,firstArrival===null?0:now/1000-firstArrival);
    }
    function advance(index){
     if(active!==session)return;
@@ -348,29 +252,31 @@
     scene.dataset.rarity=pull.rarity;
     scene.dataset.phase=premium&&!reduced?"spotlight":"prize";
     stage.hidden=false;
-    const arrival=reduced?0:premium?(lite?390:pull.rarity==='exotic'?1080:pull.rarity==='legendary'?810:590):lite?100:125;
+    const arrival=reduced?0:premium?(lite?390:pull.rarity==='exotic'?1080:pull.rarity==='legendary'?810:590):lite?155:225;
     stage.style.setProperty('--prize-arrival',arrival+'ms');
     stage.dataset.arriving='yes';
     for(const [i,signal] of [...signals.children].entries()){
      if(i===index)signal.setAttribute('aria-current','step');else signal.removeAttribute('aria-current');
     }
-    counter.textContent="RECOMPENSA "+(index+1)+" / "+pulls.length;
+    counter.textContent=demo?"VISTA PREVIA":"RECOMPENSA "+(index+1)+" / "+pulls.length;
     const currency=pull.item?.currency;
     stage.dataset.prize=currency||'item';
     tier.textContent=currency==='coins'?'BEAT COINS':currency==='tickets'?'TICKET BCR':labels[pull.rarity];title.textContent=pull.item?.name||"Recompensa";
     description.textContent=pull.item?.desc||"";
     stage.dataset.duplicate=String(pull.duplicate);
     acquisition.dataset.duplicate=String(pull.duplicate);
-    acquisition.textContent=currency?'AÑADIDO A TU SALDO':pull.duplicate?(pull.shards?'DUPLICADO · +'+pull.shards+' Echo Shards':'DUPLICADO · +15 Beat Coins'):'NUEVO EN TU COLECCIÓN';
+    acquisition.textContent=demo?'MUESTRA · NO SE ENTREGA':currency?'AÑADIDO A TU SALDO':pull.duplicate?(pull.shards?'DUPLICADO · +'+pull.shards+' Echo Shards':'DUPLICADO · +15 Beat Coins'):'NUEVO EN TU COLECCIÓN';
     preview.replaceChildren();preview.removeAttribute("style");
     const portrait=renderArt&&pull.item?renderArt(preview,pull.item):null;
     metadata=portrait?{character:portrait.character,look:portrait.look,index}:null;
     startAt=performance.now()/1000;
-    burstAt=startAt;burstRarity=pull.rarity;
+    if(!index)firstArrival=startAt;
+    burstRarity=pull.rarity;
+    scene.style.setProperty('--record-tone',colors[burstRarity]);
     rewardSound(pull.rarity,arrival*.52);
-    next.textContent=cursor===pulls.length?"Ver resumen":"Continuar";
+    next.textContent=demo?"Finalizar":cursor===pulls.length?"Ver resumen":"Siguiente";
     next.disabled=!reduced;
-    next.setAttribute('aria-label',cursor===pulls.length?'Ver el resumen de las recompensas':'Revelar la recompensa '+(cursor+1)+' de '+pulls.length);
+    next.setAttribute('aria-label',demo?'Finalizar vista previa':cursor===pulls.length?'Ver el resumen de las recompensas':'Revelar la recompensa '+(cursor+1)+' de '+pulls.length);
     // The stage is hidden between prizes, so its CSS animations restart on display.
     stage.style.setProperty('--prize-tone',colors[pull.rarity]||colors.rare);
     const unveil=()=>{
@@ -378,12 +284,18 @@
      scene.dataset.phase="prize";next.disabled=false;
      stage.dataset.arriving='no';
      revealSignals[index]?.();next.focus({preventScroll:true});
+     if(!premium&&count===1&&!demo){
+      // A single ordinary pull still reaches the compact summary hands-free.
+      session.timers.push(setTimeout(()=>{
+       if(active===session&&token===stamp)onSkip();
+      },reduced?350:1250));
+     }
     };
     if(next.disabled)session.timers.push(setTimeout(unveil,arrival));
     else unveil();
    }
    next.onclick=()=>{
-    if(next.disabled)return;
+    if(active!==session||next.disabled)return;
     next.disabled=true;stage.hidden=true;metadata=null;
     scene.dataset.phase='release';scene.dataset.rarity='rare';
     if(cursor===pulls.length)onSkip();
@@ -392,11 +304,16 @@
    let lastPaint=-Infinity;
    const animate=now=>{
     if(active!==session)return;
-    if(d.hidden||now-lastPaint<(lite?32:15)){
+    const idle=cursor>0&&now/1000-startAt>2;
+    if(d.hidden||now-lastPaint<(lite||idle?32:15)){
      session.frame=requestAnimationFrame(animate);return;
     }
     lastPaint=now;
-    particles(now);
+    try{particles(now)}catch{
+     // If the renderer fails mid-pull, keep the CSS coffer, controls and award clock.
+     delete scene.dataset.rendered;
+     if(canvas)canvas.hidden=true;
+    }
     if(metadata&&root.CherryMotion&&!reduced&&!d.hidden){
      const t=now/1000;
      root.CherryMotion.update(preview,metadata.character,metadata.look,t-startAt<2?rewardClip:"idle-breathe",t,metadata.index,1,{start:startAt,quiet:lite});
@@ -404,8 +321,7 @@
     session.frame=requestAnimationFrame(animate);
    };
    const reveal=()=>{
-    session.stopFlight?.();
-    status.hidden=true;rarityLabel.hidden=true;
+    status.hidden=true;
     scene.dataset.dealing='yes';
     deal();
    };
@@ -413,20 +329,18 @@
    scene.addEventListener("cancel",event=>{event.preventDefault();onSkip();});
    d.body.append(scene);
    scene.showModal();
-   if(!reduced&&!lite)flight(session,p);
-   burstAt=performance.now()/1000;
    if(!reduced)session.frame=requestAnimationFrame(animate);
    button.focus({preventScroll:true});
    const charge=setTimeout(()=>{
-    if(!premium||reduced)return;
+    if(reduced)return;
     scene.dataset.phase="anticipation";
     scene.dataset.rarity=premium?'epic':'rare';
-    status.textContent="Señal especial detectada";
+    status.textContent=premium?"Señal especial":"Señal recibida";
    },Math.round(p.release*.69));
    const release=setTimeout(()=>{
     scene.dataset.rarity=premium?'epic':'rare';
     scene.dataset.phase="release";
-    burstAt=performance.now()/1000;burstRarity=p.rarity;
+    scene.style.setProperty("--record-tone",colors[p.rarity]);
     status.textContent="Abriendo cofre";
    },p.release);
    active.timers.push(charge,release,setTimeout(reveal,p.reveal));
@@ -458,6 +372,6 @@
 
   }
  }
- return {plan,begin,end,pity,warm,spotlightIndices};
+ return {plan,begin,end,pity,warm,spotlightIndices,rehearse};
 });
 

@@ -46,7 +46,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, re, subprocess
-          full = ["tutorial-pc", "tutorial-mobile", "game-mobile", "game-pc", "arena", "renderer"]
+          full = ["tutorial-pc", "tutorial-mobile", "game-mobile", "game-pc", "arena", "renderer", "resonance"]
           allowed = {
               "dev/alpha035/tutorial.js",
               "dev/alpha035/tutorial.css",
@@ -110,7 +110,7 @@ jobs:
     name: Browser / ${{ matrix.suite }}
     needs: logic
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: ${{ (matrix.suite == 'renderer' || matrix.suite == 'resonance') && 30 || 18 }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.logic.outputs.matrix) }}
@@ -169,7 +169,8 @@ jobs:
               python dev/alpha035/pixi-smoke.py
               python dev/alpha035/character-performance-smoke.py
               python dev/alpha035/avatar-menu-regression.py
-              python dev/alpha035/avatar-surface-smoke.py
+              python dev/alpha035/avatar-surface-smoke.py ;;
+            resonance)
               python dev/alpha035/resonance-studio-smoke.py ;;
             *) echo "Unknown suite"; exit 1 ;;
           esac
