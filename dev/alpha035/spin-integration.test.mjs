@@ -9,7 +9,8 @@ const end=src.indexOf("function gachaCard(",start);
 assert.ok(start>=0 && end>start);
 const catalog=src.slice(start,end);
 const capacity=src.slice(src.indexOf("const crystalPrice="),src.indexOf("function syncWallet()"));
-const spin=capacity+src.slice(src.indexOf("function spin(count)"),src.indexOf("$('spinGacha').onclick"));
+const cleanup=src.slice(src.indexOf("const pendingPrizes="),src.indexOf("let historyKey="));
+const spin=capacity+cleanup+src.slice(src.indexOf("function spin(count)"),src.indexOf("$('spinGacha').onclick"));
 function mockRun(balance,known=[],startPity={},mode=true,banner="classic",rng=()=>.999){
  const profile={tickets:balance,coins:150,owned:[...known],gachaHistory:[],rpbGacha:{pity:startPity,shards:0}},nodes=new Map();let timer,cleared=0,saved=0;
  function el(){return {dataset:{},style:{setProperty(){}},classList:{add(){},remove(){}},children:[],hidden:false,append(...c){this.children.push(...c)},replaceChildren(){this.children=[]}}}
@@ -89,4 +90,59 @@ console.log("PASS wallet-only rewards and repeated reveal");
  assert.equal(trialLook({slot:'accessory',value:'bow'},'ruby').cloth,'shark');
  assert.equal(profile.looks.ruby.cloth,'shark');
  console.log("PASS fitting without mutation across",catalog.length,"catalog items, search and fixed outfits");
+}
+
+// The collection reported by a player had 78 pieces. Only the mounted page
+// should request portraits, even if search and navigation run in the same frame.
+{
+ const list=Array.from({length:78},(_,i)=>({id:i,name:'Índigo '+i,slot:i%2?'hair':'cloth',desc:'',price:45}));
+ const first=Atelier.pageOf(list,'',0,8),last=Atelier.pageOf(list,'',9,8);
+ assert.equal(first.pages,10);
+ assert.equal(first.visible.length,8);
+ assert.equal(last.visible.length,6);
+ assert.deepEqual(Atelier.pageOf(list,'  indigo 57 ',9,8).visible,[list[57]]);
+ assert.equal(Atelier.pageOf(list,'cabello',0,4).total,39);
+ assert.deepEqual(Atelier.pageOf(list,'no matches',0,4).visible,[]);
+ for(const cap of [3,4,6,8,10]){
+  const all=[];
+  for(let i=0;i<Math.ceil(list.length/cap);i++)all.push(...Atelier.pageOf(list,'',i,cap).visible);
+  assert.deepEqual(all,list);
+ }
+ const frames=[],painted=[],queue=Atelier.portraitQueue(fn=>frames.push(fn));
+ const host={isConnected:true,closest:()=>null};
+ const show=page=>queue(host,page.visible.map(item=>()=>painted.push(item.id)));
+ show(first);show(last);
+ assert.equal(painted.length,0);
+ assert.equal(frames.length,1);
+ frames.shift()();assert.deepEqual(painted,[72,73]);
+ while(frames.length)frames.shift()();
+ assert.deepEqual(painted,[72,73,74,75,76,77]);
+ show(first);host.isConnected=false;frames.shift()();
+ assert.equal(painted.length,6);
+ host.isConnected=true;host.closest=()=>({});show(first);frames.shift()();
+ assert.equal(painted.length,6);
+ assert.equal(frames.length,0);
+ console.log('PASS 78-item wardrobe, page sizes, accents, frame budget and cancelled thumbnails');
+}
+{
+ const hidden={open:false,dataset:{}},requested=[];
+ const history=src.slice(src.indexOf('function renderGachaHistory()'),src.indexOf('let featurePage='));
+ const renderHistory=new Function('$',history+';return renderGachaHistory;')(id=>{requested.push(id);return hidden});
+ renderHistory();hidden.open=true;hidden.dataset.panel='rates';renderHistory();
+ assert.deepEqual(requested,['rpbGachaDetails','rpbGachaDetails']);
+ const render=src.slice(src.indexOf('function renderGacha(){'),src.indexOf('function exchangeShards()'));
+ const nodes={gachaTrack:{dataset:{}}},profile={tickets:5,char:'ruby'};
+ const renderBanner=new Function('$','profile','gachaDetails','localBannerMode','availableCrystals','refreshBannerStatus','queuePortraits',
+   "const pageId='gacha',spinBusy=false,summonPool='all';"+render+";return renderGacha;"
+ );
+ const jobs=[];
+ for(const local of [true,false]){
+  hidden.open=false;
+  renderBanner(id=>nodes[id]??={},profile,hidden,()=>local,()=>1,()=>{},(el,tasks)=>jobs.push(...tasks))();
+  assert.equal(nodes.spinGacha.disabled,false);
+  assert.equal(nodes.spinTen.disabled,true);
+  assert.equal(jobs.length,local?0:1);
+ }
+ assert.equal(nodes.featuredRewards,undefined);assert.equal(nodes.gachaHistory,undefined);
+ console.log('PASS gacha entry updates balances without constructing hidden rewards or history');
 }

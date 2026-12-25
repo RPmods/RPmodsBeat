@@ -403,6 +403,8 @@ with sync_playwright() as p:
         assert page.evaluate("CBGame.profile().coins")==650
         page.locator("#rpbMissionClose").click()
         click_page("gacha")
+        # No hidden collections should be created by opening the gacha.
+        expect(page.locator("#featuredRewards .gacha-item, #gachaHistory .gacha-pull")).to_have_count(0)
         def assert_gacha_fits():
             layout=page.evaluate("""() => {
                 const main=document.querySelector('.main'), nav=document.querySelector('.rpb-mobile-nav');
@@ -667,7 +669,49 @@ with sync_playwright() as p:
         expect(page.locator("#shopTry")).to_be_disabled()
         page.locator("#shopGridSearch").clear()
         expect(page.locator("#shopGridEmpty")).to_be_hidden()
+        def check_cards(grid):
+            layout=page.locator("#"+grid).evaluate("""grid=>{
+                const cards=[...grid.querySelectorAll('.shop-item')];
+                const rect=node=>node.getBoundingClientRect();
+                const bar=rect(document.getElementById(grid.id+'Pager'));
+                const styles=getComputedStyle(grid);
+                const capacity=Number(styles.getPropertyValue('--catalog-columns'))*Number(styles.getPropertyValue('--catalog-rows'));
+                const faults=[];
+                for(const [i,card] of cards.entries()){
+                    const a=rect(card),button=rect(card.querySelector('button')),art=rect(card.querySelector('.item-art'));
+                    if(a.width<1||a.height<1||art.height<45||button.height<30||button.bottom>a.bottom+1||button.top<art.bottom-1)faults.push(['action',i,a,button,art]);
+                    if(a.bottom>bar.top+1)faults.push(['pager',i,a.bottom,bar.top]);
+                    for(const other of cards.slice(i+1)){
+                        const b=rect(other);
+                        if(Math.min(a.right,b.right)>Math.max(a.left,b.left)+1 && Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top)+1)faults.push(['overlap',i,a,b]);
+                    }
+                }
+                return {mounted:cards.length,capacity,faults};
+            }""")
+            assert 0<layout["mounted"]<=layout["capacity"] and not layout["faults"],(device,width,height,grid,layout)
+        check_cards("shopGrid")
         click_page("inventory")
+        previous=page.evaluate("CBGame.profile()")
+        try:
+            page.evaluate("""() => {
+                const p=CBGame.profile();
+                p.char='ruby';
+                p.owned=['exotic-galaxy','legend-nebula','legend-rose','set-peach','set-emerald','set-moon','set-honey','set-sweet','set-aurora','set-nightwave','set-jade','set-cherry','set-velvet-sunset','set-frost-encore'];
+                CBGame.useProfile(p);
+            }""")
+            check_cards("inventoryGrid")
+            first_id=page.locator("#inventoryGrid .shop-item").first.get_attribute("data-item")
+            page.locator("#inventoryGridPager button").last.click()
+            check_cards("inventoryGrid")
+            assert page.locator("#inventoryGrid .shop-item").first.get_attribute("data-item")!=first_id
+            page.locator("#inventoryGridPager button").first.click()
+            page.locator("#inventoryGrid .item-art").first.click()
+            expect(page.locator("#rpbFitting")).to_be_visible()
+            page.locator("#fitClose").click()
+            expect(page.locator("#rpbFitting")).to_have_count(0)
+        finally:
+            page.evaluate("p=>CBGame.useProfile(p)",previous)
+        print("PASS catalog rows, actions and pager separation",device,width,height,flush=True)
         page.locator("#inventoryGridSearch").fill("no-result-rpb-1234")
         expect(page.locator("#inventoryGridEmpty")).to_be_visible()
         page.locator("#inventoryGridSearch").clear()

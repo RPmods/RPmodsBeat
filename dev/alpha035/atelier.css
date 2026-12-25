@@ -201,3 +201,75 @@ dialog#rpbFitting {
   background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--foil) 24%,transparent),transparent);
 }
 #resonanceHarbor .rpb-prize-art > img { image-rendering:auto !important; }
+
+/* Keep cards, controls and pagination in the same flow. The old fixed
+   viewport height on individual cards could exceed the parent grid tracks. */
+html[data-device] body[data-rpb-layout=stage] #shell :is(#inventory .closet-right,#shop .shop-main) {
+  display:flex !important; flex-direction:column !important;
+  justify-content:flex-start !important; min-width:0; gap:10px !important;
+  box-sizing:border-box;
+}
+html[data-device] body[data-rpb-layout=stage] #shell :is(#inventory .closet-right,#shop .shop-main) > :not(.shop-grid) {
+  flex:0 0 auto !important; margin-block:0 !important;
+}
+html[data-device] body[data-rpb-layout=stage] #shell :is(#inventory,#shop) :is(#inventoryGrid,#shopGrid) {
+  --card-min:190px;
+  display:grid !important; align-items:stretch !important; align-content:stretch !important;
+  grid-template-columns:repeat(var(--catalog-columns),minmax(0,1fr)) !important;
+  grid-template-rows:none !important;
+  grid-auto-rows:minmax(var(--card-min),1fr) !important;
+  min-width:0; min-height:min-content !important; max-height:none !important;
+  flex:1 0 auto !important; height:auto !important; gap:10px !important;
+  padding:0 !important; margin:0 !important; overflow:visible !important;
+}
+html[data-device] body[data-rpb-layout=stage] #shell :is(#inventory,#shop) :is(#inventoryGrid,#shopGrid):empty {
+  display:none !important;
+}
+html[data-device] body[data-rpb-layout=stage] #shell :is(#inventory,#shop) :is(#inventoryGrid,#shopGrid) > .shop-item {
+  display:grid !important; position:relative !important; inset:auto !important;
+  box-sizing:border-box; align-self:stretch !important; min-width:0;
+  height:auto !important; min-height:0 !important; max-height:none !important;
+  grid-template-columns:minmax(0,1fr) !important;
+  grid-template-rows:minmax(72px,1fr) auto auto 38px !important;
+  padding:7px !important; gap:4px !important; margin:0 !important;
+  transform:none !important; translate:none !important;
+}
+html[data-device] body[data-rpb-layout=stage] #shell :is(#inventory,#shop) :is(#inventoryGrid,#shopGrid) .shop-item > .item-art {
+  box-sizing:border-box; aspect-ratio:auto !important; width:100% !important;
+  height:auto !important; min-height:0 !important; max-height:none !important;
+  align-self:stretch !important; margin:0 !important;
+}
+#shell :is(#inventory,#shop) :is(#inventoryGrid,#shopGrid) .shop-item > :is(h3,p) {
+  margin:0 !important; min-height:0 !important; line-height:1.2 !important;
+  display:-webkit-box !important; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+  overflow:hidden; max-height:2.4em !important; overflow-wrap:anywhere;
+}
+#shell :is(#inventory,#shop) :is(#inventoryGrid,#shopGrid) .shop-item > h3 { font-size:clamp(12px,.85vw,16px) !important; }
+#shell :is(#inventory,#shop) :is(#inventoryGrid,#shopGrid) .shop-item > p { font-size:clamp(11px,.76vw,14px) !important; }
+#shell :is(#inventory,#shop) :is(#inventoryGrid,#shopGrid) .shop-item > button {
+  position:static !important; grid-row:4 !important; box-sizing:border-box;
+  min-height:0 !important; height:100% !important; width:100%; margin:0 !important;
+}
+html[data-device] body[data-rpb-layout=stage] #shell :is(#inventory,#shop) :is(#inventoryGridPager,#shopGridPager) {
+  position:static !important; inset:auto !important; transform:none !important;
+  min-height:44px !important; height:auto !important; flex-wrap:wrap;
+  width:100% !important; box-sizing:border-box; gap:8px; padding:0;
+}
+@media (min-width:1000px) {
+  html[data-device] body[data-rpb-layout=stage] #shell :is(#inventory .closet-right,#shop .shop-main) {
+    overflow-y:auto !important; overflow-x:hidden !important; scrollbar-width:thin;
+  }
+}
+@media (max-width:999px), (pointer:coarse) {
+  html[data-device] body[data-rpb-layout=stage] #shell :is(#inventory,#shop) :is(#inventoryGrid,#shopGrid) {
+    --card-min:208px; gap:7px !important;
+  }
+  html[data-device] body[data-rpb-layout=stage] #shell :is(#inventory,#shop) :is(#inventoryGrid,#shopGrid) > .shop-item {
+    grid-template-rows:minmax(84px,1fr) auto auto 44px !important;
+  }
+}
+@media (max-width:720px) {
+  html[data-device] body[data-rpb-layout=stage] #shell :is(#inventory,#shop) :is(#inventoryGrid,#shopGrid) {
+    --catalog-columns:2;
+  }
+}
