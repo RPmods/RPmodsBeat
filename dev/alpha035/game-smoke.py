@@ -1023,6 +1023,11 @@ with sync_playwright() as p:
             assert box and box["height"]>=(115 if device=="mobile" else 210),(device,box)
             assert box["x"]>=-1 and box["x"]+box["width"]<=width+1,(device,box)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(device,"SOLO replay overflow")
+            expect(page.locator("#teamReview .cin-skip")).to_be_visible()
+            assert page.evaluate("document.getElementById('walletCount').textContent===CBGame.profile().coins.toLocaleString('es-PE')")
+            # Exercise both paths through the same result lifecycle.
+            if device=="pc":
+                page.locator("#teamReview .cin-skip").click()
             expect(page.locator("#resultHome")).to_be_visible(timeout=25000)
             podium=page.locator("#teamWinner .winner-team-art").bounding_box()
             assert podium and min(podium["width"],podium["height"])>=130,(device,podium)

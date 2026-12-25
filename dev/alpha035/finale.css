@@ -1,0 +1,114 @@
+/* Recap / stage lights */
+#game #resultOverlay #teamReview .cin-heading {
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 12px;
+ padding:6px 0 9px 14px;border-inline-start:3px solid #68ebdc;
+ background:linear-gradient(99deg,#74e8df19,transparent 68%);border-block-end:0;
+}
+#game #teamReview .cin-heading > :not(button){grid-column:1;overflow-wrap:anywhere}
+#game #teamReview .cin-kicker{color:#99f4e6;letter-spacing:.11em;font-size:clamp(10px,1.2vw,14px)}
+#game #teamReview .cin-heading h2{letter-spacing:-.04em;font-size:clamp(23px,5.4vmin,48px)}
+#game #teamReview .cin-heading .cin-skip{
+ grid-column:2;grid-row:1/4;justify-self:end;min-height:44px;border-radius:8px;
+ background:#e2fff9;color:#10202f;border:1px solid #b0fff3;padding:9px 16px;font-weight:800;
+}
+#game #teamReview .cin-skip:is(:hover,:focus-visible){background:#85f3e3;outline:2px solid white;outline-offset:2px}
+#game #teamReview .cin-clock{color:#ccf9ff;font-size:clamp(12px,1.4vw,18px);letter-spacing:.06em}
+#game #teamReview .cin-timeline i{background:linear-gradient(90deg,#a587ff,#6ae8d3 94%,#fff)}
+#game #teamReview .cin-graph {background:repeating-linear-gradient(to top,#a0dfff20 0 1px,transparent 1px 50%);gap:clamp(1px,.4vw,7px)}
+#game #teamReview .cin-graph span.seen i{background:linear-gradient(#ffdeed 0 3px,#ff82bc 3px,#bf4789)}
+#game #teamReview .cin-graph span.seen i.nova{background:linear-gradient(#e7fcff 0 3px,#88dcff 3px,#4186c9)}
+#game #teamReview .cin-team{border-radius:14px;box-shadow:inset 3px 0 var(--team)}
+#game #teamReview .cin-local:not(:only-child){background:linear-gradient(0deg,#8ffff622,transparent 81%);box-shadow:inset 0 -2px #94faed}
+#game #teamReview .cin-player{animation-duration:.32s}
+#game #teamReview .cin-solo-panel{font-variant-numeric:tabular-nums}
+#game #teamReview .cin-reaction{letter-spacing:.035em}
+#game #teamReview .cin-player[data-reaction=perfect] .cin-reaction{color:#fff0a8}
+#game #teamReview .cin-player[data-reaction=miss] .cin-reaction{color:#ffc5d0}
+
+/* Results use distinct lights for each outcome, with text for non-colour cues. */
+#game #winnerStage{--light:#9eaaff;--wash:#838bef2b}
+#game #winnerStage[data-outcome=solo]{--light:#8dffed;--wash:#41dbc325}
+#game #winnerStage[data-outcome=win]{--light:#ffdc8b;--wash:#ffb34432}
+#game #winnerStage[data-outcome=loss]{--light:#9fdcff;--wash:#358cef36}
+#game #resultOverlay #winnerStage .final-summary{
+ position:relative;isolation:isolate;border-radius:16px;border:1px solid #d3e5ff38;
+ background:radial-gradient(ellipse at 50% -5%,var(--wash),transparent 56%),linear-gradient(155deg,#24233bf5,#10132bf7);
+ box-shadow:inset 0 2px var(--light),0 12px 28px #05041c50;box-sizing:border-box;
+}
+#game #resultOverlay #winnerStage #resultTitle{color:var(--light);letter-spacing:-.045em;text-shadow:0 2px 18px var(--wash);text-wrap:balance}
+#game #winnerStage #resultMode{letter-spacing:.15em;color:#e2dbff;font-weight:800}
+#game #winnerStage #teamWinner .victorious{background:radial-gradient(ellipse at 50% 92%,#ffd99542,transparent 68%),#16142c78}
+#game #winnerStage .podium-member[data-award=MVP]{background:linear-gradient(0deg,#ffe1a430,transparent 80%);border-radius:10px}
+#game #winnerStage .resultcompare{background:#070c204d;border-radius:10px;border-color:#c7d5ff24}
+#game #winnerStage .resultcompare strong{letter-spacing:-.035em}
+#game #winnerStage #resultScore{color:var(--light)}
+#game #winnerStage #resultGradeGrid > div{border-radius:7px;background:#ffffff08}
+#game #winnerStage #resultDetail{color:#dae0f4;line-height:1.35}
+#game #winnerStage #rewardText.paid{display:none!important}
+#game #winnerStage #rpbPayout{
+ display:flex;align-items:center;justify-content:center;gap:5px 16px;flex-wrap:wrap;padding:7px 8px;margin:7px 0;
+ background:linear-gradient(108deg,#ffb5500c,#ffcf701e,#ffb9500c);border-block:1px solid #ffe79938;
+ font-variant-numeric:tabular-nums;
+}
+#rpbPayout small{color:#ece6fa;font-size:12px}
+#rpbPayout span{display:inline-flex;align-items:center;gap:7px;line-height:1.1}
+#rpbPayout img{width:29px;height:29px;object-fit:contain}
+#rpbPayout b{color:#ffe09c;font-size:14px}
+#rpbPayout strong{font-size:clamp(16px,2.4vmin,25px);color:white}
+#game #winnerStage #resultCountdown{font-size:12px;color:#bfc8dc}
+@keyframes payoutStamp{0%{transform:translateY(9px) scale(.5);opacity:0}65%{transform:translateY(-2px) scale(1.15)}}
+@keyframes payoutTotal{50%{transform:scale(1.12);color:#ffe8a8}}
+@keyframes stageLight{from{opacity:0;transform:translateY(9px)}}
+@media(prefers-reduced-motion:no-preference){
+ #game:not([data-rpb-motion=false]) #rpbPayout img{animation:payoutStamp .42s ease-out both}
+ #game:not([data-rpb-motion=false]) #rpbPayout.settled strong{animation:payoutTotal .3s ease-out}
+ #game:not([data-rpb-motion=false]) #winnerStage.winner-enter .final-summary{animation:stageLight .32s ease-out both}
+ #game:not([data-rpb-motion=false]) .cin-graph span.seen{animation:stageLight .18s ease-out both}
+}
+@media(max-width:570px){
+ #game #resultOverlay #teamReview .cin-heading{padding:4px 0 4px 8px;gap:2px 5px}
+ #game #teamReview .cin-heading .cin-skip{font-size:12px;padding:5px 8px}
+ #game #teamReview .cin-heading p{font-size:11px}
+ #game #teamReview .cin-rows:not(.solo) .cin-player small{white-space:normal;text-align:center;overflow-wrap:anywhere}
+ #game #winnerStage #rpbPayout{gap:4px 9px}
+ #rpbPayout img{width:22px;height:22px}
+ #rpbPayout b{font-size:12px}
+}
+
+/* The central runway retains its original hit targets. Both wings use the same formation. */
+#game[data-mode=team]:not([data-ffa=yes]) .stage .squad-member{--wing:#ff9acb}
+#game[data-mode=team]:not([data-ffa=yes]) .stage .squad-member[data-side=enemy]{--wing:#84d8ff}
+#game[data-mode=team]:not([data-ffa=yes]) .stage .squad-member.local-player{--wing:#8dffeb}
+#game[data-mode=team]:not([data-ffa=yes]) .stage .squad-member > b{
+ color:var(--wing);background:#0f1226e8;border-radius:5px;padding:1px 6px;box-sizing:border-box;
+}
+#game[data-mode=team]:not([data-ffa=yes]) .stage .local-player > b::before{content:"TÚ · ";color:#fff}
+#game[data-mode=team]:not([data-ffa=yes]) .stage .squad-member:is([data-turn=live],.active)>b{background:var(--wing);color:#141328}
+#game[data-mode=team]:not([data-ffa=yes]) .stage .local-player.active>b::before{color:inherit}
+#game[data-mobile-layout=no][data-lane=vertical][data-mode=team]:not([data-ffa=yes]) .stage .squad-member{
+ border-radius:10px;background:linear-gradient(0deg,#11162ab3,transparent 64%)!important
+}
+#game[data-mobile-layout=no][data-lane=vertical][data-mode=team]:not([data-ffa=yes]) .stage .squad-member.active{
+ box-shadow:inset 0 -2px var(--wing)!important;
+}
+#game[data-mobile-layout=no][data-lane=vertical][data-mode=team]:not([data-ffa=yes]) .stage .squad-team{
+ grid-template-rows:repeat(2,minmax(0,1fr));align-items:stretch;
+}
+#game[data-mobile-layout=no][data-lane=vertical][data-mode=team]:not([data-ffa=yes]) .stage .squad-team[data-size="5"]{
+ grid-template-rows:repeat(3,minmax(0,1fr));
+}
+#game[data-mobile-layout=no][data-lane=vertical][data-mode=team][data-team-size="4"]:not([data-ffa=yes]) .stage .squad-team .squad-member{
+ grid-column:auto;order:0
+}
+#game[data-mobile-layout=no][data-lane=vertical][data-mode=team][data-team-size="4"]:not([data-ffa=yes]) .stage #allyStrip .local-player{
+ grid-area:2/2
+}
+#game[data-mobile-layout=no][data-lane=vertical][data-mode=team][data-team-size="4"]:not([data-ffa=yes]) .stage #enemyStrip .squad-member:first-child{
+ grid-area:2/1
+}
+.rpb-resonance[open] .rpb-flight{
+ position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;
+ z-index:3;opacity:0;transition:opacity .18s ease-out;mask-image:linear-gradient(transparent,#000 19%,#000 77%,transparent);
+}
+.rpb-resonance[open] .rpb-flight[data-ready=yes]{opacity:1;transition-duration:.1s}
+@media(prefers-reduced-motion:reduce){.rpb-resonance .rpb-flight{display:none!important}}

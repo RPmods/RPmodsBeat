@@ -291,7 +291,48 @@ function reviewedVersus(source){
  assert.ok(!source.includes("rpbSettingsAccount"));
  return source.replace(more,()=>"$('rpbSettingsAccount').onclick=()=>{$('settings').close();$('accountOpen').click()};"+more);
 }
-let isolatedGame=reviewedStudio(reviewedVersus(read("alpha035-game.js").replaceAll("\r\n","\n")))
+const beforeFinale=at('a979c11ae5f0212363825a0550e9de18bc8d5359','alpha035-game.js').replaceAll('\r\n','\n');
+function reviewedFinale(source){
+ const recap=(s,marker)=>s.slice(s.indexOf(marker),s.indexOf('let cachedSong=',s.indexOf(marker)));
+ const current=recap(source,'function bindSummarySkip(');
+ assert.equal(createHash('sha256').update(current).digest('hex'),'5528967802a77f07a4329d59b2c8e37557131a8653dd73ada0f85d46a1ffaea1','result recap');
+ source=source.replace(current,()=>recap(beforeFinale,'function startFFAReview()'));
+ for(const [before,after] of [
+  [
+    "const eventPrize=soloOnly()?",
+    "const walletBefore=[profile.coins,profile.tickets,Number(profile.rpbGacha?.shards)||0];const eventPrize=soloOnly()?"
+  ],
+  [
+    "\n if(duel){\n  $('game').dataset.mode='duel';",
+    "\n syncWallet();\n window.RPBWallet?.award(walletBefore,isSolo?'solo':tie?'tie':win?'win':'loss');\n if(duel){\n  $('game').dataset.mode='duel';"
+  ],
+  [
+    "resultLife.start(4300);",
+    "resultLife.start(3100);"
+  ],
+  [
+    "function endReview(){reviewToken++;",
+    "function endReview(){window.RPBWallet?.clearReceipt();reviewToken++;"
+  ],
+  [
+    "menuReducedMotion.matches?140:360",
+    "menuReducedMotion.matches?0:220"
+  ],
+  [
+    "retrigger($('winnerStage'),'winner-enter');",
+    "retrigger($('winnerStage'),'winner-enter');window.RPBWallet?.reveal();"
+  ],
+  [
+    " if(result.ranking){\n  const ranking=",
+    " $('winnerStage').dataset.outcome=partial||result.ranking?'pending':tie?'tie':win?'win':'loss';\n if(result.ranking){\n  const ranking="
+  ]
+]){
+  assert.equal(source.split(after).length,2,after);
+  source=source.replace(after,()=>before);
+ }
+ return source;
+}
+let isolatedGame=reviewedStudio(reviewedVersus(reviewedFinale(read("alpha035-game.js").replaceAll("\r\n","\n"))))
  .replace("}[id];if(id==='profile')renderHistory();if(id==='shop')","}[id];syncProfile();renderHistory();if(id==='shop')")
  .replace("&&!soloOnly()&&requested!=='unity',audioOnly","&&!soloOnly(),audioOnly")
  .replace("if(spinBusy||profile.coins<40||window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return;","if(spinBusy||profile.coins<40)return;");
