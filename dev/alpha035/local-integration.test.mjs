@@ -32,7 +32,7 @@ check(G.bannerStatus(data,classic).rate===1,"120 hard guarantee");
 draw=G.rollBatch(data,classic,1,1,()=>.999);
 check(draw.result[0].id===classic.featured&&G.bannerStatus(draw,classic).since===0,"featured resets");
 check(G.rollBatch({},classic,1,1,()=>.5).result[0].rarity==="rare","normal rare pool");
-for(const [v,id] of [[.05,"bc-five"],[.12,"bcr-one"]]){
+for(const [v,id] of [[.05,"bc-five"],[.12,"bcr-one"],[.18,"bc-ten"],[.3,"es-two"],[.36,"es-five"]]){
  const seq=[.7,v];check(G.rollBatch({},classic,1,1,()=>seq.shift()).result[0].id===id,"currency "+id);
 }
 const permanent=G.rollBatch({pity:{standard:{exotic:79,epic:0,guaranteed:true}}},standard,1,1,()=>.999);
@@ -58,6 +58,18 @@ check(JSON.stringify(G.bannerFor("zomby",pools,winterPools))===JSON.stringify(zo
  runInNewContext(readFileSync(new URL("./progression-loader.js",import.meta.url),"utf8"),browser);
  const browserGacha=browser.window.RPBGacha;
  check(!!browserGacha,"browser gacha bundle initialized");
+ const totals={};
+ for(let i=0;i<885;i++){
+   const drawAt=api=>{
+     const rng=[.7,(i+.5)/885,.42];
+     return api.rollBatch({},classic,1,1,()=>rng.shift()).result[0].id;
+   };
+   const id=drawAt(G);
+   if(id!==drawAt(browserGacha)||JSON.stringify(G.walletReward(id))!==JSON.stringify(browserGacha.walletReward(id)))throw Error("bundle drift at "+i);
+   const bucket=G.walletReward(id)?id:"cosmetics";
+   totals[bucket]=(totals[bucket]||0)+1;
+ }
+ check(JSON.stringify(totals)===JSON.stringify({"bc-five":90,"bcr-one":30,"bc-ten":80,"es-two":100,"es-five":30,cosmetics:555}),"all 885 ordinary bins match in both builds");
  for(const selection of ["all","classic","zomby","winter"]){
    const expected=G.bannerFor(selection,pools,winterPools);
    const actual=browserGacha.bannerFor(selection,pools,winterPools);

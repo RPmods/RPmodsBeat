@@ -1,4 +1,25 @@
-// Guest-only experimental banner logic. Production rolls must be server-authoritative.
+// Wallet drops share the ordinary tier. Weights are per 1000 base pulls (885 ordinary).
+const walletDrops=[
+ ["bc-five",90,"coins",5,"5 Beat Coins"],
+ ["bcr-one",30,"tickets",1,"1 ticket BCR"],
+ ["bc-ten",80,"coins",10,"10 Beat Coins"],
+ ["es-two",100,"shards",2,"2 Echo Shards"],
+ ["es-five",30,"shards",5,"5 Echo Shards"]
+];
+export function walletReward(id){
+ const row=walletDrops.find(r=>r[0]===id);
+ if(!row)return;
+ const [,weight,currency,amount,name]=row;
+ return {id,name,currency,amount,weight};
+}
+function ordinaryReward(roll,pool,pick){
+ let bound=0;
+ for(const [id,weight] of walletDrops){
+  bound+=weight;
+  if(roll<bound/885)return id;
+ }
+ return pick(pool);
+}
 const bannerExoticRate=p=>p.exotic>=79||p.since>=119?1:.005;
 const rates={rare:1,epic:3,legendary:8,exotic:20};
 const groups=["limited","standard"];
@@ -35,8 +56,7 @@ export function rollBatch(data,banner,count,balance,rng=Math.random){
  for(let i=0;i<count;i++){const rate=bannerExoticRate(p),v=random();let rarity,id;
   if(v<rate){rarity="exotic";if(banner.group==="standard"){id=pick(banner.pools.exotic);p.guaranteed=false}else{const win=p.guaranteed||p.since>=119||random()<.5;id=win?banner.featured:pick(banner.offBanner);p.guaranteed=!win}}
   else{rarity=v<.015?"legendary":v<.115||p.epic>=9?"epic":"rare";if(rarity==="rare"){
-    const bonus=random();
-    id=bonus<.09/.885?"bc-five":bonus<.12/.885?"bcr-one":pick(banner.pools.rare);
+    id=ordinaryReward(random(),banner.pools.rare,pick);
    }else id=pick(banner.pools[rarity])}
   p={...p,since:rarity==="exotic"&&!p.guaranteed?0:p.since+1,exotic:rarity==="exotic"?0:p.exotic+1,epic:rarity==="rare"?p.epic+1:0};result.push({id,rarity,duplicateShards:rates[rarity]});
  }

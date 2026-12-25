@@ -58,18 +58,17 @@ export function claimSeason(state,level){
  if(!reward||state.claimed[key]||Math.min(SEASON.levels,1+Math.floor(state.seasonXP/1000))<level)return state;
  return {...state,coins:state.coins+(reward.coins||0),crystals:state.crystals+(reward.crystals||0),owned:reward.cosmetic?[...new Set([...state.owned,reward.cosmetic])]:state.owned,claimed:{...state.claimed,[key]:true}};
 }
-// 2% base, +4 percentage points per pull beginning at 45; forced at 60.
 // Domain simulations use the same banner guarantees as the browser.
-import {rollBatch, bannerStatus} from "./gacha-local.mjs";
+import {rollBatch, bannerStatus, walletReward} from "./gacha-local.mjs";
 export function exoticRate(exotic){return bannerStatus({pity:{standard:{exotic}}},{group:"standard"}).rate}
 export function pull(state,banner,rng=Math.random){
  if(!banner?.featured||!Array.isArray(banner.offBanner)||!banner.offBanner.length)throw Error("Banner inválido");
  const pools=banner.pools||{rare:["rare-demo"],epic:["epic-demo"],legendary:["legendary-demo"],exotic:[banner.featured,...banner.offBanner]};
  const draw=rollBatch(state,{...banner,pools},1,state.crystals,rng);
  const {id:item,rarity,duplicateShards}=draw.result[0];
- const cash=item==="bc-five"||item==="bcr-one",duplicate=!cash&&state.owned.includes(item);
- const next={...state,crystals:state.crystals-1+(item==="bcr-one"?1:0),coins:state.coins+(item==="bc-five"?5:0),
-  shards:state.shards+(duplicate?duplicateShards:0),owned:cash||duplicate?state.owned:[...state.owned,item],pity:draw.pity};
+ const cash=walletReward(item),duplicate=!cash&&state.owned.includes(item);
+ const next={...state,crystals:state.crystals-1+(cash?.currency==="tickets"?cash.amount:0),coins:state.coins+(cash?.currency==="coins"?cash.amount:0),
+  shards:state.shards+(cash?.currency==="shards"?cash.amount:duplicate?duplicateShards:0),owned:cash||duplicate?state.owned:[...state.owned,item],pity:draw.pity};
  return {state:next,result:{item,rarity,duplicate}};
 }
 export function pullBatch(state,banner,count,rng=Math.random){

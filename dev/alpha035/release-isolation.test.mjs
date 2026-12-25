@@ -332,6 +332,35 @@ function reviewedFinale(source){
  }
  return source;
 }
+// Verify only the reviewed shop, fitting and wallet blocks against the merge of #148.
+// Restore those ranges before applying the existing gameplay and release comparisons.
+function reviewedAtelier(source){
+ const before=at("c311d98ea3d435e231e59b6db0a1906fdb52e6dd","alpha035-game.js").replaceAll("\r\n","\n");
+ const block=(s,start,end)=>{
+  assert.equal(s.split(start).length,2,start);
+  const a=s.indexOf(start),b=s.indexOf(end,a+start.length);
+  assert.ok(b>a,end);
+  return s.slice(a,b);
+ };
+ for(const [start,end,digest] of [
+  ["function equipped(item,c)", "function buy(i)", "3c13abb7f0dff2eef4063fbaf65832fd55c19f0cd9fe43654dde59660265bc11"],
+  ["function equip(i)", "function renderShopSpotlight(item)", "b6b0cfe3b329f19afa651a912021920af3af9bcf40b62a2006cb97e46c85e6f9"],
+  [" if(!$('shopPreview').classList.contains('motion-mounted'))paint(", "function renderClosetCast()", "5f8fa52315efb26a54a4634258bf0fead307f992424afe15034501f034223140"],
+  ["function renderEquippedSummary()", "$('shopFilters').onclick=", "c39ab7a51c329d1ef20f9fc62b324f0763f52971be99d1c2ae81c69495424379"],
+  ["function currencyItem(id)", "function currentBanner()", "9da2c865decc447d1bcf3dd3eceb00cb2f3c8b76abe68d6208ce30ce454af13e"],
+  ["function refreshBannerStatus()", "function eligiblePool(", "3f9b42e1481428f2871260a7034d522cbc40a259b3839ca88772fef112e62729"],
+  ["function spin(count)", "$('spinGacha').onclick=", "f52a7d1ac3f2164cfd007c1a1f7e9ba4cb5eacbcb69ada782230accde9cc6328"],
+  ["// Paginated catalogs: fixed scene", "// Make reward reveal", "af71c0352b89ce9ee4102c055668082e1e1be9ca35b6ef0815371cb12e8d241d"],
+  ["  const item=lookup(shopFocusId),art=$('shopPreview');", " }else if(pageId==='gacha'){", "8bc272a72ca1333bff0c43892d31ba25e9fcc473d33159801f5bced54cebb28d"],
+ ]){
+  const current=block(source,start,end);
+  assert.equal(createHash("sha256").update(current).digest("hex"),digest,start);
+  source=source.replace(current,()=>block(before,start,end));
+ }
+ const dialog="dialog.rpb-resonance[open],#rpbFitting[open]";
+ assert.equal(source.split(dialog).length,2);
+ return source.replace(dialog,"dialog.rpb-resonance[open]");
+}
 // The free preview can only request an existing banner portrait and the presentation.
 const rehearsal=`if($('rpbRehearse'))$('rpbRehearse').onclick=()=>{
  if(spinBusy||!window.RPBSummon?.rehearse)return;
@@ -340,7 +369,7 @@ const rehearsal=`if($('rpbRehearse'))$('rpbRehearse').onclick=()=>{
 };
 `;
 assert.equal(read("alpha035-game.js").replaceAll("\r\n","\n").split(rehearsal).length,2);
-let isolatedGame=reviewedStudio(reviewedVersus(reviewedFinale(read("alpha035-game.js").replaceAll("\r\n","\n").replace(rehearsal,""))))
+let isolatedGame=reviewedStudio(reviewedVersus(reviewedFinale(reviewedAtelier(read("alpha035-game.js").replaceAll("\r\n","\n")).replace(rehearsal,""))))
  .replace("}[id];if(id==='profile')renderHistory();if(id==='shop')","}[id];syncProfile();renderHistory();if(id==='shop')")
  .replace("&&!soloOnly()&&requested!=='unity',audioOnly","&&!soloOnly(),audioOnly")
  .replace("if(spinBusy||profile.coins<40||window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return;","if(spinBusy||profile.coins<40)return;");
