@@ -1770,6 +1770,11 @@ $('lobbyFriends').onclick=()=>{
  const friends=$('friendsOpen');
  (friends.disabled?$('accountOpen'):friends).click();
 };
+if($('rpbRehearse'))$('rpbRehearse').onclick=()=>{
+ if(spinBusy||!window.RPBSummon?.rehearse)return;
+ const item=bannerItem(),character=item.character||profile.char,look=previewLook(item);
+ RPBSummon.rehearse(item,el=>{paint(el,character,'idle',true,look);return {character,look}},settings.effects?settings.volume/100:0);
+};
 function showcase(){
  const winter=summonPool==='winter',item=bannerItem(),titles={all:'Starlight Collection',classic:'Astral Galaxy',shark:'Pink Tide',winter:'Winter Resonance'};
  const descriptions={all:'Colección permanente · estilos para todo el elenco.',classic:'Órbitas astrales y atuendos de edición limitada.',shark:'WizzSv · Pijama tiburona rosa bajo las estrellas.',winter:'Noche de estrellas · cinco atuendos festivos y accesorios de escarcha.'};

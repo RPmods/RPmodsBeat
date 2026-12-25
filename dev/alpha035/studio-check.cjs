@@ -92,8 +92,11 @@ buyer.coins=400;buyer.tickets=99999999;
 assert.equal(shop.availableCrystals(),1);
 $('buyTicket').onclick();shop.profile={coins:600,tickets:2};submit();assert.equal(writes,2);
 assert.deepEqual(summon.spotlightIndices(['rare','epic','rare','exotic'].map(rarity=>({rarity}))),[1,3]);
-assert(summon.plan('rare').reveal<700);
-assert(summon.plan('exotic').reveal<1800);
+for(const lite of [false,true]){
+ const common=summon.plan('rare',false,lite),exotic=summon.plan('exotic',false,lite);
+ assert(common.release>=1000&&common.reveal<2300);
+ assert(exotic.release>common.reveal&&exotic.reveal<4500);
+}
 console.log('Independent lanes, early release, shop and prize timing OK');
 
 // A dense input burst should allocate a single canvas and schedule one frame.
@@ -116,7 +119,7 @@ console.log('Independent lanes, early release, shop and prize timing OK');
  console.log('1000 hits, 1 canvas, 12 bursts, no idle frames');
 }
 // Verify the actual reveal chain using a deterministic clock and stand-in DOM.
-function reveal(kinds,skip=false){
+function reveal(kinds,skip=false,handsFree=false){
  let time=0,finished=0,scene;
  const timers=new Set(),actors=[],selectors=new Map();
  function node(tag){
@@ -137,14 +140,17 @@ function reveal(kinds,skip=false){
  if(skip)onSkip();
  while(timers.size){
   const next=[...timers].sort((a,b)=>a.at-b.at)[0];timers.delete(next);time=next.at;next.fn();
-  if(scene.dataset.phase==='prize')actors.find(x=>x.className?.includes('rpb-prize-next')).onclick();
+  if(!handsFree&&scene.dataset.phase==='prize')actors.find(x=>x.className?.includes('rpb-prize-next')).onclick();
  }
  assert.equal(finished,1);
  if(!skip)assert.equal(selectors.get('.rpb-pull-signals').children.filter(x=>x.dataset.revealed==='yes').length,kinds.length);
  return time;
 }
-assert.equal(reveal(['coins']),428);
-assert(reveal(['rare'])<800);
-assert(reveal(['rare','coins','exotic','rare','rare','coins','epic','coins','rare','coins'])<5000);
+for(const kind of ['rare','coins']){
+ const clicked=reveal([kind]),automatic=reveal([kind],false,true);
+ assert.equal(clicked,summon.plan('rare').reveal+225);
+ assert.equal(automatic,clicked+1250);
+}
+assert(reveal(['rare','coins','exotic','rare','rare','coins','epic','coins','rare','coins'])<9300);
 assert.equal(reveal(['exotic'],true),0);
 console.log('Currency, individual cards, mixed ten-pull and skip OK');

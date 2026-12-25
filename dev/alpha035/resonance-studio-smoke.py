@@ -53,7 +53,7 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
     sizes=[(1440,900),(1366,768),(1024,640),(900,650)] if device=='pc' else [(393,873),(360,640),(320,568),(667,375),(844,390),(873,393),(768,1024)]
     for width,height in sizes:
      page.set_viewport_size({'width':width,'height':height});page.wait_for_timeout(350)
-     visible_bounds(page,['#summonTabs','#summonName','#summonArt','#spinGacha','#spinTen','#buyTicket','#rpbPityPanel','#gacha .gacha-shortcuts'])
+     visible_bounds(page,['#rpbRehearse','#summonTabs','#summonName','#summonArt','#spinGacha','#spinTen','#buyTicket','#rpbPityPanel','#gacha .gacha-shortcuts'])
      for selector in ['#spinGacha','#spinTen','#buyTicket','[data-gacha-panel=history]']:
       box=page.locator(selector).bounding_box()
       assert box['width']>=44 and box['height']>=44,(selector,box)
@@ -85,6 +85,22 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
     page.set_viewport_size({'width':w,'height':h})
     page.evaluate('Math.random=()=>.04')
     page.emulate_media(reduced_motion='no-preference')
+    # Exercise the actual free preview, including a normal exit and an interruption.
+    wallet="() => {const p=CBGame.profile();return [p.coins,p.tickets,p.rpbGacha,p.gachaHistory,p.owned]}"
+    before=page.evaluate(wallet)
+    page.locator('#rpbRehearse').click()
+    expect(page.locator('#resonanceHarbor')).to_have_attribute('data-demo','true')
+    expect(page.locator('#resonanceHarbor video')).to_have_count(0)
+    expect(page.locator('.rpb-prize-next')).to_be_enabled(timeout=10000)
+    expect(page.locator('.rpb-prize-acquisition')).to_have_text('MUESTRA · NO SE ENTREGA')
+    visible_bounds(page,['.rpb-prize-art','.rpb-prize-stage h2','.rpb-prize-next'])
+    page.locator('.rpb-prize-next').click()
+    expect(page.locator('#resonanceHarbor')).to_have_count(0)
+    page.locator('#rpbRehearse').click()
+    page.keyboard.press('Escape')
+    expect(page.locator('#resonanceHarbor')).to_have_count(0)
+    expect(page.locator('#gachaReveal')).to_be_hidden()
+    assert before==page.evaluate(wallet), 'Preview changed the profile'
     page.locator('#spinTen').click()
     expect(page.locator('.rpb-resonance')).to_be_visible()
     # Read the committed results from the same profile that paid for the draw.
@@ -114,7 +130,7 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
      page.set_viewport_size({'width':w,'height':h});page.wait_for_timeout(100)
     page.screenshot(path=str(out/f'{device}-charge.png'))
     expect(page.locator('.rpb-prize-stage')).to_be_visible(timeout=15000)
-    for index in premium:
+    for index in range(10):
      expect(page.locator('.rpb-prize-counter')).to_have_text(f'RECOMPENSA {index+1} / 10',timeout=13000)
      expect(page.locator('.rpb-pull-signals li[aria-current=step]')).to_have_count(1)
      assert page.locator('.rpb-prize-art').evaluate('''el=>{
