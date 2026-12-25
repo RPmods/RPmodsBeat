@@ -1,0 +1,47 @@
+name: Publish Android 2.8.0 preview 144
+on:
+  push:
+    branches: ['publish/android-2.8.0-preview-144']
+    paths: ['.github/workflows/publish-android-preview-144.yml']
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'RPmods/RPmodsBeat'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Verify the tested APK and publish as a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: RPmods/RPmodsBeat
+          TAG: android-2.8.0-preview.144
+          TARGET: 5f8765f5a5504cdf0e3d63f13605e892981f6b70
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Only the exact APK tested in run 51731476577. No checkout or execution of PR code.
+          gh api "repos/$GH_REPO/actions/artifacts/17827033035/zip" > preview.zip
+          echo 'e16d7b0e0be9fc838c3be6a4a75f3b640110154b01225071da15f10f983ae915  preview.zip' | sha256sum --check -
+          unzip -p preview.zip RPmodsBeat-preview.apk > RPmodsBeat-preview.apk
+          echo 'fa5054b47667a112e0dcb1e08552e96ce85267654650e49856e1c6b7aaba5af2  RPmodsBeat-preview.apk' > RPmodsBeat-preview.apk.sha256
+          sha256sum --check RPmodsBeat-preview.apk.sha256
+          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" --jq 'length')" = 0
+          cat > notes.md <<'NOTES'
+          **Versión de prueba para Android 8.0 o posterior.** Descarga `RPmodsBeat-preview.apk` en la sección Assets.
+
+          Incluye la galería de artistas, efectos de escenario y las canciones Unity, Dreamers y Hana ni Natte. En Experto local, las sostenidas que empiezan juntas también terminan juntas.
+
+          Esta APK usa una firma temporal y no se ofrece como actualización estable. Si ya tienes RPmods Beat instalado con otra firma, usa un dispositivo de prueba o un emulador para conservar tus datos. El archivo .sha256 permite verificar la descarga.
+
+          [Pruebas de Android 15](https://github.com/RPmods/RPmodsBeat/actions/runs/51731476577)
+          NOTES
+          gh release create "$TAG" RPmodsBeat-preview.apk RPmodsBeat-preview.apk.sha256 \
+            --target "$TARGET" --prerelease --latest=false \
+            --title "RPmods Beat para Android 2.8.0 · Versión de prueba" --notes-file notes.md
+          gh api "repos/$GH_REPO/releases/tags/$TAG" > published.json
+          jq -e '.prerelease and (.draft | not) and any(.assets[]; .name=="RPmodsBeat-preview.apk" and .state=="uploaded" and .digest=="sha256:fa5054b47667a112e0dcb1e08552e96ce85267654650e49856e1c6b7aaba5af2")' published.json
+          jq -r '.html_url, (.assets[] | .browser_download_url)' published.json

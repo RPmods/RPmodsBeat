@@ -10,7 +10,29 @@ public final class EventRewardTest {
     static void expect(boolean result,String message){if(!result)throw new AssertionError(message);}
     public static void main(String[] args)throws Exception{
         JSONObject catalog=new JSONObject(new String(Files.readAllBytes(Paths.get(args[0])),"UTF-8"));
-        expect(catalog.getJSONArray("songs").length()==5,"Online catalogue must remain unchanged");
+        org.json.JSONArray songs=catalog.getJSONArray("songs");
+        expect(songs.length()==8,"Eight songs plus Synth Wars");
+        int total=0;
+        for(int i=0;i<songs.length();i++){
+            JSONObject song=songs.getJSONObject(i);
+            if(!song.getJSONObject("maps").has("studio"))continue;
+            Note[] local=Charts.routes(song,"studio",1,"")[0];
+            Note[] online=Charts.routes(song,"expert",1,"")[0];
+            expect(local.length!=online.length,"Do not mix Studio and online charts");
+            BeatEngine player=new BeatEngine(local,"expert",false);
+            int last=-1,release=-1;
+            for(Note n:local){
+                if(n.hold>0){
+                    if(last==n.time)expect(n.end()==release,"Uneven release");
+                    last=n.time;release=n.end();
+                }
+                player.tap(n.lane,n.time);
+            }
+            player.advance(song.getInt("durationMs"));
+            expect(player.perfect==local.length&&player.points()==13000,"Studio replay "+song.optString("id"));
+            total+=local.length;
+        }
+        expect(total==2219,"All Studio notes");
         JSONObject event=catalog.getJSONObject("soloEvent");
         expect(event.getBoolean("soloOnly"),"Local event");
         for(String route:new String[]{"David","Gary"}){

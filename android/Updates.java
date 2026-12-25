@@ -53,6 +53,7 @@ final class Updates {
                     if((name+".sha256").equals(side.optString("name"))&&"uploaded".equals(side.optString("state"))
                         &&side.optLong("size")>0&&side.optLong("size")<=4096)checksum=true;
                 }
+                if(digest.isEmpty()&&!checksum)continue;
                 int code = Integer.parseInt(m.group(1));
                 if (best == null || code > best.code) best = new Updates(code, tag, name, size,
                     digest.isEmpty()?null:digest.substring(7).toLowerCase(Locale.ROOT),checksum);
@@ -133,7 +134,7 @@ final class Updates {
     }
     private String expectedDigest(AtomicBoolean cancelled)throws IOException{
         if(digest!=null)return digest;
-        if(checksum==null)return null; // Older releases still require size and the installed APK signer.
+        if(checksum==null)throw new InvalidDownload("Falta el SHA-256 de la actualización.");
         HttpsURLConnection c=asset(checksum,cancelled);
         try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
             byte[] b=new byte[1024];
@@ -166,7 +167,7 @@ final class Updates {
         }
         if(cancelled.get())throw new InterruptedIOException("Descarga cancelada.");
         if(total!=size)throw new InvalidDownload("La descarga está incompleta.");
-        if(expected!=null&&!expected.equalsIgnoreCase(hex(md.digest())))throw new InvalidDownload("No coincide el SHA-256 de la descarga.");
+        if(expected==null||!expected.equalsIgnoreCase(hex(md.digest())))throw new InvalidDownload("No coincide el SHA-256 de la descarga.");
     }
 
     // Returns a private temporary file. The caller verifies Android package identity and signer

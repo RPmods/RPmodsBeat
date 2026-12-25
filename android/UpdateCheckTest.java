@@ -27,6 +27,7 @@ public final class UpdateCheckTest {
             .put(release("draft", "RPmodsBeat-Android-20.apk").put("draft",true))
             .put(release("web", "RPmodsBeat-preview.apk"));
         expect(Updates.latest(releases)==null,"Unpublished APK");
+        expect(Updates.latest(new JSONArray().put(release("unsigned-metadata",NAME)))==null,"Missing digest and sidecar");
         JSONObject correct=release("mobile-10",NAME);
         String hash=Updates.hex(MessageDigest.getInstance("SHA-256").digest(new byte[]{1,2,3,4}));
         correct.getJSONArray("assets").getJSONObject(0).put("digest","sha256:"+hash)
