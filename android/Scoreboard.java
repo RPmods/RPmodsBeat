@@ -24,6 +24,9 @@ final class Scoreboard {
         return result.toString();
     }
     static int[] totals(JSONObject room,String code,Note[][] routes,long elapsed){
+        return totals(room,code,routes,elapsed,null);
+    }
+    private static int[] totals(JSONObject room,String code,Note[][] routes,long elapsed,int[] players){
         int count=0;
         for(Note[] row:routes)for(Note n:row)count=Math.max(count,n.index+1);
         int size=routes.length;
@@ -34,10 +37,12 @@ final class Scoreboard {
             java.util.Arrays.fill(minimum,10);
             for(int j=0;j<size;j++){
                 Note[] row=routes[j];String trace=trace(room,code,side*size+j,row,elapsed);
+                int units=0;
                 for(int k=0;k<trace.length();k++){
                     int i=row[k].index,v=BeatEngine.weight(trace.charAt(k));
-                    sum[i]+=v/10.0;hits[i]++;minimum[i]=Math.min(minimum[i],v);
+                    units+=v;sum[i]+=v/10.0;hits[i]++;minimum[i]=Math.min(minimum[i],v);
                 }
+                if(players!=null)players[side*size+j]=BeatEngine.score(units,row.length);
             }
             double base=0,bonus=0,shared=0;
             for(int i=0;i<count;i++){
@@ -51,19 +56,38 @@ final class Scoreboard {
         }
         return points;
     }
-    static String summary(JSONObject room,String code,Note[][] routes,int slot,long elapsed){
+    static final class Result {
+        final String score,title;
+        final int[] players;
+        final boolean confirmed;
+        Result(String line,String outcome,int[] individual,boolean settled){score=line;title=outcome;players=individual;confirmed=settled;}
+    }
+    // A local snapshot can arrive before other phones have submitted their final traces.
+    static Result result(JSONObject room,String code,Note[][] routes,int slot,long elapsed){
         JSONObject meta=room.optJSONObject("meta");
-        if(meta==null)return "Sala cerrada";
-        if("free".equals(meta.optString("format"))){
-            int best=0,own=0;
-            for(int i=0;i<meta.optInt("size")*2;i++){
-                String t=trace(room,code,i,routes[0],elapsed);int total=0;
-                for(int k=0;k<t.length();k++)total+=BeatEngine.weight(t.charAt(k));
-                if(slot==i)own=total;else best=Math.max(best,total);
-            }
-            return "Tú   "+BeatEngine.score(own,routes[0].length)+"   •   Rival   "+BeatEngine.score(best,routes[0].length);
+        if(meta==null)return new Result("Sala cerrada","Resultado sin confirmar",new int[0],false);
+        boolean free="free".equals(meta.optString("format")),confirmed=true;
+        int own=0,best=0;
+        int[] players=new int[free?0:routes.length*2];
+        for(int i=0;i<meta.optInt("size")*2;i++){
+            JSONObject player=Spark.at(room.opt("slots"),i),row=Spark.at(room.opt("scores"),i);
+            boolean bot=player==null&&meta.optBoolean("publicMatch");
+            if(!bot&&(row==null||!row.optBoolean("final")))confirmed=false;
+            if(!free)continue;
+            String t=trace(room,code,i,routes[0],elapsed);int total=0;
+            for(int k=0;k<t.length();k++)total+=BeatEngine.weight(t.charAt(k));
+            if(slot==i)own=total;else best=Math.max(best,total);
         }
-        int[] score=totals(room,code,routes,elapsed);int side=slot/routes.length;
-        return "Equipo   "+score[side]+"   •   Rival   "+score[1-side];
+        if(free){
+            own=BeatEngine.score(own,routes[0].length);best=BeatEngine.score(best,routes[0].length);
+        }else{
+            int[] totals=totals(room,code,routes,elapsed,players);int side=slot/routes.length;
+            own=totals[side];best=totals[1-side];
+        }
+        String line=(free?"Tú   ":"Equipo   ")+own+"   •   Rival   "+best;
+        return new Result(line,!confirmed?"Resultado provisional":own>best?"¡Victoria!":own==best?"Empate":"Derrota",players,confirmed);
+    }
+    static String summary(JSONObject room,String code,Note[][] routes,int slot,long elapsed){
+        return result(room,code,routes,slot,elapsed).score;
     }
 }

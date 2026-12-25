@@ -46,6 +46,31 @@ final class Spark {
     private final String api,db;
     volatile String uid="",name="",character="ruby",party="",room="";
     private String token="",refresh="";
+    // Session-only view of the authenticated profile. Never write it back as a save.
+    static final class CollectionView {
+        final int coins,tickets;
+        final String[] names=new String[20],tiers=new String[20];
+        int count;
+        CollectionView(JSONObject profile){
+            coins=profile.optInt("coins");tickets=profile.optInt("tickets");
+            for(int i=0;i<names.length;i++){
+                JSONObject item=at(profile.opt("gachaHistory"),i);
+                if(item==null)continue;
+                String name=item.optString("name");
+                if(name.isEmpty())continue;
+                names[count]=name.substring(0,Math.min(80,name.length()));
+                tiers[count++]=item.optString("rarity");
+            }
+        }
+    }
+    volatile CollectionView collection;
+    void refreshCollection()throws Exception{
+        String current=uid;
+        require(!current.isEmpty(),"Conecta tu cuenta.");
+        JSONObject profile=get("users/"+current).optJSONObject("profile");
+        require(profile!=null&&current.equals(uid),"Comprueba tu sesión.");
+        collection=new CollectionView(profile);
+    }
     private long expires,offset,pulse;
     boolean expanded,trio,calibrated;
     int slot=-1,partySeat=-1,seq;
@@ -135,6 +160,7 @@ final class Spark {
                 put("publicProfiles/"+uid,obj("name",nick,"char","ruby"));
             }
             require(profile!=null,"Completa el perfil desde PC.");
+            collection=new CollectionView(profile);
             name=profile.getString("name");character=profile.optString("char","ruby");
             try{get(QUEUE+catalog.getString("probe"));expanded=true;}catch(Problem legacy){expanded=false;}
             trio=false;
@@ -142,7 +168,7 @@ final class Spark {
             try{presence();}catch(Problem ignored){}
         }catch(Exception e){clearLogin();throw e;}
     }
-    void clearLogin(){uid=name=token=refresh="";expanded=trio=calibrated=false;pulse=offset=0;}
+    void clearLogin(){collection=null;uid=name=token=refresh="";expanded=trio=calibrated=false;pulse=offset=0;}
     void presence()throws Exception{
         if(uid.isEmpty()||System.currentTimeMillis()-pulse<20000)return;
         JSONObject p=obj("at",ts());
@@ -186,7 +212,7 @@ final class Spark {
             JSONObject record=old.object(),profile=record.optJSONObject("profile");
             require(profile!=null,"No hay perfil guardado.");
             int[] award=BeatEngine.synthAward(tier);
-            if(receipt.id.equals(record.optString("nativeSynthReceipt")))return new int[]{0,0};
+            if(receipt.id.equals(record.optString("nativeSynthReceipt"))){collection=new CollectionView(profile);return new int[]{0,0};}
             require(receipt.uncertainTag==null||receipt.uncertainTag.equals(old.tag),
                 "La cuenta cambió. Revisa el saldo antes de jugar otro duelo.");
             long coins=profile.getLong("coins")+award[0],tickets=profile.getLong("tickets")+award[1];
@@ -194,7 +220,7 @@ final class Spark {
             profile.put("coins",coins).put("tickets",tickets);
             record.put("nativeSynthReceipt",receipt.id).put("updatedAt",ts());
             receipt.uncertainTag=old.tag;
-            try{claim(path,record,old);return award;}
+            try{claim(path,record,old);collection=new CollectionView(profile);return award;}
             catch(Problem e){
                 if(e.status!=412)throw e;
                 receipt.uncertainTag=null;

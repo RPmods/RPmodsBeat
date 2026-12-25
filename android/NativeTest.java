@@ -26,6 +26,19 @@ public final class NativeTest {
             }
         }
         Note[] notes={new Note(300,1,1500,0),new Note(600,0,0,1),new Note(600,3,0,2)};
+        JSONObject a=Spark.obj("trace","ppp","final",true),b=Spark.obj("trace","gpp","final",false);
+        JSONObject match=Spark.obj("meta",Spark.obj("size",1),"scores",Spark.obj("0",a,"1",b));
+        Note[][] solo={notes};
+        if(Scoreboard.result(match,"test",solo,0,2000).confirmed)throw new AssertionError("Premature win");
+        b.put("final",true);
+        Scoreboard.Result result=Scoreboard.result(match,"test",solo,0,2000);
+        if(!result.confirmed||!result.title.equals("¡Victoria!")||result.players[0]!=13000)throw new AssertionError("Final result");
+        if(!Scoreboard.result(match,"test",solo,1,2000).title.equals("Derrota"))throw new AssertionError("Opponent");
+        b.put("trace","ppp");
+        if(!Scoreboard.result(match,"test",solo,0,2000).title.equals("Empate"))throw new AssertionError("Tie");
+        Spark.CollectionView vault=new Spark.CollectionView(Spark.obj("coins",98,"tickets",4,
+            "gachaHistory",Spark.obj("0",Spark.obj("name","Beat","rarity","rare"))));
+        if(vault.count!=1||vault.coins!=98||!vault.names[0].equals("Beat"))throw new AssertionError("Read-only wallet");
         BeatEngine e=new BeatEngine(notes,"expert",true);
         e.tap(1,300);e.tap(3,600);e.tap(0,600);
         if(!"-pp".equals(e.snapshot(610)))throw new AssertionError("Simultaneous notes");

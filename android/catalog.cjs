@@ -14,6 +14,8 @@ function copy(src,name){
 }
 for(const artist of ['ruby','guizz','meli','neko','zomby'])copy('assets/rig/'+artist+'/base.png',artist+'.png');
 copy('assets/ui/live/afterlight.webp','aurora.webp');
+for(const state of ['latched','unsealed'])copy('assets/ui/encore/coffer-'+state+'.webp','coffer-'+state+'.webp');
+for(const kind of ['coin','crystal'])copy('dev/alpha035/assets/beat-'+kind+'.png','beat-'+kind+'.png');
 const cases=[];
 const songs=levels.map(level=>{
  const id=level.id,meta=expert.onlineTracks[id],base=schema.withAlphaChords(level),arranged=expert.expand(id,base);
