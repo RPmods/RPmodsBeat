@@ -834,6 +834,7 @@ window.CherryMotion=(()=>{
  function authoredRoot(ctx,i,a){
   const reduced=i.subtle?.32:1;
   const pixels=i.cv.width/480;
+  if(i.compositeStage){ctx.setTransform(pixels,0,0,pixels,0,0);return;}
   const x=Math.round(clamp(a.x*.38,-10,10)*reduced*pixels);
   const y=Math.round(clamp(a.y*.38,-11,8)*reduced*pixels);
   ctx.setTransform(pixels,0,0,pixels,x,y);
@@ -841,12 +842,22 @@ window.CherryMotion=(()=>{
  function updateStageTransform(i,a){
   // Move the complete canvas so the pose and equipped accessories move together.
   // Transforming the canvas also leaves room beyond its drawing bounds.
-  const {stageX,stageY,stageTurn}=a;
+  let {stageX=0,stageY=0,stageTurn=0}=a;
+  if(i.compositeStage){
+   // A canvas-space offset rotates with the sprite. CSS translate precedes rotate.
+   const dx=Math.round(clamp(a.x*.38,-10,10)*i.cv.width/480)*100/i.cv.width;
+   const dy=Math.round(clamp(a.y*.38,-11,8)*i.cv.width/480)*100/i.cv.width;
+   const rad=stageTurn*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
+   stageX+=dx*cos-dy*sin;stageY+=dx*sin+dy*cos;
+  }
   if(!i.subtle&&(stageX||stageY||stageTurn)){
-   i.cv.style.transformOrigin='50% 85%';
-   i.cv.style.translate=`${stageX.toFixed(2)}% ${stageY.toFixed(2)}%`;
-   i.cv.style.rotate=`${stageTurn.toFixed(2)}deg`;
+   if(!i.cv.style.transformOrigin)i.cv.style.transformOrigin='50% 85%';
+   const translate=stageX.toFixed(2)+'% '+stageY.toFixed(2)+'%';
+   const rotate=stageTurn.toFixed(2)+'deg';
+   if(i.lastTranslate!==translate)i.cv.style.translate=i.lastTranslate=translate;
+   if(i.lastRotate!==rotate)i.cv.style.rotate=i.lastRotate=rotate;
   }else if(i.cv.style.translate){
+   i.lastTranslate=i.lastRotate=null;
    i.cv.style.translate='';
    i.cv.style.rotate='';
    i.cv.style.transformOrigin='';
@@ -878,7 +889,7 @@ window.CherryMotion=(()=>{
    updateStageTransform(i,a);
    // Texture and sticker are immutable for this mount. CSS still updates
    // on every gesture, even if the pixel-aligned canvas can be reused.
-   const k=(i.subtle?.32:1)*scale;
+   const k=i.compositeStage?0:(i.subtle?.32:1)*scale;
    const x=Math.round(clamp(a.x*.38,-10,10)*k),y=Math.round(clamp(a.y*.38,-11,8)*k);
    const staticArt=opacity>=.999&&!(i.glint&&a.fx>.15);
    if(staticArt&&i.paintSize===i.cv.width&&i.paintX===x&&i.paintY===y)return;
@@ -1069,6 +1080,8 @@ window.CherryMotion=(()=>{
    for(const joint of ['x','y','body'])a[joint]*=.42;
   }
   i.subtle=!!cue.subtle;
+  const composite=!!(i.authored&&cue.stage&&!cue.subtle&&'translate' in i.cv.style);
+  if(i.compositeStage!==composite){i.compositeStage=composite;i.paintSize=0;}
   const costumeEffects=i.costumeEffects;
   if(costumeEffects){
    const tier=cue.stage?window.RPBAdaptiveMotion?.tier()||0:0;

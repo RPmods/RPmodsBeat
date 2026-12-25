@@ -10,7 +10,23 @@ for(const level of levels.filter(l=>["aiscream","nakano"].includes(l.id)))for(co
   traces[slot]=trace;ledger.ack(trace);assert.equal(ledger.dirty,false);
  }
  const s=Core.calculate(model,traces,1000);assert.equal(s.teamScores.cherry.total,Team.baseMax+(model.plan?.sharedWeight>0?Team.bonusMax:0));assert.equal(s.teamScores.nova.total,0);
+ const readScores=Core.scoreReader(model);
+ const first=readScores(traces,1000);
+ assert.deepEqual(first,s);
+ assert.equal(first,readScores({...traces},1000));
+ traces[0]="m"+traces[0].slice(1);
+ assert.deepEqual(readScores(traces,1000),Core.calculate(model,traces,1000));
+ assert.deepEqual(readScores(traces,2000),Core.calculate(model,traces,2000));
  cases++;
+}
+{
+ const nested=[{t:1,hold:2},{t:1,hold:1},{t:2.5},{t:3.1},{t:5,hold:1}];
+ const timeline=Core.botTimeline(nested,"ROOM",2);
+ const takeover=Core.botTimeline(nested,"ROOM",2,2750,"-g");
+ for(const ms of [0,1000,2400,2999,3000,3100,6000,3050,0]){
+  assert.equal(timeline(ms),Core.botTrace(nested,"ROOM",2,ms));
+  assert.equal(takeover(ms),Core.takeoverTrace(nested,"ROOM",2,ms,2750,"-g"));
+ }
 }
 const route=[{t:1,d:"left"},{t:2,d:"right"},{t:3,d:"up"}],l=Core.createLedger(route);
 assert.ok(l.record(0,"perfect"));const sent=l.snapshot();assert.ok(l.record(2,"miss"));l.ack(sent);assert.ok(l.dirty);assert.equal(l.snapshot(),"p-m");assert.ok(Core.extendsTrace(sent,l.snapshot()));assert.ok(Core.extendsTrace("p-m","pgm"));assert.equal(Core.extendsTrace("p-m","ggm"),false);assert.equal(Core.validTrace("123",route),false);assert.equal(Core.validTrace("pppp",route),false);

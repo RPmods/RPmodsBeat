@@ -49,11 +49,15 @@ assert.equal(start(),-1);
 const dialog=doc.body.children.at(-1),cards=dialog.querySelector('.rpb-pull-signals').children;
 assert.equal(dialog.dataset.theme,'winter');
 assert.equal(cards[3].dataset.rarity,'mystery');
-for(const i of [1,3,4,7]){
+pulls[0].item.currency='coins';pulls[2].item.currency='tickets';
+for(const i of pulls.keys()){
  drain();
  assert.equal(cards.filter(x=>x.dataset.revealed==='yes').length,i+1);
  assert.equal(dialog.dataset.rarity,pulls[i].rarity);
- dialog.children.find(n=>n.className==='rpb-prize-stage').children.at(-1).onclick();
+ const stage=dialog.children.find(n=>n.className==='rpb-prize-stage');
+ assert.equal(stage.children.find(c=>c.className==='rpb-prize-counter').textContent,'RECOMPENSA '+(i+1)+' / 10');
+ if(i===0||i===2)assert.equal(stage.children.find(c=>c.className==='rpb-prize-acquisition').textContent,'AÑADIDO A TU SALDO');
+ stage.children.at(-1).onclick();
 }
 drain();
 assert.equal(ended,1);

@@ -56,3 +56,29 @@ html[data-pulse-density=soft] .artist-aura i:nth-child(even),
  .artist-aura[data-tier="0"]::before{animation:auraBreathe 3.2s ease-in-out infinite alternate}
  @keyframes auraBreathe{from{opacity:.14;transform:scale(.94)}to{opacity:.31;transform:scale(1.04)}}
 }
+
+/* A separate medallion for each pull. Keep the artwork and buttons unobstructed. */
+dialog.rpb-resonance .rpb-prize-stage{--foil:var(--prize-tone,#92f3ff)}
+dialog.rpb-resonance .rpb-prize-stage[data-prize=coins]{--foil:#ffdc73}
+dialog.rpb-resonance .rpb-prize-stage[data-prize=tickets]{--foil:#8efaea}
+dialog.rpb-resonance .rpb-prize-counter{color:#fff;display:flex;align-items:center;justify-content:center;gap:12px}
+dialog.rpb-resonance .rpb-prize-counter::before,dialog.rpb-resonance .rpb-prize-counter::after{
+ content:"";width:min(13vw,120px);height:8px;background:linear-gradient(90deg,transparent,var(--foil));
+ clip-path:polygon(0 41%,88% 41%,94% 0,100% 50%,94% 100%,88% 59%,0 59%)}
+dialog.rpb-resonance .rpb-prize-counter::after{transform:scaleX(-1)}
+dialog.rpb-resonance .rpb-prize-art::after{
+ content:"";position:absolute;pointer-events:none;z-index:-1;inset:0;margin:auto;width:85%;max-height:98%;aspect-ratio:1;border-radius:50%;
+ background:repeating-conic-gradient(from 10deg,var(--foil) 0deg 1deg,transparent 1deg 15deg),
+ conic-gradient(transparent 20%,var(--foil) 25%,transparent 30% 70%,var(--foil) 75%,transparent 80%);
+ mask-image:radial-gradient(closest-side,transparent 84%,black 85% 93%,transparent 94% 97%,black 98%);
+ opacity:.8}
+dialog.rpb-resonance .rpb-prize-stage:is([data-prize=coins],[data-prize=tickets]) .rpb-prize-art{display:grid;place-items:center;grid-template:100% / 100%}
+dialog.rpb-resonance .rpb-prize-stage:is([data-prize=coins],[data-prize=tickets]) .rpb-prize-tier{color:var(--foil)}
+@media(prefers-reduced-motion:no-preference){
+ dialog.rpb-resonance[data-presentation=full] .rpb-prize-art::after{animation:rpbOrbitFoil 14s linear infinite}
+ dialog.rpb-resonance:not([data-presentation=still])[data-rarity=rare] .rpb-prize-stage .rpb-prize-art>img{animation:rpbMint .36s cubic-bezier(.2,.8,.2,1) both}
+ dialog.rpb-resonance[data-presentation=full] .rpb-prize-stage h2{animation:rpbTitle .29s ease-out both}
+}
+@keyframes rpbOrbitFoil{to{transform:rotate(1turn)}}
+@keyframes rpbMint{0%{transform:translateY(10%) scale(.6) rotate(-14deg);opacity:.2}70%{transform:scale(1.06) rotate(4deg)}100%{transform:none;opacity:1}}
+@keyframes rpbTitle{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}

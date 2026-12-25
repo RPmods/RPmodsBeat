@@ -554,7 +554,7 @@ with sync_playwright() as p:
                 premium=[i for i,r in enumerate(tiers) if r=='mystery']
                 awarded=page.evaluate("CBGame.profile().gachaHistory.slice(0,10).reverse().map(x=>x.rarity)")
                 assert premium==[i for i,r in enumerate(awarded) if r in ('epic','legendary','exotic')]
-                for step,index in enumerate(premium):
+                for index in range(10):
                     expect(page.locator('.rpb-prize-counter')).to_have_text(f'RECOMPENSA {index+1} / 10',timeout=13000)
                     expect(page.locator('.rpb-prize-next')).to_be_enabled(timeout=6500)
                     expect(page.locator('.rpb-pull-signals li[data-revealed=yes]')).to_have_count(index+1)
@@ -584,7 +584,7 @@ with sync_playwright() as p:
             else:
                 expect(page.locator("#gachaReveal .gacha-item:visible")).to_have_count(10)
                 assert "charge" in page.evaluate("rpbPhaseTrace")
-                assert ("prize" in page.evaluate("rpbPhaseTrace"))==bool(premium)
+                assert "prize" in page.evaluate("rpbPhaseTrace")
             assert page.locator("#gachaReveal .currency-prize").count()==2
             rewards=page.evaluate("CBGame.profile().gachaHistory.slice(0,10)")
             assert sum(r["id"]=="bcr-one" for r in rewards)==1
@@ -794,7 +794,10 @@ with sync_playwright() as p:
         expect(page.locator("#rpbCalApply")).to_be_disabled()
         page.locator('#rpbCalibration [data-close="rpbCalibration"]').click()
         expect(page.locator("#rpbCalibration")).to_be_hidden()
-        page.locator("#rpbSettingsAccount").click()
+        expect(page.locator("#rpbSettingsAccount")).to_have_count(0)
+        page.locator('#settings [data-close="settings"]').first.click()
+        page.locator('#headerName').locator('xpath=ancestor::button[1]').click()
+        page.locator('#tempoProfile').get_by_role('button', name='Iniciar sesión').click()
         expect(page.locator("#accountDialog")).to_be_visible()
         expect(page.locator("#accountGuest a[href='alpha0343.html']")).to_have_count(0)
         expect(page.locator("#accountLogin")).to_be_disabled()
