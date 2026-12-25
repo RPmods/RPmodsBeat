@@ -4,7 +4,9 @@ const out=process.argv[2],test=process.argv[3];
 const schema=require('../chart-schema.js'),engine=require('../alpha035-team33.js');
 const expert=require('../dev/alpha035/expert-routes.js'),spark=require('../dev/alpha035/spark-core.js');
 global.window=global;require('../levels.js');require('../firebase-config.js');
-const levels=[...CHERRY_LEVELS,require('../dev/alpha035/gera-po-level.js').level];
+const studio=require('../dev/alpha035/studio-routes.js');
+const trio=require('../dev/alpha035/trio.js');
+const levels=[...CHERRY_LEVELS,require('../dev/alpha035/gera-po-level.js').level,...trio];
 const lanes=['left','up','down','right'], note=n=>[Math.round(n.t*1000),lanes.indexOf(n.d),Math.round((n.hold||0)*1000)];
 function copy(src,name){
  const dest=path.join(out,name);fs.mkdirSync(path.dirname(dest),{recursive:true});
@@ -32,6 +34,14 @@ const songs=levels.map(level=>{
    const totals=spark.calculate(room,traces,0).teamScores;
    cases.push([id,key,size,code,routes.map(r=>r.map(note)),totals.cherry.total,totals.nova.total]);
   }
+ }
+ const local=studio.build(id,base);
+ if(local){
+  assert.deepEqual(schema.validate(local,true,{soloExpert:true}).errors,[]);
+  // Only solo practice reads this arrangement. Room metadata continues to use expert036.
+  const notes=local.charts.hard.map(note);
+  assert(notes.every(([t,l,h])=>l>=0&&l<4&&t+h<=meta.durationMs));
+  maps.studio={notes,pairs:[],sections:[]};
  }
  return {id,...meta,artist:base.artist,maps};
 });

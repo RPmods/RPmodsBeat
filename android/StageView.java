@@ -19,6 +19,13 @@ final class StageView extends View {
     private final Host host;
     final BeatEngine engine;
     private final Bitmap sky,artist;
+    Bitmap rivalArt;
+    boolean motion=true;
+    private final RectF skyBounds=new RectF();
+    private final Path diamond=new Path();
+    private final float[] orbitX=new float[12],orbitY=new float[12];
+    private int lastHitLane;
+    private boolean sideStage;
     private final String title;
     private MediaPlayer music;
     private final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
@@ -51,6 +58,10 @@ final class StageView extends View {
         super(ctx);this.host=host;this.sky=sky;this.artist=artist;this.title=title;
         this.engine=engine;this.latency=latency;this.duration=duration;this.scheduled=scheduled;
         dp=getResources().getDisplayMetrics().density;
+        diamond.moveTo(0,-1);diamond.lineTo(.54f,0);diamond.lineTo(0,1);diamond.lineTo(-.54f,0);diamond.close();
+        for(int i=0;i<12;i++){
+            orbitX[i]=(float)Math.cos(i*Math.PI/6);orbitY[i]=(float)Math.sin(i*Math.PI/6);
+        }
         setKeepScreenOn(true);setFocusable(true);setContentDescription("Tablero de ritmo. Izquierda, arriba, abajo y derecha.");
         arrow.moveTo(0,-.28f);arrow.lineTo(.28f,0);arrow.lineTo(.17f,.1f);
         arrow.lineTo(.075f,0);arrow.lineTo(.075f,.26f);arrow.lineTo(-.075f,.26f);
@@ -90,10 +101,13 @@ final class StageView extends View {
         float wide=Math.min(w-20*dp,Math.max(240*dp,h*.85f));
         left=(w-wide)/2;right=w-left;column=wide/4;
         padBottom=h-10*dp;padTop=padBottom-Math.max(48*dp,Math.min(column,82*dp));
-        top=(h<450*dp?56:83)*dp;
+        sideStage=left>=105*dp&&w>h;
+        top=h<450*dp?57*dp:Math.min(122*dp,h*.149f);
+        float sw=Math.max(w,sky.getWidth()*h/(float)sky.getHeight()),sh=sw*sky.getHeight()/sky.getWidth();
+        skyBounds.set((w-sw)/2,(h-sh)/2,(w+sw)/2,(h+sh)/2);
         float bottom=padTop-8*dp;
         skill.set(left,padTop-58*dp,right,padTop-6*dp);
-        if(!engine.versus&&!engine.event&&h<450*dp&&left>74*dp)skill.set(6*dp,padTop-22*dp,left-6*dp,padBottom);
+        if(!engine.versus&&!engine.event&&left>74*dp)skill.set(6*dp,padBottom-60*dp,left-6*dp,padBottom);
         else if(!engine.versus&&!engine.event)bottom=skill.top-5*dp;
         hit=bottom-Math.min(column*.49f,(bottom-top)*.21f);
         pause.set(w-58*dp,4*dp,w-6*dp,54*dp);
@@ -112,25 +126,53 @@ final class StageView extends View {
         c.save();c.translate(x,y);c.rotate(lane==0?-90:lane==1?0:lane==2?180:90);
         c.scale(size,size);ink.setStyle(Paint.Style.FILL);ink.setColor(tint);c.drawPath(arrow,ink);c.restore();
     }
+    private void performer(Canvas c,Bitmap sprite,float cx,float cy,float span,int t,int tint,boolean rival){
+        // Pivot the whole portrait at the feet. No independent neck scaling.
+        int age=t-engine.last[lastHitLane];
+        float impact=motion&&age>=0&&age<280?1-age/280f:0;
+        float idle=motion?(float)Math.sin(t*.0033+(rival?Math.PI:0)):0;
+        float r=span*.42f;
+        ink.setStyle(Paint.Style.FILL);ink.setColor(0x8c181837);c.drawCircle(cx,cy,r,ink);
+        ink.setColor(0x45000000|(tint&0xffffff));c.drawCircle(cx,cy,r*(.84f+.15f*impact),ink);
+        c.save();c.translate(cx,cy);
+        if(motion)c.rotate((rival?-1:1)*(t%16000)*.0225f);
+        ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(Math.max(dp,span*.014f));ink.setColor(tint);
+        box.set(-r,-r,r,r);
+        for(int i=0;i<4;i++)c.drawArc(box,12+90*i,60,false,ink);
+        ink.setStyle(Paint.Style.FILL);
+        for(int i=0;i<12;i++){
+            float radius=r*(1.05f+.05f*idle+.06f*impact);
+            float size=span*(i%3==0?.035f:.014f);
+            c.save();c.translate(orbitX[i]*radius,orbitY[i]*radius);c.scale(size,size);c.drawPath(diamond,ink);c.restore();
+        }
+        c.restore();
+        float tilt=(lastHitLane==0?-1:lastHitLane==3?1:0)*(rival?-1:1)*impact*6;
+        c.save();c.rotate(tilt,cx,cy+r);c.translate(0,-span*(idle*.014f+impact*.053f));
+        box.set(cx-r,cy-r,cx+r,cy+r);ink.setColor(Color.WHITE);c.drawBitmap(sprite,null,box,ink);c.restore();
+    }
     private void drawStage(Canvas c,int t){
         float w=getWidth(),h=getHeight(),center=w*.5f;
-        ink.setColor(Color.WHITE);
-        float sw=Math.max(w,sky.getWidth()*h/sky.getHeight()),sh=sw*sky.getHeight()/sky.getWidth();
-        box.set((w-sw)/2,(h-sh)/2,(w+sw)/2,(h+sh)/2);c.drawBitmap(sky,null,box,ink);
+        ink.setColor(Color.WHITE);c.drawBitmap(sky,null,skyBounds,ink);
         c.drawColor(0x65110926);
         if(shownScore!=engine.units){shownScore=engine.units;points=Integer.toString(engine.points());}
         if(shownCombo!=engine.combo){shownCombo=engine.combo;combo=Integer.toString(engine.combo);}
-        float art=top-8*dp;
-        box.set(4*dp,0,4*dp+art,art);c.drawBitmap(artist,null,box,ink);
-        float info=(art+w-56*dp)/2;
-        while(hasOpponent()&&nextOpponent<opponent.length&&opponent[nextOpponent].end()<=t){
-            rival=opponentName+" · "+opponentScore[nextOpponent++]+" pts";
-        }
-        text(c,hasOpponent()&&top<=60*dp?rival:title,info,18*dp,13,0xffc6c9ee,w-art-77*dp);
-        text(c,points,info-38*dp,43*dp,24,Color.WHITE,88*dp);
-        text(c,combo,info+33*dp,41*dp,22,0xff86faef,44*dp);
-        text(c,"COMBO",info+66*dp,40*dp,9,0xff86faef,32*dp);
-        if(top>60*dp)text(c,(engine.versus||hasOpponent())?rival:engine.event?"SYNTH WARS":"SOLITARIO",info,64*dp,11,0xffffb4d3,w-art-80*dp);
+        for(int i=0;i<4;i++)if(engine.last[i]>engine.last[lastHitLane])lastHitLane=i;
+        float art=sideStage?Math.min(left-12*dp,h*.44f):Math.min(top-6*dp,w*.25f);
+        float cy=sideStage?(h-54*dp)*.5f:top*.5f;
+        performer(c,artist,sideStage?left*.5f:art*.5f+3*dp,cy,art,t,0xff85f6e6,false);
+        if(sideStage&&rivalArt!=null)performer(c,rivalArt,w-left*.5f,cy,art,t,0xffff91bb,true);
+        float start=sideStage?left:art+8*dp,end=sideStage?right:pause.left-5*dp;
+        float info=(start+end)*.5f,space=Math.max(1,end-start);
+        int previous=nextOpponent;
+        while(hasOpponent()&&nextOpponent<opponent.length&&opponent[nextOpponent].end()<=t)nextOpponent++;
+        if(previous!=nextOpponent)rival=opponentName+" · "+opponentScore[nextOpponent-1]+" pts";
+        boolean compact=top<76*dp;
+        text(c,compact&&(hasOpponent()||engine.versus)?rival:title,info,17*dp,13,0xffc6c9ee,space);
+        float baseline=compact?43*dp:top*.57f;
+        text(c,points,start+space*.25f,baseline,24,Color.WHITE,space*.46f);
+        text(c,combo,start+space*.65f,baseline,22,0xff86faef,space*.24f);
+        text(c,"COMBO",start+space*.885f,baseline-2*dp,9,0xff86faef,space*.21f);
+        if(!compact)text(c,(engine.versus||hasOpponent())?rival:engine.event?"SYNTH WARS":"SOLITARIO",info,top-12*dp,11,0xffffb4d3,space);
         card(c,pause.left,pause.top,pause.width(),pause.height(),0xff28274c,15);
         if(hasOpponent())text(c,"×",pause.centerX(),36*dp,22,Color.WHITE,44*dp);
         else for(int i=0;i<2;i++)card(c,pause.centerX()+(i*9-7)*dp,20*dp,5*dp,18*dp,Color.WHITE,2);
@@ -157,9 +199,11 @@ final class StageView extends View {
             if(engine.trace[i]!='-')continue;
             float x=left+(n.lane+.5f)*column,y=engine.held[n.lane]==i?hit:hit-(n.time-t)*speed;
             if(n.hold>0){
-                float start=hit-(n.end()-t)*speed;
-                card(c,x-size*.145f,start,size*.29f,y-start,0xb0000000|(color[n.lane]&0xffffff),8);
-                card(c,x-2*dp,start,4*dp,y-start,0x85ffffff,2);
+                float releaseY=hit-(n.end()-t)*speed;
+                card(c,x-size*.145f,releaseY,size*.29f,y-releaseY,0xb0000000|(color[n.lane]&0xffffff),8);
+                card(c,x-2*dp,releaseY,4*dp,y-releaseY,0x85ffffff,2);
+                // Give simultaneous releases a crisp common edge.
+                card(c,x-size*.19f,releaseY-2*dp,size*.38f,4*dp,0xffecffff,2);
             }
             card(c,x-size*.44f,y-size*.44f,size*.88f,size*.88f,color[n.lane],10);
             glyph(c,n.lane,x,y,size*.95f,0xff13152e);
@@ -178,7 +222,7 @@ final class StageView extends View {
             glyph(c,i,x+column*.5f,(padBottom+padTop)/2,Math.min(column,padBottom-padTop),down?0xff12132f:color[i]);
             if(age>=0&&age<330){
                 if(engine.flash[i]=='m')text(c,"×",x+column*.5f,hit+size*.32f,size/dp,0xffff456b,column);
-                else for(int j=0;j<7;j++){
+                else if(motion)for(int j=0;j<7;j++){
                     float f=age/330;
                     ink.setColor((color[i]&0xffffff)|((int)(255*(1-f))<<24));
                     c.drawCircle(x+column*.5f+(j-3)*f*column*.18f,hit-f*(44+j%3*22)*dp,(1-f)*3*dp,ink);
@@ -223,7 +267,14 @@ final class StageView extends View {
     }
     @Override public boolean onTouchEvent(MotionEvent e){
         if(done||paused)return true;
-        int a=e.getActionMasked(),i=e.getActionIndex(),id=e.getPointerId(i);
+        int a=e.getActionMasked();
+        if(a==MotionEvent.ACTION_CANCEL){
+            fingers.clear();engine.setBoost(false);
+            int t=time();for(int j=0;j<4;j++)engine.release(j,t);
+            return true;
+        }
+        if(a==MotionEvent.ACTION_MOVE||e.getPointerCount()==0)return true;
+        int i=e.getActionIndex(),id=e.getPointerId(i);
         float x=e.getX(i),y=e.getY(i);
         if(a==MotionEvent.ACTION_DOWN||a==MotionEvent.ACTION_POINTER_DOWN){
             if(pause.contains(x,y)){host.pauseGame();return true;}
@@ -239,9 +290,6 @@ final class StageView extends View {
             if(lane>=0&&fingers.indexOfValue(lane)<0){
                 if(lane==4)engine.setBoost(false);else engine.release(lane,time());
             }
-        }else if(a==MotionEvent.ACTION_CANCEL){
-            fingers.clear();engine.setBoost(false);
-            for(int j=0;j<4;j++)engine.release(j,time());
         }
         return true;
     }
