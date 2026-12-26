@@ -1,49 +1,362 @@
-/* Recap / stage lights */
-#game #resultOverlay #teamReview .cin-heading {
- display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 12px;
- padding:6px 0 9px 14px;border-inline-start:3px solid #68ebdc;
- background:linear-gradient(99deg,#74e8df19,transparent 68%);border-block-end:0;
+/* Curtain call. The backdrop is the already-buffered, silent song or the venue art. */
+#game[data-recital] #resultOverlay:not(.hidden){
+ --ice:#77fbe1;--mist:#c6d4ec;--line:#c4d9ff30;--gutter:clamp(10px,2.8vmin,40px);
+ --shade:linear-gradient(108deg,#060d22bd,#100f278c 45%,#110e24dc),linear-gradient(0deg,#060b1bf2,transparent 65%);
+ position:absolute!important;inset:0!important;z-index:1122!important;display:block!important;
+ padding:0!important;overflow:hidden;color:#fff;background:var(--shade),var(--encore-stage) center/cover,#151b36!important;
+ backdrop-filter:none!important;font-variant-numeric:tabular-nums;
 }
-#game #teamReview .cin-heading > :not(button){grid-column:1;overflow-wrap:anywhere}
-#game #teamReview .cin-kicker{color:#99f4e6;letter-spacing:.11em;font-size:clamp(10px,1.2vw,14px)}
-#game #teamReview .cin-heading h2{letter-spacing:-.04em;font-size:clamp(23px,5.4vmin,48px)}
-#game #teamReview .cin-heading .cin-skip{
- grid-column:2;grid-row:1/4;justify-self:end;min-height:44px;border-radius:8px;
- background:#e2fff9;color:#10202f;border:1px solid #b0fff3;padding:9px 16px;font-weight:800;
+#game[data-recital][data-recital-film=on] #bg{
+ display:block!important;position:absolute!important;inset:0!important;z-index:1120!important;object-fit:cover;
+ width:100%!important;height:100%!important;visibility:visible!important;opacity:1!important;
+ transform:none!important;filter:none!important;animation:none!important;pointer-events:none
 }
-#game #teamReview .cin-skip:is(:hover,:focus-visible){background:#85f3e3;outline:2px solid white;outline-offset:2px}
-#game #teamReview .cin-clock{color:#ccf9ff;font-size:clamp(12px,1.4vw,18px);letter-spacing:.06em}
-#game #teamReview .cin-timeline i{background:linear-gradient(90deg,#a587ff,#6ae8d3 94%,#fff)}
-#game #teamReview .cin-graph {background:repeating-linear-gradient(to top,#a0dfff20 0 1px,transparent 1px 50%);gap:clamp(1px,.4vw,7px)}
-#game #teamReview .cin-graph span.seen i{background:linear-gradient(#ffdeed 0 3px,#ff82bc 3px,#bf4789)}
-#game #teamReview .cin-graph span.seen i.nova{background:linear-gradient(#e7fcff 0 3px,#88dcff 3px,#4186c9)}
-#game #teamReview .cin-team{border-radius:14px;box-shadow:inset 3px 0 var(--team)}
-#game #teamReview .cin-local:not(:only-child){background:linear-gradient(0deg,#8ffff622,transparent 81%);box-shadow:inset 0 -2px #94faed}
-#game #teamReview .cin-player{animation-duration:.32s}
-#game #teamReview .cin-solo-panel{font-variant-numeric:tabular-nums}
-#game #teamReview .cin-reaction{letter-spacing:.035em}
-#game #teamReview .cin-player[data-reaction=perfect] .cin-reaction{color:#fff0a8}
-#game #teamReview .cin-player[data-reaction=miss] .cin-reaction{color:#ffc5d0}
+#game[data-recital][data-recital-film=on] #resultOverlay:not(.hidden){background:var(--shade)!important}
+html body #game[data-recital] #resultOverlay .resultmodal{
+ position:relative;display:block!important;box-sizing:border-box;max-width:none!important;width:100%!important;
+ height:100%!important;max-height:100%!important;background:transparent!important;border:0!important;
+ border-radius:0!important;box-shadow:none!important;overflow:auto!important;overscroll-behavior:contain;
+ padding:max(var(--gutter),env(safe-area-inset-top)) max(var(--gutter),env(safe-area-inset-right))
+  max(var(--gutter),env(safe-area-inset-bottom)) max(var(--gutter),env(safe-area-inset-left))!important;
+}
+#game[data-recital] #resultOverlay :is(#teamReview,#winnerStage) *{box-sizing:border-box}
+#game[data-recital] #resultOverlay :is(#teamReview,#winnerStage).hidden{display:none!important}
+#game[data-recital] #resultOverlay #teamReview:not(.hidden){
+ width:min(100%,1280px)!important;margin:auto;display:flex!important;flex-direction:column;align-items:stretch!important;
+ min-height:100%!important;justify-content:center!important;gap:clamp(8px,1.5dvh,20px)!important;padding:0!important;
+}
+#game[data-recital] #teamReview .cin-heading{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;text-align:left;
+ padding:0 0 0 clamp(8px,1.6vw,22px);border-inline-start:4px solid var(--ice);
+}
+#game[data-recital] #teamReview .cin-heading>:not(button){grid-column:1;margin:0;overflow-wrap:anywhere}
+#game[data-recital] #teamReview .cin-heading .cin-kicker{
+ color:var(--ice);font-size:clamp(11px,1.6vmin,17px);font-weight:800;letter-spacing:.1em;text-transform:uppercase
+}
+#game[data-recital] #teamReview .cin-heading h2{
+ color:white;font-size:clamp(26px,6.4vmin,68px)!important;font-style:italic;letter-spacing:-.045em;line-height:1.05
+}
+#game[data-recital] #teamReview .cin-heading p{color:var(--mist);font-size:clamp(12px,1.75vmin,18px)}
+#game[data-recital] #teamReview .cin-skip{
+ grid-column:2;grid-row:1/4;min-height:44px;padding:10px 18px;background:#d4fff6;color:#081c29;
+ border:1px solid white;border-radius:15px 4px;font-weight:850;font-size:clamp(12px,1.7vmin,17px)
+}
+#game[data-recital] #teamReview .cin-skip:is(:hover,:focus-visible){background:var(--ice);outline:2px solid white;outline-offset:3px}
+#game[data-recital] #teamReview .cin-clock{font-size:clamp(12px,1.8vmin,20px);line-height:1;color:#d4fff6;letter-spacing:.08em}
+#game[data-recital] #teamReview .cin-timeline{height:4px;flex:none;background:#ffffff24}
+#game[data-recital] #teamReview .cin-timeline i{display:block;height:100%;background:linear-gradient(90deg,#ac95ff,var(--ice) 93%,white)}
+#game[data-recital] #teamReview .cin-rows{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(6px,1vw,14px);flex:none!important
+}
+#game[data-recital] #teamReview .cin-rows.solo{grid-template-columns:1fr}
+#game[data-recital] #resultOverlay #teamReview .cin-rows .cin-team{
+ --team:var(--ice);--tint:#3df5d524;display:block;min-width:0;border:1px solid var(--line);
+ padding:clamp(6px,1.5vmin,16px);border-radius:24px 6px;box-shadow:inset 0 -2px var(--team);
+ background:radial-gradient(ellipse at 50% 100%,var(--tint),transparent 80%),#0d1830aa!important
+}
+#game[data-recital] #resultOverlay #teamReview .cin-rows .nova{--team:#ff95bd;--tint:#fc77bb30}
+#game[data-recital] #teamReview .cin-teamhead{
+ display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;
+ border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:8px;overflow-wrap:anywhere
+}
+#game[data-recital] #teamReview .cin-teamhead strong{font-size:clamp(18px,3.5vmin,34px)}
+#game[data-recital] #teamReview .cin-lineup{
+ display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr))!important;gap:3px;align-items:stretch
+}
+#game[data-recital] #teamReview .cin-player{
+ display:grid;align-content:center;justify-items:center;gap:4px;min-width:0;min-height:0;
+ background:none;border:0;box-shadow:none;padding:3px;line-height:1.15
+}
+#game[data-recital] #teamReview .cin-local:not(:only-child){background:linear-gradient(0deg,#6dfff229,transparent);border-radius:9px}
+#game[data-recital] #teamReview .cin-player :is(b,small,.cin-reaction){max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#game[data-recital] #teamReview .cin-player b{font-size:clamp(11px,1.6vmin,18px);color:white}
+#game[data-recital] #teamReview .cin-player strong{font-size:clamp(16px,2.6vmin,35px);color:var(--team)}
+#game[data-recital] #teamReview .cin-player small{font-size:clamp(10px,1.25vmin,14px);color:var(--mist)}
+#game[data-recital] #teamReview .cin-stars{font-size:clamp(10px,1.4vmin,16px);letter-spacing:0}
+#game[data-recital] #teamReview .cin-reaction{color:var(--team);letter-spacing:.04em}
+#game[data-recital] #teamReview [data-reaction=perfect] .cin-reaction{color:#ffe699}
+#game[data-recital] #teamReview [data-reaction=miss] .cin-reaction{color:#ffadc4}
+#game[data-recital] #resultOverlay #teamReview .cin-art{
+ width:100%;height:clamp(82px,20dvh,226px)!important;max-height:none!important;background-position:center;background-size:contain
+}
+#game[data-recital=duel] #resultOverlay #teamReview .cin-art{height:clamp(125px,25dvh,320px)!important}
+#game[data-recital=solo] #teamReview .cin-rows.solo .cin-teamhead{display:none}
+#game[data-recital=solo] #resultOverlay #teamReview .cin-rows.solo .cin-team{
+ background:radial-gradient(ellipse at 26% 95%,#63fde442,transparent 49%),linear-gradient(104deg,#07182a42,#0e1530ee 64%)!important
+}
+#game[data-recital=solo] #teamReview .cin-rows.solo .cin-player{
+ min-height:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:auto!important;align-items:center;gap:10px
+}
+#game[data-recital=solo] #resultOverlay #teamReview .cin-rows.solo .cin-player .cin-art{
+ grid-row:1!important;grid-column:1!important;height:clamp(210px,41dvh,520px)!important;
+}
+#game[data-recital=solo] #teamReview .cin-rows.solo .cin-solo-panel{
+ grid-row:1;grid-column:2;display:grid;justify-items:start;gap:clamp(4px,.8dvh,10px);min-width:0;width:100%;
+ max-width:480px;align-content:center;text-align:left;padding:5px;background:none;border:0
+}
+#game[data-recital=solo] #teamReview .cin-solo-panel>.cin-reaction{font-size:clamp(11px,1.6vmin,16px);letter-spacing:.18em}
+#game[data-recital=solo] #teamReview .cin-solo-panel>b{font-size:clamp(16px,2.4vmin,28px)!important}
+#game[data-recital=solo] #teamReview .cin-solo-panel>strong{
+ color:var(--ice);font-size:clamp(32px,8vmin,92px)!important;font-style:italic;letter-spacing:-.05em;line-height:1
+}
+#game[data-recital=solo] #teamReview .cin-solo-panel>small{font-size:clamp(12px,1.8vmin,18px)}
+/* A path per side and a single scan position. Gaps mean no notes were played. */
+#game[data-recital] #teamReview .cin-graph{
+ order:2;display:block;flex:none;height:auto;padding:clamp(8px,1.6vmin,18px);border:1px solid var(--line);
+ background:#090f23d1;border-radius:6px 20px;text-align:left
+}
+#game[data-recital] #teamReview .recital-key{
+ display:flex;align-items:center;gap:5px 18px;flex-wrap:wrap;font-size:clamp(11px,1.7vmin,16px);margin-bottom:8px
+}
+#game[data-recital] #teamReview .recital-key strong{margin-right:auto}
+#game[data-recital] #teamReview .recital-key span{display:inline-flex;align-items:center;gap:6px;color:var(--ice);opacity:1;height:auto}
+#game[data-recital] #teamReview .recital-key .recital-rival{color:#ff95bd}
+#game[data-recital] #teamReview .recital-key .recital-best{color:#ffdf92}
+.recital-key .recital-best::before{width:10px;height:10px;border:none;background:#ffda8166;box-shadow:inset 0 0 0 1px #ffdf92}
+.recital-key span::before{content:"";width:20px;border-top:3px solid}
+.recital-key .recital-rival::before{border-top-style:dashed}
+.recital-wave{
+ position:relative;overflow:hidden;height:clamp(54px,12dvh,156px);
+ background:linear-gradient(#cae9ff24 1px,transparent 1px) 0 0 /100% 25%,linear-gradient(90deg,#cae9ff19 1px,transparent 1px) 0 0 /12.5% 100%
+}
+.recital-wave svg{display:block;width:100%;height:100%;clip-path:inset(0 calc(100% - var(--scan,0%)) 0 0)}
+#game[data-recital] #teamReview .recital-playhead{
+ position:absolute;inset:0 auto 0 var(--scan,0%);width:2px;background:#fff;box-shadow:0 0 12px 2px #78fade
+}
 
-/* Results use distinct lights for each outcome, with text for non-colour cues. */
-#game #winnerStage{--light:#9eaaff;--wash:#838bef2b}
-#game #winnerStage[data-outcome=solo]{--light:#8dffed;--wash:#41dbc325}
-#game #winnerStage[data-outcome=win]{--light:#ffdc8b;--wash:#ffb34432}
-#game #winnerStage[data-outcome=loss]{--light:#9fdcff;--wash:#358cef36}
-#game #resultOverlay #winnerStage .final-summary{
- position:relative;isolation:isolate;border-radius:16px;border:1px solid #d3e5ff38;
- background:radial-gradient(ellipse at 50% -5%,var(--wash),transparent 56%),linear-gradient(155deg,#24233bf5,#10132bf7);
- box-shadow:inset 0 2px var(--light),0 12px 28px #05041c50;box-sizing:border-box;
+/* Podium and personal score sheet */
+html body[data-rpb-layout=stage] #game[data-recital] #resultOverlay #winnerStage:not(.hidden),
+#game[data-recital] #resultOverlay #winnerStage:not(.hidden){
+ --light:#b8bcff;--wash:#9e92ff38;display:grid!important;
+ grid-template-columns:minmax(0,1.13fr) minmax(365px,1fr)!important;grid-template-rows:auto auto;
+ width:min(100%,1380px)!important;min-height:100%!important;margin:auto;align-items:center;align-content:center;
+ gap:clamp(10px,2.1vmin,26px);padding:0!important;background:none
 }
-#game #resultOverlay #winnerStage #resultTitle{color:var(--light);letter-spacing:-.045em;text-shadow:0 2px 18px var(--wash);text-wrap:balance}
-#game #winnerStage #resultMode{letter-spacing:.15em;color:#e2dbff;font-weight:800}
-#game #winnerStage #teamWinner .victorious{background:radial-gradient(ellipse at 50% 92%,#ffd99542,transparent 68%),#16142c78}
-#game #winnerStage .podium-member[data-award=MVP]{background:linear-gradient(0deg,#ffe1a430,transparent 80%);border-radius:10px}
-#game #winnerStage .resultcompare{background:#070c204d;border-radius:10px;border-color:#c7d5ff24}
-#game #winnerStage .resultcompare strong{letter-spacing:-.035em}
-#game #winnerStage #resultScore{color:var(--light)}
-#game #winnerStage #resultGradeGrid > div{border-radius:7px;background:#ffffff08}
-#game #winnerStage #resultDetail{color:#dae0f4;line-height:1.35}
+#game[data-recital] #resultOverlay #winnerStage[data-outcome=solo]{--light:#8bffeb;--wash:#35f9d536}
+#game[data-recital] #resultOverlay #winnerStage[data-outcome=win]{--light:#ffe3a0;--wash:#ffb3514d}
+#game[data-recital] #resultOverlay #winnerStage[data-outcome=loss]{--light:#9fe0ff;--wash:#58adff38}
+#game[data-recital] #resultOverlay #winnerStage[data-outcome=tie]{--light:#e9caff;--wash:#bb79fa3d}
+#game[data-recital] #winnerStage :is(.winner-portraits,#resultPortrait){display:none!important}
+#game[data-recital] #winnerStage #teamWinner:not(.hidden){
+ grid-column:1;align-self:stretch;align-content:center;position:relative;isolation:isolate;
+ min-width:0;width:100%;background:none!important;gap:10px
+}
+#game[data-recital]:is([data-recital=duel],[data-recital=team],[data-recital=solo]) #winnerStage #teamWinner:not(.hidden){
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important
+}
+#game[data-recital=duel] #resultOverlay #winnerStage #teamWinner:not(.hidden){
+ grid-template-columns:repeat(2,minmax(0,1fr))!important
+}
+#game[data-recital] #winnerStage #teamWinner .podium-team{
+ display:grid;justify-items:stretch;align-content:center;height:auto;min-width:0;
+ margin:0;padding:8px 4px;background:linear-gradient(180deg,#0b132454,transparent 34%,#080d208c);
+ border:1px solid var(--line);border-radius:20px 6px;position:relative;isolation:isolate;overflow:hidden;opacity:1
+}
+#game[data-recital] #winnerStage #teamWinner .podium-team.victorious{
+ background:radial-gradient(ellipse at 50% 90%,var(--wash),transparent 72%),#11162e66;
+ border-color:var(--light);box-shadow:inset 0 -2px var(--light),0 10px 45px #0908214d
+}
+#game[data-recital] #winnerStage #teamWinner .podium-team h2{
+ position:relative;margin:4px 0;padding:0 4px;letter-spacing:.09em;text-align:center;overflow-wrap:anywhere;
+ color:var(--mist);font-size:clamp(12px,1.85vmin,21px);line-height:1.2
+}
+#game[data-recital] #winnerStage #teamWinner .victorious h2{color:var(--light)}
+#game[data-recital] #winnerStage #teamWinner .podium-line{
+ display:grid;width:100%;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:3px;align-items:stretch;position:relative
+}
+#game[data-recital] #winnerStage .podium-line::before{
+ content:"";position:absolute;z-index:-1;inset:auto 6% 14%;height:16%;border-radius:50%;
+ border:1px solid var(--light);box-shadow:0 0 35px var(--wash),inset 0 0 18px var(--wash);
+ background:radial-gradient(ellipse,#e6fbff55,transparent 70%);opacity:.65
+}
+#game[data-recital] #winnerStage .victorious::before{
+ content:"";position:absolute;z-index:-1;left:50%;top:50%;width:min(80%,48dvh);aspect-ratio:1;
+ border:1px solid #ffffff45;border-radius:50%;outline:1px dashed #ffffff52;outline-offset:10px;
+ background:repeating-conic-gradient(from 8deg,transparent 0deg 16deg,#fff3 16deg 18deg);
+ mask-image:radial-gradient(circle,transparent 55%,#000 60%,#000 71%,transparent 72%);
+ transform:translate(-50%,-50%);pointer-events:none
+}
+#game[data-recital] #winnerStage #teamWinner .podium-member{
+ display:grid;grid-template-rows:auto auto minmax(0,auto);justify-items:center;align-content:start;gap:5px;
+ padding:0 1px 6px;min-width:0;position:relative
+}
+#game[data-recital] #winnerStage #teamWinner .podium-member b{
+ max-width:100%;overflow-wrap:anywhere;white-space:normal;font-size:clamp(11px,1.85vmin,21px);color:#fff;text-shadow:0 2px 7px #000
+}
+#game[data-recital] #resultOverlay #teamWinner .podium-member .winner-team-art{
+ width:100%;min-width:0;height:clamp(86px,20dvh,260px)!important;max-height:none!important;background-size:contain
+}
+#game[data-recital=solo] #resultOverlay #winnerStage #teamWinner .podium-line[data-count="1"] .winner-team-art{
+ height:clamp(210px,51dvh,610px)!important
+}
+#game[data-recital=duel] #resultOverlay #winnerStage #teamWinner .podium-line[data-count="1"] .winner-team-art{
+ height:clamp(175px,34dvh,440px)!important
+}
+#game[data-recital] #resultOverlay #teamWinner .podium-member[data-award=MVP]{
+ background:linear-gradient(0deg,#ffcc6126,transparent 72%);border-radius:10px
+}
+#game[data-recital] #resultOverlay :is(.podium-member,.cin-player) .mvp-mark{
+ position:static;max-width:100%;font-size:clamp(10px,1.5vmin,16px);line-height:1.2;transform:none;white-space:normal
+}
+#game[data-recital] #resultOverlay #winnerStage .final-summary{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-column:2;align-content:center;gap:clamp(5px,1dvh,12px);
+ width:100%;min-width:0;isolation:isolate;position:relative;overflow:hidden;padding:clamp(12px,2.7vmin,34px);
+ background:radial-gradient(ellipse at 110% 0,var(--wash),transparent 55%),linear-gradient(125deg,#0d1a32f7,#17162bf5);
+ border:1px solid var(--line);border-radius:6px 32px;box-shadow:inset 0 3px var(--light),0 18px 60px #05081b61
+}
+#game[data-recital] #winnerStage .final-summary>*{min-width:0;max-width:100%;margin:0;overflow-wrap:anywhere}
+#game[data-recital] #winnerStage .final-summary::before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:0;
+ background:linear-gradient(115deg,transparent 36%,#ffffff26 49%,transparent 61%)
+}
+#game[data-recital] #winnerStage #encoreSong{color:white;font-size:clamp(14px,2.2vmin,24px);line-height:1.15}
+#game[data-recital] #winnerStage #resultMode{letter-spacing:.13em;color:var(--mist);font-size:clamp(10px,1.45vmin,14px)}
+#game[data-recital] #winnerStage #resultTitle{
+ font-size:clamp(32px,min(6.8vmin,4.8vw),76px)!important;color:var(--light)!important;font-weight:950;
+ line-height:1.06;letter-spacing:-.047em;font-style:italic;text-wrap:balance;outline:0;
+ background:none;-webkit-text-fill-color:currentColor;text-shadow:0 4px 24px var(--wash)
+}
+#game[data-recital] #winnerStage #resultStars{font-size:clamp(18px,3.3vmin,40px);line-height:1.08}
+#game[data-recital] #resultOverlay #winnerStage .resultcompare{
+ display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;
+ width:100%;margin:0;padding:clamp(6px,1.25vmin,16px);border-block:1px solid var(--line);border-radius:0;
+ background:linear-gradient(90deg,transparent,#050b1d85,transparent)
+}
+#game[data-recital=solo] #resultOverlay #winnerStage .resultcompare{grid-template-columns:minmax(0,1fr)}
+#game[data-recital=solo] #resultOverlay #winnerStage .resultcompare>:not(:first-child){display:none}
+#game[data-recital] #winnerStage .resultcompare small{font-size:clamp(10px,1.5vmin,15px);color:var(--mist);letter-spacing:.09em}
+#game[data-recital] #winnerStage .resultcompare strong{
+ display:block;font-size:clamp(24px,min(5vmin,4vw),56px)!important;line-height:1.06;letter-spacing:-.04em
+}
+#game[data-recital] #winnerStage #resultScore{color:var(--light)}
+#game[data-recital] #winnerStage #resultBot{color:#f8edf9}
+#game[data-recital=solo] #winnerStage #resultScore{font-size:clamp(36px,6.5vmin,78px)!important}
+#game[data-recital] #resultOverlay #recitalStats{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:4px 0
+}
+#recitalStats .recital-stat{display:grid;gap:3px;align-content:start;min-width:0;line-height:1.12}
+#recitalStats .recital-stat+.recital-stat{border-left:1px solid var(--line)}
+#recitalStats .recital-stat small{color:var(--mist);font-weight:700;font-size:clamp(11px,1.55vmin,16px)}
+#recitalStats .recital-stat b{font-size:clamp(17px,2.75vmin,34px);color:#fff}
+#recitalStats .recital-stat span{color:var(--light);font-size:clamp(10px,1.4vmin,14px)}
+#game[data-recital] #resultOverlay :is(#teamReview,#winnerStage) .grade-grid{
+ width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0;padding:0;text-align:center
+}
+#game[data-recital] #resultOverlay .grade-grid>div{
+ --grade:#ffcd95;border-top:2px solid var(--grade);border-radius:3px 3px 10px 10px;
+ padding:6px 2px;background:#ffffff0d;min-width:0
+}
+#game[data-recital] #resultOverlay .grade-grid [data-grade=great]{--grade:#72f7dd}
+#game[data-recital] #resultOverlay .grade-grid [data-grade=good]{--grade:#92caff}
+#game[data-recital] #resultOverlay .grade-grid [data-grade=miss]{--grade:#ff98bb}
+#game[data-recital] #resultOverlay .grade-grid dt{color:var(--grade);font-size:clamp(10px,1.4vmin,15px);overflow-wrap:anywhere}
+#game[data-recital] #resultOverlay .grade-grid dd{margin:0;font-size:clamp(15px,2.5vmin,27px);font-weight:850;line-height:1.16;color:#fff}
+#game[data-recital] #winnerStage #rpbResultAnalysis{margin:0;width:100%;font-size:clamp(12px,1.6vmin,16px);text-align:left}
+#game[data-recital] #winnerStage #rpbResultAnalysis summary{padding:8px;cursor:pointer;color:#d4fff8}
+#game[data-recital] #winnerStage #resultDetail{font-size:clamp(11px,1.5vmin,15px);color:#d4ddef;line-height:1.35;white-space:pre-line}
+#game[data-recital] #winnerStage #rewardText{font-size:clamp(12px,1.75vmin,18px);color:#ffdf92}
+#game[data-recital] #winnerStage #resultCountdown{font-size:12px;color:#cdd7ef}
+#game[data-recital] #winnerStage #winnerActions{
+ grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))!important;justify-self:center;
+ gap:clamp(6px,1.5vmin,18px);width:min(100%,890px);margin:0!important;padding:0
+}
+#game[data-recital] #winnerStage #winnerActions button{
+ grid-column:auto;min-width:0;min-height:46px;padding:10px 6px;border-radius:14px 5px;
+ white-space:normal;font-size:clamp(12px,1.85vmin,19px);line-height:1.2;overflow-wrap:anywhere
+}
+#game[data-recital] #winnerStage #winnerActions #againBtn{
+ color:#0a1626;background:linear-gradient(112deg,#f0faff,var(--light));border:1px solid #fff;box-shadow:0 6px 22px var(--wash)
+}
+#game[data-recital] #winnerStage #winnerActions button:focus-visible{outline:2px solid white;outline-offset:3px}
+
+#game[data-recital=ffa] #winnerStage #teamWinner .ffa-podium{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch
+}
+#game[data-recital=ffa] #winnerStage #teamWinner .ffa-podium:is([data-count="2"],[data-count="4"]){grid-template-columns:repeat(2,minmax(0,1fr))}
+#game[data-recital=ffa] #winnerStage #teamWinner .ffa-result-card{grid-column:auto;min-width:0}
+#game[data-recital=ffa] #resultOverlay .ffa-result-card{background:#111a32bf;border:1px solid var(--line);border-radius:16px 5px}
+#game[data-recital=ffa] #resultOverlay .ffa-champion{background:linear-gradient(#513d38ab,#15192e);border-color:#ffdc9a}
+#game[data-recital=event] #winnerStage #teamWinner:not(.hidden){display:grid;place-items:center;grid-template-columns:minmax(0,1fr)}
+@keyframes recitalRise{from{opacity:0;transform:translateY(16px)}}
+@keyframes recitalWing{from{opacity:0;transform:translateX(-5%) scale(.96)}}
+@keyframes recitalArc{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes recitalSweep{0%{opacity:0;transform:translateX(-80%)}40%{opacity:1}100%{opacity:0;transform:translateX(80%)}}
+@keyframes recitalStamp{0%{opacity:0;transform:scale(.88)}66%{transform:scale(1.045)}}
+@media(prefers-reduced-motion:no-preference){
+ #game[data-recital]:not([data-rpb-motion=false]) #resultOverlay :is(.cin-heading,.cin-graph){animation:recitalRise .36s ease-out both}
+ #game[data-recital]:not([data-rpb-motion=false]) #resultOverlay :is(.podium-team,.cin-team,.ffa-review-grid){animation:recitalWing .44s ease-out both}
+ #game[data-recital]:not([data-rpb-motion=false]) #resultOverlay .podium-team.victorious::before{animation:recitalArc 48s linear infinite}
+ #game[data-recital]:not([data-rpb-motion=false]) #winnerStage .final-summary{animation:recitalRise .36s ease-out both}
+ #game[data-recital]:not([data-rpb-motion=false]) #winnerStage .final-summary::before{animation:recitalSweep .95s .2s ease-out both}
+ #game[data-recital]:not([data-rpb-motion=false]) #winnerStage :is(#resultTitle,#resultScore){animation:recitalStamp .38s .1s ease-out both}
+ #game[data-recital]:not([data-rpb-motion=false]) #winnerStage :is(.recital-stat,.grade-grid>div,.podium-member){animation:recitalRise .33s .14s ease-out both}
+ #game[data-recital]:not([data-rpb-motion=false]) #winnerStage :is(.recital-stat,.grade-grid>div,.podium-member):nth-child(2){animation-delay:.2s}
+ #game[data-recital]:not([data-rpb-motion=false]) #winnerStage :is(.recital-stat,.grade-grid>div,.podium-member):nth-child(3){animation-delay:.26s}
+ #game[data-recital]:not([data-rpb-motion=false]) #winnerStage :is(.grade-grid>div,.podium-member):nth-child(n+4){animation-delay:.32s}
+ #game[data-recital]:not([data-rpb-motion=false]) #winnerStage #winnerActions{animation:recitalRise .3s .28s ease-out both}
+}
+@media(max-width:1050px){
+ #game[data-recital=team] #teamReview .cin-rows{grid-template-columns:minmax(0,1fr)}
+ #game[data-recital=team] #resultOverlay #teamReview .cin-art{height:clamp(60px,11dvh,125px)!important}
+ #game[data-recital=team] #teamReview .cin-teamhead{padding-bottom:3px;margin-bottom:4px}
+ #game[data-recital=team] #teamReview .cin-player{gap:2px}
+ #game[data-recital=team] .recital-wave{height:clamp(42px,7dvh,80px)}
+}
+@media(max-width:820px){
+ html body[data-rpb-layout=stage] #game[data-recital] #resultOverlay #winnerStage:not(.hidden),
+#game[data-recital] #resultOverlay #winnerStage:not(.hidden){grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto}
+ #game[data-recital] #resultOverlay #winnerStage .final-summary{grid-column:1;gap:5px;border-radius:5px 22px}
+ #game[data-recital] #resultOverlay #teamWinner .podium-member .winner-team-art{height:clamp(65px,12dvh,144px)!important}
+ #game[data-recital=solo] #resultOverlay #winnerStage #teamWinner .podium-line[data-count="1"] .winner-team-art{height:clamp(135px,22dvh,260px)!important}
+ #game[data-recital=duel] #resultOverlay #winnerStage #teamWinner .podium-line[data-count="1"] .winner-team-art{height:clamp(105px,18dvh,245px)!important}
+ #game[data-recital] #winnerStage #teamWinner .podium-team{padding:4px}
+ #game[data-recital] #winnerStage #teamWinner .podium-member{gap:3px;padding-bottom:1px}
+ #game[data-recital] #winnerStage #teamWinner .podium-team h2{font-size:12px;letter-spacing:.04em}
+ #game[data-recital=solo] #winnerStage #resultScore{font-size:clamp(30px,5vmin,43px)!important}
+ #game[data-recital] #winnerStage #resultTitle{font-size:clamp(29px,6vmin,42px)!important}
+ #game[data-recital=solo] #resultOverlay #teamReview .cin-rows.solo .cin-player .cin-art{height:clamp(135px,30dvh,300px)!important}
+ #game[data-recital] #teamReview .cin-heading .cin-skip{padding:7px 10px}
+ #game[data-recital] #winnerStage #winnerActions #resultMusic{grid-column:auto}
+}
+@media(max-width:600px){
+ #game[data-recital=solo] #teamReview .cin-rows.solo .cin-player{grid-template-columns:minmax(0,1fr)!important;gap:6px}
+ #game[data-recital=solo] #teamReview .cin-rows.solo .cin-player .cin-solo-panel{
+  grid-column:1;grid-row:2;justify-items:center;text-align:center;gap:3px
+ }
+ #game[data-recital=solo] #resultOverlay #teamReview .cin-rows.solo .cin-player .cin-art{height:clamp(120px,24dvh,265px)!important}
+ #game[data-recital] #teamReview .cin-heading p{font-size:11px}
+ #game[data-recital] #teamReview .cin-heading .cin-kicker{letter-spacing:.05em}
+ #game[data-recital] #teamReview .cin-heading h2{font-size:clamp(21px,6.5vw,32px)!important}
+ #game[data-recital] #teamReview .recital-key{gap:4px 9px}
+ #game[data-recital] #teamReview .cin-player :is(.cin-stars,.cin-reaction){font-size:10px!important;letter-spacing:0}
+ #game[data-recital=team] #resultOverlay #teamReview .cin-rows .cin-player .cin-stars{display:none}
+ #game[data-recital=team] #resultOverlay #teamReview .cin-rows .cin-player strong{font-size:clamp(12px,3.4vw,17px)!important}
+ #game[data-recital=team] #teamReview .cin-player{padding:1px}
+ #game[data-recital] #winnerStage #winnerActions{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #game[data-recital] #winnerStage #winnerActions #resultMusic{grid-column:1/-1}
+ #game[data-recital] #winnerStage #rpbPayout{gap:5px 8px;padding:5px 2px}
+ #game #rpbPayout img{width:22px;height:22px}
+ #game #rpbPayout b{font-size:12px}
+}
+@media(max-height:580px) and (orientation:landscape){
+ #game[data-recital] #resultOverlay #teamReview:not(.hidden){gap:5px!important}
+ #game[data-recital] #teamReview .cin-heading p{display:none}
+ #game[data-recital] #teamReview .cin-heading h2{font-size:24px!important}
+ #game[data-recital=solo] #resultOverlay #teamReview .cin-rows.solo .cin-player .cin-art{height:clamp(118px,36dvh,220px)!important}
+ #game[data-recital=solo] #teamReview .cin-solo-panel>strong{font-size:26px!important}
+ #game[data-recital=solo] #teamReview .cin-solo-panel{gap:2px}
+ html body[data-rpb-layout=stage] #game[data-recital] #resultOverlay #winnerStage:not(.hidden),
+#game[data-recital] #resultOverlay #winnerStage:not(.hidden){grid-template-columns:minmax(0,.9fr) minmax(320px,1.1fr)!important;grid-template-rows:auto auto}
+ #game[data-recital] #resultOverlay #winnerStage .final-summary{grid-column:2;padding:10px}
+ #game[data-recital] #teamReview .cin-graph{padding:6px}
+ .recital-wave{height:42px}
+}
+#game[data-recital][data-rpb-motion=false] #resultOverlay :is(#teamReview,#winnerStage,#rpbPayout) *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){
+ #game[data-recital] #resultOverlay *,#game[data-recital] #resultOverlay *::before{animation:none!important;transition:none!important}
+}
+
+
 #game #winnerStage #rewardText.paid{display:none!important}
 #game #winnerStage #rpbPayout{
  display:flex;align-items:center;justify-content:center;gap:5px 16px;flex-wrap:wrap;padding:7px 8px;margin:7px 0;
@@ -58,21 +371,9 @@
 #game #winnerStage #resultCountdown{font-size:12px;color:#bfc8dc}
 @keyframes payoutStamp{0%{transform:translateY(9px) scale(.5);opacity:0}65%{transform:translateY(-2px) scale(1.15)}}
 @keyframes payoutTotal{50%{transform:scale(1.12);color:#ffe8a8}}
-@keyframes stageLight{from{opacity:0;transform:translateY(9px)}}
 @media(prefers-reduced-motion:no-preference){
  #game:not([data-rpb-motion=false]) #rpbPayout img{animation:payoutStamp .42s ease-out both}
  #game:not([data-rpb-motion=false]) #rpbPayout.settled strong{animation:payoutTotal .3s ease-out}
- #game:not([data-rpb-motion=false]) #winnerStage.winner-enter .final-summary{animation:stageLight .32s ease-out both}
- #game:not([data-rpb-motion=false]) .cin-graph span.seen{animation:stageLight .18s ease-out both}
-}
-@media(max-width:570px){
- #game #resultOverlay #teamReview .cin-heading{padding:4px 0 4px 8px;gap:2px 5px}
- #game #teamReview .cin-heading .cin-skip{font-size:12px;padding:5px 8px}
- #game #teamReview .cin-heading p{font-size:11px}
- #game #teamReview .cin-rows:not(.solo) .cin-player small{white-space:normal;text-align:center;overflow-wrap:anywhere}
- #game #winnerStage #rpbPayout{gap:4px 9px}
- #rpbPayout img{width:22px;height:22px}
- #rpbPayout b{font-size:12px}
 }
 
 /* The central runway retains its original hit targets. Both wings use the same formation. */

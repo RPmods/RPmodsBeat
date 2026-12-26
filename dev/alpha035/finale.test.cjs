@@ -65,3 +65,69 @@ assert.deepEqual(profile,{coins:90,tickets:3});
 ui.clearReceipt();ui.award([90,3,0],'tie');ui.reveal();assert.ok(!$('rpbPayout'));
 ui.award([0,0,0],'win');ui.reset();ui.reveal();assert.ok(!$('rpbPayout'));
 console.log('PASS payout once, two currencies, no reward, reset');
+
+// Empty spans are rests; ties use the denser section, then the earlier one.
+const {highlight,traces,bufferedStart}=require('./finale.js');
+assert.equal(highlight([],weights,80),null);
+assert.equal(highlight([{t:5,g:'perfect'}],weights,0),null);
+const notes=[{t:80,g:'perfect'},{t:9,g:'perfect'},{t:74,g:'perfect'},{t:32,g:'miss'}];
+assert.deepEqual(highlight(notes,weights,80),{from:70,to:80,accuracy:100,count:2});
+assert.deepEqual(highlight([{t:43,g:'miss'}],weights,80),{from:40,to:50,accuracy:0,count:1});
+const paths=traces([{sum:1,n:1},{sum:0,n:0},{sum:0,n:1}]);
+assert.equal(paths.length,2);
+assert.equal(paths[0].stroke,'M0 10 L160 10 H320');
+assert.equal(paths[1].stroke,'M640 106 L800 106 H960');
+assert.deepEqual(traces([{sum:0,n:0}]),[]);
+assert.equal(bufferedStart(null),null);
+const video=Object.assign(new EventTarget(),{
+ videoWidth:1280,readyState:4,duration:80,currentTime:80,muted:false,loop:true,playbackRate:1.1,
+ buffered:{length:2,start:i=>[20,77][i],end:i=>[64,80][i]},
+ getAttribute:key=>key==='src'?'song.webm':null,
+ play(){this.paused=false;this.dispatchEvent(new Event('waiting'));return Promise.resolve()},
+ pause(){this.paused=true}
+});
+assert.deepEqual(bufferedStart(video),{start:50,end:64});
+assert.equal(bufferedStart({...video,buffered:{length:0}}),null);
+assert.equal(bufferedStart({...video,readyState:1}),null);
+assert.equal(bufferedStart({...video,error:{}}),null);
+{
+ const elements={},modal={},make=()=>({
+  dataset:{},attrs:{},style:{setProperty(k,v){this[k]=v}},setAttribute(k,v){this.attrs[k]=v},
+  children:[],append(...items){this.children.push(...items);for(const n of items)n.parentNode=this},
+  replaceChildren(...items){this.children=[];this.append(...items)},
+  before(item){item.parentNode=this.parentNode},querySelector(){return modal},focus(){this.focused=true}
+ });
+ const document={createElement:make,createElementNS:make,getElementById:id=>elements[id]??=make()};
+ let reduce=false;
+ const window={document,matchMedia:()=>({matches:reduce})};
+ require('node:vm').runInNewContext(fs.readFileSync(__dirname+'/finale.js','utf8'),{window});
+ const api=window.RPBFinale,params={kind:'solo',video,film:true,events:notes,weights,end:80,combo:2,format:String};
+ const best=api.mount(params);
+ const host=make(),replay=api.timeline([{stats:{events:notes},side:0}],weights,80);
+ const update=api.plot(host,replay,true,['A','B'],best);
+ update(.5);
+ const wave=host.children[1],svg=wave.children[0];
+ assert.equal(wave.style['--scan'],'50%');
+ assert.equal(svg.children[0].attrs.x,840);
+ assert.equal(svg.children.filter(x=>x.attrs.stroke).length,1);
+ api.plot(host,replay,false,['A','B'])(1);
+ assert.equal(host.children[1].children[0].children.filter(x=>x.attrs.stroke).length,2);
+ const {game,resultDetail,rpbResultAnalysis,recitalStats}=elements;
+ assert.equal(resultDetail.parentNode,rpbResultAnalysis);
+ assert.equal(recitalStats.children.length,3);
+ assert.equal(recitalStats.children[0].children[1].textContent,'75,0 %');
+ assert.equal(video.currentTime,50);assert.equal(video.muted,true);assert.equal(video.loop,false);
+ assert.equal(game.dataset.recitalFilm,undefined);
+ video.dispatchEvent(new Event('playing'));assert.equal(game.dataset.recitalFilm,'on');
+ video.currentTime=64;video.dispatchEvent(new Event('timeupdate'));assert.equal(video.currentTime,50);
+ api.reveal();assert.equal(game.dataset.recitalPhase,'score');assert.ok(elements.resultTitle.focused);
+ video.dispatchEvent(new Event('waiting'));
+ assert.equal(game.dataset.recitalFilm,undefined);assert.ok(video.paused);
+ assert.equal(video.loop,true);assert.equal(video.muted,false);assert.equal(video.playbackRate,1.1);
+ api.clear();assert.notEqual(resultDetail.parentNode,rpbResultAnalysis);
+ api.mount(params);video.dispatchEvent(new Event('playing'));api.clear();api.clear();
+ video.dispatchEvent(new Event('playing'));assert.deepEqual(game.dataset,{});
+ reduce=true;video.currentTime=80;api.mount(params);assert.ok(video.paused);assert.equal(video.currentTime,80);
+ reduce=false;api.mount({...params,film:false});assert.ok(video.paused);api.clear();
+}
+console.log('PASS recital accuracy, rests, film seek, fallback, replay cleanup, reduced motion');
