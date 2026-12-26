@@ -1,6 +1,8 @@
-# RPmods Beat — Beta v2.6.0
+# RPmods Beat — Beta v2.6.1
 
-Studio Afterglow incorpora tres escenarios originales y poses dibujadas para los cuatro artistas. Versus en línea admite las cinco canciones de Experto, con partidas de 1v1 a 5v5 y salas privadas. Incluye las mejoras de controles, las poses de Wizz en descarga y los ajustes de Winter Resonance. El apartado **Actualizaciones** recoge el historial. El catálogo nuevo se habilita al publicar las [reglas de Versus para Beta](dev/alpha035/backend/EXPERTO-036.md).
+**Luces de escenario** actualiza el lobby y Versus. Los tintes se aplican sobre la ilustración original de WizzSv, Keeylongas, GizzMurdock, Zombyexx y Ladyfuyu. El historial del juego conserva las novedades de cada versión.
+
+Studio Afterglow incorpora tres escenarios originales y poses dibujadas para los artistas. Versus en línea admite las cinco canciones de Experto, con partidas de 1v1 a 5v5 y salas privadas. Incluye las mejoras de controles, las poses de Wizz en descarga y los ajustes de Winter Resonance. El apartado **Actualizaciones** recoge el historial. El catálogo nuevo se habilita al publicar las [reglas de Versus para Beta](dev/alpha035/backend/EXPERTO-036.md).
 
 > **Paquete Alpha 0.21 configurado para RPmodsBeat:** consulta `../LEEME-PRIMERO.txt` y `LOCAL-SYNC-0.21.md` antes de las instrucciones históricas de versiones anteriores. El Level Studio se incluye en un ZIP independiente junto al juego.
 
