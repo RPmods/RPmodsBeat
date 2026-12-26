@@ -1076,6 +1076,8 @@ with sync_playwright() as p:
             }"""), 'The outro must keep the avatar at its gameplay scale'
             page.evaluate("const a=document.getElementById('music');a.currentTime=Math.max(0,a.duration-0.25)")
             expect(page.locator("#resultOverlay")).to_be_visible(timeout=20000)
+            expect(page.locator('#game[data-recital="solo"][data-recital-phase="review"] .recital-wave svg')).to_be_visible()
+            expect(page.locator('#teamReview .recital-wave path[stroke]')).to_have_count(1)
             art=page.locator("#teamReview .cin-rows.solo .cin-art")
             expect(art).to_be_visible()
             box=art.bounding_box()
@@ -1088,6 +1090,13 @@ with sync_playwright() as p:
             if device=="pc":
                 page.locator("#teamReview .cin-skip").click()
             expect(page.locator("#resultHome")).to_be_visible(timeout=25000)
+            expect(page.locator('#game[data-recital-phase="score"] #recitalStats .recital-stat')).to_have_count(3)
+            assert page.evaluate('''() => {
+                const bounds = sel => document.querySelector(sel).getBoundingClientRect();
+                const stats=bounds('#recitalStats'), grades=bounds('#resultGradeGrid'), actions=bounds('#winnerActions');
+                const panel=document.querySelector('#resultOverlay .resultmodal');
+                return stats.bottom<=grades.top+1 && grades.bottom<=actions.top+1 && panel.scrollWidth<=panel.clientWidth+1;
+            }'''),(device,'recital layout')
             podium=page.locator("#teamWinner .winner-team-art").bounding_box()
             assert podium and min(podium["width"],podium["height"])>=130,(device,podium)
             expect(page.locator("#resultGradeGrid dd")).to_have_count(4)
@@ -1100,6 +1109,8 @@ with sync_playwright() as p:
             expect(page.locator("#songLoad")).to_have_class(__import__("re").compile("loading-done"),timeout=3000)
             expect(page.locator("#songLoad")).to_be_hidden(timeout=3000)
             expect(page.locator("#rpbRigNotice")).to_be_hidden()
+            expect(page.locator("#game[data-recital],#game[data-recital-film]")).to_have_count(0)
+            expect(page.locator(".final-summary > #resultDetail")).to_have_count(1)
             print("PASS SOLO replay geometry and results transition",width,height,flush=True)
             expect(page.locator("#play")).to_be_visible()
             print("PASS audio and practice return",width,height,flush=True)

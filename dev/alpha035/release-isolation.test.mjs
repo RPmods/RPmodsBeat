@@ -332,6 +332,25 @@ function reviewedFinale(source){
  }
  return source;
 }
+// Undo only the verified presentation hooks before checking the frozen engine.
+function reviewedRecital(source){
+  const changes=[
+    ["function endReview(){window.RPBWallet?.clearReceipt();", "function endReview(){RPBFinale.clear();window.RPBWallet?.clearReceipt();"],
+    ["retrigger($('winnerStage'),'winner-enter');window.RPBWallet?.reveal();", "retrigger($('winnerStage'),'winner-enter');window.RPBWallet?.reveal();RPBFinale.reveal();"],
+    ["  SynthDuel.results(duel,profile,paint,other(),win,tie);", "  SynthDuel.results(duel,profile,paint,other(),win,tie);\n  mountRecital('event');"],
+    ["function startFFAReview(){", "function mountRecital(kind){\n return RPBFinale.mount({kind,video,film:kind!=='event'&&settings.video&&settings.effects,\n  events:p.events,weights,end:CBChart.endFor(chart,diff),combo:p.maxCombo,format:fmt});\n}\nfunction startFFAReview(){"],
+    ["function startTeamReview(sparkResult=null){if(isFFA()){", "function startTeamReview(sparkResult=null){\n const best=mountRecital(isFFA()?'ffa':mode==='normal'?'solo':teamSize>1?'team':'duel');\n if(isFFA()){"],
+    ["el('h2','','Trayectoria'),el('p','',solo?'Precisión y racha por tramo':'Puntuación y racha por equipo')", "el('h2','','Tu trayectoria'),el('p','',solo?'Precisión y combo en el tiempo':'Puntuación y combo por equipo')"],
+    [" for(let k=0;k<replay.bins;k++){let cell=el('span');for(let side=0;side<(solo?1:2);side++){const {sum,n}=replay.graph[side][k];let a=el('i',side?'nova':'cherry');a.style.height=(n?Math.max(5,sum/n*100):3)+'%';cell.append(a)}graph.append(cell)}", " const scan=RPBFinale.plot(graph,replay,solo,[sideName(0),sideName(1)],solo?best:null);\n "],
+    [" let seen=0,lastSample=-1,sharedReplay=null;", " let lastSample=-1,sharedReplay=null;"],
+    [" while(seen<replay.bins&&seen<=sample)graph.children[seen++].classList.add('seen');", " scan(q);"]
+  ];
+  for(const [before,after] of changes){
+    assert.equal(source.split(after).length,2,after);
+    source=source.replace(after,()=>before);
+  }
+  return source;
+}
 // Pin the presentation changes relative to #149. Leave the original
 // comparison of draws, balances, matches and the rest of the game intact.
 function reviewedCatalogPaging(source){
@@ -398,7 +417,7 @@ const rehearsal=`if($('rpbRehearse'))$('rpbRehearse').onclick=()=>{
 };
 `;
 assert.equal(read("alpha035-game.js").replaceAll("\r\n","\n").split(rehearsal).length,2);
-let isolatedGame=reviewedStudio(reviewedVersus(reviewedFinale(reviewedAtelier(reviewedCatalogPaging(read("alpha035-game.js").replaceAll("\r\n","\n"))).replace(rehearsal,""))))
+let isolatedGame=reviewedStudio(reviewedVersus(reviewedFinale(reviewedAtelier(reviewedCatalogPaging(reviewedRecital(read("alpha035-game.js").replaceAll("\r\n","\n")))).replace(rehearsal,""))))
  .replace("}[id];if(id==='profile')renderHistory();if(id==='shop')","}[id];syncProfile();renderHistory();if(id==='shop')")
  .replace("&&!soloOnly()&&requested!=='unity',audioOnly","&&!soloOnly(),audioOnly")
  .replace("if(spinBusy||profile.coins<40||window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return;","if(spinBusy||profile.coins<40)return;");
