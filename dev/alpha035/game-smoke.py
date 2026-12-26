@@ -193,12 +193,15 @@ with sync_playwright() as p:
         lead=page.evaluate("__rpbLobbyShown-__rpbMusicStart")
         assert 1600<=lead<=2500,lead
         assert page.locator('link[rel="icon"]').get_attribute("href")=="assets/ui/rpmods-beat-32.png"
-        expect(page.locator("#boot .rpb-load-brand strong")).to_have_text("Beta v2.6.0")
+        expect(page.locator("#boot .rpb-load-brand strong")).to_have_text("Beta v2.6.1")
         expect(page.locator("a[href='alpha0343.html']")).to_have_count(0)
-        assert page.title()=="RPmods Beat — Beta v2.6.0"
+        assert page.title()=="RPmods Beat — Beta v2.6.1"
         expect(page.locator("#rpbCrystalBalance")).to_have_text("0")
         expect(page.locator("#rpbShardBalance")).to_have_text("0")
         expect(page.locator("#rpbLobbyLevel")).to_have_text("Nivel 1")
+        xp=page.locator("#rpbLobbyXP").evaluate("bar=>bar.value")
+        expect(page.locator("#stageXpTotal")).to_have_text(f"{xp} / 1000 XP")
+        expect(page.locator('#updates [data-release="2.6.1"]')).to_have_count(1)
         left=page.locator("#home .lobby-left").bounding_box();stage=page.locator("#home .lobby-stage").bounding_box();right=page.locator("#home .lobby-right").bounding_box()
         if device=="pc": assert left["x"]+left["width"]<=stage["x"]+1 and stage["x"]+stage["width"]<=right["x"]+1,(left,stage,right)
         else:
@@ -214,6 +217,12 @@ with sync_playwright() as p:
         artist.click()
         expect(artist).to_have_attribute("aria-pressed","true")
         expect(page.locator("#lobbyName")).to_have_text("Keeylongas")
+        expect(page.locator("#home .live-lobby")).to_have_attribute("data-lead","neko")
+        assert page.evaluate('''() => {
+            const box = selector => document.querySelector(selector).getBoundingClientRect();
+            const name=box("#home .lobby-name"),controls=box("#home .lobby-stage-actions");
+            return name.bottom<=controls.top+1 || name.right<=controls.left+1;
+        }'''),(device,"artist name overlaps controls")
         page.locator('#lobbyCast [data-artist="ruby"]').click()
         page.locator("#event01Open").click()
         expect(page.locator("#event01Dialog")).to_be_visible()
@@ -819,6 +828,15 @@ with sync_playwright() as p:
         click_page("versus")
         expect(page.locator("#rpbOnlineMain")).to_be_visible()
         expect(page.locator("#rpbPrivateEntry")).to_be_visible()
+        expect(page.locator("#stageCherry[data-artist]")).to_be_visible()
+        expect(page.locator("#stageNova[data-artist]")).to_be_visible()
+        assert page.evaluate('''() => {
+            const art=document.querySelector("#stageCherry").dataset.artist;
+            const rival=document.querySelector("#stageNova").dataset.artist;
+            const cards=[...document.querySelectorAll("#rpbPublicOnlineNotice .versus-entry")].map(x=>x.getBoundingClientRect());
+            return art===document.querySelector('#lobbyCast [aria-pressed="true"]').dataset.artist &&
+                art!==rival && cards.length===3 && cards.every((r,i)=>r.height>=44 && (!i||r.top>=cards[i-1].bottom-1));
+        }'''),(device,"arena artists and modes")
         assert page.locator("#rpbPublicOnlineNotice").evaluate("(e)=>getComputedStyle(e).backgroundImage.includes('versus-arena')")
         expect(page.locator("#rpbTraining .arena-select")).to_be_hidden()
         page.locator("#rpbVersusPractice").click()

@@ -45,17 +45,12 @@ window.CherryMotion=(()=>{
   if(!imgs.has(url)){imgs.set(url,loadImage(url));if(imgs.size>64)imgs.delete(imgs.keys().next().value);}
   return imgs.get(url);
  };
- const variants={hair:['plum','ocean','emerald','peach','silver','rose'],eyes:['aqua','amber','violet','emerald','rose'],cloth:['mint','violet','gold','rose','blue','crimson','galaxy','legend-nebula','legend-rose','epic-ocean','epic-dream','zomby-starmap','zomby-void','zomby-astral','zomby-night','zomby-nexus']};
+ const variants={hair:['plum','ocean','emerald','peach','silver','rose'],eyes:['aqua','amber','violet','emerald','rose']};
  const materials={
   'hair-glacier-indigo':['hair-ocean','hue-rotate(21deg) saturate(1.3) brightness(1.08)'],
   'hair-copper-ember':['hair-peach','hue-rotate(345deg) saturate(1.36) brightness(1.10)'],
-  'hair-orchid-glass':['hair-plum','hue-rotate(30deg) saturate(1.28) brightness(1.22)'],
-  'cloth-aurora-weave':['cloth-galaxy','hue-rotate(46deg) saturate(1.24) brightness(1.16)'],
-  'cloth-solar-velvet':['cloth-legend-rose','hue-rotate(50deg) saturate(1.13) brightness(1.16)'],
-  'cloth-prism-silk':['cloth-epic-dream','hue-rotate(25deg) saturate(1.15) brightness(1.24)']
+  'hair-orchid-glass':['hair-plum','hue-rotate(30deg) saturate(1.28) brightness(1.22)']
  };
- materials['cloth-stage-regalia']=['cloth-violet','none'];
- materials['cloth-lunar-brocade']=['cloth-blue','none'];
  const fixedWinter=(c,l={})=>!!data[c]&&l.cloth==='winter-'+c;
  const winterIcons={'winter-snowflake':'snowflake','winter-bell':'bell','winter-candy':'candy','winter-halo':'snowflake'};
  const encore=['exotic-aurora-pulse','legend-solar-arc','legend-prism-bloom'];
@@ -71,10 +66,10 @@ window.CherryMotion=(()=>{
   }
   const path=`assets/rig/${c}/`,layers=[path+(hd?'base-hd.webp':'base.png')];
   if(c==='meli')return layers.map(url=>url+'?v=fuyu2');
-  for(const slot of ['cloth','hair','eyes']){
+  for(const slot of ['hair','eyes']){
    const value=l[slot],layer=slot+'-'+value;
    if(materials[layer])layers.push(path+materials[layer][0]+(hd?'-hd.webp':'.png'));
-   else if(variants[slot].includes(value)&&!(slot==='cloth'&&value.startsWith('zomby-')&&c!=='zomby'))layers.push(path+layer+(hd?'-hd.webp':'.png'));
+   else if(variants[slot].includes(value))layers.push(path+layer+(hd?'-hd.webp':'.png'));
   }
   // Retired provisional winter overlay; keep existing cosmetic IDs and base recolor.
   // Retired shared bolero overlay: it obscured the original costume.
@@ -96,9 +91,10 @@ window.CherryMotion=(()=>{
  function applyStatic(el,c,l,pose='idle',includeFx=true,hd=hdFor(el)){
   const look=staticLayers(c,l,pose,includeFx,hd);
   const layers=assets(c,l,hd),key=[hd,l.cloth,l.hair,l.eyes,...look.imgs].join('|');
+  const plainImage=layers.length===1&&!fixedWinter(c,l)&&c!=='meli'&&(c!=='ruby'||l.cloth==='shark')&&!fabricFor(c,l);
   let state=staticCostumes.get(el);
   if(!state||!el.contains(state.display)){
-   if(layers.length===1&&!fixedWinter(c,l)&&c!=='meli'&&(c!=='ruby'||l.cloth==='shark')){
+   if(plainImage){
     styleCostume(el,look);
     return look;
    }
@@ -111,7 +107,7 @@ window.CherryMotion=(()=>{
   }
   if(state.key===key)return look;
   state.key=key;
-  if(layers.length===1&&!fixedWinter(c,l)&&c!=='meli'&&(c!=='ruby'||l.cloth==='shark')){
+  if(plainImage){
    Promise.all(look.imgs.map(image)).then(()=>{
     if(state.key!==key||!el.contains(state.display))return;
     styleCostume(el,look);
@@ -177,53 +173,119 @@ window.CherryMotion=(()=>{
   ctx.clip(new Path2D(seam));ctx.drawImage(source,0,0,300,300);
   return cv;
  }
- // Tint only the clothing mask. Each illustration already has its own seams,
- // jewellery and folds. A second set of paths across them looked like badges.
- const fabrics={
-  galaxy:['#111449','#008eaa','#9affff'],
-  'lunar-brocade':['#44193f','#ab4565','#ffdf99'],
-  'stage-regalia':['#361334','#bd2648','#ffd582'],
-  'aurora-weave':['#0a2546','#188d92','#bfffe2'],
-  'solar-velvet':['#6e1b30','#d95729','#fff2af'],
-  'prism-silk':['#44104f','#d0458a','#ffd5ff'],
-  'legend-nebula':['#1d174b','#683ac6','#c6f4ff'],
-  'legend-rose':['#531932','#b82d60','#ffcecc'],
-  'epic-ocean':['#092c58','#2372ab','#acfafa'],
-  'epic-dream':['#351c65','#9956bc','#ffd9ff'],
-  'zomby-astral':['#301835','#ad593b','#ffdf95'],
-  'zomby-night':['#101336','#423385','#d1bfff'],
-  'zomby-nexus':['#132355','#187eba','#aafaff'],
-  'zomby-void':['#261346','#71368e','#ecbeff'],
-  'zomby-starmap':['#111e4a','#4968a9','#cfd9ff']
+ // Material swatches are colors, never sprites. Map the original cloth's
+ // luminance to a shadow, midtone and highlight in one cached texture bake.
+ const swatches={
+  mint:[0x102d31,0x42baa3,0xbfefcf],violet:[0x201541,0x7853cd,0xe0c9ff],
+  gold:[0x4e2d1f,0xd89434,0xffe9a4],rose:[0x511d3c,0xdf639b,0xffd4df],
+  blue:[0x142453,0x386ccf,0xb9eaff],crimson:[0x401524,0xc12946,0xffb79e],
+  galaxy:[0x121740,0x1383a2,0x90ffed],'lunar-brocade':[0x331b39,0x994662,0xffc989],
+  'stage-regalia':[0x211139,0x613a98,0xfac983],'legend-rose':[0x381526,0xb13362,0xffc3ca],
+  'legend-nebula':[0x19173f,0x6952c1,0xf4c1ff],'epic-ocean':[0x09274b,0x147fae,0xacfafa],
+  'epic-dream':[0x321d54,0x9f55cd,0xffdaff],'aurora-weave':[0x102c3f,0x1da596,0xceffbe],
+  'solar-velvet':[0x48212c,0xc66131,0xffdd75],'prism-silk':[0x271f4e,0xa14fc3,0xffcbe6],
+  'zomby-astral':[0x351932,0xaa443d,0xffdf95],'zomby-night':[0x101332,0x413987,0xc6c8ff],
+  'zomby-nexus':[0x102755,0x2189be,0xaafaff],'zomby-void':[0x251543,0x713a8f,0xecbeff],
+  'zomby-starmap':[0x111d48,0x455dad,0xdedfff]
  };
- function weave(layer,c,cloth){
-  const [shade,dye,light]=fabrics[cloth];
-  const g=layer.getContext('2d'),k=layer.width/768;
-  const [top,bottom]=({ruby:[408,562],neko:[380,515],guizz:[423,550],zomby:[382,661],meli:[320,546]})[c];
-  g.save();g.scale(k,k);g.globalCompositeOperation='source-atop';
-  const silk=g.createLinearGradient(0,top,0,bottom);
-  for(const [p,color] of [[0,dye],[.32,shade],[.64,dye],[1,shade]])silk.addColorStop(p,color);
-  g.fillStyle=silk;g.globalAlpha=.52;g.fillRect(0,0,768,768);
-  const sheen=g.createLinearGradient(280,top,470,bottom);
-  for(const [p,alpha] of [[0,'00'],[.38,'22'],[.58,'00'],[.91,'18'],[1,'00']])sheen.addColorStop(p,light+alpha);
-  g.globalAlpha=1;g.fillStyle=sheen;g.fillRect(0,0,768,768);
-  g.restore();
-  return layer;
+ function fabricFor(c,l){
+  const id=l.cloth;
+  if(typeof id!=='string'||!Object.hasOwn(swatches,id)||(id.startsWith('zomby-')&&c!=='zomby'))return null;
+  return swatches[id];
  }
- // Wizz's modular tops share the same small eye motif in the color layer
- // and in the base. Extend adjacent satin inside the bodice once per texture.
- // No pixel readback, so local file previews work as well.
- function plainTop(ctx,size){
-  const k=size/768;
-  const patch=canvas(Math.ceil(42*k)),g=patch.getContext('2d');
-  g.drawImage(ctx.canvas,412*k,414*k,8*k,23*k,0,0,42*k,23*k);
-  const blend=g.createLinearGradient(0,0,42*k,0);
-  blend.addColorStop(0,'transparent');blend.addColorStop(1,'black');
-  g.globalCompositeOperation='destination-in';
-  g.fillStyle=blend;g.fillRect(0,0,42*k,23*k);
-  ctx.drawImage(ctx.canvas,361*k,414*k,9*k,23*k,370*k,414*k,42*k,23*k);
-  ctx.drawImage(patch,370*k,414*k);
+ const fabricTables=new Map();
+ function fabricTable(colors){
+  if(fabricTables.has(colors))return fabricTables.get(colors);
+  const table=new Uint8ClampedArray(256*3),ramp=[0,...colors,0xffffff],stops=[0,44,113,204,255];
+  for(let lum=0;lum<256;lum++){
+   let i=0;while(lum>stops[i+1])i++;
+   const u=(lum-stops[i])/(stops[i+1]-stops[i]);
+   for(let k=0;k<3;k++){
+    const shift=16-8*k,lo=(ramp[i]>>shift)&255,hi=(ramp[i+1]>>shift)&255;
+    table[lum*3+k]=lo+(hi-lo)*u;
+   }
+  }
+  fabricTables.set(colors,table);
+  return table;
  }
+ // Top seams in native 768 px coordinates. The collar follows the inner
+ // lapels and falls *below* the loose hair, including Gizz's long side curls.
+ const seams={
+  ruby:[[208,436],[300,417],[321,404],[352,409],[390,406],[426,409],[458,404],[482,417],[560,436]],
+  neko:[[208,430],[284,387],[350,371],[420,371],[494,390],[560,430]],
+  guizz:[[208,482],[306,456],[320,438],[330,409],[343,414],[355,416],[367,416],[371,421],[404,421],[408,416],[421,416],[431,413],[440,409],[450,435],[465,455],[560,482]],
+  zomby:[[208,397],[270,360],[332,332],[363,334],[390,351],[415,334],[458,333],[502,382],[560,422]]
+ };
+ const hems={ruby:573,neko:566,guizz:724,zomby:736};
+ const edges={};
+ function clothEdges(c){
+  if(edges[c])return edges[c];
+  const points=seams[c],result=new Float32Array(768);
+  for(let j=1;j<points.length;j++){
+   const [x0,y0]=points[j-1],[x1,y1]=points[j];
+   for(let x=x0;x<x1;x++)result[x]=y0+(y1-y0)*(x-x0)/(x1-x0);
+  }
+  return edges[c]=result;
+ }
+ function fabricStrength(c,x,y,r,g,b,lum,edge){
+  // Keep transparent contours, ink, hardware, warm skin and white stitches.
+  if(y<edge||lum<10||lum>234)return 0;
+  let pigment=smooth((b-g+6)/8);
+  if(c==='ruby'){
+   // Crimson sleeves, burgundy pleats and dark stockings are distinct fabrics.
+   if(y<460) pigment*=smooth((r-g-6)/25);
+   if(y>518) pigment*=smooth((b-r+27)/15);
+  }else if(c==='neko'){
+   // The navy jacket is bluer than either the pink strands or the undershirt.
+   const jacket=smooth((b-r-6)/13)*smooth((g-r+12)/10);
+   const skirt=smooth((g-r+26)/12);
+   pigment*=jacket+(skirt-jacket)*smooth((y-445)/12);
+  }else if(c==='guizz'){
+   // Retain the gold trim and the neutral black straps.
+   pigment*=smooth((b-r+12)/13);
+  }
+  const depth=smooth((y-edge)/4)*smooth((hems[c]-y)/9);
+  return pigment*depth*smooth((lum-10)/24)*smooth((234-lum)/80);
+ }
+ // Restore Wizz's plain bodice in the source pixels, before choosing a dye.
+ // Follow each row of satin, retaining its shading and untouched outline.
+ function bodice(data,w,left,top,scale){
+  const at=(x,y)=>((y-top)*w+x-left)*4;
+  for(let y=414*scale;y<438*scale;y++){
+   const dy=((y+.5)/scale-426)/12;
+   const radius=(23-8*dy*dy)*scale,cx=390*scale;
+   for(let x=Math.floor(cx-radius);x<=cx+radius;x++){
+    const amount=smooth((radius-Math.abs(x-cx))/(3*scale))*smooth((1-Math.abs(dy))*7);
+    const i=at(x,y),u=(x-cx+24*scale)/(48*scale);
+    for(let k=0;k<3;k++){
+     const a=data[at(366*scale,y)+k],b=data[at(414*scale,y)+k];
+     data[i+k]+=((1-u)*a+u*b-data[i+k])*amount;
+    }
+   }
+  }
+ }
+ function dyeBase(ctx,size,c,colors){
+  const scale=size/768,edge=clothEdges(c);
+  const [x,y,w,h]=(colors?[208,328,352,hems[c]-328]:[360,412,60,28]).map(n=>n*scale);
+  const source=ctx.getImageData(x,y,w,h),rgba=source.data;
+  if(c==='ruby')bodice(rgba,w,x,y,scale);
+  if(colors){
+   const table=fabricTable(colors);
+   for(let row=0;row<h;row++){
+    const sy=(y+row+.5)/scale;
+    for(let col=0,i=row*w*4;col<w;col++,i+=4){
+     if(rgba[i+3]<16)continue;
+     const sx=Math.floor((x+col)/scale),r=rgba[i],g=rgba[i+1],b=rgba[i+2];
+     const lum=(r*3+g*5+b*2+5)/10|0;
+     const weight=fabricStrength(c,sx,sy,r,g,b,lum,edge[sx]);
+     if(!weight)continue;
+     for(let k=0;k<3;k++)rgba[i+k]+=(table[lum*3+k]-rgba[i+k])*weight;
+    }
+   }
+  }
+  ctx.putImageData(source,x,y);
+ }
+
  function festivalTexture(src,l){
   if(!src)return null;
   const size=src.width;
@@ -236,8 +298,7 @@ window.CherryMotion=(()=>{
   if(!palette[l.eyes]&&!palette[l.cloth]&&!palette[l.hair])return src;
   const cv=canvas(size),ctx=cv.getContext('2d');
   ctx.drawImage(src,0,0);
-  const pattern=fabrics[l.cloth]&&canvas(size);
-  const fabric=pattern?.getContext('2d'),mask=fabric?.createImageData(size,size);
+  const colors=fabricFor('meli',l),table=colors&&fabricTable(colors);
   const pixels=ctx.getImageData(0,0,size,size),rgba=pixels.data;
   // Blend dye through the midtones. Preserve highlights and ink instead of
   // switching abruptly between the original pigment and a flat RGB multiplier.
@@ -277,23 +338,11 @@ window.CherryMotion=(()=>{
    const shadow=Math.min(1,tone/mid),shine=clamp((tone-mid)/(1-mid));
    for(let k=0;k<3;k++){
     const dye=(tint>>(16-8*k))&255;
-    const value=dye*shadow+(255-dye)*shine;
+    const value=silk&&table?table[Math.round(lum)*3+k]:dye*shadow+(255-dye)*shine;
     rgba[i+k]+=(value-rgba[i+k])*strength;
-   }
-   if(mask&&silk){
-    mask.data[i]=rgba[i];mask.data[i+1]=rgba[i+1];mask.data[i+2]=rgba[i+2];
-    mask.data[i+3]=rgba[i+3]*strength;
    }
   }
   ctx.putImageData(pixels,0,0);
-  if(mask){
-   fabric.putImageData(mask,0,0);
-   weave(pattern,'meli',l.cloth);
-   // Keep the original shaded cloth beneath the dye.
-   fabric.globalCompositeOperation='destination-over';
-   fabric.drawImage(cv,0,0);
-   return pattern;
-  }
   return cv;
  }
  function texture(c,l,hd=false){
@@ -307,7 +356,7 @@ window.CherryMotion=(()=>{
   const pending=Promise.all(urls.map(image)).then(async ims=>{
    if(c==='meli'){
     const source=ims[0]||await image(assets(c,l,!hd)[0]);
-    return festivalTexture(source,l);
+    try{return festivalTexture(source,l)}catch(error){if(error.name==='SecurityError')return source;throw error}
    }
    if(fixedWinter(c,l)){
     const source=ims[0]||await image(assets(c,l,!hd)[0]);
@@ -319,25 +368,26 @@ window.CherryMotion=(()=>{
    if(!ims[0]&&hd)ims[0]=await image(assets(c,l)[0]);
    if(!ims[0])return null;
    const modularTop=c==='ruby'&&l.cloth!=='shark';
-   if(!modularTop&&ims.filter(Boolean).length===1)return ims[0];
+   const colors=fabricFor(c,l);
+   if(!modularTop&&!colors&&ims.filter(Boolean).length===1)return ims[0];
    const size=hd?1536:768,cv=canvas(size),ctx=cv.getContext('2d');
    ctx.imageSmoothingQuality='high';
    ctx.drawImage(ims[0],0,0,size,size);
+   if(modularTop||colors){
+    try{dyeBase(ctx,size,c,colors)}catch(error){
+     // Local file origins can deny readback. Keep the intact original.
+     if(error.name!=='SecurityError')throw error;
+    }
+   }
    ctx.globalCompositeOperation='source-atop';
    for(const [index,im] of ims.entries()){
     if(!index||!im)continue;
     const slot=urls[index].split('/').pop().split('-')[0];
     ctx.filter=materials[slot+'-'+l[slot]]?.[1]||'none';
-    if(slot==='cloth'&&fabrics[l.cloth]){
-     const layer=canvas(size),fabric=layer.getContext('2d');
-     fabric.filter=ctx.filter;fabric.drawImage(im,0,0,size,size);
-     ctx.filter='none';ctx.drawImage(weave(layer,c,l.cloth),0,0);
-     layer.width=layer.height=1;
-    }else ctx.drawImage(im,0,0,size,size);
+    ctx.drawImage(im,0,0,size,size);
    }
    ctx.filter='none';
    ctx.globalCompositeOperation='source-over';
-   if(modularTop)plainTop(ctx,size);
    return cv;
   });
   textures.set(key,pending);

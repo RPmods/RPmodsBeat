@@ -261,10 +261,13 @@ with sync_playwright() as p:
                 }""")
             legacy_art=seats.nth(3).locator(".rpb-party-avatar")
             assert legacy_art.evaluate("e=>getComputedStyle(e).backgroundImage.includes('/assets/rig/neko/base.png')")
-            for asset in ["skins/winter/zomby.webp","rig/guizz/cloth-violet.png","rig/guizz/hair-peach.png","rig/guizz/eyes-aqua.png","ui/moon.svg"]:
+            # Dye the base texture; the retired cloth overlay must not be requested.
+            expect(seats.nth(2).locator(".rpb-party-avatar")).to_have_attribute("data-costume","violet")
+            for asset in ["skins/winter/zomby.webp","rig/guizz/base.png","rig/guizz/hair-peach.png","rig/guizz/eyes-aqua.png","ui/moon.svg"]:
                 assert page.evaluate("asset=>performance.getEntriesByType('resource').some(e=>e.name.includes('/assets/'+asset))",asset),asset
+            assert not page.evaluate("performance.getEntriesByType('resource').some(e=>e.name.includes('/assets/rig/guizz/cloth-violet'))")
             assert not errors,errors
             geometry()
-            print("PASS rendered winter and layered outfits plus legacy party member",w,h,flush=True)
+            print("PASS rendered winter and tinted base outfits plus legacy party member",w,h,flush=True)
         ctx.close()
     browser.close()

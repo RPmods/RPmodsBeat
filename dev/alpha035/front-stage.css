@@ -1,0 +1,307 @@
+/* Use the same stage artwork and depth planes in the lobby and the compact web build. */
+#shell #home .live-lobby{
+ --key:#ff91ae;--bloom:#fe527b36;--brass:#ffd393;--rim:#ddd8ff2b;
+ --lobby-signal:var(--key);--lobby-ink:#16192e;--lobby-line:var(--rim);
+ --glass:linear-gradient(115deg,#212338ec,#11162cf7);
+}
+#shell #home .live-lobby[data-lead=neko]{--key:#ffbcdf;--bloom:#ff83c946}
+#shell #home .live-lobby[data-lead=guizz]{--key:#cbb4ff;--bloom:#9261f24d}
+#shell #home .live-lobby[data-lead=zomby]{--key:#88dbff;--bloom:#3faffb40}
+#shell #home .live-lobby[data-lead=meli]{--key:#efbaff;--bloom:#d272fc47}
+#shell #home .live-lobby :is(button,div,aside,section){box-sizing:border-box;min-width:0}
+#shell #home .live-lobby .lobby-kicker{color:var(--brass);font-weight:800;letter-spacing:.19em;text-transform:uppercase}
+body[data-rpb-layout=stage] #shell #home .live-lobby .rpb-lobby-heading h1{
+ font-size:clamp(32px,3.3vw,60px)!important;line-height:1.03!important;margin:6px 0 0;letter-spacing:-.05em
+}
+#shell #home .live-lobby .rpb-lobby-heading h1 em{display:block;font-style:italic}
+body[data-rpb-layout=stage] #shell #home .live-lobby .rpb-season-mini{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:13px;
+ background:radial-gradient(ellipse at 100% 0,var(--bloom),transparent 72%),var(--glass)!important;
+ border-radius:16px 5px!important;border:1px solid var(--rim)!important
+}
+#shell #home .live-lobby .rpb-season-mini>div{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px}
+#shell #home .rpb-season-mini span{font-size:12px;font-weight:700;color:#e9eaf8}
+#shell #home #rpbLobbyLevel{font-size:clamp(15px,1.3vw,22px);line-height:1;color:var(--key)}
+#shell #home #rpbLobbyXP{width:100%;height:6px;appearance:none;border:0;background:#090d21;border-radius:10px;overflow:hidden}
+#rpbLobbyXP::-webkit-progress-bar{background:#090d21}
+#rpbLobbyXP::-webkit-progress-value{background:linear-gradient(90deg,var(--key),var(--brass))}
+#rpbLobbyXP::-moz-progress-bar{background:linear-gradient(90deg,var(--key),var(--brass))}
+#stageXpTotal{font-size:11px;font-weight:700;line-height:1.18;letter-spacing:.04em;color:#d2d5ef;font-variant-numeric:tabular-nums;text-align:right}
+body[data-rpb-layout=stage] #shell #home .live-lobby .lobby-event{
+ position:relative;overflow:hidden;border-radius:5px 20px!important;border-color:#ff9cc458!important;
+ box-shadow:inset 4px 0 #ff9bc8,inset 0 -25px 55px #230d33a1;padding-inline:15px!important
+}
+#shell #home .live-lobby .lobby-event strong{font-style:italic;letter-spacing:-.04em;font-size:clamp(21px,2vw,36px)}
+#shell #home .live-lobby .lobby-event>span{color:#ffc2de;font-weight:800}
+#shell #home .rpb-lobby-links{gap:7px}
+#home .stage-icon{width:18px;height:18px;flex:none;fill:none;stroke:var(--key);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+body[data-rpb-layout=stage] #shell #home .live-lobby :is(.lobby-right,.rpb-lobby-links) .lobby-link{
+ background:var(--glass)!important;border-radius:7px 12px!important;color:#faf6ff!important;
+ border:1px solid var(--rim)!important;min-height:44px!important;gap:7px;overflow-wrap:anywhere;white-space:normal;line-height:1.25
+}
+
+/* The beams are behind the illustration. The artist and the two action buttons
+   have their own rows so no button can cover the legs or the costume. */
+body[data-rpb-layout=stage] #shell #home .live-lobby .lobby-stage{
+ border-radius:24px 8px!important;border:1px solid #ffe9dc4a!important;
+ box-shadow:0 16px 46px #02061652,inset 0 1px #fff2,inset 0 -2px var(--key);
+ background-image:radial-gradient(ellipse at 50% 72%,var(--bloom),transparent 58%),var(--stage-lobby-art)!important;
+}
+#shell #home .lobby-stage .stage-lights{
+ position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;
+ background:linear-gradient(0deg,#080a1df7,transparent 30%,transparent 90%,#0f0c21a6)
+}
+.stage-lights i{
+ position:absolute;top:-4%;left:13%;width:48%;height:94%;transform-origin:top left;
+ background:linear-gradient(165deg,var(--key),transparent 84%);opacity:.15;clip-path:polygon(1% 0,4% 0,95% 100%,15% 100%)
+}
+.stage-lights i+i{left:auto;right:13%;scale:-1 1;transform-origin:center top}
+#shell #home .live-lobby .rpb-stage-label{
+ display:flex;align-items:center;gap:7px;position:absolute;left:14px;top:15px;
+ font-weight:850;font-size:10px;color:white;letter-spacing:.12em;
+ background:#0f11279e;border:1px solid #ffffff36;border-radius:20px;padding:7px 11px
+}
+#shell #home .live-lobby .rpb-stage-label::before{content:"";width:6px;height:6px;background:var(--key);box-shadow:0 0 9px var(--key);border-radius:50%}
+#shell #home .live-lobby .winter-lobby-link{top:12px;right:12px;min-height:44px;max-width:46%;line-height:1.05;border-radius:6px 15px}
+#shell #home .live-lobby .lobby-name{z-index:3;min-width:0;color:white;overflow-wrap:anywhere}
+#shell #home .live-lobby #lobbyName{display:block;font-weight:900;letter-spacing:-.035em;line-height:1.1;overflow-wrap:anywhere}
+#shell #home .live-lobby #lobbyLook{color:var(--key);font-size:clamp(12px,1.1vw,17px);font-weight:650;line-height:1.3}
+#shell #home .live-lobby .lobby-stage-actions button{
+ min-height:44px;border-radius:10px 4px;border-color:#ded6ff51;background:#161a31d9;
+ color:#fff;line-height:1.12;white-space:normal;font-weight:750;padding:7px 12px
+}
+#shell #home .live-lobby .lobby-stage-actions #lobbyGreeting{background:var(--key);color:#1b1429;border:1px solid #fffc}
+@media(min-width:1000px) and (min-height:521px){
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .live-lobby{
+  grid-template-columns:minmax(200px,.95fr) minmax(0,2.45fr) minmax(174px,.77fr)!important;
+  grid-template-rows:minmax(min-content,1fr) auto!important;gap:clamp(10px,1.3vw,21px)!important
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .live-lobby .lobby-stage{
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,auto)!important;
+  grid-template-rows:minmax(236px,1fr) auto!important;
+  gap:8px 12px;place-items:stretch!important;padding:58px 18px 16px!important;
+  min-height:clamp(360px,53dvh,740px)!important
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .live-lobby #lobbyDancer{
+  grid-area:1 / 1 / 2 / -1!important;position:relative!important;inset:auto!important;align-self:stretch;
+  width:100%!important;height:100%!important;min-height:0!important;transform:none!important;z-index:1
+ }
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .live-lobby :is(.lobby-name,.lobby-stage-actions){
+  position:relative!important;inset:auto!important;transform:none!important;align-self:center;
+  width:auto!important;min-width:0!important;max-width:none!important;margin:0!important
+ }
+ #shell #home.active .live-lobby .lobby-name{grid-area:2/1;text-align:left}
+ #shell #home.active .live-lobby #lobbyName{font-size:clamp(20px,2.2vw,38px)!important}
+ #shell #home.active .live-lobby .lobby-stage-actions{grid-area:2/2;display:flex;gap:7px}
+ #shell #home.active .live-lobby .lobby-stage-actions button{font-size:clamp(12px,1vw,16px)}
+ #shell #home .live-lobby .lobby-right h2{font-size:clamp(17px,1.5vw,24px);letter-spacing:-.04em;text-align:left}
+ #shell #home .live-lobby #lobbyCast .lobby-artist{
+  display:grid!important;grid-template-columns:clamp(36px,4.2vw,66px) minmax(0,1fr);align-items:center;
+  width:100%;gap:5px;text-align:left;min-height:clamp(49px,6.8dvh,86px)!important;padding:3px 7px!important
+ }
+ #shell #home .live-lobby #lobbyCast .lobby-artist b{color:inherit;font-size:clamp(11px,.97vw,16px)!important;overflow-wrap:anywhere}
+ #shell #home .live-lobby #lobbyCast .lobby-thumb{width:100%!important;height:clamp(39px,6.1dvh,76px)!important;transform:none}
+}
+#shell #home .live-lobby #lobbyCast .lobby-artist{
+ position:relative;background:var(--glass)!important;border:1px solid var(--rim)!important;
+ border-radius:14px 5px!important;overflow:hidden;box-shadow:none
+}
+#shell #home .live-lobby #lobbyCast .lobby-artist[aria-pressed=true]{
+ color:var(--key)!important;border-color:var(--key)!important;outline:none;
+ background:linear-gradient(114deg,var(--bloom),transparent 85%),#1d2038!important;
+ box-shadow:inset 3px 0 var(--key)
+}
+#shell #home .live-lobby #lobbyCast .lobby-artist:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+#shell #home .live-lobby #lobbyRecent{background:linear-gradient(118deg,#25223b,#11192c);border:1px solid var(--rim);border-radius:14px 5px;overflow-wrap:anywhere}
+#shell #home .live-lobby #lobbyRecentTitle{font-weight:700;color:var(--key)}
+#shell #home .live-lobby .lobby-song{border:1px solid var(--rim);border-radius:6px 16px;background:var(--glass);gap:12px}
+.stage-meter{margin-inline:auto 8px;display:flex;align-items:center;gap:3px;height:32px}
+.stage-meter i{display:block;background:var(--key);width:3px;height:48%;border-radius:5px}
+.stage-meter i:nth-child(2){height:90%;animation-delay:-.2s}
+.stage-meter i:nth-child(3){height:65%;animation-delay:-.55s}
+.stage-meter i:nth-child(4){height:100%;animation-delay:-.35s}
+.stage-meter i:nth-child(5){height:40%;animation-delay:-.09s}
+html body[data-rpb-layout=stage] #shell #home .live-lobby .lobby-bottom button{
+ position:relative;overflow:hidden;border-radius:6px 17px!important;border-color:#e2d8ff54!important;
+ background:linear-gradient(108deg,#403268,#242447)!important;color:white!important
+}
+html body[data-rpb-layout=stage] #shell #home .live-lobby .lobby-bottom .lobby-play{
+ background:linear-gradient(110deg,#ffdb96,#ff9b9f 64%,#ff8bc7)!important;color:#21132a!important;
+ box-shadow:inset 0 2px #fff8,0 5px 22px #fe809126!important
+}
+#shell #home .live-lobby .lobby-bottom button::after{
+ content:"";position:absolute;right:7%;top:-30%;width:9%;height:165%;pointer-events:none;
+ border-inline:2px solid currentColor;transform:skewX(-24deg);box-shadow:10px 0 currentColor;opacity:.12
+}
+@media(max-width:999px) and (orientation:portrait){
+ html[data-device] body[data-rpb-layout=stage] #shell #home.active .live-lobby .lobby-stage{
+  padding-top:60px!important;min-height:clamp(339px,49dvh,680px)!important
+ }
+ #shell #home.active .live-lobby .rpb-stage-label{left:8px!important;top:13px!important;font-size:9px;letter-spacing:.06em;padding:6px}
+ #shell #home.active .live-lobby .winter-lobby-link{top:6px;right:6px;max-width:56%;padding:4px 6px}
+ #shell #home .lobby-stage .winter-lobby-link img{width:18px}
+ #shell #home .live-lobby .lobby-stage-actions button{font-size:clamp(12px,3.1vw,21px)!important}
+ #shell #home .live-lobby .rpb-season-mini{gap:4px}
+ #shell #home .live-lobby #lobbyCast .lobby-artist[aria-pressed=true]{box-shadow:inset 0 -3px var(--key)}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #shell #home .live-lobby .rpb-stage-label{display:none!important}
+ #shell #home .live-lobby .winter-lobby-link{top:4px;right:4px;font-size:11px}
+ #shell #home .live-lobby .winter-lobby-link small{display:none}
+ #shell #home .live-lobby .lobby-left .rpb-lobby-links{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Versus. Keep the real links and the CPU disclosure in document order. */
+html body[data-rpb-layout=stage] #shell #versus #rpbPublicOnlineNotice{
+ --cherry:#ff97bc;--nova:#8af0ff;--accent:#ffda92;
+ display:grid!important;position:relative;isolation:isolate;overflow:hidden;
+ grid-template:"title modes" auto "duel modes" minmax(0,1fr) / minmax(0,1.45fr) minmax(315px,1fr)!important;
+ width:100%;max-width:none;box-sizing:border-box;align-items:center;
+ min-height:clamp(395px,59dvh,720px)!important;gap:12px clamp(12px,3.6vw,65px);padding:clamp(17px,3.2vmin,40px)!important;
+ background:linear-gradient(90deg,#150f244a 4%,transparent 37%,#0c1029a6 69%,#0a1025f2),
+  linear-gradient(0deg,#0d1329ea,transparent 40%,#080f27aa),var(--versus-arena) center / cover!important;
+ border:1px solid #b99cda70;border-radius:25px 7px;box-shadow:0 15px 42px #080a1d59
+}
+#shell #versus #rpbPublicOnlineNotice .rpb-online-copy{
+ grid-area:title;align-self:start;text-align:left;min-width:0;width:100%;padding:0;margin:0;z-index:1
+}
+#shell #versus .stage-eyebrow{display:flex;align-items:center;gap:9px;font-size:clamp(11px,1vw,16px);font-weight:850;letter-spacing:.14em;text-transform:uppercase;color:var(--nova)}
+.stage-eyebrow::before{content:"";width:27px;height:3px;background:linear-gradient(90deg,var(--cherry),var(--nova));transform:skew(-25deg)}
+#shell #versus #rpbPublicOnlineNotice #versusTitle{
+ font-size:clamp(38px,5.4vw,96px)!important;line-height:1.05;color:white;letter-spacing:-.06em;
+ margin:6px 0;overflow-wrap:anywhere;font-weight:950
+}
+#shell #versus #versusTitle em{font-style:italic;color:var(--cherry)}
+#shell #versus #rpbPublicOnlineNotice .rpb-online-copy p{font-size:clamp(13px,1.17vw,19px);color:#ecebff;max-width:42ch;margin:0}
+#shell #versus #rpbPublicOnlineNotice .rpb-online-emblem{
+ grid-area:duel;position:relative;display:grid!important;align-self:center;justify-self:center;align-items:center;
+ grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:0;width:100%;max-width:800px;
+ min-width:0;min-height:0;order:0;margin:0;padding:0;border:0;background:none;box-shadow:none;pointer-events:none
+}
+#rpbPublicOnlineNotice .arena-wing{
+ --team:var(--cherry);--wash:#ff609757;display:grid;justify-items:center;align-items:center;
+ min-width:0;position:relative;isolation:isolate
+}
+#rpbPublicOnlineNotice .arena-wing:last-child{--team:var(--nova);--wash:#32cdff5c}
+#rpbPublicOnlineNotice .arena-wing::before{
+ content:"";position:absolute;inset:auto 6% 12%;height:15%;border-radius:50%;
+ background:radial-gradient(ellipse,var(--wash),transparent);border:1px solid var(--team);
+ box-shadow:0 0 32px var(--wash),inset 0 0 16px var(--wash);z-index:-1
+}
+#rpbPublicOnlineNotice .arena-artist{
+ position:relative;width:100%;height:clamp(160px,min(21vw,30dvh),380px);
+ background-size:contain;background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 6px 8px #0a0a21)
+}
+#rpbPublicOnlineNotice .arena-artist>.costume-canvas{
+ position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none
+}
+#shell #versus #rpbPublicOnlineNotice .arena-wing>span{
+ padding:5px 15px;font-size:clamp(11px,1.15vw,18px);font-weight:900;letter-spacing:.12em;text-transform:uppercase;
+ color:var(--team);border-bottom:2px solid var(--team);background:#0b1029db;border-radius:10px 3px
+}
+#shell #versus #rpbPublicOnlineNotice .rpb-online-emblem strong{
+ font-size:clamp(42px,5.4vw,108px);font-weight:1000;line-height:1;letter-spacing:-.07em;font-style:italic;
+ color:white;text-shadow:-3px 2px #cb3979,3px -2px #00a9dc,0 6px 18px #0f0c26
+}
+#shell #versus #rpbPublicOnlineNotice .versus-entries{
+ display:grid;grid-area:modes;grid-template-columns:minmax(0,1fr);gap:clamp(9px,1.6dvh,22px);
+ align-self:center;width:100%;min-width:0
+}
+#shell #versus #rpbPublicOnlineNotice #rpbOnlineMain{--beam:var(--cherry);--flash:#a7356578}
+#shell #versus #rpbPublicOnlineNotice #rpbPrivateEntry{--beam:var(--nova);--flash:#24759978}
+#shell #versus #rpbPublicOnlineNotice #rpbVersusPractice{--beam:#c5b7ff;--flash:#643c9d78}
+html body[data-rpb-layout=stage] #shell #versus #rpbPublicOnlineNotice .versus-entries .versus-entry{
+ display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(10px,1.3vw,24px);
+ width:100%;min-width:0;min-height:clamp(88px,12.1dvh,148px);align-items:center;
+ padding:clamp(10px,1.5vw,23px);box-sizing:border-box;line-height:1.18;white-space:normal;
+ color:white;text-decoration:none;text-align:left;border:1px solid #dedaff40;
+ border-radius:18px 5px;background:linear-gradient(109deg,var(--flash),transparent 55%),#10152bef;
+ box-shadow:inset 4px 0 var(--beam),0 7px 19px #03081f44
+}
+#shell #versus #rpbPublicOnlineNotice .versus-entry .room-symbol{
+ display:grid;place-items:center;box-sizing:border-box;border-radius:15px 5px;
+ width:clamp(40px,4.3vw,68px);color:var(--beam);border:1px solid var(--beam);background:#10172b99
+}
+#shell #versus #rpbPublicOnlineNotice .versus-entry strong{
+ display:block;letter-spacing:-.032em;font-size:clamp(17px,1.8vw,32px);line-height:1.13;color:#fff;overflow-wrap:anywhere
+}
+#shell #versus #rpbPublicOnlineNotice .versus-entry small{display:block;line-height:1.35;margin-top:6px;font-size:clamp(12px,1vw,17px);color:#d6dbf2}
+#shell #versus #rpbPublicOnlineNotice .versus-entry i{color:var(--beam);font-size:27px}
+#shell #versus #rpbPublicOnlineNotice .versus-entry[aria-expanded=true] i{transform:rotate(90deg)}
+#shell #versus #rpbPublicOnlineNotice .versus-entry:focus-visible{outline:3px solid white;outline-offset:3px}
+#shell #versus #swLobby{border-radius:6px 18px;min-height:52px;gap:8px;padding-inline:clamp(10px,2vw,26px);white-space:normal;overflow-wrap:anywhere}
+#shell #versus #rpbTraining{
+ margin-top:12px;background:linear-gradient(135deg,#222040,#101629 70%);border:1px solid #bab0ff52;border-radius:16px 6px
+}
+#shell #versus #rpbTraining summary{min-height:44px;box-sizing:border-box;color:#f4f1ff;font-weight:800;line-height:1.3}
+#shell #versus #rpbTraining[open] summary{color:#bcfff2}
+#shell #versus #rpbTraining .arena-preview{border-color:#bcb4f657;border-radius:16px 6px}
+#shell #versus #rpbTraining .arena-rosters{gap:10px}
+@media(max-width:899px){
+ html body[data-rpb-layout=stage] #shell #versus #rpbPublicOnlineNotice{
+  grid-template:"title" auto "duel" auto "modes" auto / minmax(0,1fr)!important;
+  gap:12px;min-height:0!important;padding:14px!important;
+  background:linear-gradient(0deg,#0d1129fc 20%,#0d11296b 63%,#080f27b5),var(--versus-arena) center top / auto 65% no-repeat,#0b1127!important
+ }
+ #shell #versus #rpbPublicOnlineNotice .rpb-online-copy{text-align:center}
+ #shell #versus #rpbPublicOnlineNotice .rpb-online-copy p{margin:auto}
+ #shell #versus #rpbPublicOnlineNotice #versusTitle{font-size:clamp(30px,8vw,50px)!important}
+ #shell #versus #rpbPublicOnlineNotice .stage-eyebrow{justify-content:center}
+ #shell #versus #rpbPublicOnlineNotice .stage-eyebrow::after{content:"";width:27px;height:3px;background:linear-gradient(90deg,var(--nova),var(--cherry))}
+ #shell #versus #rpbPublicOnlineNotice .arena-artist{height:clamp(104px,18dvh,200px)}
+ #shell #versus #rpbPublicOnlineNotice .arena-wing>span{font-size:10px;padding:3px 9px}
+ html body[data-rpb-layout=stage] #shell #versus #rpbPublicOnlineNotice .versus-entries .versus-entry{
+  padding:10px 12px;min-height:76px;gap:10px
+ }
+ #shell #versus #rpbPublicOnlineNotice .versus-entry small{margin-top:3px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ html body[data-rpb-layout=stage] #shell #versus #rpbPublicOnlineNotice{
+  grid-template:"title modes" auto "duel modes" auto / minmax(0,1fr) minmax(240px,1.15fr)!important;
+  gap:6px 12px;min-height:0!important;padding:11px!important
+ }
+ #shell #versus #rpbPublicOnlineNotice .rpb-online-copy p{display:none}
+ #shell #versus #rpbPublicOnlineNotice #versusTitle{font-size:clamp(24px,4vw,38px)!important}
+ #shell #versus #rpbPublicOnlineNotice .arena-artist{height:clamp(86px,30dvh,160px)}
+ #shell #versus #rpbPublicOnlineNotice .rpb-online-emblem strong{font-size:30px}
+ html body[data-rpb-layout=stage] #shell #versus #rpbPublicOnlineNotice .versus-entries .versus-entry{
+  padding:8px;gap:7px;min-height:60px
+ }
+ #shell #versus #rpbPublicOnlineNotice .versus-entry .room-symbol{width:32px}
+ #shell #versus #rpbPublicOnlineNotice .versus-entry strong{font-size:15px}
+ #shell #versus #rpbPublicOnlineNotice .versus-entry small{font-size:11px;margin-top:2px}
+}
+
+/* The online arena runs in its own document. Respect its visibility and room state. */
+body[data-rpb-public=yes] #workspace :is(#setupPanel,#rpbParty){
+ border-color:#a2b5e053;border-radius:18px 5px;
+ background:linear-gradient(136deg,#1a2238f5,#101326f7);box-shadow:inset 0 2px #84d9ee39
+}
+body[data-rpb-public=yes] #workspace #rpbParty{box-shadow:inset 0 2px #ff94bf80}
+body[data-rpb-public=yes] #workspace .arena-section-heading h2{letter-spacing:-.035em;line-height:1.16}
+body[data-rpb-public=yes] #workspace .arena-step-number{background:#11152c;color:#8eeeff;border-color:#8eeeff6b}
+body[data-rpb-public=yes] #workspace :is(#arenaViews,#arenaModes,#arenaFormats) button{border-radius:11px 4px;font-weight:750}
+body[data-rpb-public=yes] #workspace :is(#arenaViews,#arenaModes,#arenaFormats) button[aria-pressed=true]{
+ color:#e6fffb;border-color:#88e5f7;background:linear-gradient(120deg,#1d5164,#2a3152);box-shadow:inset 0 -3px #86fcf1
+}
+body[data-rpb-public=yes] #workspace .arena-primary-actions :is(#match,#create,#rpbPartyStart):not(:disabled){
+ color:#210e29;background:linear-gradient(107deg,#ffcf92,#ff99bf);border:1px solid #ffe4af;border-radius:13px 5px
+}
+@keyframes frontBeam{to{transform:rotate(-13deg);opacity:.07}}
+@keyframes frontMeter{to{transform:scaleY(.33)}}
+@keyframes frontSpot{from{opacity:0;transform:translateY(10px)}}
+@keyframes frontVersus{from{opacity:0;transform:scale(.8) rotate(-8deg)}}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-rpb-menu-fx=off]) #home.active:not([data-effects=off]) .stage-lights i{animation:frontBeam 5s ease-in-out infinite alternate}
+ html:not([data-rpb-menu-fx=off]) #home.active:not([data-effects=off]) .stage-lights i+i{animation-delay:-3s}
+ html:not([data-rpb-menu-fx=off]) #home.active:not([data-effects=off]) .stage-meter i{animation-name:frontMeter;animation-duration:.59s;animation-direction:alternate;animation-iteration-count:infinite}
+ html:not([data-rpb-menu-fx=off]) #shell #versus.active .arena-wing{animation:frontSpot .36s ease-out both}
+ html:not([data-rpb-menu-fx=off]) #shell #versus.active .rpb-online-emblem>strong{animation:frontVersus .33s .12s ease-out both}
+ html:not([data-rpb-menu-fx=off]) #shell #versus.active .versus-entries{animation:frontSpot .28s ease-out both}
+}
+@media(hover:hover){
+ #shell #home .live-lobby :is(.lobby-link,.lobby-artist,.lobby-bottom button,.lobby-event):hover:not(:disabled){outline:1px solid var(--key);outline-offset:-2px}
+}
+@media(forced-colors:active){
+ #shell #home #lobbyCast .lobby-artist[aria-pressed=true]{outline:3px solid Highlight;outline-offset:-3px}
+}

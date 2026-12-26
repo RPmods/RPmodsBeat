@@ -44,6 +44,22 @@ for(const hd of [false,true]){
 }
 assert.ok(existsSync(new URL('assets/ui/live/boutique.webp',root)));
 
+// Clothing is part of the artist texture. Hair, eyes and equipped FX may
+// add their own resources but a dye must never request a second silhouette.
+for(const c of activeCast)for(const hd of [false,true]){
+ const base=window.CherryMotion.assets(c,{},hd);
+ const custom={hair:'ocean',eyes:'aqua',accessory:'moon'};
+ const expected=window.CherryMotion.staticLayers(c,custom,'idle',true,hd);
+ for(const cloth of ['mint','legend-rose','lunar-brocade','solar-velvet','stage-regalia','zomby-night']){
+  assert.deepEqual(window.CherryMotion.assets(c,{cloth},hd),base,c+' '+cloth);
+  const next=window.CherryMotion.staticLayers(c,{...custom,cloth},'idle',true,hd);
+  assert.deepEqual(next.imgs,expected.imgs,c+' '+cloth+' must not cover hair or eyes');
+  assert.equal(next.cloth,cloth);
+  assert.equal(next.icon,'moon');
+ }
+}
+console.log('PASS clothing dyes reuse base art on all five artists, both resolutions');
+
 const motion=window.CherryMotion,{uv,indices}=motion.surfaceTopology();
 const clips=['idle-lobby','greet','strike-left','strike-right','strike-up','strike-down','victory','defeat','wardrobe-bow','wardrobe-spin','wardrobe-dance','wardrobe-pose','wardrobe-cheer','reward-elite','victory-idle','defeat-idle'];
 let poses=0;
