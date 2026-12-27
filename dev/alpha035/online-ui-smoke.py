@@ -53,7 +53,7 @@ with sync_playwright() as p:
                     assert all(record["redemptions"].get(k,0)>=v for k,v in profile_record["redemptions"].items())
                     profile_writes.append(record)
                     profile_record.update(record)
-                codes={"/codes/fixture-gift.json":{"enabled":True,"repeatable":False,"coins":250,"tickets":3},"/codes/fixture-expired.json":{"enabled":True,"repeatable":False,"coins":99,"expiresAt":1},"/codes/fixture-disabled.json":{"enabled":False,"repeatable":False,"coins":100}}
+                codes={"/codes/fixture-gift.json":{"enabled":True,"repeatable":False,"coins":500,"tickets":10},"/codes/fixture-expired.json":{"enabled":True,"repeatable":False,"coins":99,"expiresAt":1},"/codes/fixture-disabled.json":{"enabled":False,"repeatable":False,"coins":100}}
                 fixtures={f"/rpbSparkV1/{CODE}.json":ROOM,f"/rpbSparkPartyV1/{PARTY_CODE}.json":PARTY,"/users/fixture-user.json":profile_record,**codes}
                 payload=fixtures.get(url.path)
                 route.fulfill(body=json.dumps(payload),content_type="application/json",headers={"Access-Control-Allow-Origin":"*","Access-Control-Expose-Headers":"ETag","ETag":'"fixture-etag"'})
@@ -201,8 +201,8 @@ with sync_playwright() as p:
             redeem_code("  FIXTURE-GIFT  ","Canje sincronizado")
             assert len(profile_writes)==before+1
             assert profile_record["redemptions"]=={"legacy":1,"fixture-gift":1}
-            assert profile_record["profile"]["coins"]==7750 and profile_record["profile"]["tickets"]==26
-            assert page.evaluate("CBGame.profile().coins===7750 && CBGame.profile().tickets===26")
+            assert profile_record["profile"]["coins"]==8000 and profile_record["profile"]["tickets"]==33
+            assert page.evaluate("CBGame.profile().coins===8000 && CBGame.profile().tickets===33")
             redeem_code("fixture-gift","Código ya utilizado")
             redeem_code("fixture-expired","Código no disponible")
             redeem_code("fixture-disabled","Código no disponible")
