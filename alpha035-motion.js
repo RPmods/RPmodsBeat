@@ -880,6 +880,20 @@ window.CherryMotion=(()=>{
   if(meshRequested&&pixiMesh.enqueue(job))return;
   commit(job);
  }
+ // Reuse a 1:1 copy only on repeat paints of a downscaled costume.
+ // The source is immutable per mount. Cap each copy at 4 MiB of RGBA pixels.
+ function actorBitmap(i,tex){
+  const size=i.cv.width;
+  if(size>=tex.width||size>1024)return tex;
+  if(i.bitmap?.width===size)return i.bitmap;
+  if(i.bitmapSize!==size){i.bitmapSize=size;return tex;}
+  const copy=canvas(size),ctx=copy.getContext('2d');
+  if(!ctx)return tex;
+  ctx.imageSmoothingQuality='high';
+  ctx.drawImage(tex,0,0,size,size);
+  i.bitmap=copy;
+  return copy;
+ }
  function commit({i,a,t,tex,meshRequested,sx,sy},atlas,cell){
   const opacity=clamp(a.alpha),scale=i.cv.width/480,m=data[i.c];
   if(i.authored){
@@ -905,7 +919,13 @@ window.CherryMotion=(()=>{
   const renderer=i.authored?'stage-poses':i.fixedSkin?'winter-rigid':rigidSprites?(i.c==='ruby'?'wizz-sprites':'cast-sprites'):atlas?'pixi':meshRequested?'rigid-fallback':'rigid';
   if(i.cv.dataset.motionRenderer!==renderer)i.cv.dataset.motionRenderer=renderer;
   if(atlas)ctx.drawImage(atlas,sx,sy,cell,cell,0,0,480,480);
-  else if(i.authored){ctx.save();authoredRoot(ctx,i,a);ctx.drawImage(tex,0,0,480,480);ctx.restore();}
+  else if(i.authored){
+   const bitmap=actorBitmap(i,tex);
+   ctx.save();authoredRoot(ctx,i,a);
+   // The cached bitmap is already at native size with integral translation.
+   if(bitmap!==tex)ctx.imageSmoothingEnabled=false;
+   ctx.drawImage(bitmap,0,0,480,480);ctx.restore();
+  }
   else if(rigidSprites)drawSpriteActor(ctx,i,a,t);
   else drawCanvasActor(ctx,tex,a,i.c);
   ctx.save();
@@ -970,7 +990,7 @@ window.CherryMotion=(()=>{
   }
   const size=Math.min(hd?1536:768,Math.max(144,Math.round(side*scale)));
   if(old?.key===key&&el.classList.contains('motion-mounted')&&(old.pending||el.contains(old.cv))){
-   if(Math.abs(old.cv.width-size)>(preview?20:65)){old.cv.width=old.cv.height=size;old.ctx.imageSmoothingQuality=preview?'high':'medium';old.renderAt=undefined;old.paintSize=0;}
+   if(Math.abs(old.cv.width-size)>(preview?20:65)){old.cv.width=old.cv.height=size;old.ctx.imageSmoothingQuality=preview?'high':'medium';old.renderAt=undefined;old.paintSize=0;old.bitmap=null;old.bitmapSize=0;}
    return old;
   }
   const cv=canvas(size);
@@ -1108,7 +1128,7 @@ window.CherryMotion=(()=>{
   const interval=1/(mobile?(cue.secondary?20:30):cue.secondary?30:60)-.001;
   if(cue.final||i.renderAt===undefined||rewind||t-i.renderAt>=interval){
    i.renderAt=t;
-   if(i.tex)try{render(i,a,t);el.classList.add('motion-ready');}
+   if(i.tex)try{render(i,a,t);if(!el.classList.contains('motion-ready'))el.classList.add('motion-ready');}
    catch(e){el.classList.remove('motion-ready');if(!i.reported){i.reported=true;console.warn('Rig fallback',e);}}
   }
   return a;

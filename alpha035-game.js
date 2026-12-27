@@ -308,14 +308,22 @@ function particles(side,g){
  const count=particleCount(base);
  if(!count||menuReducedMotion.matches)return;
  while(layer.childElementCount+count>45)layer.firstElementChild.remove();
- const batch=document.createDocumentFragment(),group=[];
- for(let i=0;i<count;i++){
-  const a=g==='miss'?Math.PI*i/Math.max(1,count-1):i/count*Math.PI*2,e=document.createElement('i'),reach=(mobile?52:78)+16*(i%3);
-  e.className='particle performance-particle';e.dataset.grade=g;e.setAttribute('aria-hidden','true');
-  e.style.setProperty('--dx',Math.cos(a)*reach+'px');e.style.setProperty('--dy',(g==='miss'?Math.sin(a)*reach*.65+12:Math.sin(a)*reach-45)+'px');
-  e.dataset.shape=g==='miss'?'trail':['prism','star','trail'][i%3];
-  e.style.setProperty('--particle-delay',i%3*24+'ms');batch.append(e);group.push(e);
+ // Grades, device profiles and density levels form a small fixed set.
+ // Clone fresh nodes so overlapping hits each get their own CSS animation.
+ const patterns=particles.patterns??=new Map(),key=mobile+':'+g+':'+count;
+ let pattern=patterns.get(key);
+ if(!pattern){
+  pattern=document.createDocumentFragment();
+  for(let i=0;i<count;i++){
+   const a=g==='miss'?Math.PI*i/Math.max(1,count-1):i/count*Math.PI*2,e=document.createElement('i'),reach=(mobile?52:78)+16*(i%3);
+   e.className='particle performance-particle';e.dataset.grade=g;e.setAttribute('aria-hidden','true');
+   e.style.setProperty('--dx',Math.cos(a)*reach+'px');e.style.setProperty('--dy',(g==='miss'?Math.sin(a)*reach*.65+12:Math.sin(a)*reach-45)+'px');
+   e.dataset.shape=g==='miss'?'trail':['prism','star','trail'][i%3];
+   e.style.setProperty('--particle-delay',i%3*24+'ms');pattern.append(e);
+  }
+  patterns.set(key,pattern);
  }
+ const batch=pattern.cloneNode(true),group=Array.from(batch.children);
  layer.append(batch);
  setTimeout(()=>{for(const e of group)e.remove()},850);
 }
