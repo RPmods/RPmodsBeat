@@ -125,6 +125,65 @@
   c.restore();
  }
 
+ // Timed from the current prize, never the most valuable item in the batch.
+ // The character is a separate layer above the vinyl and its light trails.
+ function signature(c,r,age,tier,colors,lite){
+  const [rim,ink,accent]=colors;
+  const beat=ease(age/.65),drift=age*.34;
+  c.save();
+  if(tier==='epic'){
+   // Two elliptical comet paths cross on the downbeat.
+   for(const side of [-1,1]){
+    c.save();c.rotate(side*.46);
+    const a=beat*3.7+drift+(side<0?Math.PI:0),rx=r*1.46,ry=r*.62;
+    for(let i=lite?2:5;i>=0;i--){
+     const start=a-i*.26;
+     c.beginPath();c.ellipse(0,0,rx,ry,0,start-.28,start);
+     c.globalAlpha=.93-i*.15;c.strokeStyle=side>0?rim:accent;
+     c.lineWidth=r*.006*(6-i);c.stroke();
+    }
+    c.fillStyle='#fff';star(c,rx*cos(a),ry*sin(a),r*.067);
+    c.restore();
+   }
+  }else if(tier==='legendary'){
+   // An amber fan opens from the twelve o'clock mark like an octave of keys.
+   const count=lite?8:16;
+   c.rotate(-Math.PI/2);
+   for(let i=-count;i<=count;i++){
+    const spread=i/count;
+    c.save();c.rotate(spread*2.22*beat);
+    const length=r*(.13+.17*(1-Math.abs(spread))+.07*cos(3*age+i*2));
+    c.globalAlpha=beat*(i%2?.54:.91);
+    c.fillStyle=i%2?ink:rim;c.fillRect(r*1.13,-r*.025,length,r*.05);
+    if(i%4===0){
+     c.fillStyle=accent;
+     star(c,r*1.19+length,0,r*(i===0?.08:.041));
+    }
+    c.restore();
+   }
+  }else if(tier==='exotic'){
+   // A pair of iridescent ribbons unfurls into a moving stellar crown.
+   const steps=lite?28:64;
+   for(const side of [-1,1]){
+    const color=side===1?accent:rim;
+    for(let i=0;i<steps;i+=steps/4){
+     const a=i/steps*tau+side*drift;
+     const d=r*(1+.31*beat+.11*sin(5*a+side*age*2));
+     c.fillStyle=color;star(c,cos(a)*d,sin(a)*d,r*(.05+.024*cos(age*3+i)));
+    }
+    c.beginPath();
+    for(let i=0;i<=steps;i++){
+     const u=i/steps,a=u*tau+side*drift;
+     const d=r*(1+.31*beat+.11*sin(5*a+side*age*2));
+     c.lineTo(cos(a)*d,sin(a)*d);
+    }
+    c.closePath();c.strokeStyle=color;c.lineWidth=r*.012;c.stroke();
+    c.strokeStyle=color+'38';c.lineWidth=r*.057;c.stroke();
+   }
+  }
+  c.restore();
+ }
+
  function draw(c,w,h,elapsed,plan,prize,age,tier,lite,winter,sinceDeal=age){
   const t=elapsed/1000,m=Math.min(w,h),portrait=w<h;
   const progress=clamp(elapsed/plan.release),after=clamp((elapsed-plan.release)/(plan.reveal-plan.release));
@@ -143,6 +202,7 @@
   c.save();c.translate(x,y);
   halo(c,radius*1.62,colors[1]);
   vinyl(c,radius,t+progress*3,1-lift,pulse,colors,lite);
+  if(prize&&tier!=='rare')signature(c,radius,age,tier,colors,lite);
   const blast=prize?age/.74:after*1.2;
   const high=colors===palettes.legendary||colors===palettes.exotic;
   if(!prize&&high&&progress>.58&&progress<1){
@@ -163,7 +223,8 @@
   c.globalAlpha=1;
   c.restore();
   // Trailing comets become floating stars and foil on each reveal.
-  for(let i=0;i<(lite?26:high?82:55);i++){
+  const sparks=lite?20:prize&&age>2?32:high?54:42;
+  for(let i=0;i<sparks;i++){
    const k=(i*.618+t*(prize ? .092 : progress*.41+.16))%1;
    const a=i*2.39996+t*(prize ? .11 : .27);
    const d=(prize ? .225+.34*k : .05+.62*k*k);

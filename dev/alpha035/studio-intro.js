@@ -20,6 +20,31 @@
   intro.style.setProperty('--intro-duration', duration+'ms');
   intro.style.setProperty('--intro-handoff', fade+'ms');
 
+  // Keep the original words, spacing and <em> in the DOM. One accessible
+  // name for each signature, one CSS delay per glyph, no per-letter timers.
+  const effects = !reduced && root.dataset.pulseDecor !== 'off' && root.dataset.rpbMenuFx !== 'off';
+  if (effects) {
+    for (const title of intro.querySelectorAll('.rpb-intro-projects strong, .rpb-intro-studio strong')) {
+      title.setAttribute('role', 'img');
+      title.setAttribute('aria-label', title.textContent);
+      let index = 0;
+      for (const part of [title, ...title.querySelectorAll('em')]) {
+        for (const node of [...part.childNodes]) {
+          if (node.nodeType !== Node.TEXT_NODE) continue;
+          node.replaceWith(...Array.from(node.data, char => {
+            if (!char.trim()) return char;
+            const glyph = document.createElement('span');
+            glyph.className = 'rpb-glyph';
+            glyph.setAttribute('aria-hidden', 'true');
+            glyph.style.setProperty('--beat', index++);
+            glyph.textContent = char;
+            return glyph;
+          }));
+        }
+      }
+    }
+  }
+
   const show = (name) => {
     intro.dataset.scene = name;
     for (const scene of intro.querySelectorAll('.rpb-intro-scene')) {
@@ -29,7 +54,7 @@
   // A single transparent score behind the signatures. The timeline never
   // depends on the frame rate or on canvas availability.
   function startScore(){
-    if(reduced)return ()=>{};
+    if(!effects)return ()=>{};
     const canvas=document.createElement('canvas');
     canvas.className='rpb-intro-score';
     canvas.setAttribute('aria-hidden','true');

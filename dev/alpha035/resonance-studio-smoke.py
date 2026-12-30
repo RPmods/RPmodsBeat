@@ -50,6 +50,15 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
     assert page.evaluate("sessionStorage.getItem('rpb.notice.simple-motion.v3')")=="1"
     page.evaluate("CBGame.useProfile({...CBGame.profile(),tickets:20,coins:1200,rpbGacha:{shards:0,pity:{standard:{exotic:79,epic:0}}}})")
     page.evaluate("document.querySelector('.sidebar [data-page=gacha]').click()")
+    # Reduced motion keeps each cover static and the free rehearsal accessible.
+    expect(page.locator('#rpbStudioIntro .rpb-glyph')).to_have_count(0)
+    covers=set()
+    for banner in ['classic','shark','winter','all']:
+     page.locator('#summonTabs [data-banner='+banner+']').click()
+     cover=page.locator('#gacha .summon-showcase')
+     expect(cover).to_have_attribute('data-banner',banner)
+     covers.add(cover.evaluate("el=>getComputedStyle(el).getPropertyValue('--cover')"))
+    assert len(covers)==4 and all('url(' in c for c in covers),covers
     sizes=[(1440,900),(1366,768),(1024,640),(900,650)] if device=='pc' else [(393,873),(360,640),(320,568),(667,375),(844,390),(873,393),(768,1024)]
     for width,height in sizes:
      page.set_viewport_size({'width':width,'height':height});page.wait_for_timeout(350)
@@ -94,6 +103,14 @@ with ThreadingHTTPServer(('127.0.0.1',8105),Quiet) as server:
     expect(page.locator('.rpb-prize-next')).to_be_enabled(timeout=10000)
     expect(page.locator('.rpb-prize-acquisition')).to_have_text('MUESTRA · NO SE ENTREGA')
     visible_bounds(page,['.rpb-prize-art','.rpb-prize-stage h2','.rpb-prize-next'])
+    # The rehearsal can switch to another rarity without touching the wallet.
+    choices=page.locator('.harbor-replay button')
+    expect(choices).to_have_count(4)
+    visible_bounds(page,['.harbor-replay'])
+    page.locator('.harbor-replay button[data-tier=legendary]').click()
+    expect(page.locator('.rpb-prize-next')).to_be_enabled(timeout=10000)
+    expect(page.locator('#resonanceHarbor')).to_have_attribute('data-rarity','legendary')
+    expect(page.locator('.harbor-replay [aria-pressed=true]')).to_have_text('LEGENDARIO')
     page.locator('.rpb-prize-next').click()
     expect(page.locator('#resonanceHarbor')).to_have_count(0)
     page.locator('#rpbRehearse').click()

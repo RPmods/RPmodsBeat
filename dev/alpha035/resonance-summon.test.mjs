@@ -48,6 +48,7 @@ const start=()=>api.begin({rarity:'exotic',count:10,pulls,skip:new NodeStub(),on
 assert.equal(start(),-1);
 const dialog=doc.body.children.at(-1),cards=dialog.querySelector('.rpb-pull-signals').children;
 assert.equal(dialog.dataset.theme,'winter');
+assert.ok(!dialog.children.some(n=>n.className==='harbor-replay'));
 assert.equal(cards[3].dataset.rarity,'mystery');
 pulls[0].item.currency='coins';pulls[2].item.currency='tickets';
 for(const i of pulls.keys()){
@@ -110,6 +111,32 @@ console.log('PASS animated ten-pull tracks the visible prize and stops at the su
 }
 console.log('PASS isolated rehearsal and early close');
 
+// Change the presentation without another roll. Discard input from stale dialogs.
+{
+ const sample=Object.freeze({name:'Winter Resonance',character:'ruby'});
+ const seen=[];
+ const strip=dialog=>dialog.children.find(n=>n.className==='harbor-replay');
+ api.rehearse(sample,(_,item)=>{seen.push(item)});
+ drain();
+ const stale=strip(doc.body.children.at(-1)).children[0];
+ for(const kind of kinds){
+  const before=doc.body.children.at(-1);
+  strip(before).children.find(n=>n.dataset.tier===kind).onclick();
+  assert.equal(before.open,false);
+  const current=doc.body.children.at(-1);
+  stale.onclick();
+  assert.equal(doc.body.children.at(-1),current);
+  drain();
+  assert.equal(current.dataset.rarity,kind);
+  assert.equal(current.dataset.demo,'true');
+  assert.equal(current.dataset.banner,'winter');
+ }
+ assert.deepEqual(seen,Array(5).fill(sample));
+ api.end();
+ assert.equal(timers.size,0);assert.equal(frame,null);assert.equal(ended,2);
+}
+console.log('PASS preview all four rarities, stale controls and cleanup');
+
 // Check vector geometry at different timestamps. No DOM, video, network or native graphics required.
 {
  const graphics={};
@@ -132,6 +159,9 @@ console.log('PASS isolated rehearsal and early close');
   assert.equal(depth,0);assert.equal(ctx.globalAlpha,1);assert.ok(lines>100);
   return coordinateSum;
  }
+ // A palette swap alone must not count as a unique reveal.
+ const stages=kinds.map(kind=>sample(1280,720,kind,false,true,5200));
+ assert.equal(new Set(stages).size,4);
  for(const kind of kinds)for(const [w,h] of [[320,568],[844,390],[1440,900]]){
   for(const lite of [true,false]){
    const shot=t=>sample(w,h,kind,lite,false,t);

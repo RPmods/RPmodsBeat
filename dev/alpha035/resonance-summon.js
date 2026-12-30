@@ -7,6 +7,7 @@
 })(typeof globalThis!=="undefined"?globalThis:this,root=>{
  "use strict";
  const labels={rare:"RARO",epic:"ÉPICO",legendary:"LEGENDARIO",exotic:"EXÓTICO"};
+ const colors={rare:'#94c5ff',epic:'#c5a0ff',legendary:'#ffe1a0',exotic:'#a9fff1'};
  const durations={rare:2320,epic:3100,legendary:3760,exotic:4480};
  const liteDurations={rare:1680,epic:2320,legendary:2700,exotic:3340};
  const harbor="dev/alpha035/assets/resonance-harbor.webp";
@@ -95,10 +96,13 @@
  // Isolated preview: no roll, profile write, payment or result dialog.
  function rehearse(item,renderArt,volume=0){
   if(!item||active||!root.document)return;
-  const skip=root.document.createElement('button');
-  skip.type='button';skip.onclick=end;
-  return begin({rarity:'exotic',count:1,pulls:[{item,rarity:'exotic'}],
-   renderArt,skip,onSkip:end,volume,sound:volume>0,demo:true});
+  function play(rarity){
+   const skip=root.document.createElement('button');
+   skip.type='button';skip.onclick=end;
+   return begin({rarity,count:1,pulls:[{item,rarity}],
+    renderArt,skip,onSkip:end,volume,sound:volume>0,demo:true,replay:play});
+  }
+  return play('exotic');
  }
 
  function end(){
@@ -116,7 +120,7 @@
   current.focus?.focus({preventScroll:true});
  }
 
- function begin({rarity,count,pulls=[],renderArt,skip:button,onSkip,volume=0,sound=false,demo=false}){
+ function begin({rarity,count,pulls=[],renderArt,skip:button,onSkip,volume=0,sound=false,demo=false,replay}){
   if(!root.document||!button)return 1800;
   end();
   const d=root.document,{reduced,lite}=preferences(),p=plan(rarity,reduced,lite,count);
@@ -128,7 +132,9 @@
    scene.id="resonanceHarbor";
    scene.dataset.demo=String(demo);
    button.textContent=demo?"Cerrar prueba":"Ver resumen";
-   const winter=d.getElementById('gacha')?.dataset.banner==='winter';
+   const banner=d.getElementById('gacha')?.dataset.banner||'all';
+   scene.dataset.banner=banner;
+   const winter=banner==='winter';
    scene.dataset.theme=winter?'winter':'concert';
    const premium=p.rarity!=='rare';
    scene.dataset.rarity="rare";
@@ -175,6 +181,7 @@
     signals.append(item);
     return ()=>{
      item.dataset.revealed="yes";
+     item.style.setProperty('--signal-color',colors[itemRarity]);
      item.removeAttribute("aria-hidden");
      item.setAttribute("aria-label",item.dataset.number+" · "+name.textContent+" · "+tier.textContent);
      if(!demo&&renderArt&&pull.item){
@@ -206,6 +213,29 @@
    }
    let metadata=null,startAt=0,token=0,rewardClip='reward-rare';
    const session=active;
+   // Only the cost-free rehearsal can restart. No callbacks into the roll path.
+   if(demo&&replay){
+    const strip=d.createElement('div');
+    strip.className='harbor-replay';
+    strip.setAttribute('role','group');
+    strip.setAttribute('aria-label','Repetir la animación por rareza');
+    for(const [kind,label] of Object.entries(labels)){
+     const choice=d.createElement('button');
+     choice.type='button';
+     choice.textContent=label;
+     choice.dataset.tier=kind;
+     choice.setAttribute('aria-pressed',String(kind===rarity));
+     choice.setAttribute('aria-label','Probar animación de rareza '+label.toLowerCase());
+     choice.style.setProperty('--tone',colors[kind]);
+     choice.onclick=()=>{
+      if(active!==session)return;
+      end();
+      replay(kind);
+     };
+     strip.append(choice);
+    }
+    scene.append(strip);
+   }
    const canvas=scene.querySelector('.rpb-vfx-canvas'),ctx=canvas?.getContext('2d');
    let width=0,height=0,burstRarity=rarity,firstArrival=null;
    const opening=performance.now();
@@ -227,7 +257,6 @@
      });
     }catch{/* Audio is decorative; a closed/suspended context never blocks the reward. */}
    }
-   const colors={rare:'#94c5ff',epic:'#c5a0ff',legendary:'#ffe1a0',exotic:'#a9fff1'};
    // Cap the backing surface even on high-density and 4K displays.
    function particles(now){
     if(!ctx||d.hidden||!root.RPBHarbor||!scene.dataset.rendered)return;
@@ -305,7 +334,7 @@
    const animate=now=>{
     if(active!==session)return;
     const idle=cursor>0&&now/1000-startAt>2;
-    if(d.hidden||now-lastPaint<(lite||idle?32:15)){
+    if(d.hidden||now-lastPaint<(idle?48:lite?32:15)){
      session.frame=requestAnimationFrame(animate);return;
     }
     lastPaint=now;
@@ -358,11 +387,12 @@
   panel.hidden=false;
   const limited=b.group==="limited",limit=limited?120:80;
   d.getElementById("rpbPityNumber").textContent=(limited?p.since:p.exotic)+" / "+limit;
-  d.getElementById("rpbPityMeter").max=limit;
-  d.getElementById("rpbPityMeter").value=limited?p.since:p.exotic;
+  const meter=d.getElementById('rpbPityMeter');
+  meter.max=limit;
+  meter.value=limited?p.since:p.exotic;
+  meter.setAttribute('aria-valuetext',meter.value+' de '+limit+' giros');
   const caption=panel.querySelector('div > span');
   if(caption)caption.textContent=limited?'GARANTÍA DEL DESTACADO':'GARANTÍA EXÓTICA';
-  const meter=d.getElementById('rpbPityMeter');
   meter.setAttribute('aria-label',limited?'Progreso del destacado':'Progreso del exótico');
   panel.dataset.guaranteed=String(b.group==="limited"&&p.guaranteed);
   const hint=panel.querySelector('.resonance-guarantee');
