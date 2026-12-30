@@ -65,6 +65,13 @@ with sync_playwright() as p:
                 frame:center(rect(frame)), icon:center(rect(frame.querySelector('img')))
             };
         }""")
+        for scene,name in [('projects','RodrigoRPmods'),('studio','RPmods Games')]:
+            word=page.locator('.rpb-intro-'+scene+' strong')
+            expect(word).to_have_attribute('aria-label',name)
+            expect(word).to_have_text(name)
+            glyphs=word.locator('.rpb-glyph[aria-hidden=true]')
+            assert ''.join(glyphs.all_text_contents())==name.replace(' ','')
+            assert glyphs.evaluate_all("els=>els.every((el,i)=>Number(el.style.getPropertyValue('--beat'))===i)")
         assert len(centers['rings'])==3
         for ring in centers['rings']:
             assert max(abs(a-b) for a,b in zip(ring,centers['viewport']))<1,centers

@@ -175,20 +175,63 @@ dialog#rpbFitting {
 #rpbStudioIntro[data-scene=games] .rpb-intro-score { opacity:.19; }
 #rpbStudioIntro .rpb-intro-studio em { color:#ffd399; }
 #rpbStudioIntro .rpb-intro-projects small { color:#9eeff3; letter-spacing:.48em; text-indent:.48em; }
+/* Signatures share the scene clock. Only the visible wordmark animates. */
+html #rpbStudioIntro[data-scene] :is(.rpb-intro-projects,.rpb-intro-studio) .rpb-intro-title strong {
+  position:relative; animation:none!important; color:#fffaff;
+  text-shadow:0 .05em .17em #090e30; letter-spacing:-.052em;
+}
+#rpbStudioIntro .rpb-intro-title .rpb-glyph { display:inline-block; }
+#rpbStudioIntro .rpb-intro-studio .rpb-intro-title em { color:#ffcf89; font-style:italic; }
+#rpbStudioIntro .rpb-intro-studio .rpb-intro-trace {
+  position:relative; width:85%; background:linear-gradient(90deg,transparent,#6cf4ff 24%,#fff,#ffbf77 76%,transparent);
+}
 @media (prefers-reduced-motion:no-preference) {
-  #rpbStudioIntro[data-scene=projects] .rpb-intro-projects .rpb-intro-title strong,
-  #rpbStudioIntro[data-scene=studio] .rpb-intro-studio .rpb-intro-title strong {
-    animation:signatureRise 1.1s cubic-bezier(.2,.74,.2,1) both, signatureLight 1.9s .15s ease-out both;
-    padding:.1em; margin:-.1em;
-    color:transparent; text-shadow:none; background:linear-gradient(105deg,#faf5ff 32%,#a5f0ff 43%,#fff7d9 48%,#ffd2ae 53%,#faf5ff 63%) 100% 50% / 320% 100%;
-    background-clip:text; -webkit-background-clip:text; filter:drop-shadow(0 4px 12px #100e2b);
+  html:not([data-pulse-decor=off]):not([data-rpb-menu-fx=off]) #rpbStudioIntro[data-scene=projects] .rpb-intro-projects .rpb-glyph { animation:signatureDecode .31s steps(5,end) calc(140ms + var(--beat)*53ms) both; }
+  html:not([data-pulse-decor=off]):not([data-rpb-menu-fx=off]) #rpbStudioIntro[data-scene=projects] .rpb-intro-projects strong[aria-label]::before, html:not([data-pulse-decor=off]):not([data-rpb-menu-fx=off]) #rpbStudioIntro[data-scene=projects] .rpb-intro-projects strong[aria-label]::after {
+    content:attr(aria-label); position:absolute; inset:0; pointer-events:none;
+    color:#79f9ff; text-shadow:none; opacity:0; clip-path:inset(32% 0 55%);
+    animation:signatureCut .22s 1.16s steps(3,end);
   }
-  #rpbStudioIntro[data-scene=projects] .rpb-intro-projects small { animation:signatureRise .95s .34s both; }
-  @keyframes signatureRise {
-    from { transform:translateY(.39em) scale(.92); opacity:0; }
-    to { transform:none; opacity:1; }
+  html:not([data-pulse-decor=off]):not([data-rpb-menu-fx=off]) #rpbStudioIntro[data-scene=projects] .rpb-intro-projects strong[aria-label]::after {
+    color:#ff82c4; clip-path:inset(63% 0 24%); animation-direction:reverse;
   }
-  @keyframes signatureLight { from { background-position:100% 50%; } to { background-position:0% 50%; } }
+  html:not([data-pulse-decor=off]):not([data-rpb-menu-fx=off]) #rpbStudioIntro[data-scene=projects] .rpb-intro-projects .rpb-intro-title small { animation:signaturePrint .49s .83s ease-out both; padding:0; }
+  html:not([data-pulse-decor=off]):not([data-rpb-menu-fx=off]) #rpbStudioIntro[data-scene=studio] .rpb-intro-studio .rpb-glyph {
+    --enter:-.68em;
+    animation:signatureChord .62s cubic-bezier(.2,.88,.26,1.18) calc(75ms + var(--beat)*55ms) both;
+  }
+  html:not([data-pulse-decor=off]):not([data-rpb-menu-fx=off]) #rpbStudioIntro[data-scene=studio] .rpb-intro-studio em .rpb-glyph { --enter:.68em; }
+  html:not([data-pulse-decor=off]):not([data-rpb-menu-fx=off]) #rpbStudioIntro[data-scene=studio] .rpb-intro-studio .rpb-intro-trace { animation:rpbIntroTrace .83s .28s both; }
+  html:not([data-pulse-decor=off]):not([data-rpb-menu-fx=off]) #rpbStudioIntro[data-scene=studio] .rpb-intro-studio .rpb-intro-trace::after {
+    content:""; position:absolute; top:50%; left:0; width:12px; height:12px;
+    background:white; box-shadow:0 0 12px 3px #ffbb76; opacity:0;
+    animation:signatureSpark .68s .74s cubic-bezier(.22,.6,.44,1);
+  }
+  @keyframes signatureDecode {
+    0% { opacity:0; transform:translate(.22em,0); clip-path:inset(48% 0); }
+    38% { opacity:1; transform:translate(-.045em,0); color:#a4f9ff; text-shadow:.09em .035em #fd629f; }
+    68% { clip-path:inset(0); text-shadow:-.04em 0 #42dff3; }
+    100% { opacity:1; transform:none; }
+  }
+  @keyframes signatureCut {
+    0%,100% { opacity:0; }
+    14%,68% { opacity:.94; transform:translateX(-.07em); }
+    40%,85% { transform:translateX(.09em); }
+  }
+  @keyframes signaturePrint {
+    from { opacity:0; clip-path:inset(0 49%); transform:translateY(.6em); }
+    to { opacity:1; clip-path:inset(0); transform:none; }
+  }
+  @keyframes signatureChord {
+    from { opacity:0; transform:translateY(var(--enter)) skewX(-14deg); }
+    55% { opacity:1; text-shadow:0 0 .19em currentColor; }
+    to { transform:none; }
+  }
+  @keyframes signatureSpark {
+    0% { opacity:0; transform:translateY(-50%) rotate(45deg) scale(.2); }
+    40% { opacity:1; }
+    100% { opacity:0; left:100%; transform:translateY(-50%) rotate(225deg) scale(.5); }
+  }
 }
 @media (forced-colors:active) {
   #rpbStudioIntro .rpb-intro-title strong { color:CanvasText !important; }
