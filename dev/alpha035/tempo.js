@@ -141,17 +141,24 @@
 // Let the media clock drive scenery even after seeks, pauses and restarts.
 (()=>{
  const game=document.getElementById('game'),music=document.getElementById('music'),intro=document.getElementById('intro');
+ const unity=window.CHERRY_LEVELS?.find(level=>level.id==='unity')?.chart;
  function update(){
   const t=music.currentTime,id=intro.dataset.song;
   game.classList.toggle('dreamPulse',id==='dreamers'&&t>=14.5);
   game.classList.toggle('unityDrop',id==='unity'&&t>=155&&t<209);
   if(id==='unity'){
-   const light=Math.max(0,Math.min(1,t/6,(214-t)/5));
+   // The last holds finish at the outro. Fade through the remaining music.
+   const duration=unity?.duration??236;
+   const end=Number.isFinite(music.duration)&&music.duration>0?Math.min(duration,music.duration):duration;
+   const start=unity?.outroStart??212;
+   const remaining=Math.max(0,Math.min(1,(end-t)/Math.max(.001,end-start)));
+   const fade=remaining*remaining*(3-2*remaining);
+   const light=music.ended?0:Math.max(0,Math.min(t/6,fade));
    sky.style.setProperty('--sky-light',light);
   }
  }
  const sky=document.getElementById('unitySky');
  new MutationObserver(update).observe(intro,{attributes:true,attributeFilter:['data-song']});
  update();
- for(const name of ['playing','timeupdate','seeked','emptied'])music.addEventListener(name,update);
+ for(const name of ['playing','durationchange','timeupdate','seeked','ended','emptied'])music.addEventListener(name,update);
 })();

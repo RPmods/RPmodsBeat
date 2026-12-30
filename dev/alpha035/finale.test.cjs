@@ -131,3 +131,41 @@ assert.equal(bufferedStart({...video,error:{}}),null);
  reduce=false;api.mount({...params,film:false});assert.ok(video.paused);api.clear();
 }
 console.log('PASS recital accuracy, rests, film seek, fallback, replay cleanup, reduced motion');
+
+{
+ const levels=require('./trio.js'),chart=levels.find(level=>level.id==='unity').chart;
+ const music=Object.assign(new EventTarget(),{currentTime:0,duration:NaN,ended:false});
+ const intro={dataset:{song:'unity'}},lights=[];
+ const nodes={music,intro,game:{classList:{toggle(){}}},unitySky:{style:{
+  setProperty(name,value){assert.equal(name,'--sky-light');lights.push(value)}
+ }}};
+ const scenery=src.slice(src.indexOf('// Let the media clock drive scenery'));
+ require('node:vm').runInNewContext(scenery,{
+  window:{CHERRY_LEVELS:levels},document:{getElementById:id=>nodes[id]},
+  MutationObserver:class{observe(){}}
+ });
+ const at=(time,event='timeupdate')=>{
+  music.currentTime=time;music.dispatchEvent(new Event(event));return lights.at(-1);
+ };
+ assert.equal(lights[0],0);
+ assert.equal(at(3),.5);
+ assert.equal(at(chart.outroStart),1);
+ assert.ok(at(214)>.95,'Unity used to go black at 3:34');
+ let previous=1;
+ for(let t=chart.outroStart+.25;t<chart.duration;t+=.25){
+  const light=at(t);
+  assert.ok(light>0&&light<previous,'Unity must fade gradually at '+t);
+  previous=light;
+ }
+ assert.equal(at(chart.duration),0);
+ assert.equal(at((chart.outroStart+chart.duration)/2,'seeked'),.5);
+ music.duration=235;
+ assert.equal(at(235,'durationchange'),0);
+ music.duration=237;
+ assert.equal(at(chart.duration),0);
+ music.ended=true;assert.equal(at(235,'ended'),0);
+ music.ended=false;assert.equal(at(0,'emptied'),0);assert.equal(at(6,'playing'),1);
+ intro.dataset.song='dreamers';const writes=lights.length;
+ at(215);assert.equal(lights.length,writes);
+ console.log('PASS Unity scenery fades across the entire outro, including seeks and replays');
+}
