@@ -20,7 +20,12 @@
   $("cloudState").textContent=!signed?"Conecta tu RPmods ID":conflict?"Guardado pendiente · revisa tu cuenta":pending?"Guardando progreso…":loaded?"Progreso de cuenta sincronizado":phase==="missing"?"Cuenta sin perfil · no se ha creado uno nuevo":phase==="error"?"No se pudo recuperar el perfil":"Recuperando progreso…";
   $("accountEmail").textContent=transport?.email||"Cuenta conectada";$("accountUID").textContent=$("profileUID").textContent=transport?.uid||"—";$("copyProfileUID").disabled=!signed;
   $("accountVerification").textContent="Verificación de correo opcional.";
-  $("accountVerifySend").hidden=$("accountVerifyRefresh").hidden=true;$("accountRefresh").hidden=!signed||(!conflict&&phase==="ready");
+  const canVerify=signed&&!transport.guest&&!!transport.email;
+  for(const id of ["accountVerifySend","accountVerifyRefresh"]){
+   $(id).hidden=!canVerify;
+   $(id).disabled=busy||!canVerify;
+  }
+  $("accountRefresh").hidden=!signed||(!conflict&&phase==="ready");
   $("accountLogout").hidden=true;
   if(transport?.protectedProject&&loaded){
    $("rankOpen").title="Top 10 en modo de lectura";
@@ -217,7 +222,7 @@
  async function init(){
   const previous=window.CB_FIREBASE;
   try{await load("firebase-config.js");await load("dev/alpha035/secure-project.js?v=1");window.RPB_ACCOUNT_FIREBASE=Object.freeze({...window.CB_FIREBASE});}finally{window.CB_FIREBASE=previous;}
-  await load("dev/alpha035/spark-environment.js?v=secure1");await load("dev/alpha035/spark-transport.js?v=secure1");
+  await load("dev/alpha035/spark-environment.js?v=secure1");await load("dev/alpha035/spark-transport.js?v=verify1");
   transport=window.RPBSparkTransport.create();await transport.restore();await hydrate();
  }
  async function act(fn){if(busy||!transport)return;busy=true;render();try{await fn();}catch(e){msg(e.message);}finally{busy=false;render();if(syncPending){syncPending=false;queueMicrotask(sync);}}}
@@ -240,7 +245,23 @@
     else if(r.value?.profile){cloudRecord=copy(r.value);baselineEtag=r.etag||null;}
    }});
  }
+ let sentTo=null,sentAt=0;
+ async function checkEmail(send){
+  const id=transport.uid;
+  const current=()=>id&&transport.uid===id&&!transport.guest&&transport.email&&sameSession(id);
+  if(!current())throw Error("Inicia sesión con tu correo.");
+  const verified=await transport.emailVerified();
+  if(!current())throw Error("La sesión cambió.");
+  if(verified)return msg("Correo verificado. Esta comprobación solo confirma el correo de la cuenta.");
+  if(!send)return msg("Correo pendiente. Abre el enlace recibido y vuelve a comprobar.");
+  if(sentTo===id&&Date.now()-sentAt<60000)return msg("Espera un minuto antes de solicitar otro enlace.");
+  await transport.resendVerification();
+  sentTo=id;sentAt=Date.now();
+  if(current())msg("Enlace enviado. Revisa tu correo y la carpeta de spam. Después pulsa Comprobar verificación.");
+ }
  function bind(){
+  $("accountVerifySend").onclick=()=>act(()=>checkEmail(true));
+  $("accountVerifyRefresh").onclick=()=>act(()=>checkEmail(false));
   $("friendsOpen").onclick=()=>{if(!transport?.uid){$("accountOpen").click();return;}document.querySelector('.sidebar [data-page="versus"]')?.click();const link=$("rpbOnlineMain"),original=link.getAttribute("href"),url=new URL(link.href);url.searchParams.set("social","1");link.href=url.href;try{link.click();}finally{link.setAttribute("href",original);}};
   // Capture the current-account path before the obsolete Cherry ID handler.
   $("redeemBtn").addEventListener("click",async e=>{

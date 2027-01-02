@@ -1,5 +1,7 @@
 // Local emulators only. Synthetic identities. Never accept an endpoint or project from argv.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import save from '../dev/alpha035/personal-save.js';
 const project='demo-beat-private';
 const auth='http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key';
@@ -21,6 +23,25 @@ async function db(who,path,method='GET',value,ok=true){
 const a=await signup('one@example.org'),b=await signup('two@example.org');
 const path='users/'+a.localId,ts={'.sv':'timestamp'};
 const profile={name:'Player',char:'ruby',chartVersion:5,coins:150,tickets:0,matches:0,wins:0};
+// Exercise the same transport used by the account dialog, with a local mailbox.
+const window={RPBSparkEnvironment:{resolve:()=>({kind:'emulator',auth})}};
+runInNewContext(readFileSync(new URL('../dev/alpha035/spark-transport.js',import.meta.url),'utf8'),
+ {window,location:{},performance,URL,AbortSignal,fetch});
+const transport=window.RPBSparkTransport.create();
+await assert.rejects(transport.emailVerified());
+await transport.signIn('two@example.org','testing-only-123');
+assert.equal(transport.uid,b.localId);
+assert.equal(await transport.emailVerified(),false);
+await transport.resendVerification();
+const inbox=await fetch('http://127.0.0.1:9099/emulator/v1/projects/'+project+'/oobCodes');
+const verification=(await inbox.json()).oobCodes.find(x=>x.email==='two@example.org');
+assert.ok(verification?.oobCode);
+const apply=await fetch(auth.replace('signUp','update'),{method:'POST',redirect:'error',
+ headers:{'Content-Type':'application/json'},body:JSON.stringify({oobCode:verification.oobCode})});
+assert.equal(apply.status,200);
+assert.equal(await transport.emailVerified(),true);
+assert.equal(transport.uid,b.localId);
+console.log('PASS requested email verification and Auth lookup for the same UID.');
 for(const change of [{tickets:100000000},{wins:2},{coins:-1},{unknown:'x'.repeat(50000)},{owned:['set-a']}]){
  await db(a,path,'PUT',{profile:{...profile,...change},updatedAt:ts},false);
 }

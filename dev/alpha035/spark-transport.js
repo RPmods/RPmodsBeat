@@ -176,6 +176,16 @@ function create({allowGuest=false,duelGuest=false}={}){
  async restore(){return restore();},
  async syncSession(){if(environment.kind!=="production")return false;const saved=storedSession();if(saved?.uid===uid&&(saved.project??null)===project&&token)return true;authEpoch++;stop();uid=token=refreshToken=null;email="";expiresAt=0;accessState="signed-out";return restore();},
  async verifyAgain(){if(!uid)throw Error("Inicia sesión primero.");await refreshAuth();return checkAccess();},
+ async emailVerified(){
+  if(!uid||guest||!email)throw Error("Inicia sesión con tu correo.");
+  const epoch=authEpoch;
+  await refreshAuth();
+  if(epoch!==authEpoch)throw Error("La sesión cambió.");
+  const {users}=await authCall("lookup",{idToken:token});
+  const user=users?.[0];
+  if(epoch!==authEpoch||user?.localId!==uid||user.email!==email)throw Error("Vuelve a iniciar sesión para comprobar tu correo.");
+  return user.emailVerified===true;
+ },
  async resendVerification(){if(!token)throw Error("Inicia sesión primero.");await refreshAuth();await authCall("sendOobCode",{requestType:"VERIFY_EMAIL",idToken:token});},
  async resetPassword(email){await authCall("sendOobCode",{requestType:"PASSWORD_RESET",email});},
  async create(meta){const id=await provision(meta);watch(id);return {id,slot:0};},
