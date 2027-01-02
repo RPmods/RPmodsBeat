@@ -1,4 +1,8 @@
-# RPmods Beat — Beta v2.6.1
+# RPmods Beat — Beta v2.6.2
+
+**Sesión Solo** presenta las canciones por portada, con dificultades desplegables, orden por BPM, duración o actividad, selección aleatoria y marcas personales.
+
+**Firebase Spark** conserva el respaldo de cada cuenta y sincroniza el progreso privado sin verificar. Antes de cambiar de proyecto, sigue la [guía de migración](SPARK-MIGRACION.md). Configura cliente y reglas juntos. Los pasos históricos de versiones Alpha no se aplican a este cambio.
 
 **Luces de escenario** actualiza el lobby y Versus. Los tintes se aplican sobre la ilustración original de WizzSv, Keeylongas, GizzMurdock, Zombyexx y Ladyfuyu. El historial del juego conserva las novedades de cada versión.
 
@@ -12,7 +16,7 @@ Studio Afterglow incorpora tres escenarios originales y poses dibujadas para los
 - Matchmaking cooperativo 1v1–5v5: busca durante 12 segundos, combina grupos compatibles y completa con CPU. La descarga y confirmación de recursos se realiza después.
 - Sala privada FFA: 2–5 personas reales, ruta completa por persona, clasificación en directo y MVP único.
 - Respaldo JSON de perfil, importación solo como invitado.
-- Antes de usar online actualiza `database.rules.json` en Firebase. No reemplaces tu `firebase-config.js` configurado.
+- Para la versión actual consulta [Firebase Spark](SPARK-MIGRACION.md).
 - Ver `MATCHMAKING-Y-RESPALDOS.md`.
 
 # Alpha 0.18 — Beat Surge

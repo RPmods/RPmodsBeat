@@ -1,3 +1,15 @@
 
 # Copias locales del editor: no publicar
 .cherrybeat-backups/
+**/*-rtdb-export.json
+**/auth*.json
+**/*firebase-adminsdk*.json
+**/candidatos.json
+**/revision.json
+**/migracion-privada/
+**/service-account*.json
+**/serviceAccount*.json
+**/firebase-web.local.json
+**/RPmodsBeat-Rescate-Privado*.zip
+**/.env
+**/.env.local

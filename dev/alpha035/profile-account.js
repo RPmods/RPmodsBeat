@@ -22,6 +22,11 @@
   $("accountVerification").textContent="Verificación de correo opcional.";
   $("accountVerifySend").hidden=$("accountVerifyRefresh").hidden=true;$("accountRefresh").hidden=!signed||(!conflict&&phase==="ready");
   $("accountLogout").hidden=true;
+  if(transport?.protectedProject&&loaded){
+   $("rankOpen").title="Top 10 en modo de lectura";
+   $("accountVerification").textContent="Tus partidas, compras y tiradas se sincronizan como progreso privado sin verificar. No se publican en el Top 10.";
+   if(!conflict&&!pending)$("cloudState").textContent="Progreso privado sincronizado · sin verificar";
+  }
   document.dispatchEvent(new CustomEvent("rpb-account-state",{detail:{signed,pending,busy,phase,conflict}}));
   $("accountCreateProfile").hidden=!signed||phase!=="missing";
   $("accountRefresh").disabled=busy||pending>0;$("accountCreateProfile").disabled=busy;
@@ -41,7 +46,7 @@
    let r=await transport.readProfile();if(uid!==transport.uid)throw Error("La sesión cambió.");
    if(r.value===null&&createName){const profile=game().newProfile(createName);await transport.writeProfile({profile,updatedAt:{".sv":"timestamp"}},r.etag);r=await transport.readProfile();}
    if(r.value===null){phase="missing";msg("No se encontró un perfil guardado. No se ha reemplazado ningún dato. Si esta cuenta es nueva, puedes crear su perfil.");return;}
-   if(!valid(r.value?.profile))throw Error("El perfil existente no es compatible. No se ha reemplazado.");
+   if(!valid(r.value?.profile)||r.value.profile.wins>r.value.profile.matches)throw Error("El perfil existente no es compatible. No se ha reemplazado.");
    if(uid!==transport.uid||!game().canSwitch())throw Error("Vuelve a abrir tu cuenta desde el lobby.");
    const profile=copy(r.value.profile);
    for(const k of ["owned","history","gachaHistory"])if(profile[k]&&typeof profile[k]==="object"&&!Array.isArray(profile[k]))profile[k]=Object.keys(profile[k]).sort((a,b)=>Number(a)-Number(b)).map(i=>profile[k][i]);
@@ -84,7 +89,7 @@
     }
     baseline=copy(draft);return;
    }catch(e){
-    if(!active()||[400,401,403].includes(e.status))throw e;
+    if(!active()||[400,401,403].includes(e.status)&&!transport.protectedProject)throw e;
     // A timeout can happen after Firebase committed the PUT. Read once to distinguish
     // that case from an ETag conflict or a write that never reached the database.
     const latest=e.status===412&&e.current?.etag&&e.current.value?.profile
@@ -94,7 +99,7 @@
     if(same(latest.value.profile,draft)){
      cloudRecord=copy(latest.value);baseline=copy(draft);baselineEtag=latest.etag||null;return;
     }
-    if(!same(latest.value.profile,expectedBaseline))throw Object.assign(Error("El progreso cambió en otro dispositivo."),{stale:true});
+    if(transport.protectedProject||!same(latest.value.profile,expectedBaseline))throw Object.assign(Error("El progreso cambió en otro dispositivo."),{stale:true});
     cloudRecord=copy(latest.value);baselineEtag=latest.etag||null;
     if(attempt===2)throw e;
     await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));
@@ -164,7 +169,7 @@
  }
  // Redeem against the existing legacy account record with one conditional write.
  async function redeem(code){
-  if(!/^[a-z0-9_-]{3,40}$/.test(code))throw Error("Código inválido.");
+  if(!/^[a-z0-9_-]{3,40}$/.test(code)||Object.hasOwn(Object.prototype,code))throw Error("Código inválido.");
   if(busy||!transport?.uid||!loadedUid||loadedUid!==transport.uid||phase!=="ready"||conflict||!game()?.canSwitch())throw Error("Sincroniza tu cuenta antes de canjear.");
   const uid=loadedUid,settings=$("settings"),wasInert=settings.inert;
   const sessionValid=()=>uid===loadedUid&&uid===transport?.uid&&sameSession(uid);
@@ -177,6 +182,7 @@
    const cfg=await transport.request(code,"GET",undefined,"codes");
    const coins=cfg?.coins??0,tickets=cfg?.tickets??0;
    if(cfg?.enabled!==true||cfg.repeatable!==false||!Number.isInteger(coins)||coins<0||coins>100000||!Number.isInteger(tickets)||tickets<0||tickets>100||!(coins||tickets)||(cfg.expiresAt!=null&&(!Number.isFinite(cfg.expiresAt)||cfg.expiresAt<transport.now())))throw Error("Código no disponible.");
+   if(transport.protectedProject&&coins>10000)throw Error("Código fuera del límite.");
    if(code==="rpmodswelcome"&&(coins!==1000||tickets!==0||cfg.repeatable!==false))throw Error("Configuración incorrecta del código de bienvenida.");
    const r=await transport.readProfile();
    if(!sessionValid()||!game().canSwitch())throw Error("La sesión cambió. Recarga tu cuenta.");
@@ -190,7 +196,7 @@
    if(!valid(profile))throw Error("El saldo excede el límite de la cuenta.");
    attempted=true;
    const nextRecord={...r.value,profile,redemptions:{...redemptions,[code]:used+1},updatedAt:{".sv":"timestamp"}};
-   const written=await transport.writeProfile(nextRecord,r.etag);
+   const written=await transport.writeProfile(nextRecord,r.etag,{code,coins,tickets});
    cloudRecord=copy(written?.value??nextRecord);baselineEtag=written?.etag||null;
    attempted=false;
    if(!sessionValid()||!game().canSwitch()){conflict=true;throw Error("Canje registrado. Recarga tu cuenta para ver el saldo.");}
@@ -206,12 +212,12 @@
   }finally{settings.inert=wasInert;settings.removeEventListener("cancel",preventCancel);busy=false;render();if(syncPending){syncPending=false;queueMicrotask(sync);}}
  }
  async function rankList(song,diff,hash){if(!transport?.uid)throw Error("Inicia sesión con RPmods ID para consultar el Top 10.");return transport.rankList(song,diff,hash);}
- async function rankSubmit(song,diff,hash,accuracy,notes){const uid=loadedUid;if(!uid||uid!==transport?.uid)return false;await saveChain;if(uid!==loadedUid||uid!==transport.uid||conflict||!sameSession(uid))throw Error("El récord no se guardó: revisa la sincronización de tu cuenta.");const saved=await transport.rankSubmit(song,diff,hash,accuracy,notes);try{if(uid===transport.uid)await transport.publishAppearance();}catch(e){console.warn("Directorio Top 10:",e.message);}return saved;}
+ async function rankSubmit(song,diff,hash,accuracy,notes){if(transport?.protectedProject)return false;const uid=loadedUid;if(!uid||uid!==transport?.uid)return false;await saveChain;if(uid!==loadedUid||uid!==transport.uid||conflict||!sameSession(uid))throw Error("El récord no se guardó: revisa la sincronización de tu cuenta.");const saved=await transport.rankSubmit(song,diff,hash,accuracy,notes);try{if(uid===transport.uid)await transport.publishAppearance();}catch(e){console.warn("Directorio Top 10:",e.message);}return saved;}
  window.RPBAccountProfile={synthTransport:()=>loadedUid&&loadedUid===transport.uid&&phase==="ready"&&!conflict?{get uid(){return transport.uid},now:transport.now,request:(path,method,value,root)=>{if(root==="rpbSynthQueue1"&&path==="slot"&&["GET","PUT"].includes(method))return transport.request(path,method,value,root);if(root!=="rpbSynthDuels1"||!/^([A-F0-9]{12})(\/(a|b|readya|readyb|scorea|scoreb|livea|liveb|expired|cancelled))?$/.test(path))throw Error("Sala inválida");return transport.request(path,method,value,root)}}:null,rankList,rankSubmit,save,guard,async settled(){await saveChain;return !conflict&&pending===0&&queuedSaves.length===0&&(!transport?.uid||phase==="ready"&&loadedUid===transport.uid);},get signed(){return !!transport?.uid;},get loaded(){return !!loadedUid;},get writable(){return !!loadedUid&&!conflict&&phase==="ready";}};
  async function init(){
   const previous=window.CB_FIREBASE;
-  try{await load("firebase-config.js");window.RPB_ACCOUNT_FIREBASE=Object.freeze({...window.CB_FIREBASE});}finally{window.CB_FIREBASE=previous;}
-  await load("dev/alpha035/spark-environment.js?v=3");await load("dev/alpha035/spark-transport.js?v=encore38");
+  try{await load("firebase-config.js");await load("dev/alpha035/secure-project.js?v=1");window.RPB_ACCOUNT_FIREBASE=Object.freeze({...window.CB_FIREBASE});}finally{window.CB_FIREBASE=previous;}
+  await load("dev/alpha035/spark-environment.js?v=secure1");await load("dev/alpha035/spark-transport.js?v=secure1");
   transport=window.RPBSparkTransport.create();await transport.restore();await hydrate();
  }
  async function act(fn){if(busy||!transport)return;busy=true;render();try{await fn();}catch(e){msg(e.message);}finally{busy=false;render();if(syncPending){syncPending=false;queueMicrotask(sync);}}}
@@ -221,7 +227,14 @@
   await act(async()=>{await transport.syncSession();if(pending){syncPending=true;return;}
    if(!transport.uid||loadedUid!==transport.uid||phase==="error"){await hydrate();}
    else if(!conflict){
-    const seen=baseline,r=await transport.readProfile();
+    const seen=baseline;
+    if(transport.protectedProject&&cloudRecord){
+     const revision=await transport.request(loadedUid+"/personal/rev","GET",undefined,"users");
+     if(pending||seen!==baseline||!game().canSwitch()){syncPending=true;return;}
+     if((revision??0)!==cloudRecord.revision)await hydrate();
+     return;
+    }
+    const r=await transport.readProfile();
     if(pending||seen!==baseline||!game().canSwitch()){syncPending=true;return;}
     if(r.value?.profile&&!same(r.value.profile,baseline))await hydrate();
     else if(r.value?.profile){cloudRecord=copy(r.value);baselineEtag=r.etag||null;}

@@ -84,6 +84,10 @@
     "version": "46bfae0d5085cefd8a7dcf4bd9daa6ed94e976ea",
     "bytes": 4721518
   },
+  "assets/levels/virtual-love-privet-privet-2009-tanin-jazz/song.mp3": {
+    "version": "5d112b1416f4f70916fd005f6f60edb9118e8824",
+    "bytes": 3188655
+  },
   "assets/levels/yokai-gera-gera-po/background-lite.mp4": {
     "version": "aa8054238cf61fdba973169aca5a962cca611db7",
     "bytes": 10196170

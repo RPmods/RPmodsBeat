@@ -417,7 +417,32 @@ const rehearsal=`if($('rpbRehearse'))$('rpbRehearse').onclick=()=>{
 };
 `;
 assert.equal(read("alpha035-game.js").replaceAll("\r\n","\n").split(rehearsal).length,2);
-let isolatedGame=reviewedStudio(reviewedVersus(reviewedFinale(reviewedAtelier(reviewedCatalogPaging(reviewedRecital(read("alpha035-game.js").replaceAll("\r\n","\n")))).replace(rehearsal,""))))
+// Only these exact additions can differ from the previously reviewed playback engine.
+function reviewedSingles(src){
+ const hooks=[
+  ["// Singles use the local multi-lane engine. Keep them out of the shared room catalogue.\nfor(const entry of window.RPBSoloSingles||[]){\n if(songs[entry.id]||CBChart.validate(entry.chart,true,{soloExpert:true}).errors.length)continue;\n songs[entry.id]={...entry,local:entry.chart,localHash:chartHash(entry.chart),expertOnly:true};\n}\nconst soloTrack=id=>!versusIds.includes(id);\nconst soloOnly=()=>!!songs[songId].soloOnly;", "const soloOnly=()=>!!songs[songId].soloOnly;"],
+  ["const solo=soloOnly(),fixed=soloTrack(songId);\n if(fixed)diff='hard';", "const solo=soloOnly();\n if(solo)diff='hard';"],
+  ["$('rankOpen').disabled=fixed;", "$('rankOpen').disabled=solo;"],
+  ["solo?'Ruta · Experto':fixed?'Solo · Experto':'Dificultad'", "solo?'Ruta · Experto':'Dificultad'"],
+  ["button.hidden=fixed&&button.dataset.diff!=='hard';\n  button.disabled=fixed;", "button.hidden=solo&&button.dataset.diff!=='hard';\n  button.disabled=solo;"],
+  ["if(id==='versus'&&soloTrack(songId))pickSong(previousSong)", "if(id==='versus'&&soloOnly())pickSong(previousSong)"],
+  ["isSolo&&!soloTrack(songId)&&!forfeitWin", "isSolo&&!soloOnly()&&!forfeitWin"],
+  ["Object.entries(songs).filter(([id])=>!soloTrack(id))", "Object.entries(songs).filter(([,x])=>!x.soloOnly)"],
+  ["select.value=soloTrack(songId)?previousSong:songId", "select.value=soloOnly()?previousSong:songId"],
+  ["if(soloTrack(id)&&!soloTrack(songId)){previousSong", "if(songs[id].soloOnly&&!soloOnly()){previousSong"],
+  ["if(!soloTrack(id)&&soloTrack(songId)&&state", "if(!songs[id].soloOnly&&soloOnly()&&state"],
+  ["chart.artist+(soloTrack(id)?' · Experto':' · Video musical')", "chart.artist+(soloOnly()?' · Experto':' · Video musical')"],
+  ["if(id==='versusTracks'&&soloTrack(key))continue", "if(id==='versusTracks'&&track.soloOnly)continue"],
+  ["!withoutVideo&&!soloTrack(requested)&&requested!=='unity'", "!withoutVideo&&!soloOnly()&&requested!=='unity'"],
+  ["filter(([id])=>includeSolo||!soloTrack(id))", "filter(([,x])=>includeSolo||!x.soloOnly)"]
+ ];
+ for(const [hook,old] of hooks){
+  assert.equal(src.split(hook).length,2,'Single hook: '+hook);
+  src=src.replace(hook,()=>old);
+ }
+ return src;
+}
+let isolatedGame=reviewedStudio(reviewedVersus(reviewedFinale(reviewedAtelier(reviewedCatalogPaging(reviewedRecital(reviewedSingles(read("alpha035-game.js").replaceAll("\r\n","\n"))))).replace(rehearsal,""))))
  .replace("}[id];if(id==='profile')renderHistory();if(id==='shop')","}[id];syncProfile();renderHistory();if(id==='shop')")
  .replace("&&!soloOnly()&&requested!=='unity',audioOnly","&&!soloOnly(),audioOnly")
  .replace("if(spinBusy||profile.coins<40||window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return;","if(spinBusy||profile.coins<40)return;");
@@ -1354,10 +1379,10 @@ assert.doesNotMatch(startup,/rpbIntroSkip/);
 for(const item of ["set-aurora","set-cherry","set-nightwave","set-jade"])assert.ok(cinematicGame.includes("id:'"+item+"'"),"New cosmetic missing: "+item);
 assert.ok(read("index.html").includes('id="rpbOfflineAccount"'));
 assert.equal(read("index.html"),read("alpha035.html"),"Default page and compatibility entry differ");
-assert.ok(read("index.html").includes("<title>RPmods Beat — Beta v2.6.1</title>"));
-assert.match(read("index.html"),/<article data-release="2\.6\.1"><header><b>Beta v2\.6\.1 · Luces de escenario<\/b><span>Actual<\/span>/);
+assert.ok(read("index.html").includes("<title>RPmods Beat — Beta v2.6.2</title>"));
+assert.match(read("index.html"),/<article data-release="2\.6\.2"><header><b>Beta v2\.6\.2 · Sesión Solo<\/b><span>Actual<\/span>/);
 assert.ok(read("index.html").includes('data-release="2.6.0"'),"Previous release must stay in the changelog");
-assert.ok(read("dev/alpha035/spark-lab.html").includes("BETA v2.6.1"));
+assert.ok(read("dev/alpha035/spark-lab.html").includes("BETA v2.6.2"));
 assert.ok(!/href=["']alpha0343\.html/.test(read("index.html")),"Public UI must not link to the old build");
 assert.ok(read("index.html").includes('rpb-intro-progress'));
 assert.ok(!read("index.html").includes('rpbIntroSkip'));
@@ -1380,4 +1405,4 @@ assert.ok(emulator.rpbSparkPartyV1,"Party rules must exist in the emulator");
 const arenaRuleKeys=["rpbSparkV1","rpbSparkQueueV1","rpbSparkPartyV1","rpbPartyInvitesV1","rpbSocialPresenceV1","rpbPartyJoinRequestsV1","publicProfiles","friendLinks"];
 assert.deepEqual(spark,{".read":false,".write":false,...Object.fromEntries(arenaRuleKeys.map(key=>[key,emulator[key]]))});
 for(const c of ["ruby","neko","guizz","zomby"]){const p=new URL("assets/skins/winter/"+c+".webp",root);assert.ok(existsSync(p),"Missing complete winter skin: "+c);const b=readFileSync(p);assert.equal(b.toString("ascii",0,4),"RIFF");assert.equal(b.toString("ascii",8,12),"WEBP");}
-console.log("PASS default Beta v2.6.1, legacy account compatibility, isolated Spark-only rules and all entrypoint resources");
+console.log("PASS default Beta v2.6.2, legacy account compatibility, isolated Spark-only rules and all entrypoint resources");

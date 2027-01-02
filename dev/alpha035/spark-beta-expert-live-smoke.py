@@ -1,7 +1,12 @@
 """Two real browser clients and the Firebase emulator exercise the eight Beta routes."""
 import re
+from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
+# Arena and the public client must ship the same exact release.
+HOME = (Path(__file__).resolve().parents[2] / "index.html").read_text(encoding="utf-8")
+RELEASE = re.search(r"<title>RPmods Beat — (Beta v[0-9]+\.[0-9]+\.[0-9]+)</title>", HOME)
+assert RELEASE, "Missing public release version"
 BASE = "http://127.0.0.1:8000"
 ARENA = BASE + "/dev/alpha035/spark-lab.html?rpb-emulator=1&rpb-expert=1"
 SONGS = {
@@ -33,7 +38,7 @@ with sync_playwright() as playwright:
     for page, player in [(a, "pc"), (b, "mobile")]:
         page.on("pageerror", lambda error: errors.append(str(error)))
         enter(page, player, ARENA)
-        assert "Beta v2.6.1" in page.title()
+        expect(page).to_have_title("RPmods Beat · Versus | " + RELEASE.group(1))
         assert page.locator("#songChoice option").evaluate_all("options=>options.map(option=>option.value)") == list(SONGS)
 
     # Launching GERA leaves both clients in gameplay, so run that case last.
