@@ -4,7 +4,7 @@
 const $=id=>document.getElementById(id), play=$('play'), list=$('soloTracks'), picker=$('difficulty');
 const rows=[...list.querySelectorAll('button[data-song]')];
 if(!rows.length||!window.CBGame||!picker)return;
-const levels=new Map(window.CHERRY_LEVELS.map(level=>[level.id,level]));
+const levels=new Map(window.CHERRY_LEVELS.concat(window.RPBSoloSingles||[]).map(level=>[level.id,level]));
 const selected=()=>rows.find(b=>b.classList.contains('selected'))||rows[0];
 const make=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e};
 const fmt=n=>Number(n).toLocaleString('es-PE');
@@ -21,7 +21,7 @@ choices.setAttribute('role','group');choices.setAttribute('aria-label','Elige un
 const records=make('section','solo-records','');
 records.setAttribute('aria-label','Mis marcas de Solo');
 play.querySelector('.track').append(records);
-const accent=['#5de9d6','#ff92b9','#fbb967','#baa3ff','#9aedb3','#64cafa','#fd96df','#ff9a83','#8ff0f6'];
+const accent=['#5de9d6','#ff92b9','#fbb967','#baa3ff','#9aedb3','#64cafa','#fd96df','#ff9a83','#8ff0f6','#ff769d'];
 for(const [idx,row] of rows.entries()){
  const c=levels.get(row.dataset.song)?.chart;
  row.style.setProperty('--album',accent[idx%accent.length]);
@@ -54,7 +54,7 @@ const showRow=b=>{
 };
 function refresh(reveal=false){
  const row=selected(),id=row.dataset.song,event=id==='synth-wars';
- const opts=[...picker.querySelectorAll(event?'[data-solo-route]':'[data-diff]')];
+ const opts=[...picker.querySelectorAll(event?'[data-solo-route]':'[data-diff]')].filter(b=>!b.hidden);
  const key=b=>b.dataset.diff||b.dataset.soloRoute;
  const current=opts.find(b=>b.classList.contains('selected'))||opts[0];
  if(!current)return;
@@ -63,6 +63,7 @@ function refresh(reveal=false){
  const runs=b=>history.filter(h=>event?h.route===key(b):h.diff===key(b)).sort((a,b)=>b.score-a.score||b.acc-a.acc);
  play.style.setProperty('--album',row.style.getPropertyValue('--album'));
  play.dataset.route=key(current);
+ play.dataset.track=id;
  const activeKey=choices.contains(document.activeElement)?document.activeElement.dataset.level:null;
  if(row.nextElementSibling!==choices)row.after(choices);
  choices.hidden=row.hidden;

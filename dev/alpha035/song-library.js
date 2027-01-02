@@ -23,7 +23,7 @@ function render(){
  const q=search.value.trim().toLocaleLowerCase(),f=filter.value,active=chosen();let visible=0;
  for(const b of lib.querySelectorAll('[data-song]')){
   const id=b.dataset.song,s=songs.find(s=>s.id===id),p=tools.songPaths(id),saved=files.some(x=>x.path===p.audio);
-  const show=(!q||(s?.title||b.textContent).toLocaleLowerCase().includes(q))&&(f==='all'||f==='fav'&&favorites.has(id)||f==='saved'&&saved);
+  const show=(!q||(s?.title+' '+(b.querySelector('.solo-artist')?.textContent||'')).toLocaleLowerCase().includes(q))&&(f==='all'||f==='fav'&&favorites.has(id)||f==='saved'&&saved);
   b.hidden=!show;b.style.display=show?'':'none';if(show)visible++;
   let label=b.querySelector('.rpb-song-cache');if(!label){label=document.createElement('small');label.className='rpb-song-cache';b.append(label);}
   const mode=videoMode(id);
@@ -41,8 +41,9 @@ function render(){
 async function refresh(){const n=++refreshSeq,s=await cache.status();if(n!==refreshSeq)return;files=s.files;partials=s.partials||[];available=s.available;render();if(dialog.open)renderDownloads();}
 function renderDownloads(){
  const id=chosen(),song=songs.find(x=>x.id===id),paths=tools.songPaths(id),mode=quality.value,requested=[paths.audio,...(mode==='audio'?[]:[paths[mode]])].filter(p=>manifest[p]),saved=new Set(files.map(f=>f.path)),partial=new Map(partials.map(f=>[f.path,f.bytes]));
- if(['unity','synth-wars'].includes(id)&&mode!=='audio'){quality.value='audio';return renderDownloads();}
- quality.querySelectorAll('option').forEach(o=>o.disabled=['unity','synth-wars'].includes(id)&&o.value!=='audio');
+ const audioOnly=id==='unity'||(!manifest[paths.lite]&&!manifest[paths.hd]);
+ if(audioOnly&&mode!=='audio'){quality.value='audio';return renderDownloads();}
+ quality.querySelectorAll('option').forEach(o=>o.disabled=audioOnly&&o.value!=='audio');
  list.replaceChildren();
  const title=document.createElement('b');title.textContent=song?.title||'Canción';list.append(title);
  for(const [label,path] of [['Audio',paths.audio],['Vídeo Lite',paths.lite],['Vídeo HD',paths.hd]]){

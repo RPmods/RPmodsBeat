@@ -112,18 +112,19 @@ with sync_playwright() as p:
         # The eight normal songs use versioned cached JPEGs in both catalogs.
         # Synth Wars is solo-only and uses the existing event WebP, not a preflight cover.
         page.wait_for_function("""()=>{
-            const shared=[...document.querySelectorAll('#soloTracks [data-song]:not([data-song="synth-wars"]) img,#versusTracks img')];
+            const shared=[...document.querySelectorAll('#soloTracks [data-song]:not([data-song="synth-wars"]):not([data-song="virtual-love-privet-privet-2009-tanin-jazz"]) img,#versusTracks img')];
             const event=document.querySelector('#soloTracks [data-song="synth-wars"] img');
-            return shared.length===16&&shared.every(i=>i.src.startsWith('blob:')&&i.complete&&i.naturalWidth>0)
+            const single=document.querySelector('#soloTracks [data-song="virtual-love-privet-privet-2009-tanin-jazz"] img');
+            return single?.complete&&single.naturalWidth===800&&shared.length===16&&shared.every(i=>i.src.startsWith('blob:')&&i.complete&&i.naturalWidth>0)
                 &&event?.complete&&event.naturalWidth>0
                 &&new URL(event.src).pathname.endsWith('/assets/levels/synth-wars/Synth-Wars.webp');
         }""",timeout=15000)
         assert page.evaluate("""()=>{
             const covers=scope=>new Map([...document.querySelectorAll(scope+' [data-song]')].map(b=>[b.dataset.song,b.querySelector('img')?.src]));
             const solo=covers('#soloTracks'),versus=covers('#versusTracks');
-            return solo.size===9&&versus.size===8&&solo.has('synth-wars')&&!versus.has('synth-wars')
+            return solo.size===10&&versus.size===8&&solo.has('virtual-love-privet-privet-2009-tanin-jazz')&&!versus.has('virtual-love-privet-privet-2009-tanin-jazz')&&solo.has('synth-wars')&&!versus.has('synth-wars')
                 &&[...versus].every(([id,src])=>src?.startsWith('blob:')&&solo.get(id)===src);
-        }"""),"Expected eight shared versioned covers and one solo-exclusive event"
+        }"""),"Expected eight shared versioned covers and two Solo exclusives"
         print("PASS eight versioned shared covers and decoded Solo-only Synth Wars artwork",device,flush=True)
         expect(page.locator("#rpbTutorialOffer")).to_be_hidden()
         expect(page.locator("#alphaNoticeContinue")).to_be_enabled()
@@ -754,7 +755,17 @@ with sync_playwright() as p:
         click_page("play")
         yokai=page.locator('#soloTracks [data-song="yokai-watch-ed-1"]')
         expect(yokai).to_be_visible()
-        expect(page.locator('#soloTracks .track-option')).to_have_count(9)
+        expect(page.locator('#soloTracks .track-option')).to_have_count(10)
+        page.locator("#rpbSongSearch").fill("Tanin Jazz")
+        page.locator('#soloTracks [data-song="virtual-love-privet-privet-2009-tanin-jazz"]').click()
+        expect(page.locator('#soloTracks .solo-choice')).to_have_count(1)
+        expect(page.locator('#soloTracks .solo-choice')).to_have_attribute("data-level","hard")
+        expect(page.locator("#songNoteCount")).to_have_text("578")
+        expect(page.locator("#songHoldCount")).to_have_text("37")
+        expect(page.locator("#rankOpen")).to_be_disabled()
+        page.locator("#rpbSongSearch").fill("")
+        yokai.click()
+        expect(page.locator('#soloTracks .solo-choice')).to_have_count(3)
         gera=page.locator('#soloTracks [data-song="yokai-gera-gera-po"]')
         page.locator("#soloOrder").select_option("title")
         page.locator("#rpbSongSearch").fill("asphyxia")

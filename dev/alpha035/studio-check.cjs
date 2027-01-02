@@ -70,6 +70,29 @@ for(const {id,chart} of require('./trio.js')){
  }
  console.log(id,route.length,'notes, local',hash(local),'online',expert.onlineHashes[id]);
 }
+// Replay the shipped Level Studio export with the same input paths as a real Solo run.
+{
+ const ctx={window:{}};
+ const dir='assets/levels/virtual-love-privet-privet-2009-tanin-jazz/';
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../',dir,'data.js'),'utf8'),ctx);
+ const [single]=ctx.window.RPBSoloSingles;
+ const chart=JSON.parse(JSON.stringify(single.chart)),route=chart.charts.hard;
+ assert.equal(single.path,dir);
+ assert.equal(single.cover,dir+'cover.webp');
+ assert.deepEqual(schema.validate(chart,true,{soloExpert:true}).errors,[]);
+ assert.equal(chart.bpm,120);
+ assert.equal(route.length,578);
+ assert.equal(route.filter(n=>n.hold).length,37);
+ assert(route.every(n=>n.t+n.hold<=chart.duration));
+ assert.equal(require('./media-manifest.js')[dir+'song.mp3'].bytes,fs.statSync(path.join(__dirname,'../../',dir,'song.mp3')).size);
+ for(const name of ['wallpaper.webp','cover.webp']){
+  const data=fs.readFileSync(path.join(__dirname,'../../',dir,name));
+  assert.equal(data.toString('ascii',8,12),'WEBP');
+ }
+ replay(route);
+ replay(route,route.findIndex(n=>n.hold>.25));
+ console.log('PASS Virtual Love, 578 inputs, 37 holds and early release');
+}
 const chord=['up','left','right','down'].map((d,i)=>({d,t:1,hold:i*.3}));
 replay([...chord,{d:'up',t:1.2,hold:0}],2);
 const buyer={coins:405,tickets:1};

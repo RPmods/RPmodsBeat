@@ -417,7 +417,32 @@ const rehearsal=`if($('rpbRehearse'))$('rpbRehearse').onclick=()=>{
 };
 `;
 assert.equal(read("alpha035-game.js").replaceAll("\r\n","\n").split(rehearsal).length,2);
-let isolatedGame=reviewedStudio(reviewedVersus(reviewedFinale(reviewedAtelier(reviewedCatalogPaging(reviewedRecital(read("alpha035-game.js").replaceAll("\r\n","\n")))).replace(rehearsal,""))))
+// Only these exact additions can differ from the previously reviewed playback engine.
+function reviewedSingles(src){
+ const hooks=[
+  ["// Singles use the local multi-lane engine. Keep them out of the shared room catalogue.\nfor(const entry of window.RPBSoloSingles||[]){\n if(songs[entry.id]||CBChart.validate(entry.chart,true,{soloExpert:true}).errors.length)continue;\n songs[entry.id]={...entry,local:entry.chart,localHash:chartHash(entry.chart),expertOnly:true};\n}\nconst soloTrack=id=>!versusIds.includes(id);\nconst soloOnly=()=>!!songs[songId].soloOnly;", "const soloOnly=()=>!!songs[songId].soloOnly;"],
+  ["const solo=soloOnly(),fixed=soloTrack(songId);\n if(fixed)diff='hard';", "const solo=soloOnly();\n if(solo)diff='hard';"],
+  ["$('rankOpen').disabled=fixed;", "$('rankOpen').disabled=solo;"],
+  ["solo?'Ruta · Experto':fixed?'Solo · Experto':'Dificultad'", "solo?'Ruta · Experto':'Dificultad'"],
+  ["button.hidden=fixed&&button.dataset.diff!=='hard';\n  button.disabled=fixed;", "button.hidden=solo&&button.dataset.diff!=='hard';\n  button.disabled=solo;"],
+  ["if(id==='versus'&&soloTrack(songId))pickSong(previousSong)", "if(id==='versus'&&soloOnly())pickSong(previousSong)"],
+  ["isSolo&&!soloTrack(songId)&&!forfeitWin", "isSolo&&!soloOnly()&&!forfeitWin"],
+  ["Object.entries(songs).filter(([id])=>!soloTrack(id))", "Object.entries(songs).filter(([,x])=>!x.soloOnly)"],
+  ["select.value=soloTrack(songId)?previousSong:songId", "select.value=soloOnly()?previousSong:songId"],
+  ["if(soloTrack(id)&&!soloTrack(songId)){previousSong", "if(songs[id].soloOnly&&!soloOnly()){previousSong"],
+  ["if(!soloTrack(id)&&soloTrack(songId)&&state", "if(!songs[id].soloOnly&&soloOnly()&&state"],
+  ["chart.artist+(soloTrack(id)?' · Experto':' · Video musical')", "chart.artist+(soloOnly()?' · Experto':' · Video musical')"],
+  ["if(id==='versusTracks'&&soloTrack(key))continue", "if(id==='versusTracks'&&track.soloOnly)continue"],
+  ["!withoutVideo&&!soloTrack(requested)&&requested!=='unity'", "!withoutVideo&&!soloOnly()&&requested!=='unity'"],
+  ["filter(([id])=>includeSolo||!soloTrack(id))", "filter(([,x])=>includeSolo||!x.soloOnly)"]
+ ];
+ for(const [hook,old] of hooks){
+  assert.equal(src.split(hook).length,2,'Single hook: '+hook);
+  src=src.replace(hook,()=>old);
+ }
+ return src;
+}
+let isolatedGame=reviewedStudio(reviewedVersus(reviewedFinale(reviewedAtelier(reviewedCatalogPaging(reviewedRecital(reviewedSingles(read("alpha035-game.js").replaceAll("\r\n","\n"))))).replace(rehearsal,""))))
  .replace("}[id];if(id==='profile')renderHistory();if(id==='shop')","}[id];syncProfile();renderHistory();if(id==='shop')")
  .replace("&&!soloOnly()&&requested!=='unity',audioOnly","&&!soloOnly(),audioOnly")
  .replace("if(spinBusy||profile.coins<40||window.RPBAccountProfile&&!window.RPBAccountProfile.guard())return;","if(spinBusy||profile.coins<40)return;");

@@ -8,6 +8,8 @@ on:
       - 'tools/rescue*'
       - 'tools/test-rescue.py'
       - 'tools/spark-emulator.mjs'
+      - 'tools/configure-spark*.mjs'
+      - 'dev/alpha035/secure-project.js'
       - 'dev/alpha035/personal-save*'
       - 'dev/alpha035/profile-account.js'
       - 'dev/alpha035/spark-transport.js'
@@ -31,5 +33,6 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: node dev/alpha035/personal-save.test.cjs
+      - run: node tools/configure-spark.test.mjs
       - run: python3 -B tools/test-rescue.py
       - run: npx --yes firebase-tools@14 emulators:exec --project demo-beat-private --only auth,database "node tools/spark-emulator.mjs"

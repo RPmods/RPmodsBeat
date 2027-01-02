@@ -111,3 +111,30 @@
  #shell #play.solo-stage #soloBrowser .song-stage{min-height:148px!important}
  #shell #play.solo-stage #soloBrowser .track-actions #startNormal{flex-basis:100%!important}
 }
+
+/* Virtual Love · one static texture under the playfield, two small lights at 120 BPM. */
+#shell #play.solo-stage #soloBrowser #soloTracks .solo-choice[data-level=hard]{--d:#ff86b7}
+#shell #play.solo-stage[data-track="virtual-love-privet-privet-2009-tanin-jazz"] #soloBrowser .song-stage{
+ background:linear-gradient(90deg,#0c13277a,#0e1129d6 40%,#180b244a),
+ url("../../assets/levels/virtual-love-privet-privet-2009-tanin-jazz/wallpaper.webp") center 43%/cover!important;
+ text-shadow:0 2px 6px #09061d
+}
+#game #intro[data-song="virtual-love-privet-privet-2009-tanin-jazz"]{--title-main:#f7f5ff;--title-accent:#ff76ab}
+#game:not(.hidden):has(#intro[data-song="virtual-love-privet-privet-2009-tanin-jazz"]) #unitySky{
+ display:block;position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-1;
+ background:linear-gradient(90deg,#080d244a,#080c2280 46%,#1e091c52),
+ url("../../assets/levels/virtual-love-privet-privet-2009-tanin-jazz/wallpaper.webp") 67% center/cover
+}
+@media (orientation:portrait){
+ #game:not(.hidden):has(#intro[data-song="virtual-love-privet-privet-2009-tanin-jazz"]) #unitySky{background-position:78% center}
+}
+@media (prefers-reduced-motion:no-preference){
+ #game[data-rpb-motion=true]:not(.hidden):has(#intro[data-song="virtual-love-privet-privet-2009-tanin-jazz"]) #unitySky::before,
+ #game[data-rpb-motion=true]:not(.hidden):has(#intro[data-song="virtual-love-privet-privet-2009-tanin-jazz"]) #unitySky::after{
+  content:"";position:absolute;top:52%;left:12%;width:8px;height:8px;background:#ffe5fa;
+  box-shadow:0 0 13px 3px #fd69bd,20px 5px 0 -2px #ff90bd,32px -12px 0 -2px #ffafcc;
+  animation:rpMessage 4s ease-in-out infinite
+ }
+ #game[data-rpb-motion=true]:not(.hidden):has(#intro[data-song="virtual-love-privet-privet-2009-tanin-jazz"]) #unitySky::after{top:39%;left:81%;animation-delay:-2s}
+}
+@keyframes rpMessage{0%{opacity:0;transform:translate(0,10px)}40%{opacity:.82}90%,100%{opacity:0;transform:translate(24px,-38px)}}
