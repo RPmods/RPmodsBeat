@@ -33,7 +33,7 @@ def audit(row, library):
     used = row.get('redemptions',{})
     require(mapping(used) and all(number(n,1) and n==1 for n in used.values()), 'canjes')
     best = a.get('best',{})
-    require(mapping(best) and all(number(v,13000) for v in best.values()),'récord')
+    require(mapping(best,150) and all(number(v,13000) for v in best.values()),'récord')
     looks = a.get('looks',{})
     require(mapping(looks) and looks.keys() <= set(library['characters']),'artistas')
     for look in looks.values():
@@ -48,7 +48,8 @@ def audit(row, library):
     require(mapping(progress) and progress.keys() <= {'claimed','processed','progress','xp','seasonXP','shards'}, 'progreso')
     for k,v in progress.items():
         if k in ('claimed','processed','progress'):
-            require(mapping(v) and all(number(x) if k=='progress' else x is True for x in v.values()), 'misiones')
+            limit={'progress':200,'claimed':512,'processed':100}[k]
+            require(mapping(v,limit) and all(number(x) if k=='progress' else x is True for x in v.values()), 'misiones')
         else:
             require(number(v,10000000),'experiencia')
     for section,limit,fields in [('history',30,'acc route bot result mode assisted diff reward score skillUses song'),('gachaHistory',20,'rarity time duplicate name shards id')]:
@@ -76,9 +77,17 @@ def select(data,library):
         if uid in data.get('publicProfiles',{}):
             public[uid]={k:row['profile'][k] for k in ('name','char')}
     friends=data.get('friendLinks',{})
+    if not isinstance(friends,dict):
+        friends={}
+    def accepted(uid,other):
+        edges=friends.get(uid)
+        edge=edges.get(other) if isinstance(edges,dict) else None
+        return isinstance(edge,dict) and edge.get('status')=='accepted' and number(edge.get('createdAt'),10**13)
     for uid in users:
+        if not isinstance(friends.get(uid),dict):
+            continue
         for other,edge in friends.get(uid,{}).items():
-            if other in users and other!=uid and edge.get('status')=='accepted' and number(edge.get('createdAt'),10**13) and friends.get(other,{}).get(uid,{}).get('status')=='accepted':
+            if other in users and other!=uid and accepted(uid,other) and accepted(other,uid):
                 links.setdefault(uid,{})[other]={'createdAt':edge['createdAt'],'status':'accepted'}
     return {'users':users,'publicProfiles':public,'friendLinks':links},review
 
@@ -86,7 +95,36 @@ def auth_subset(candidates,auth):
     keep=set(candidates['users'])
     rows=[a for a in auth['users'] if a.get('localId') in keep]
     require(keep and len(rows)==len(keep) and {a['localId'] for a in rows}==keep,'Faltan UID o hay duplicados en Auth. Conciliar antes de importar.')
-    return {'users':[{k:v for k,v in row.items() if k not in ('customAttributes','refreshToken','idToken','tokensValidAfterTime')} for row in rows]}
+    fields={'localId','email','emailVerified','passwordHash','salt','disabled','displayName',
+            'photoUrl','createdAt','lastSignedInAt','providerUserInfo','phoneNumber'}
+    return {'users':[{k:v for k,v in row.items() if k in fields} for row in rows]}
+
+def review_access(candidates,auth,review):
+    # A matching UID does not establish ownership or preserve anonymous sessions.
+    matched=auth_subset(candidates,auth)
+    originals={row['localId']:row for row in auth['users'] if row.get('localId') in candidates['users']}
+    for account in matched['users']:
+        uid=account['localId']
+        if account.get('disabled'):
+            review[uid]='cuenta deshabilitada'
+        elif originals[uid].get('mfaInfo') or originals[uid].get('mfaEnrollment'):
+            review[uid]='revisar segundo factor'
+        elif not all(isinstance(account.get(k),str) and account[k].strip() for k in ('email','passwordHash','salt')):
+            review[uid]='sin acceso por contraseña migrable'
+        elif account.get('emailVerified') is not True:
+            review[uid]='correo sin verificar'
+        elif account.get('phoneNumber') or any(p.get('providerId')!='password' for p in account.get('providerUserInfo',[])):
+            review[uid]='revisar proveedores adicionales'
+    # Rebuild both directions of the social graph after applying the filter.
+    keep=candidates['users'].keys()-review.keys()
+    for section in ('users','publicProfiles','friendLinks'):
+        candidates[section]={k:v for k,v in candidates[section].items() if k in keep}
+    for uid,edges in list(candidates['friendLinks'].items()):
+        edges={k:v for k,v in edges.items() if k in keep}
+        if edges:
+            candidates['friendLinks'][uid]=edges
+        else:
+            del candidates['friendLinks'][uid]
 
 def main():
     cli=argparse.ArgumentParser()
@@ -98,10 +136,15 @@ def main():
     base=Path(__file__).resolve().parents[1]
     require(not args.output.resolve().is_relative_to(base),'La salida privada debe quedar fuera del repositorio')
     candidates,review=select(load(args.database),json.loads(subprocess.check_output(['node',str(base/'tools/rescue-catalog.mjs')])))
-    require(candidates['users'],'No se encontraron candidatos')
     outputs={'candidatos.json':candidates,'revision.json':review}
     if args.auth:
-        outputs['auth-filtrado.json']=auth_subset(candidates,load(args.auth))
+        auth=load(args.auth)
+        if candidates['users']:
+            review_access(candidates,auth,review)
+        if candidates['users']:
+            outputs['auth-filtrado.json']=auth_subset(candidates,auth)
+    if not candidates['users']:
+        del outputs['candidatos.json']
     os.umask(0o077)
     args.output.mkdir(mode=0o700)
     for f,data in outputs.items():

@@ -22,6 +22,14 @@ Solo necesita Authentication por correo y contraseña, Realtime Database y el si
 
    Revisa candidatos.json y revision.json por UID frente a Authentication. Los registros pendientes se conservan en el original. Si una cuenta es legítima, recupera su estado de una copia anterior fiable y vuelve a pasar el filtro. El archivo auth-filtrado.json conserva solo los mismos UID por localId, excluye atributos administrativos y tokens y se interrumpe si falta o se repite alguna identidad. Si hay candidatos sin confirmar, retíralos de una **copia** de la entrada y repite la selección. Nunca vincules por apodo. Conserva los privilegios administrativos fuera de este proceso.
 
+### Revisión de acceso antes de importar
+
+Usa siempre `--auth` para preparar una migración. Sin este argumento el resultado solo sirve para revisar la estructura. Con Auth, el filtro reserva para revisión las cuentas deshabilitadas, sin correo verificado, sin hash o sal, o que requieren otros proveedores. Conserva sus datos originales fuera de Git. Una sesión anónima del proyecto anterior no da acceso al nuevo. No reasignes UID por nombre. Si corresponde, vincula la cuenta desde la sesión original antes de repetir la exportación.
+
+El filtro también separa perfiles que exceden los límites del guardado privado. Descarta vínculos incompletos en la copia y solo conserva amistades recíprocas entre los perfiles seleccionados. Si nadie cumple los criterios, solo genera `revision.json`. Un correo verificado no acredita saldos ni resultados. Comprueba el historial y aprueba la selección antes de importar. No publiques el progreso personal en los rankings.
+
+Los canjes del proyecto nuevo deben guardar el recibo y la revisión siguiente en una sola operación. Los incrementos de BC y tickets deben coincidir exactamente con el premio. El resto del progreso personal sigue siendo privado y sin verificar.
+
 ## Preparar un destino vacío
 
 1. Crea un proyecto Spark y una base de tiempo real en modo bloqueado. Habilita los proveedores utilizados y añade el dominio autorizado rpmods.github.io. Revisa cuotas de Authentication y Realtime Database. Instala Firebase CLI y prueba primero en emuladores locales con Java 21 y Node 22.
