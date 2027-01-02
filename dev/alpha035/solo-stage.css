@@ -1,0 +1,113 @@
+/* Solo • cover strips, a live stage and a personal results ladder */
+#shell #play.solo-stage #soloBrowser {
+  --ink:#0e1226;--glass:rgba(20,23,47,.92);
+  display:grid!important;grid-template:minmax(0,auto) / minmax(0,1fr) minmax(0,1.08fr)!important;
+  align-items:start!important;gap:clamp(12px,2vw,38px)!important;isolation:isolate;
+  height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
+  background:radial-gradient(ellipse at 37% 20%,color-mix(in srgb,var(--album) 15%,transparent),transparent 65%);
+}
+#shell #play.solo-stage #soloBrowser :is(.track,.music-library,.trackinfo,.song-controls){
+  display:flex!important;flex-flow:column nowrap!important;align-items:stretch!important;
+  width:100%!important;height:auto!important;min-width:0!important;max-height:none!important;min-height:0!important;gap:10px!important;
+  margin:0!important;overflow:visible!important;position:relative!important;inset:auto!important;
+}
+#shell #play.solo-stage #soloBrowser .track{grid-area:1/1!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+#shell #play.solo-stage #soloBrowser .music-library{grid-area:1/2!important;padding:clamp(8px,1vw,16px)!important;background:linear-gradient(160deg,#1b203be6,#101125bd)!important}
+#shell #play.solo-stage #soloBrowser .music-library>h2{display:none!important}
+#shell #play.solo-stage #soloBrowser .rpb-library-tools{
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:7px!important;margin:0!important
+}
+#shell #play.solo-stage #soloBrowser .rpb-library-tools>*{grid-column:1/-1!important;min-width:0!important;width:100%!important}
+#shell #play.solo-stage #soloBrowser .rpb-library-tools select{grid-column:auto!important}
+#shell #play.solo-stage #soloBrowser .rpb-library-actions{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
+#shell #play.solo-stage #soloBrowser .rpb-library-actions button{flex:1 0 auto!important;min-height:36px!important;font-size:12px!important;padding:5px 9px!important}
+#shell #play.solo-stage #soloBrowser #rpbSongSummary{color:#b6c6e3;letter-spacing:.03em}
+#shell #play.solo-stage #soloBrowser #soloTracks{
+ display:flex!important;flex-flow:column nowrap!important;align-items:stretch!important;justify-content:flex-start!important;
+ gap:8px!important;padding:4px 6px 14px 2px!important;max-height:clamp(340px,calc(100dvh - 432px),820px)!important;
+ height:auto!important;min-height:0!important;overflow:hidden auto!important;overscroll-behavior:contain;
+ scrollbar-width:thin;scrollbar-color:#877bb3 transparent;
+}
+#shell #play.solo-stage #soloBrowser #soloTracks .track-option{
+ display:grid!important;grid-template:auto / 32px minmax(0,1fr) auto!important;grid-auto-flow:row;gap:9px!important;
+ flex:none!important;width:96%!important;height:auto!important;min-height:82px!important;margin:0 0 0 auto!important;
+ padding:11px 14px!important;isolation:isolate;position:relative!important;overflow:hidden!important;
+ align-items:center;text-align:left!important;white-space:normal!important;
+ background:linear-gradient(110deg,#111629 30%,color-mix(in srgb,var(--album) 30%,#181b31))!important;
+ border:1px solid #ffffff36!important;border-left:4px solid var(--album)!important;border-radius:16px 5px 5px 16px!important;
+ box-shadow:none!important;transform:none!important;color:#fff!important;text-shadow:0 1px 4px #070916;
+}
+#shell #play.solo-stage #soloBrowser #soloTracks :is(.track-option,.solo-choices)[hidden]{display:none!important}
+#shell #play.solo-stage #soloBrowser #soloTracks .track-option img{
+ position:absolute!important;inset:0!important;z-index:-2!important;width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;
+ object-fit:cover!important;object-position:65% 40%;border:0!important;opacity:.92!important;pointer-events:none
+}
+#shell #play.solo-stage #soloBrowser #soloTracks .track-option::after{
+ content:""!important;position:absolute!important;inset:0!important;z-index:-1!important;background:linear-gradient(96deg,#0c0f22f7 6%,#12152bc2 41%,#14122730 85%,#080c2199)!important;
+ opacity:1!important;transform:none!important;pointer-events:none
+}
+#shell #play.solo-stage #soloBrowser #soloTracks .track-option::before{
+ content:attr(data-number)!important;position:static!important;background:none!important;opacity:1!important;transform:none!important;
+ color:var(--album)!important;font:italic 900 17px/1 system-ui;letter-spacing:-.05em
+}
+#shell #play.solo-stage #soloBrowser #soloTracks .track-option.selected{
+ width:100%!important;border-color:var(--album)!important;box-shadow:0 0 0 1px var(--album),inset 0 0 12px #ffffff36!important
+}
+#shell #play.solo-stage #soloBrowser #soloTracks .track-option>span:first-of-type{display:block!important;min-width:0!important}
+#shell #play.solo-stage #soloBrowser #soloTracks .track-option :is(small,b,time){
+ display:block!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;line-height:1.25!important;
+}
+#shell #play.solo-stage #soloBrowser #soloTracks .track-option b{font-size:clamp(16px,1.24vw,24px)!important;letter-spacing:-.03em}
+#shell #play.solo-stage #soloBrowser #soloTracks .track-option :is(small,time){font-size:11px!important;color:#dce5f8!important}
+#shell #play.solo-stage #soloBrowser #soloTracks .track-option .solo-artist{color:var(--album)!important;font-weight:800}
+#shell #play.solo-stage #soloBrowser #soloTracks .track-option .rpb-song-cache{grid-column:2/-1;grid-row:2;margin-top:-6px}
+#shell #play.solo-stage #soloBrowser #soloTracks .solo-tempo{background:#090b20bb;border-radius:6px;padding:5px 7px;font:700 11px system-ui;white-space:nowrap!important}
+#shell #play.solo-stage #soloBrowser #soloTracks .solo-choices{display:grid!important;gap:5px;margin:0 0 3px 9%;flex:none}
+#shell #play.solo-stage #soloBrowser #soloTracks .solo-choice{
+ --d:#67f0ce;min-height:40px!important;display:flex!important;justify-content:space-between;align-items:center;
+ font-size:13px!important;color:var(--d)!important;padding:5px 15px!important;border-radius:10px 4px 4px 10px!important;
+ border:1px solid #ffffff30!important;border-left:6px solid var(--d)!important;
+ background:linear-gradient(106deg,color-mix(in srgb,var(--d) 17%,#14162f),#17172c)!important
+}
+#shell #play.solo-stage #soloBrowser #soloTracks .solo-choice:nth-child(2){--d:#ffd574}
+#shell #play.solo-stage #soloBrowser #soloTracks .solo-choice:nth-child(3){--d:#ff86b7}
+#shell #play.solo-stage #soloBrowser #soloTracks .solo-choice[aria-current=true]{border-color:var(--d)!important;box-shadow:inset 0 0 18px #ffffff18}
+#shell #play.solo-stage #soloBrowser #soloTracks button:focus-visible{outline:2px solid white!important;outline-offset:-4px}
+#shell #play.solo-stage #soloBrowser .song-stage{
+ display:grid!important;grid-template-columns:minmax(70px,25%) minmax(0,1fr)!important;min-height:clamp(170px,23dvh,310px)!important;
+ gap:14px!important;padding:clamp(12px,1.5vw,24px)!important;align-items:center!important;height:auto!important;
+ border-radius:17px!important;border:1px solid #ffffff38!important;border-bottom:3px solid var(--album)!important
+}
+#shell #play.solo-stage #soloBrowser .trackimage{width:100%!important;max-width:155px!important;margin:0!important}
+#shell #play.solo-stage #soloBrowser .song-title h2{font-size:clamp(20px,2.25vw,45px)!important;line-height:1.03!important;letter-spacing:-.038em;overflow-wrap:anywhere}
+#shell #play.solo-stage #soloBrowser .trackinfo{padding:0!important;background:none!important;border:0!important}
+#shell #play.solo-stage #soloBrowser .song-controls #difficultyLabel{margin:0;font-size:13px}
+#shell #play.solo-stage #soloBrowser :is(#difficulty,.track-actions){display:flex!important;flex-wrap:wrap!important;gap:6px!important;margin:0!important}
+#shell #play.solo-stage #soloBrowser :is(#difficulty,.track-actions) button{width:auto!important;min-width:0!important;flex:1 1 26%!important;min-height:44px!important;padding:6px!important;white-space:normal}
+#shell #play.solo-stage #soloBrowser #difficulty button[hidden]{display:none!important}
+#shell #play.solo-stage #soloBrowser .song-chart{width:100%;min-width:0;min-height:0!important;height:auto!important}
+#shell #play.solo-stage #soloBrowser .solo-records{display:grid;gap:6px;padding:8px 3px}
+.solo-records :is(header,p){margin:0;padding:6px 0}
+.solo-records header,.solo-score{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.solo-records small,.solo-records p{font-size:12px;color:#bac7df}
+.solo-score{font-variant-numeric:tabular-nums;position:relative;overflow:hidden;color:white;padding:10px 15px;font-size:13px;border-radius:10px;background:linear-gradient(106deg,#242545,#23334e)}
+.solo-score:after{content:"";position:absolute;bottom:0;left:0;background:var(--album);width:var(--precision);height:2px}
+.solo-score b{color:var(--album)}
+.solo-score strong{margin-left:auto}
+@media(prefers-reduced-motion:no-preference){
+ #soloBrowser .solo-choices,#soloBrowser .solo-score{animation:rpbSoloRise .25s ease-out both}
+ #soloBrowser .track-option img{transition:transform .35s}
+ #soloBrowser .track-option:is(:hover,.selected) img{transform:scale(1.055)}
+ #shell #play.solo-stage #soloBrowser #soloTracks .track-option{transition:width .2s ease,border-color .2s ease!important}
+ @keyframes rpbSoloRise{from{opacity:0;transform:translateY(7px)}}
+}
+@media(max-width:930px){
+ #shell #play.solo-stage #soloBrowser{grid-template:auto auto / minmax(0,1fr)!important}
+ #shell #play.solo-stage #soloBrowser .music-library{grid-area:1/1!important}
+ #shell #play.solo-stage #soloBrowser .track{grid-area:2/1!important}
+ #shell #play.solo-stage #soloBrowser #soloTracks{max-height:clamp(274px,39dvh,410px)!important}
+ #shell #play.solo-stage #soloBrowser #soloTracks .track-option{width:98%!important;grid-template-columns:22px minmax(0,1fr) auto!important;gap:6px!important;padding:8px!important}
+ #shell #play.solo-stage #soloBrowser #soloTracks .solo-choice{min-height:44px!important}
+ #shell #play.solo-stage #soloBrowser .song-stage{min-height:148px!important}
+ #shell #play.solo-stage #soloBrowser .track-actions #startNormal{flex-basis:100%!important}
+}

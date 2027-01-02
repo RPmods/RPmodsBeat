@@ -200,15 +200,15 @@ with sync_playwright() as p:
         lead=page.evaluate("__rpbLobbyShown-__rpbMusicStart")
         assert 1600<=lead<=2500,lead
         assert page.locator('link[rel="icon"]').get_attribute("href")=="assets/ui/rpmods-beat-32.png"
-        expect(page.locator("#boot .rpb-load-brand strong")).to_have_text("Beta v2.6.1")
+        expect(page.locator("#boot .rpb-load-brand strong")).to_have_text("Beta v2.6.2")
         expect(page.locator("a[href='alpha0343.html']")).to_have_count(0)
-        assert page.title()=="RPmods Beat — Beta v2.6.1"
+        assert page.title()=="RPmods Beat — Beta v2.6.2"
         expect(page.locator("#rpbCrystalBalance")).to_have_text("0")
         expect(page.locator("#rpbShardBalance")).to_have_text("0")
         expect(page.locator("#rpbLobbyLevel")).to_have_text("Nivel 1")
         xp=page.locator("#rpbLobbyXP").evaluate("bar=>bar.value")
         expect(page.locator("#stageXpTotal")).to_have_text(f"{xp} / 1000 XP")
-        expect(page.locator('#updates [data-release="2.6.1"]')).to_have_count(1)
+        expect(page.locator('#updates [data-release="2.6.2"]')).to_have_count(1)
         left=page.locator("#home .lobby-left").bounding_box();stage=page.locator("#home .lobby-stage").bounding_box();right=page.locator("#home .lobby-right").bounding_box()
         if device=="pc": assert left["x"]+left["width"]<=stage["x"]+1 and stage["x"]+stage["width"]<=right["x"]+1,(left,stage,right)
         else:
@@ -756,6 +756,16 @@ with sync_playwright() as p:
         expect(yokai).to_be_visible()
         expect(page.locator('#soloTracks .track-option')).to_have_count(9)
         gera=page.locator('#soloTracks [data-song="yokai-gera-gera-po"]')
+        page.locator("#soloOrder").select_option("title")
+        page.locator("#rpbSongSearch").fill("asphyxia")
+        page.locator("#soloRandom").click()
+        expect(page.locator(".song-title h2")).to_have_text("asphyxia")
+        page.locator('#soloTracks [data-level="hard"]').click()
+        expect(page.locator("#songNoteCount")).to_have_text("652")
+        page.locator('#soloTracks [data-level="normal"]').click()
+        expect(page.locator(".solo-records")).to_contain_text("Mis marcas")
+        page.locator("#rpbSongSearch").fill("")
+        page.locator("#soloOrder").select_option("original")
         gera.click()
         expect(page.locator("#rpbPracticeAudio")).to_be_visible()
         expect(page.locator("#rpbPracticeLanguage")).to_have_value("ja")

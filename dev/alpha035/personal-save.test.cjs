@@ -1,0 +1,44 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {read,write,encode,decode}=require('./personal-save.js');
+const Env=require('./spark-environment.js');
+const rules=require('../../database.rules.json').rules;
+const site=new URL('https://rpmods.github.io/RPmodsBeat/');
+const cfg={projectId:'demo-beat-2027',databaseURL:'https://demo-beat-2027-default-rtdb.firebaseio.com',apiKey:'test',secureAccounts:true};
+assert.equal(Env.resolveAccount(site,cfg).protectedProject,cfg.projectId);
+assert.equal(Env.resolveAccount(site,{...cfg,databaseURL:'https://example.org'}),null);
+assert.equal(Env.resolveAccount(site,{...cfg,databaseURL:cfg.databaseURL+'/other'}),null);
+assert.equal(Env.resolveAccount(site,{...cfg,secureAccounts:false}),null);
+assert.equal(rules['.write'],false);
+assert.doesNotMatch(JSON.stringify(rules.leaderboards),/"\.write":(?!false)/);
+assert.equal(rules.users.$uid.profile.$other['.validate'],false);
+assert.equal(rules.users.$uid.personal.profile.$other['.validate'],false);
+const profile={name:'Example',char:'ruby',chartVersion:5,coins:150,tickets:1,wins:0,matches:0,best:{'test-easy':1123},
+ rpbProgress:{processed:{run:true},progress:{'mission:2026':3},claimed:{'other:once':true}},owned:['hair-plum']};
+assert.deepEqual(decode(encode(profile)),profile);
+assert.throws(()=>decode({best:[{id:'__proto__',value:1}]}));
+assert.equal(encode({rpbProgress:{processed:Object.fromEntries(Array.from({length:500},(_,i)=>['run'+i,true]))}}).rpbProgress.processed.length,100);
+(async()=>{
+ let saved={profile,updatedAt:1},writes=0;
+ const request=async(uid,method,patch,root)=>{
+  assert.equal(uid,'me');assert.equal(root,'users');assert.equal(method,'PATCH');
+  assert.deepEqual(Object.keys(patch).sort(),['grants/test','personal','profile/char']);
+  assert.equal(patch.personal.rev,1);
+  assert.equal(patch.personal.lastPlay['.sv'],'timestamp');
+  saved={...saved,profile:{...profile,char:patch['profile/char']},personal:{...patch.personal,lastPlay:1234},grants:{test:patch['grants/test']}};
+  writes++;return {personal:saved.personal};
+ };
+ const a=read({value:saved});
+ const next={...a.value,profile:{...a.value.profile,char:'neko',coins:250,matches:1}};
+ const b=await write(request,'me',next,a.etag,{code:'test',coins:100,tickets:0});
+ assert.equal(b.etag,'private-1');
+ assert.equal(writes,1);
+ assert.equal(saved.profile.coins,150);
+ assert.equal(saved.profile.matches,0);
+ const onOtherDevice=read({value:saved});
+ assert.deepEqual(onOtherDevice.value.profile,next.profile);
+ assert.equal(onOtherDevice.value.redemptions.test,1);
+ await assert.rejects(write(request,'me',next,b.etag));
+ assert.equal(writes,1);
+ console.log('PASS Spark project pin, bounded saves, atomic patch, private progress on second device and immutable baseline');
+})().catch(e=>{console.error(e);process.exitCode=1});
