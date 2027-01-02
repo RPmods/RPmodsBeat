@@ -33,6 +33,25 @@ const exchange=new Function('profile','CBOnline','window','store','$','syncWalle
  const account=ctx.RPBAccountProfile;
  const spend=()=>exchange(local,{},ctx,{set:(k,v)=>account.save(v)},$,()=>{},()=>{},false);
  assert.equal(account.writable,true);
+ assert.equal($('accountVerifySend').hidden,true);
+ let sent=0,verified=false;
+ transport.email='test@example.invalid';
+ transport.emailVerified=async()=>verified;
+ transport.resendVerification=async()=>{sent++;};
+ $('accountOpen').onclick();
+ assert.equal($('accountVerifySend').hidden,false);
+ await $('accountVerifyRefresh').onclick();
+ assert.equal(sent,0);
+ await Promise.all([$('accountVerifySend').onclick(),$('accountVerifySend').onclick()]);
+ await $('accountVerifySend').onclick();
+ assert.equal(sent,1);
+ verified=true;
+ await $('accountVerifyRefresh').onclick();
+ assert.match($('accountStatus').textContent,/Correo verificado/);
+ await $('accountVerifySend').onclick();
+ assert.equal(sent,1);
+ assert.equal(writes,0);
+ $('accountDialog').close();
  for(const failure of ['before','after']){
   fault=failure;spend();assert.equal(await account.settled(),true);
  }
